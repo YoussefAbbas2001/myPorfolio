@@ -2,579 +2,11 @@
 <html>
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Youssef Abbas Portfolio</title>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: "Poppins", sans-serif;
-            color: #333;
-            line-height: 1.6;
-            background-color: #f8f9fa;
-        }
-
-        html {
-            scroll-behavior: smooth;
-        }
-
-        p {
-            color: rgb(85, 85, 85);
-        }
-
-        /* DARK MODE */
-        body.dark-mode {
-            background-color: #181818;
-            color: #f1f1f1;
-        }
-
-        body.dark-mode p {
-            color: #cccccc;
-        }
-
-        body.dark-mode a {
-            color: #f1f1f1;
-            text-decoration-color: #333;
-        }
-
-        body.dark-mode a:hover {
-            color: #bbbbbb;
-            text-decoration-color: #444;
-        }
-
-        body.dark-mode nav,
-        body.dark-mode .nav-links {
-            background: #222;
-        }
-
-        body.dark-mode .logo {
-            color: #f1f1f1;
-        }
-
-        body.dark-mode .hamburger-icon span {
-            background-color: #f1f1f1;
-        }
-
-        body.dark-mode .menu-links {
-            background-color: #222;
-        }
-
-        body.dark-mode .menu-links a {
-            color: #f1f1f1;
-        }
-
-        #dark-mode-toggle,
-        #dark-mode-toggle-mobile {
-            background: none;
-            border: none;
-            font-size: 1.5rem;
-            cursor: pointer;
-            margin-left: 1rem;
-        }
-
-        body.dark-mode #dark-mode-toggle,
-        body.dark-mode #dark-mode-toggle-mobile {
-            color: #f1f1f1;
-        }
-
-        /* TRANSITION */
-        a, .btn {
-            transition: all 0.3s ease-in-out;
-        }
-
-        /* DESKTOP NAV */
-        nav, .nav-links {
-            display: flex;
-        }
-
-        nav {
-            justify-content: space-around;
-            align-items: center;
-            height: 17vh;
-            position: sticky;
-            top: 0;
-            background: white;
-            z-index: 100;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-        }
-
-        body.dark-mode nav {
-            background: #222;
-        }
-
-        .nav-links {
-            gap: 2rem;
-            list-style: none;
-            font-size: 1.5rem;
-        }
-
-        a {
-            color: black;
-            text-decoration: none;
-            text-decoration-color: white;
-        }
-
-        a:hover {
-            color: gray;
-            text-decoration: underline;
-            text-underline-offset: 1rem;
-            text-decoration-color: rgb(181, 181, 181);
-        }
-
-        .logo {
-            font-size: 2rem;
-            font-weight: 600;
-        }
-
-        .logo:hover {
-            cursor: default;
-        }
-
-        /* HAMBURGER MENU */
-        #hamburger-nav {
-            display: none;
-        }
-
-        .hamburger-menu {
-            position: relative;
-            display: inline-block;
-        }
-
-        .hamburger-icon {
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            height: 24px;
-            width: 30px;
-            cursor: pointer;
-        }
-
-        .hamburger-icon span {
-            width: 100%;
-            height: 2px;
-            background-color: black;
-            transition: all 0.3s ease-in-out;
-        }
-
-        .menu-links {
-            position: absolute;
-            top: 100%;
-            right: 0;
-            background-color: white;
-            width: fit-content;
-            max-height: 0;
-            overflow: hidden;
-            transition: all 0.3s ease-in-out;
-        }
-
-        .menu-links a {
-            display: block;
-            padding: 10px;
-            text-align: center;
-            font-size: 1.5rem;
-            color: black;
-            text-decoration: none;
-            transition: all 0.3s ease-in-out;
-        }
-
-        .menu-links li {
-            list-style: none;
-        }
-
-        .menu-links.open {
-            max-height: 400px;
-        }
-
-        .hamburger-icon.open span:first-child {
-            transform: rotate(45deg) translate(10px, 5px);
-        }
-
-        .hamburger-icon.open span:nth-child(2) {
-            opacity: 0;
-        }
-
-        .hamburger-icon.open span:last-child {
-            transform: rotate(-45deg) translate(10px, -5px);
-        }
-
-        /* SECTIONS */
-        section {
-            padding-top: 4vh;
-            margin: 0 10rem;
-            box-sizing: border-box;
-            min-height: fit-content;
-            margin-bottom: 6rem;
-        }
-
-        .section-container {
-            display: flex;
-        }
-
-        /* PROFILE SECTION */
-        #profile {
-            display: flex;
-            justify-content: center;
-            gap: 5rem;
-            height: 80vh;
-        }
-
-        .section__pic-container img {
-            background: transparent;
-            border-radius: 70%;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
-        }
-
-        .section__pic-container {
-            display: flex;
-            height: 400px;
-            width: 400px;
-            margin: 0 0;
-        }
-
-        .section__text {
-            align-self: center;
-            text-align: center;
-        }
-
-        .section__text p {
-            font-weight: 600;
-        }
-
-        .section__text__p1 {
-            font-size: 1.25rem;
-            text-align: center;
-        }
-
-        .section__text__p2 {
-            text-align: center;
-            font-size: 1.5rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .title {
-            font-size: 3rem;
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        #socials-container {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-top: 1rem;
-        }
-
-        /* ICONS */
-        .icon {
-            cursor: pointer;
-            height: 2rem;
-        }
-
-        /* BUTTONS */
-        .btn-container {
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-        }
-
-        .btn {
-            font-weight: 600;
-            transition: all 300ms ease;
-            padding: 1rem;
-            width: 20rem;
-            border-radius: 2rem;
-        }
-
-        .btn-color-1,
-        .btn-color-2 {
-            border: rgb(53, 53, 53) 0.1rem solid;
-        }
-
-        .btn-color-1:hover,
-        .btn-color-2:hover {
-            cursor: pointer;
-        }
-
-        .btn-color-1,
-        .btn-color-2:hover {
-            background: rgb(53, 53, 53);
-            color: white;
-        }
-
-        .btn-color-1:hover {
-            background: rgb(0, 0, 0);
-        }
-
-        .btn-color-2 {
-            background: none;
-        }
-
-        .btn-color-2:hover {
-            border: rgb(255, 255, 255) 0.1rem solid;
-        }
-
-        /* ABOUT SECTION */
-        #about {
-            position: relative;
-        }
-
-        .about-containers {
-            gap: 2rem;
-            margin-bottom: 2rem;
-        }
-
-        .about-details-container {
-            justify-content: center;
-            flex-direction: column;
-        }
-
-        .about-containers,
-        .about-details-container {
-            display: flex;
-        }
-
-        .arrow {
-            position: absolute;
-            right: -5rem;
-            bottom: 2.5rem;
-        }
-
-        .details-container {
-            padding: 1.5rem;
-            flex: 1;
-            background: white;
-            border-radius: 2rem;
-            border: rgb(53, 53, 53) 0.1rem solid;
-            border-color: rgb(163, 163, 163);
-            color: #222;
-            text-align: center;
-        }
-
-        body.dark-mode .details-container {
-            background: #222;
-            border: #444 0.1rem solid;
-            border-color: #444;
-            color: #f1f1f1;
-        }
-
-        .text-container {
-            font-size: 1.25rem;
-            text-align: justify;
-        }
-
-        /* CERTIFICATES SECTION */
-        #certificates {
-            position: relative;
-        }
-
-        .cert-tabs {
-            display: flex;
-            justify-content: center;
-            gap: 1rem;
-            margin-bottom: 3rem;
-            flex-wrap: wrap;
-        }
-
-        .cert-tab {
-            padding: 1rem 2rem;
-            background: white;
-            border: 2px solid rgb(163, 163, 163);
-            border-radius: 2rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            font-size: 1.1rem;
-            font-weight: 500;
-        }
-
-        .cert-tab:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-
-        .cert-tab.active {
-            background: rgb(53, 53, 53);
-            color: white;
-            border-color: rgb(53, 53, 53);
-        }
-
-        body.dark-mode .cert-tab {
-            background: #222;
-            border-color: #444;
-            color: #f1f1f1;
-        }
-
-        body.dark-mode .cert-tab.active {
-            background: #f1f1f1;
-            color: #222;
-            border-color: #f1f1f1;
-        }
-
-        .cert-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 2rem;
-            margin-bottom: 2rem;
-        }
-
-        .cert-card {
-            background: white;
-            border-radius: 1.5rem;
-            padding: 1.5rem;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .cert-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-        }
-
-        body.dark-mode .cert-card {
-            background: #2a2a2a;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        }
-
-        .cert-icon {
-            width: 60px;
-            height: 60px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2rem;
-        }
-
-        .cert-name {
-            font-size: 1.1rem;
-            font-weight: 600;
-            text-align: center;
-        }
-
-        .cert-provider {
-            font-size: 0.9rem;
-            color: #666;
-            text-align: center;
-        }
-
-        body.dark-mode .cert-provider {
-            color: #aaa;
-        }
-
-        .cert-content {
-            display: none;
-        }
-
-        .cert-content.active {
-            display: block;
-        }
-
-        /* MODAL */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.9);
-            animation: fadeIn 0.3s ease;
-        }
-
-        .modal.active {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-
-        .modal-content {
-            max-width: 90%;
-            max-height: 90%;
-            object-fit: contain;
-            animation: zoomIn 0.3s ease;
-        }
-
-        @keyframes zoomIn {
-            from { transform: scale(0.8); }
-            to { transform: scale(1); }
-        }
-
-        .close-modal {
-            position: absolute;
-            top: 20px;
-            right: 40px;
-            color: white;
-            font-size: 40px;
-            font-weight: bold;
-            cursor: pointer;
-            z-index: 1001;
-        }
-
-        .close-modal:hover {
-            color: #bbb;
-        }
-
-        /* RESPONSIVE */
-        @media screen and (max-width: 1200px) {
-            #desktop-nav {
-                display: none;
-            }
-            #hamburger-nav {
-                display: flex;
-            }
-            section {
-                margin: 0 5%;
-            }
-            .section__pic-container {
-                width: 275px;
-                height: 275px;
-                margin: 0 auto 2rem;
-            }
-            #profile,
-            .section-container {
-                display: block;
-            }
-            .arrow {
-                display: none;
-            }
-            .cert-grid {
-                grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-            }
-        }
-
-        @media screen and (max-width: 600px) {
-            .title {
-                font-size: 2rem;
-            }
-            .cert-tabs {
-                gap: 0.5rem;
-            }
-            .cert-tab {
-                padding: 0.75rem 1.5rem;
-                font-size: 0.9rem;
-            }
-            .cert-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <nav id="desktop-nav"> 
         <div class="logo">Youssef Abbas</div>
@@ -582,9 +14,8 @@
             <ul class="nav-links">
                 <li><a href="#about">About</a></li>
                 <li><a href="#skills">Skills</a></li>
-                <li><a href="#certificates">Certificates</a></li>
-                <li><a href="#experience">Experience</a></li>
                 <li><a href="#projects">Projects</a></li>
+                <li><a href="#certificates">Certificates</a></li>
                 <li><a href="#contact">Contact</a></li>
             </ul>
         </div>
@@ -604,12 +35,10 @@
                 <ul>
                     <li><a href="#about" onclick="toggleMenu()">About</a></li>
                     <li><a href="#skills" onclick="toggleMenu()">Skills</a></li>
-                    <li><a href="#certificates" onclick="toggleMenu()">Certificates</a></li>
-                    <li><a href="#experience" onclick="toggleMenu()">Experience</a></li>
                     <li><a href="#projects" onclick="toggleMenu()">Projects</a></li>
+                    <li><a href="#certificates" onclick="toggleMenu()">Certificates</a></li>
                     <li><a href="#contact" onclick="toggleMenu()">Contact</a></li>
                 </ul>
-
             </div>
         </div>
     </nav>
@@ -627,8 +56,12 @@
                 <button class="btn btn-color-1" onclick="location.href='./#contact'">Contact Info</button>
             </div>
             <div id="socials-container">
-                <img src="./assets/linkedin-2.png" alt="My LinkedIn Profile" class="icon" onclick="location.href='https://www.linkedin.com/in/youssefabbas2001'">
-                <img src="./assets/github-2.png" alt="My GitHub Profile" class="icon" onclick="location.href='https://github.com/YoussefAbbas2001'">
+                <a href="https://www.linkedin.com/in/youssefabbas2001" target="_blank" rel="noopener noreferrer">
+                    <img src="./assets/linkedin-2.png" alt="My LinkedIn Profile" class="icon">
+                </a>
+                <a href="https://github.com/YoussefAbbas2001" target="_blank" rel="noopener noreferrer">
+                    <img src="./assets/github-2.png" alt="My GitHub Profile" class="icon">
+                </a>
             </div>
         </div>
     </section>
@@ -659,7 +92,6 @@
     <section id="skills">
         <h1 class="title">Skills</h1>
         <div class="cert-grid">
-
             <div class="cert-card">
                 <div class="cert-icon">🤖</div>
                 <div class="cert-name">Artificial Intelligence</div>
@@ -725,11 +157,131 @@
                     <li>Problem Solving & Research</li>
                 </ul>
             </div>
-
         </div>
     </section>
 
+    <section id="projects">
+        <h1 class="title">Projects</h1>
+        <div class="projects-grid">
 
+            <!-- Project 1: Airport Simulation -->
+            <div class="project-card">
+                <div class="project-header">
+                    <div class="project-number">01</div>
+                    <h2 class="project-title">Airport Simulation Backend</h2>
+                    <p class="project-subtitle">Qt / C++ Backend for Unreal Engine Simulators</p>
+                </div>
+
+                <div class="project-body">
+                    <div class="project-tags">
+                        <span class="project-tag">C++</span>
+                        <span class="project-tag">Qt</span>
+                        <span class="project-tag">Sockets</span>
+                        <span class="project-tag">Simulation</span>
+                        <span class="project-tag">Unreal Engine</span>
+                    </div>
+
+                    <p class="project-description">
+                        Developed high-performance Qt/C++ backend applications supporting Unreal Engine airport simulations for Air Force College training systems.
+                    </p>
+
+                    <div class="project-meta">
+                        <div class="meta-item">
+                            <span class="meta-icon">📅</span>
+                            <span class="meta-label">Duration:</span>
+                            <span class="meta-value">Dec 2024 – Apr 2025</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-icon">👤</span>
+                            <span class="meta-label">Role:</span>
+                            <span class="meta-value">C++ / Qt Developer</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-icon">🎯</span>
+                            <span class="meta-label">Domain:</span>
+                            <span class="meta-value">Military Simulation Systems</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="view-more-btn" onclick="toggleProject(this.closest('.project-card'))">
+                        <span>View Details</span>
+                        <span class="arrow-icon">▼</span>
+                    </button>
+                </div>
+
+                <div class="project-expanded">
+                    <div class="expanded-content">
+                        <div class="project-media">
+                            <iframe
+                                src="https://drive.google.com/file/d/1A0kgLvFKMqr8itrj5mJRkUKAqsGTan1r/preview"
+                                allow="autoplay"
+                                allowfullscreen>
+                            </iframe>
+                        </div>
+
+                        <p class="project-description">
+                            <strong>Full Description:</strong><br>
+                            Developed multiple high-performance Qt/C++ backend applications supporting Unreal Engine airport simulations for Air Force College training systems. Focused on real-time data exchange, simulator synchronization, and robust socket-based communication. The system handles complex data flow between multiple simulation instances and provides reliable communication protocols for mission-critical training scenarios.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Project 2 Template -->
+            <div class="project-card">
+                <div class="project-header">
+                    <div class="project-number">02</div>
+                    <h2 class="project-title">Your Next Project</h2>
+                    <p class="project-subtitle">Brief description of the project</p>
+                </div>
+
+                <div class="project-body">
+                    <div class="project-tags">
+                        <span class="project-tag">Python</span>
+                        <span class="project-tag">AI</span>
+                        <span class="project-tag">Computer Vision</span>
+                    </div>
+
+                    <p class="project-description">
+                        Brief summary of what this project is about and its key achievements.
+                    </p>
+
+                    <div class="project-meta">
+                        <div class="meta-item">
+                            <span class="meta-icon">📅</span>
+                            <span class="meta-label">Duration:</span>
+                            <span class="meta-value">Month Year – Month Year</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-icon">👤</span>
+                            <span class="meta-label">Role:</span>
+                            <span class="meta-value">Your Role</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="meta-icon">🎯</span>
+                            <span class="meta-label">Domain:</span>
+                            <span class="meta-value">Project Domain</span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="view-more-btn" onclick="toggleProject(this.closest('.project-card'))">
+                        <span>View Details</span>
+                        <span class="arrow-icon">▼</span>
+                    </button>
+                </div>
+
+                <div class="project-expanded">
+                    <div class="expanded-content">
+                        <p class="project-description">
+                            <strong>Full Description:</strong><br>
+                            Add your detailed project description here. Include technical challenges, solutions implemented, and key outcomes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
 
     <section id="certificates">
         <h1 class="title">Certificates & Achievements</h1>
@@ -744,42 +296,42 @@
 
         <div id="ai" class="cert-content active">
             <div class="cert-grid">
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_neural_networks_and_DL.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_neural_networks_and_DL.png')">
                     <div class="cert-icon">🧠</div>
                     <div class="cert-name">Neural Networks and Deep Learning</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_Convolutional_neural_networks.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_Convolutional_neural_networks.png')">
                     <div class="cert-icon">🔬</div>
                     <div class="cert-name">Convolutional Neural Networks</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_improving_neural_nets.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_improving_neural_nets.png')">
                     <div class="cert-icon">⚡</div>
                     <div class="cert-name">Improving Deep Neural Networks</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_ML_AdvanceAlgorithms.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_ML_AdvanceAlgorithms.png')">
                     <div class="cert-icon">🤖</div>
                     <div class="cert-name">Advanced ML Algorithms</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera RQ895EK2AG5Y.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera RQ895EK2AG5Y.png')">
                     <div class="cert-icon">📊</div>
                     <div class="cert-name">Machine Learning Specialization</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_structure_ml_projects.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_structure_ml_projects.png')">
                     <div class="cert-icon">🏗️</div>
                     <div class="cert-name">Structuring ML Projects</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Coursera_Supervised_learning.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Coursera_Supervised_learning.png')">
                     <div class="cert-icon">📈</div>
                     <div class="cert-name">Supervised Machine Learning</div>
                     <div class="cert-provider">Coursera</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/AI/Introduction_AI_Simpliliearn.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/AI/Introduction_AI_Simpliliearn.png')">
                     <div class="cert-icon">🎓</div>
                     <div class="cert-name">Introduction to AI</div>
                     <div class="cert-provider">Simplilearn</div>
@@ -789,32 +341,32 @@
 
         <div id="datascience" class="cert-content">
             <div class="cert-grid">
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/Fwd_Data_Analysis_Chanllenger.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/Fwd_Data_Analysis_Chanllenger.png')">
                     <div class="cert-icon">📊</div>
                     <div class="cert-name">Data Analysis Challenger</div>
                     <div class="cert-provider">FWD</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/Introduction_to_dataAnalytics.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/Introduction_to_dataAnalytics.png')">
                     <div class="cert-icon">📉</div>
                     <div class="cert-name">Introduction to Data Analytics</div>
                     <div class="cert-provider">Professional Certificate</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/kaggle_Intro to Machine Learning.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/kaggle_Intro to Machine Learning.png')">
                     <div class="cert-icon">🔍</div>
                     <div class="cert-name">Intro to Machine Learning</div>
                     <div class="cert-provider">Kaggle</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/Kaggle_Intro to Programming.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/Kaggle_Intro to Programming.png')">
                     <div class="cert-icon">💻</div>
                     <div class="cert-name">Intro to Programming</div>
                     <div class="cert-provider">Kaggle</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/Youssef_Abbas2001 - Data Cleaning.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/Youssef_Abbas2001 - Data Cleaning.png')">
                     <div class="cert-icon">🧹</div>
                     <div class="cert-name">Data Cleaning</div>
                     <div class="cert-provider">Kaggle</div>
                 </div>
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Data Science/Youssef_Abbas2001 - Pandas.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Data Science/Youssef_Abbas2001 - Pandas.png')">
                     <div class="cert-icon">🐼</div>
                     <div class="cert-name">Pandas</div>
                     <div class="cert-provider">Kaggle</div>
@@ -824,7 +376,7 @@
 
         <div id="embedded" class="cert-content">
             <div class="cert-grid">
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Embedded/FWD_Embedded.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Embedded/FWD_Embedded.png')">
                     <div class="cert-icon">⚙️</div>
                     <div class="cert-name">Embedded Systems</div>
                     <div class="cert-provider">FWD</div>
@@ -834,7 +386,7 @@
 
         <div id="competitions" class="cert-content">
             <div class="cert-grid">
-                <div class="cert-card" onclick="openModal('./assets/Certificates/MATE/MATE_EGYPT_REGIONAL_ROVCertificate_Youssef Abbas.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/MATE/MATE_EGYPT_REGIONAL_ROVCertificate_Youssef Abbas.png')">
                     <div class="cert-icon">🏆</div>
                     <div class="cert-name">MATE ROV Competition</div>
                     <div class="cert-provider">MATE Egypt Regional</div>
@@ -844,7 +396,7 @@
 
         <div id="softskills" class="cert-content">
             <div class="cert-grid">
-                <div class="cert-card" onclick="openModal('./assets/Certificates/Softskills/WorkSmarter.png')">
+                <div class="cert-card" onclick="openCertModal('./assets/Certificates/Softskills/WorkSmarter.png')">
                     <div class="cert-icon">💡</div>
                     <div class="cert-name">Work Smarter</div>
                     <div class="cert-provider">Professional Development</div>
@@ -853,72 +405,41 @@
         </div>
     </section>
 
-    <!-- Modal -->
-    <div id="certModal" class="modal" onclick="closeModal()">
+    <section id="contact">
+        <h1 class="title">Get In Touch</h1>
+        <div class="contact-container">
+            <div class="contact-info-upper-container">
+                <div class="contact-info-container">
+                    <img src="./assets/email.png" alt="Email icon" class="icon contact-icon email-icon" />
+                    <p><a href="mailto:youssefabbas.2001.1911@gmail.com">youssefabbas.2001.1911@gmail.com</a></p>
+                </div>
+                <div class="contact-info-container">
+                    <img src="./assets/linkedin-2.png" alt="LinkedIn icon" class="icon contact-icon" />
+                    <p><a href="https://www.linkedin.com/in/youssefabbas2001" target="_blank" rel="noopener noreferrer">LinkedIn</a></p>
+                </div>
+                <div class="contact-info-container">
+                    <img src="./assets/github-2.png" alt="GitHub icon" class="icon contact-icon" />
+                    <p><a href="https://github.com/YoussefAbbas2001" target="_blank" rel="noopener noreferrer">GitHub</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>Copyright &#169; 2025 Youssef Abbas. All Rights Reserved.</p>
+    </footer>
+
+    <!-- Modals -->
+    <div id="certModal" class="modal" onclick="closeCertModal()">
         <span class="close-modal">&times;</span>
-        <img class="modal-content" id="modalImage">
+        <img class="modal-content" id="certModalImage">
     </div>
 
-    <script>
-        function toggleMenu() {
-            const menu = document.querySelector(".menu-links");
-            const icon = document.querySelector(".hamburger-icon");
-            menu.classList.toggle("open");
-            icon.classList.toggle("open");
-        }
+    <div id="projectModal" class="modal" onclick="closeProjectModal()">
+        <span class="close-modal">&times;</span>
+        <img class="modal-content" id="projectModalImage">
+    </div>
 
-        // Enable dark mode by default
-        document.body.classList.add('dark-mode');
-        document.getElementById('dark-mode-toggle').textContent = '☀️';
-        if (document.getElementById('dark-mode-toggle-mobile')) {
-            document.getElementById('dark-mode-toggle-mobile').textContent = '☀️';
-        }
-
-        // Toggle dark mode and icon
-        document.getElementById('dark-mode-toggle').onclick = function() {
-            document.body.classList.toggle('dark-mode');
-            this.textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
-            if (document.getElementById('dark-mode-toggle-mobile')) {
-                document.getElementById('dark-mode-toggle-mobile').textContent = this.textContent;
-            }
-        };
-
-        const mobileToggle = document.getElementById('dark-mode-toggle-mobile');
-        if (mobileToggle) {
-            mobileToggle.onclick = function() {
-                document.body.classList.toggle('dark-mode');
-                this.textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
-                document.getElementById('dark-mode-toggle').textContent = this.textContent;
-            };
-        }
-
-        // Certificate tabs functionality
-        function showCertificates(category) {
-            // Hide all certificate contents
-            const contents = document.querySelectorAll('.cert-content');
-            contents.forEach(content => content.classList.remove('active'));
-
-            // Remove active class from all tabs
-            const tabs = document.querySelectorAll('.cert-tab');
-            tabs.forEach(tab => tab.classList.remove('active'));
-
-            // Show selected content and activate tab
-            document.getElementById(category).classList.add('active');
-            event.target.classList.add('active');
-        }
-
-        // Modal functionality
-        function openModal(imageSrc) {
-            const modal = document.getElementById('certModal');
-            const modalImg = document.getElementById('modalImage');
-            modal.classList.add('active');
-            modalImg.src = imageSrc;
-        }
-
-        function closeModal() {
-            const modal = document.getElementById('certModal');
-            modal.classList.remove('active');
-        }
-    </script>
+    <script src="script.js"></script>
 </body>
 </html>
