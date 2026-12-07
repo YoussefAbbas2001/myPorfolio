@@ -31,6 +31,9 @@ const projects = defineCollection({
         doc: z.url().optional(),
       })
       .default({}),
+    /** Cover image path under /public (e.g. /images/projects/my-project.webp). A designed cover is used when empty. */
+    cover: z.string().optional(),
+    coverAlt: z.string().optional(),
     /** YouTube embed URL or Google Drive /preview URL. */
     video: z.url().optional(),
     highlights: z.array(z.string()).default([]),

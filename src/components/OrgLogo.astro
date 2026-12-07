@@ -1,0 +1,42 @@
+---
+import { url } from '@/utils';
+
+interface Props {
+  name: string;
+  /** Image path under /public. Falls back to initials when missing. */
+  logo?: string;
+  size?: 'sm' | 'md';
+}
+const { name, logo, size = 'md' } = Astro.props;
+const initials = name
+  .replace(/[^A-Za-z\s.]/g, '')
+  .split(/[\s.]+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w) => w[0]!.toUpperCase())
+  .join('');
+const box = size === 'sm' ? 'size-10 rounded-lg text-xs' : 'size-12 rounded-xl text-sm';
+---
+
+{
+  logo ? (
+    <img
+      src={url(logo)}
+      alt={`${name} logo`}
+      width="48"
+      height="48"
+      loading="lazy"
+      class:list={[box, 'shrink-0 border border-zinc-200 bg-white object-contain p-1.5 dark:border-zinc-800']}
+    />
+  ) : (
+    <span
+      aria-hidden="true"
+      class:list={[
+        box,
+        'inline-flex shrink-0 items-center justify-center border border-accent-500/20 bg-accent-500/10 font-semibold text-accent-700 dark:text-accent-400',
+      ]}
+    >
+      {initials}
+    </span>
+  )
+}
