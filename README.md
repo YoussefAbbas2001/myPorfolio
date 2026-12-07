@@ -59,6 +59,6 @@ public/                    # static files: CV, certificates, images, favicon
 
 ## Deployment
 
-**GitHub Pages (set up):** in the repository go to *Settings → Pages → Build and deployment* and choose **GitHub Actions**. Every push to `master` then publishes to `https://youssefabbas2001.github.io/myPorfolio`.
+**Netlify (current):** `netlify.toml` holds the build settings (`npm run build`, publish `dist`, Node 24), so every push to `master` deploys automatically and every pull request gets a preview link. Netlify's own `URL` is used for canonical links and social previews; to use a custom domain, add it in Netlify and set the `SITE_URL` environment variable to it.
 
-**Custom domain or Vercel / Netlify:** set the environment variables `SITE_URL` (e.g. `https://youssefabbas.dev`) and `BASE_PATH=/`. Build command `npm run build`, output directory `dist`.
+**GitHub Pages (optional):** enable Pages with *Settings → Pages → Source: GitHub Actions*, then run the "Deploy to GitHub Pages" workflow (or re-enable its `push` trigger). It serves the site at `https://youssefabbas2001.github.io/myPorfolio`.
