@@ -1,0 +1,33 @@
+---
+title: DEBI 2023 Autonomous Competition Robot
+summary: A fully autonomous TurtleBot3 that finds and shoots colored balls into the opponent's field, using YOLOv8 perception, particle-filter localization and DWA navigation.
+category: robotics
+stack: [ROS Noetic, YOLOv8, Python, AMCL, DWA, PID, LiDAR, Gazebo]
+role: Robotics & vision developer
+type: Competition
+period: Apr 2023
+date: 2023-04-27
+featured: true
+links:
+  repo: https://github.com/YoussefAbbas2001/AU_DEBI23
+highlights:
+  - YOLOv8n trained on 2,000 images of colored balls, tuned for high recall
+  - Hue augmentation to make detection robust to ball color
+  - LiDAR particle-filter localization (AMCL) on a known map with DWA local planning
+---
+
+## The challenge
+
+DEBI 2023 is an autonomous robotics competition where two robots face off and shoot colored balls into the opponent's half. After 10 minutes, the team with the fewest balls on its side wins. No remote control is allowed.
+
+## Perception
+
+We trained a **YOLOv8n** detector on a dataset of about **2,000 images** of solid balls in different colors and validated it on 200 images. To make the model less sensitive to color, I augmented the **hue** of the training images. For this game, recall mattered more than precision: missing a ball costs more than chasing a false one.
+
+## Localization & navigation
+
+The robot fuses **LiDAR, a mono camera and wheel encoders**. It localizes with a **particle filter (AMCL)** that matches LiDAR scans to a predefined map, and navigates with the **Dynamic Window Approach** local planner. **PID** controllers handle precise position control in the different zones of the field.
+
+## Simulation first
+
+The whole stack runs in Gazebo with a custom DEBI world, so strategies could be tested before touching the real robot.

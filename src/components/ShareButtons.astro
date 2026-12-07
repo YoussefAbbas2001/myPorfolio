@@ -1,0 +1,59 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  title: string;
+  /** Absolute URL of the page to share. */
+  link: string;
+}
+const { title, link } = Astro.props;
+const enc = encodeURIComponent;
+const targets = [
+  { name: 'LinkedIn', icon: 'linkedin', href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(link)}` },
+  { name: 'X', icon: 'x', href: `https://x.com/intent/post?text=${enc(title)}&url=${enc(link)}` },
+  { name: 'Email', icon: 'mail', href: `mailto:?subject=${enc(title)}&body=${enc(link)}` },
+] as const;
+const btn =
+  'inline-flex size-9 items-center justify-center rounded-full border border-zinc-200 text-zinc-600 transition hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:hover:text-zinc-100';
+---
+
+<div class="flex flex-wrap items-center gap-2" data-share data-title={title} data-url={link}>
+  <span class="mr-1 text-sm text-zinc-500">Share</span>
+  <button type="button" class={`${btn} hidden`} data-native-share aria-label="Share with your device">
+    <Icon name="share" size={16} />
+  </button>
+  {
+    targets.map((t) => (
+      <a href={t.href} target="_blank" rel="noopener" class={btn} aria-label={`Share on ${t.name}`} title={`Share on ${t.name}`}>
+        <Icon name={t.icon} size={16} />
+      </a>
+    ))
+  }
+  <button type="button" class={btn} data-copy-link aria-label="Copy link" title="Copy link">
+    <Icon name="link" size={16} class="[[data-copied]_&]:hidden" />
+    <Icon name="check" size={16} class="hidden text-accent-600 [[data-copied]_&]:block" />
+  </button>
+</div>
+
+<script>
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-share]').forEach((el) => {
+      const title = el.dataset.title ?? document.title;
+      const link = el.dataset.url ?? location.href;
+      const native = el.querySelector<HTMLButtonElement>('[data-native-share]');
+      if (native && 'share' in navigator) {
+        native.classList.remove('hidden');
+        native.onclick = () => navigator.share({ title, url: link }).catch(() => {});
+      }
+      const copy = el.querySelector<HTMLButtonElement>('[data-copy-link]');
+      if (copy) {
+        copy.onclick = async () => {
+          await navigator.clipboard.writeText(link);
+          copy.setAttribute('data-copied', '');
+          setTimeout(() => copy.removeAttribute('data-copied'), 1800);
+        };
+      }
+    });
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

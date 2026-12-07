@@ -1,0 +1,59 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { projectCategories, type ProjectCategory } from '@/config/site';
+import { getProjects } from '@/utils';
+
+const projects = await getProjects();
+const counts = projects.reduce<Record<string, number>>((acc, p) => ((acc[p.data.category] = (acc[p.data.category] ?? 0) + 1), acc), {});
+const categories = (Object.keys(projectCategories) as ProjectCategory[]).filter((c) => counts[c]);
+const filterBtn =
+  'rounded-full border px-3 py-1.5 text-sm transition border-zinc-200 text-zinc-600 hover:border-zinc-400 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
+---
+
+<BaseLayout title="Projects" description="Projects by Youssef Abbas across AI, computer vision, robotics, simulation and embedded systems.">
+  <section class="container-wide pt-14 pb-10 sm:pt-20">
+    <p class="eyebrow mb-2">Projects</p>
+    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Things I've built</h1>
+    <p class="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-400">
+      From sensor fusion on autonomous platforms to real-time C++ simulators and competition robots. Each project has its own page with the details, stack and demos.
+    </p>
+
+    <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category" data-filters>
+      <button type="button" class={filterBtn} data-filter="all" aria-pressed="true">All <span class="opacity-60">{projects.length}</span></button>
+      {
+        categories.map((c) => (
+          <button type="button" class={filterBtn} data-filter={c} aria-pressed="false">
+            {projectCategories[c]} <span class="opacity-60">{counts[c]}</span>
+          </button>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container-wide">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-grid>
+      {projects.map((p) => <ProjectCard project={p} compact />)}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  function init() {
+    const wrap = document.querySelector<HTMLElement>('[data-filters]');
+    if (!wrap) return;
+    const buttons = [...wrap.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+    const cards = [...document.querySelectorAll<HTMLElement>('[data-grid] [data-category]')];
+    const apply = (value: string) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === value)));
+      cards.forEach((c) => (c.parentElement === null ? null : c.classList.toggle('hidden', value !== 'all' && c.dataset.category !== value)));
+      const u = new URL(location.href);
+      value === 'all' ? u.searchParams.delete('category') : u.searchParams.set('category', value);
+      history.replaceState(history.state, '', u);
+    };
+    buttons.forEach((b) => (b.onclick = () => apply(b.dataset.filter!)));
+    const initial = new URL(location.href).searchParams.get('category');
+    if (initial && buttons.some((b) => b.dataset.filter === initial)) apply(initial);
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

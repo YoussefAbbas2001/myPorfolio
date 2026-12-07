@@ -1,0 +1,31 @@
+---
+title: Article template (draft, not published)
+description: Copy this file, or run `npm run new:article "My title"`, to start a new article.
+date: 2026-01-01
+tags: [template]
+draft: true
+---
+
+Drafts (`draft: true`) are visible when you run `npm run dev` but are **not** published.
+
+## Headings become the table of contents
+
+Use `##` and `###` headings. With three or more, a sticky "On this page" menu appears on wide screens.
+
+## Code
+
+```cpp
+int main() { return 0; }
+```
+
+## Images
+
+Put images in `public/images/articles/` and reference them like `![Alt text](/images/articles/photo.webp)`.
+
+## Videos
+
+Because this is MDX you can use components, for example:
+
+import VideoEmbed from '@/components/VideoEmbed.astro';
+
+<VideoEmbed src="https://www.youtube.com/embed/4clcLqwAC7U" title="Demo" />

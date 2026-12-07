@@ -1,0 +1,38 @@
+---
+title: Late Sensor Fusion System
+summary: A decision-level fusion pipeline that combines 5 fisheye cameras, 3 LiDARs and 3 radars into one robust picture of the world for an autonomous platform.
+category: robotics
+stack: [Sensor Fusion, C++, PCL, Python, ROS, Computer Vision, LiDAR, Radar]
+role: AI / Robotics Engineer
+type: Research & applied project
+period: Oct – Nov 2025
+date: 2025-11-01
+featured: true
+video: https://www.youtube.com/embed/4clcLqwAC7U
+links:
+  doc: https://drive.google.com/file/d/1pqVlQbwbe1r4-Mw1izZDfPubzPWjGFhs/view
+highlights:
+  - Fuses 11 sensors (5 fisheye cameras, 3 LiDARs, 3 radars) at the decision level
+  - Camera detections give semantics, LiDAR gives accurate depth and position
+  - Stays reliable under occlusion, lighting changes and sensor noise
+---
+
+## The problem
+
+No single sensor is enough for autonomous perception. Cameras understand *what* an object is but are poor at *where* it is. LiDAR measures distance precisely but has no idea what it is looking at. Radar works in bad weather but is sparse and noisy.
+
+## The approach
+
+I implemented a **late (decision-level) fusion** pipeline. Each sensor stream is processed independently:
+
+- **Cameras** run object detection and provide class labels and 2D boxes.
+- **LiDARs** provide 3D clusters with accurate depth and spatial localization (C++ with PCL).
+- **Radars** add range and velocity measurements.
+
+The independent detections are then associated and fused into a single set of tracked objects. Because each branch works on its own, the system degrades gracefully: if one sensor is blinded or noisy, the others still carry the scene.
+
+## Why late fusion
+
+Late fusion keeps each perception module simple, testable and swappable. A new detector or an extra sensor can be added without retraining the whole stack, which makes it a practical choice for real vehicles with many heterogeneous sensors.
+
+The full technical write-up is linked above as documentation.

@@ -1,0 +1,32 @@
+---
+title: ROV Video Streaming Lab & Workshop
+summary: A complete teaching kit for real-time video on underwater robots, with a Streamlit "Encoding Lab", 35 notebook experiments, an 87-slide deck and field guides for debugging video.
+category: robotics
+stack: [Python, Streamlit, FFmpeg, x264, NVENC, Jetson, Raspberry Pi 5, Jupyter]
+role: Author & instructor
+type: Workshop for M.I.A Robotics
+period: 2026
+date: 2026-11-28
+featured: true
+links:
+  repo: https://github.com/YoussefAbbas2001/video-streaming
+highlights:
+  - Encoding Lab app with live camera, encoder sweeps, bandwidth budget and reports
+  - 35 hands-on experiments in slide order, most with live sliders
+  - Field guide with 45 picture-quality symptoms and a 10-second ROV health-check script
+---
+
+> A video stream is not just a camera feed. It is a real-time information pipeline with limited bandwidth, processing power and latency budget.
+
+## Why
+
+ROV pilots fly by video. When the picture freezes, smears or lags, the mission stops. Team members needed a way to *understand* streaming, not just copy commands, so I built a full workshop around hands-on experiments.
+
+## What's inside
+
+- **ROV Encoding Lab** (Streamlit): encode clips, compare MJPEG passthrough vs x264 vs NVENC on a live camera with a latency overlay, sweep encoder settings, measure the bandwidth budget of the actual computer (Pi 5, Jetson, laptop) and export a report.
+- **Session notebook**: 35 experiments that follow the slides one by one.
+- **Field guides**: measuring and diagnosing the stream (45 problems with pictures), choosing cameras and the encoder board (Jetson Nano vs Raspberry Pi 5, heat), and practical FFmpeg recipes.
+- **Experiments on the real ROV**: a member handbook plus a leader's guide with six 90-minute session recipes and an answer key.
+- **Debug checklist** and `rov_healthcheck.sh`, which runs about 20 checks in 10 seconds.
+- **Engineering practice**: issue forms, a PR template and CI that runs tests on every pull request.

@@ -1,0 +1,79 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ArticleCard from '@/components/ArticleCard.astro';
+import Icon from '@/components/Icon.astro';
+import { getArticles, getTags, url } from '@/utils';
+
+const articles = await getArticles();
+const tags = getTags(articles);
+---
+
+<BaseLayout title="Articles" description="Articles by Youssef Abbas on robotics, computer vision, sensor fusion and engineering practice.">
+  <section class="container-page pt-14 pb-8 sm:pt-20">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="eyebrow mb-2">Articles</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Notes & write-ups</h1>
+      </div>
+      <a href={url('/rss.xml')} class="btn btn-ghost shrink-0 !px-3" title="Subscribe via RSS"><Icon name="rss" size={16} /> RSS</a>
+    </div>
+    <p class="mt-3 text-zinc-600 dark:text-zinc-400">What I learn while building robots and AI systems. Every article has its own page, so you can share it on its own.</p>
+
+    <label class="relative mt-8 block">
+      <span class="sr-only">Search articles</span>
+      <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-zinc-400" />
+      <input
+        type="search"
+        placeholder="Search articles…"
+        class="w-full rounded-full border border-zinc-200 bg-transparent py-2.5 pr-4 pl-10 text-sm placeholder:text-zinc-400 focus:border-zinc-400 focus:outline-none dark:border-zinc-800 dark:focus:border-zinc-600"
+        data-search
+      />
+    </label>
+
+    {
+      tags.length > 0 && (
+        <div class="mt-4 flex flex-wrap gap-2">
+          {tags.map((t) => (
+            <a href={url(`/articles/tags/${t.slug}`)} class="chip transition hover:border-zinc-400 hover:text-zinc-900 dark:hover:border-zinc-600 dark:hover:text-zinc-100">
+              #{t.tag} <span class="ml-1 opacity-60">{t.count}</span>
+            </a>
+          ))}
+        </div>
+      )
+    }
+  </section>
+
+  <section class="container-page">
+    <div class="divide-y divide-zinc-200 dark:divide-zinc-800" data-list>
+      {
+        articles.map((a) => (
+          <div data-search-text={`${a.data.title} ${a.data.description} ${a.data.tags.join(' ')}`.toLowerCase()}>
+            <ArticleCard article={a} />
+          </div>
+        ))
+      }
+    </div>
+    <p class="hidden py-10 text-center text-sm text-zinc-500" data-empty>No articles match your search.</p>
+    {articles.length === 0 && <p class="py-10 text-center text-sm text-zinc-500">First articles coming soon.</p>}
+  </section>
+</BaseLayout>
+
+<script>
+  function init() {
+    const input = document.querySelector<HTMLInputElement>('[data-search]');
+    if (!input) return;
+    const rows = [...document.querySelectorAll<HTMLElement>('[data-search-text]')];
+    const empty = document.querySelector<HTMLElement>('[data-empty]');
+    input.oninput = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      rows.forEach((r) => {
+        const match = !q || q.split(/\s+/).every((w) => r.dataset.searchText!.includes(w));
+        r.classList.toggle('hidden', !match);
+        if (match) shown++;
+      });
+      empty?.classList.toggle('hidden', shown > 0);
+    };
+  }
+  document.addEventListener('astro:page-load', init);
+</script>
