@@ -2,8 +2,8 @@
   "name": "Youssef Abbas",
   "role": "AI & Robotics Engineer",
   "location": "Alexandria, Egypt",
-  "tagline": "I build perception, autonomy and simulation systems: from sensor fusion on real robots to real-time C++ backends.",
-  "description": "Youssef Abbas, AI & Robotics Engineer. Computer vision, sensor fusion, ROS, simulation and embedded AI. Projects, articles and CV.",
+  "tagline": "I build perception, autonomy and real-time video systems: from sensor fusion on real robots to GPU video pipelines in modern C++.",
+  "description": "Youssef Abbas, AI & Robotics Engineer. Computer vision, real-time video systems, sensor fusion, ROS and simulation. Projects, articles and CV.",
   "availableForWork": true,
   "availability": "Open to AI, Robotics and Software roles",
   "email": "youssefabbas.2001.1911@gmail.com",
@@ -15,7 +15,7 @@
     "linkedin": "https://www.linkedin.com/in/youssefabbas2001"
   },
   "aboutTitle": "Hi, I'm Youssef 👋",
-  "aboutBio": "I'm an AI and Robotics Engineer from Alexandria, Egypt. I like the part of engineering where models meet the real world: cameras, LiDARs and radars that disagree, robots that have to decide in milliseconds, and simulators that have to feel real.\n\nMy work spans computer vision and NLP, sensor fusion and SLAM, and deploying models on embedded and resource-constrained hardware with ROS, C++ and Python. I've also built high-performance Qt/C++ back-ends for Unreal Engine simulators, and I spent three years at M.I.A Robotics building competition robots, leading the computer vision team and running the training program.",
+  "aboutBio": "I'm an AI and Robotics Engineer from Alexandria, Egypt. I like the part of engineering where models meet the real world: cameras, LiDARs and radars that disagree, robots that have to decide in milliseconds, video that has to arrive instantly, and simulators that have to feel real.\n\nToday I'm a C++ & Computer Vision Engineer at MCS Oil & Gas, building a GPU-accelerated video streaming and recording platform with sub-20 ms latency.\n\nMy work spans computer vision and NLP, sensor fusion and SLAM, and deploying models on embedded and resource-constrained hardware with ROS, C++ and Python. I've also built high-performance Qt/C++ back-ends for Unreal Engine simulators, and I spent three years at M.I.A Robotics building competition robots, leading the computer vision team and running the training program.",
   "contactTitle": "Let's build something together",
   "contactText": "Working on perception, autonomy, simulation or an AI product? I'm happy to talk about roles, freelance work or collaborations."
 }

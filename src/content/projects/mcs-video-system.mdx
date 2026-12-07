@@ -1,0 +1,163 @@
+---
+title: MCS Video System & Video Player
+summary: A GPU-accelerated, plugin-based platform in modern C++ for capturing, recording, streaming and playing live video, with zero-copy pipelines and sub-20 ms end-to-end latency.
+category: video
+stack: [C++23, FFmpeg, OpenGL, NVENC / NVDEC, RTSP / RTP, WebRTC, SRT, MediaMTX, ZeroMQ, CMake]
+role: C++ & Computer Vision Engineer
+type: Full-time, remote (MCS Oil & Gas)
+period: Dec 2025 – Present
+date: 2026-12-01
+cover: /images/projects/mcs-video-system.webp
+coverAlt: The MCS Video Player showing four live camera feeds, with latency, frame-rate and zero-copy pipeline metrics
+featured: true
+highlights:
+  - Sub-20 ms end-to-end (glass-to-glass) latency on the local pipeline
+  - Zero-copy GPU path from hardware decode through rendering to hardware encode
+  - NVENC / NVDEC with automatic CPU fallback and live performance metrics
+  - OpenGL player at a steady 60 FPS, with overlays and many sessions at once
+  - Plugin architecture for devices, encoders, containers and streaming protocols
+  - Modern streaming layer for LAN, internet and lossy links (RTSP, WebRTC, SRT)
+---
+
+## Overview
+
+At **MCS Oil & Gas** I build the company's next-generation video platform: two C++23 applications that together capture, process, record, stream and display live video from field cameras.
+
+- **MCS Video System** is the engine. It opens camera devices, decodes and processes frames, records to disk and publishes live streams.
+- **MCS Video Player** is the operator's window. It subscribes to one or many live streams and renders them with overlays, with no visible delay.
+
+The goal is simple to state and hard to do: video should reach the operator's screen as close to *instantly* as physics allows, never freeze, and keep working on a weak network. It should also be easy to extend with new cameras, codecs and protocols without touching the core.
+
+<div class="not-prose my-8 grid gap-3 sm:grid-cols-4">
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">&lt;20 ms</p><p class="mt-1 text-xs text-zinc-500">end-to-end latency</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">60 FPS</p><p class="mt-1 text-xs text-zinc-500">steady rendering</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">0-copy</p><p class="mt-1 text-xs text-zinc-500">GPU frame path</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">3</p><p class="mt-1 text-xs text-zinc-500">transports: LAN, internet, lossy</p></div>
+</div>
+
+## My role
+
+I own the C++ video core end to end: the architecture, the GPU pipeline, the renderer, the recording path and the design of the new streaming layer. Day to day that means writing performance-critical C++23, profiling frame by frame, designing the plugin interfaces other developers build on, and writing the design documents and benchmarks that decide which technologies the product uses.
+
+## Architecture
+
+The platform follows a **publisher → media server → subscriber** model. The Video System publishes, a media server distributes, and any number of players (or other Video System instances, or a browser) subscribe. A separate lightweight **control plane** carries commands and state; video never goes through it.
+
+<div class="not-prose my-8 grid items-stretch gap-3 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+  <div class="card p-4">
+    <p class="eyebrow">Publisher</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">MCS Video System</p>
+    <p class="mt-2 text-zinc-500">Cameras → decode → process → encode. Records to disk and publishes live.</p>
+  </div>
+  <div class="hidden items-center text-zinc-400 md:flex">→</div>
+  <div class="card p-4">
+    <p class="eyebrow">Distribution</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">Media server</p>
+    <p class="mt-2 text-zinc-500">Fans one stream out to many viewers over RTSP, WebRTC or SRT.</p>
+  </div>
+  <div class="hidden items-center text-zinc-400 md:flex">→</div>
+  <div class="card p-4">
+    <p class="eyebrow">Subscribers</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">MCS Video Player</p>
+    <p class="mt-2 text-zinc-500">Plus other Video System instances and plain web browsers.</p>
+  </div>
+</div>
+
+### A plugin for everything that changes
+
+Hardware and protocols change much faster than the core of a video system, so everything that varies is a plugin behind a small, stable interface:
+
+| Plugin type | What it does | Examples |
+| --- | --- | --- |
+| **Device** | Opens a source and produces frames | Cameras, capture hardware, network streams |
+| **Decoder / Encoder** | Converts between compressed and raw frames | NVDEC / NVENC on the GPU, FFmpeg software codecs |
+| **Container** | Writes recordings to disk | Standard video file formats |
+| **Streaming** | Sends or receives live video | RTSP / RTP, WebRTC (WHIP / WHEP), SRT |
+
+The core only knows about frames, packets and timestamps. Adding a new camera type or protocol means writing one plugin, not editing the pipeline. It also makes each piece testable on its own.
+
+## The GPU zero-copy pipeline
+
+The single biggest win for both latency and CPU load is **never copying a frame back to system memory** unless you must.
+
+<div class="not-prose my-8 flex flex-wrap items-center justify-center gap-2 font-mono text-xs sm:text-sm">
+  <span class="chip !text-sm">Camera / stream</span><span class="text-zinc-400">→</span>
+  <span class="chip !text-sm">NVDEC decode</span><span class="text-zinc-400">→</span>
+  <span class="chip !text-sm">GPU texture</span><span class="text-zinc-400">→</span>
+  <span class="chip !text-sm">OpenGL render + overlays</span><span class="text-zinc-400">→</span>
+  <span class="chip !text-sm">NVENC encode</span><span class="text-zinc-400">→</span>
+  <span class="chip !text-sm">Record / publish</span>
+</div>
+
+- **Hardware decode and encode.** Frames are decoded by NVDEC and encoded by NVENC, and stay in GPU memory in between. Rendering reads the decoded surface directly through GPU interop instead of a round-trip through the CPU.
+- **Automatic CPU fallback.** If a machine has no supported GPU, or a hardware session fails, the pipeline switches to FFmpeg software codecs at runtime. The operator sees video either way; only the metrics change.
+- **Runtime performance metrics.** Every stage reports its timing, queue depth, dropped frames and the active codec path, so problems show up as numbers rather than as "it feels laggy".
+
+The result is **sub-20 ms end-to-end latency** on the local pipeline, with the CPU left almost idle.
+
+## The Video Player: an OpenGL renderer
+
+The player is built directly on **OpenGL**, not on a generic media widget, so I control exactly when each frame reaches the screen.
+
+- **Steady 60 FPS** presentation, decoupled from the arrival rate of each stream so one slow camera can't stall the others.
+- **Aspect-ratio preservation** with letterboxing for any mix of resolutions in a multi-view grid.
+- **Overlays** drawn on the GPU on top of the video, such as labels and status.
+- **Multi-session concurrency.** Many independent streams play at once, each with its own decode and timing, sharing one render loop.
+
+## Recording
+
+Recording runs off the same hardware-encoded stream as live output, so saving to disk adds very little load. Container writers are plugins, so supporting a new file format doesn't touch the pipeline.
+
+## Designing the streaming layer
+
+Live video needs different transports for different networks, so instead of one protocol for everything I designed the streaming layer around three:
+
+| Network | Protocol | Why |
+| --- | --- | --- |
+| Local network | **RTSP / RTP over UDP** | The lowest latency on a clean LAN, and supported by every tool |
+| Internet and browsers | **WebRTC** (WHIP to publish, WHEP to watch) | Built-in congestion control, NAT traversal and playback in any browser with no plugin |
+| Lossy or long-distance links | **SRT** | Retransmission with a fixed latency budget, so packet loss doesn't turn into a frozen picture |
+
+A dedicated **media server** handles fan-out, so the Video System publishes each stream once no matter how many people are watching. Commands and state travel on a separate **ZeroMQ** control plane, which keeps the video path simple and fast.
+
+### Tuned for latency, not for file size
+
+Low-latency streaming means giving up some compression tricks on purpose:
+
+- **No B-frames and no encoder look-ahead**, so each frame can be sent the moment it's encoded.
+- **A small rate-control buffer (VBV)**, so frame sizes stay even and don't cause bursts on the network.
+- **UDP transports and no player-side buffering**, so a late packet is dropped instead of delaying everything behind it.
+
+## Measuring latency properly
+
+"Low latency" is easy to claim and easy to measure wrong, so I wrote a benchmark plan before choosing any library.
+
+- **Glass-to-glass measurement.** A millisecond clock is shown in front of the camera and filmed side by side with the player's screen using a slow-motion phone camera. The difference between the two clocks is the real latency a person sees, including capture, encode, network, decode and display.
+- **Realistic networks.** Delay, jitter and packet loss are injected with network emulation tools to reproduce LAN, internet and bad-WAN conditions.
+- **Percentiles, not averages.** Results are reported as p50, p95 and p99, because the occasional spike is what operators actually notice.
+- **Head-to-head comparison.** Candidate stacks (GStreamer, LIVE555, ZLMediaKit, uvgRTP and the existing sinks) are measured under the same conditions.
+
+The targets the design has to meet:
+
+| Scenario | Target |
+| --- | --- |
+| Local network | p95 latency under 100 ms |
+| Internet | p95 latency under 300 ms |
+| Lossy WAN | No freeze longer than 1 s |
+| Connection drop | Reconnect in under 3 s |
+
+## Proof before production
+
+Before committing to the design I built a **technical spike**: a standalone RTSP publisher in C++ on FFmpeg and LIVE555 that streams video and audio tracks, can switch its transport between LIVE555 and uvgRTP, and has a built-in `--measure-latency` mode. It answered the risky questions (timestamps, audio/video sync, real latency numbers) in a few days instead of discovering them in the product.
+
+## Replacing a legacy system
+
+The new platform replaces an older broadcasting server, proxy and client built on MFC, DirectShow and LIVE555. Moving to a modern C++23 core with FFmpeg, GPU codecs and standard protocols means:
+
+- **Lower latency and CPU use** thanks to the GPU zero-copy path.
+- **Standard protocols**, so any RTSP, WebRTC or SRT tool can play the streams, including a browser.
+- **Easier maintenance**, since new hardware and protocols are plugins rather than changes to the core.
+
+## What I took from it
+
+Real-time video is a whole-system problem. The encoder settings, the transport, the renderer's timing and the way you measure all interact, and the fastest way forward was to measure first, keep frames on the GPU, and keep the core small with everything else as a plugin.

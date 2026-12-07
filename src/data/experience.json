@@ -2,18 +2,32 @@
   "highlights": [
     {
       "value": "3+",
-      "label": "years building AI & robotics systems"
+      "label": "years building AI, robotics & video systems"
     },
     {
-      "value": "1st",
-      "label": "NOAA AI challenge, international"
+      "value": "<20 ms",
+      "label": "end-to-end latency in my GPU video pipeline"
     },
     {
       "value": "6",
-      "label": "Robocon robots in 3 seasons"
+      "label": "robotics systems I've participated in building"
     }
   ],
   "items": [
+    {
+      "title": "C++ & Computer Vision Engineer",
+      "org": "MCS Oil & Gas",
+      "kind": "Remote",
+      "start": "Dec 2025",
+      "end": "Present",
+      "points": [
+        "Building a high-performance video streaming and recording system (MCS Video System + MCS Video Player) in C++23 with FFmpeg and OpenGL.",
+        "Designed GPU-accelerated zero-copy pipelines across decode, render and encode, reaching sub-20 ms end-to-end latency.",
+        "Integrated NVENC/NVDEC hardware codecs with automatic CPU fallback and live runtime performance metrics.",
+        "Built an OpenGL renderer running at 60 FPS with aspect-ratio preservation, overlays and multi-session concurrency.",
+        "Architected a modular, plugin-based design for devices, encoders, containers and streaming protocols (RTSP, WebRTC, SRT)."
+      ]
+    },
     {
       "title": "C++ Developer",
       "org": "ACME Saico",
@@ -21,8 +35,9 @@
       "start": "Jul 2024",
       "end": "Mar 2025",
       "points": [
-        "Developed a high-fidelity simulator for the Egyptian Air Forces covering civil and military airport operations.",
-        "Built the C++/Qt back-end for control and logic, feeding an Unreal Engine front-end."
+        "Developed a high-fidelity flight and airport simulator with advanced physics for civil and military operations.",
+        "Implemented multi-agent traffic and runway coordination with global path planning for collision-free routes.",
+        "Built the C++/Qt back-end for control logic and hardware interfacing, feeding an Unreal Engine front-end."
       ]
     },
     {
@@ -44,7 +59,8 @@
       "end": "Jun 2024",
       "points": [
         "Led the build of Tortabot, an indoor mecanum-wheel robot, using ROS and Gazebo.",
-        "Implemented SLAM-based localization and navigation, the mechanical design and the vision pipeline."
+        "Implemented SLAM with wheel odometry, IMU and stereo camera, plus AprilTag and light-beacon localization.",
+        "Deployed multi-object detection on a Jetson Nano, optimized with TensorRT."
       ]
     },
     {
