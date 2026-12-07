@@ -59,6 +59,6 @@ public/                    # static files: CV, certificates, images, favicon
 
 ## Deployment
 
-**Netlify (current):** `netlify.toml` holds the build settings (`npm run build`, publish `dist`, Node 24), so every push to `master` deploys automatically and every pull request gets a preview link. Netlify's own `URL` is used for canonical links and social previews; to use a custom domain, add it in Netlify and set the `SITE_URL` environment variable to it.
+**GitHub Pages (main):** every push to `master` publishes to `https://youssefabbas2001.github.io/myPorfolio` via `.github/workflows/deploy.yml`. One-time setup: *Settings → Pages → Build and deployment → Source: GitHub Actions*. For a custom domain, add it there and change `SITE_URL` / `BASE_PATH` (to `/`) in the workflow.
 
-**GitHub Pages (optional):** enable Pages with *Settings → Pages → Source: GitHub Actions*, then run the "Deploy to GitHub Pages" workflow (or re-enable its `push` trigger). It serves the site at `https://youssefabbas2001.github.io/myPorfolio`.
+**Netlify (mirror):** `netlify.toml` holds the build settings (`npm run build`, publish `dist`, Node 24), so Netlify also deploys `master` and posts a preview link on every pull request.
