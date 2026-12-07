@@ -14,6 +14,7 @@ import { getArticles, getProjects, url } from '@/utils';
 const projects = await getProjects();
 const featured = projects.filter((p) => p.data.featured).slice(0, 6);
 const articles = (await getArticles()).slice(0, 3);
+const intro = site.aboutBio.split(/\n\s*\n/).slice(0, 2).join(' ');
 const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 ---
 
@@ -71,17 +72,10 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
     </dl>
   </section>
 
-  <!-- Featured projects -->
+  <!-- About -->
   <section class="container-wide pb-20">
-    <SectionHeading eyebrow="Selected work" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {featured.map((p) => <ProjectCard project={p} />)}
-    </div>
-  </section>
-
-  <!-- Experience preview -->
-  <section class="container-wide pb-20">
-    <SectionHeading eyebrow="Career" title="Experience" href="/about" linkLabel="Full story" />
+    <SectionHeading eyebrow="About" title="About me" href="/about" linkLabel="Full story" />
+    <p class="mx-auto -mt-2 mb-8 max-w-3xl text-center leading-relaxed text-zinc-600 dark:text-zinc-400">{intro}</p>
     <ol class="divide-y divide-zinc-200 dark:divide-zinc-800">
       {
         experience.slice(0, 4).map((e) => (
@@ -100,6 +94,14 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
         ))
       }
     </ol>
+  </section>
+
+  <!-- Featured projects -->
+  <section class="container-wide pb-20">
+    <SectionHeading eyebrow="Selected work" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {featured.map((p) => <ProjectCard project={p} />)}
+    </div>
   </section>
 
   <!-- Articles -->

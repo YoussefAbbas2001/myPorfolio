@@ -11,15 +11,16 @@ export const site = {
 };
 
 export const nav = [
+  { label: 'About', href: '/about' },
   { label: 'Projects', href: '/projects' },
   { label: 'Articles', href: '/articles' },
-  { label: 'About', href: '/about' },
 ] as const;
 
 /** Project categories, used for filters and badges. Add a new one here and use it in a project's frontmatter. */
 export const projectCategories = {
   ai: 'AI & Vision',
   robotics: 'Robotics',
+  video: 'Video & Streaming',
   simulation: 'Simulation & C++',
   embedded: 'Embedded',
   tools: 'Tools & Learning',

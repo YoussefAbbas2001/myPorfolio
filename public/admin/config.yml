@@ -72,6 +72,7 @@ collections:
         options:
           - { label: AI & Vision, value: ai }
           - { label: Robotics, value: robotics }
+          - { label: Video & Streaming, value: video }
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
           - { label: Tools & Learning, value: tools }
