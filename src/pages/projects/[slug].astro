@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/Icon.astro';
 import Prose from '@/components/Prose.astro';
 import VideoEmbed from '@/components/VideoEmbed.astro';
+import ProjectCover from '@/components/ProjectCover.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import { projectCategories } from '@/config/site';
@@ -32,7 +33,7 @@ const meta = [
 ].filter((m) => m.value);
 ---
 
-<BaseLayout title={title} description={summary}>
+<BaseLayout title={title} description={summary} image={project.data.cover}>
   <article class="container-page pt-10 sm:pt-14">
     <a href={url('/projects')} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
       <Icon name="arrowLeft" size={16} /> All projects
@@ -79,7 +80,9 @@ const meta = [
       }
     </header>
 
-    {video && <div class="mt-10"><VideoEmbed src={video} title={`${title} demo`} /></div>}
+    <div class="mt-10">
+      {video ? <VideoEmbed src={video} title={`${title} demo`} /> : <ProjectCover project={project} eager class="rounded-2xl border border-zinc-200 dark:border-zinc-800" />}
+    </div>
 
     {
       highlights.length > 0 && (

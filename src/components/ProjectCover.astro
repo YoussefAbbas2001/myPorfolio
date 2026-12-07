@@ -1,0 +1,61 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { projectCategories } from '@/config/site';
+import { url } from '@/utils';
+import Icon from './Icon.astro';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  class?: string;
+  eager?: boolean;
+}
+const { project, class: className = '', eager = false } = Astro.props;
+const { cover, coverAlt, category, stack, title } = project.data;
+
+// A designed cover is generated for projects without an image, themed by category.
+const themes = {
+  ai: { from: 'from-emerald-500', to: 'to-cyan-600', icon: 'scan' },
+  robotics: { from: 'from-indigo-500', to: 'to-violet-700', icon: 'robot' },
+  simulation: { from: 'from-amber-500', to: 'to-rose-600', icon: 'plane' },
+  embedded: { from: 'from-sky-500', to: 'to-blue-700', icon: 'chip' },
+  tools: { from: 'from-zinc-600', to: 'to-slate-900', icon: 'terminal' },
+} as const;
+const theme = themes[category];
+// Vary the pattern and angle per project so designed covers don't look identical.
+const hash = [...project.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const patterns = [
+  '[background-image:radial-gradient(white_1px,transparent_1px)] [background-size:18px_18px]',
+  '[background-image:linear-gradient(white_1px,transparent_1px),linear-gradient(90deg,white_1px,transparent_1px)] [background-size:28px_28px]',
+  '[background-image:repeating-linear-gradient(45deg,white_0_1px,transparent_1px_14px)]',
+  '[background-image:radial-gradient(circle_at_center,transparent_0_38px,white_39px,transparent_40px)] [background-size:80px_80px]',
+];
+const pattern = patterns[hash % patterns.length];
+const direction = ['bg-linear-to-br', 'bg-linear-to-tr', 'bg-linear-to-bl', 'bg-linear-to-r'][(hash >>> 3) % 4];
+const iconPos = ['-right-6 -bottom-8', 'right-6 -bottom-12', '-right-10 top-1/2 -translate-y-1/2'][(hash >>> 5) % 3];
+---
+
+<div class:list={['relative aspect-video overflow-hidden bg-zinc-100 dark:bg-zinc-900', className]}>
+  {
+    cover ? (
+      <img
+        src={url(cover)}
+        alt={coverAlt ?? `${title} preview`}
+        width="1200"
+        height="675"
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        class="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+      />
+    ) : (
+      <div class:list={['relative size-full text-white', direction, theme.from, theme.to]} role="img" aria-label={`${title} cover`}>
+        <div class:list={['absolute inset-0 opacity-20', pattern]} />
+        <div class="absolute -top-16 -left-16 size-56 rounded-full bg-white/20 blur-3xl" />
+        <div class:list={['absolute opacity-25 transition duration-500 group-hover:scale-105 group-hover:opacity-35', iconPos]}>
+          <Icon name={theme.icon} size={200} />
+        </div>
+        <div class="absolute top-4 left-4 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm">{projectCategories[category]}</div>
+        <div class="absolute bottom-4 left-4 right-24 font-mono text-xs leading-relaxed text-white/85">{stack.slice(0, 3).join(' · ')}</div>
+      </div>
+    )
+  }
+</div>

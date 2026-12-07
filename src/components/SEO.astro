@@ -18,7 +18,7 @@ const { title, description = site.description, image = site.ogImage, type = 'web
 
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageUrl = new URL(url(image), Astro.site);
+const imageUrl = /^https?:/.test(image) ? new URL(image) : new URL(url(image), Astro.site);
 
 const jsonLd =
   type === 'article'

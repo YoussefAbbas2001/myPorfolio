@@ -51,6 +51,7 @@ export const experience: ExperienceItem[] = [
     title: 'Board Member & Training Program Head',
     org: 'M.I.A Robotics',
     kind: 'Student team',
+    logo: '/logos/mia-robotics.webp',
     start: 'Oct 2021',
     end: 'Aug 2024',
     points: [
