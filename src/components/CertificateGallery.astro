@@ -8,10 +8,10 @@ import Icon from './Icon.astro';
   {
     certificateGroups.map((group) => (
       <div>
-        <h3 class="mb-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+        <h3 class="mb-3 text-center text-sm font-medium text-zinc-900 dark:text-zinc-100">
           {group.title} <span class="font-normal text-zinc-400">· {group.items.length}</span>
         </h3>
-        <ul class="grid gap-2 sm:grid-cols-2">
+        <ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {group.items.map((cert) => (
             <li>
               <button

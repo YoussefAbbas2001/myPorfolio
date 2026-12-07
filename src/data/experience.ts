@@ -5,6 +5,11 @@ export interface ExperienceItem {
   start: string;
   end: string;
   points: string[];
+  /**
+   * Logo image under /public (e.g. '/logos/acme-saico.webp').
+   * Leave it out to show the organisation's initials instead.
+   */
+  logo?: string;
 }
 
 /** Work & leadership timeline, newest first. Mirrors the CV. */
@@ -22,8 +27,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     title: 'Computer Vision Engineer',
-    org: 'Bill Fraud Detection',
-    kind: 'Freelance',
+    org: 'Freelance',
+    kind: 'Bill fraud detection',
     start: 'Feb 2024',
     end: 'Jul 2024',
     points: [
@@ -33,8 +38,8 @@ export const experience: ExperienceItem[] = [
   },
   {
     title: 'Team Leader, Autonomous Mobile Robot',
-    org: 'Graduation Project',
-    kind: 'Alexandria University',
+    org: 'Alexandria University',
+    kind: 'Graduation project',
     start: 'Sep 2023',
     end: 'Jun 2024',
     points: [
@@ -58,6 +63,7 @@ export const experience: ExperienceItem[] = [
 
 export const education = {
   school: 'Alexandria University',
+  logo: undefined as string | undefined,
   degree: 'B.Sc. Communication & Electronics Engineering',
   detail: 'CGPA 3.44',
   year: '2024',

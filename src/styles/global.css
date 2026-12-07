@@ -43,10 +43,10 @@
 
 @layer components {
   .container-page {
-    @apply mx-auto w-full max-w-3xl px-5 sm:px-6;
+    @apply mx-auto w-full max-w-5xl px-5 sm:px-8;
   }
   .container-wide {
-    @apply mx-auto w-full max-w-5xl px-5 sm:px-6;
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
   }
   .link {
     @apply text-accent-600 underline decoration-accent-600/30 underline-offset-4 transition hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-400/30 dark:hover:decoration-accent-400;
@@ -93,5 +93,20 @@ html.dark .astro-code span {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .page-header {
+    @apply mx-auto max-w-2xl text-center;
+  }
+  .page-title {
+    @apply text-3xl font-semibold tracking-tight sm:text-4xl;
+  }
+  .page-intro {
+    @apply mt-3 text-zinc-600 dark:text-zinc-400;
+  }
+  .section-title {
+    @apply text-center text-xl font-semibold tracking-tight sm:text-2xl;
   }
 }

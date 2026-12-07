@@ -5,68 +5,65 @@ import SectionHeading from '@/components/SectionHeading.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
 import ContactCTA from '@/components/ContactCTA.astro';
+import OrgLogo from '@/components/OrgLogo.astro';
 import { site } from '@/config/site';
 import { experience, highlights } from '@/data/experience';
 import { skills } from '@/data/skills';
 import { getArticles, getProjects, url } from '@/utils';
 
 const projects = await getProjects();
-const featured = projects.filter((p) => p.data.featured).slice(0, 4);
+const featured = projects.filter((p) => p.data.featured).slice(0, 6);
 const articles = (await getArticles()).slice(0, 3);
 const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 ---
 
 <BaseLayout>
   <!-- Hero -->
-  <section class="container-wide pt-14 pb-16 sm:pt-20 sm:pb-20">
-    <div class="flex flex-col-reverse items-start gap-10 sm:flex-row sm:items-center sm:justify-between">
-      <div class="max-w-2xl">
-        {
-          site.availableForWork && (
-            <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
-              <span class="relative flex size-2">
-                <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
-                <span class="relative inline-flex size-2 rounded-full bg-accent-500" />
-              </span>
-              {site.availability}
-            </p>
-          )
-        }
-        <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">
-          {site.name}<span class="text-accent-500">.</span>
-        </h1>
-        <p class="mt-2 text-lg font-medium text-zinc-500 sm:text-xl">{site.role}</p>
-        <p class="mt-5 max-w-xl text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">{site.tagline}</p>
-        <div class="mt-5 flex items-center gap-1.5 text-sm text-zinc-500">
-          <Icon name="pin" size={16} />
-          {site.location}
-        </div>
-        <div class="mt-8 flex flex-wrap items-center gap-3">
-          <a href={url('/projects')} class="btn btn-primary">See my work <Icon name="arrowRight" size={16} /></a>
-          <a href={url(site.cv)} class="btn btn-ghost" target="_blank" rel="noopener"><Icon name="download" size={16} /> Download CV</a>
-          <a href={site.socials.github} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="GitHub"><Icon name="github" /></a>
-          <a href={site.socials.linkedin} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="LinkedIn"><Icon name="linkedin" /></a>
-        </div>
-      </div>
-      <div class="relative shrink-0">
-        <div class="absolute inset-0 -z-10 scale-110 rounded-full bg-gradient-to-tr from-accent-500/30 to-transparent blur-2xl"></div>
-        <img
-          src={url(site.avatar)}
-          alt={`Portrait of ${site.name}`}
-          width="176"
-          height="176"
-          class="size-32 rounded-full ring-1 ring-zinc-200 sm:size-44 dark:ring-zinc-800"
-          fetchpriority="high"
-        />
-      </div>
+  <section class="container-wide pt-14 pb-16 text-center sm:pt-20 sm:pb-20">
+    <div class="relative mx-auto w-fit">
+      <div class="absolute inset-0 -z-10 scale-125 rounded-full bg-gradient-to-tr from-accent-500/30 to-transparent blur-2xl"></div>
+      <img
+        src={url(site.avatar)}
+        alt={`Portrait of ${site.name}`}
+        width="160"
+        height="160"
+        class="size-28 rounded-full ring-1 ring-zinc-200 sm:size-36 dark:ring-zinc-800"
+        fetchpriority="high"
+      />
+    </div>
+    {
+      site.availableForWork && (
+        <p class="mt-6 inline-flex items-center gap-2 rounded-full border border-zinc-200 px-3 py-1 text-xs text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+          <span class="relative flex size-2">
+            <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
+            <span class="relative inline-flex size-2 rounded-full bg-accent-500" />
+          </span>
+          {site.availability}
+        </p>
+      )
+    }
+    <h1 class="mt-5 text-4xl font-semibold tracking-tight sm:text-6xl">
+      {site.name}<span class="text-accent-500">.</span>
+    </h1>
+    <p class="mt-3 text-lg font-medium text-zinc-500 sm:text-xl">{site.role}</p>
+    <p class="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">{site.tagline}</p>
+    <p class="mt-4 inline-flex items-center gap-1.5 text-sm text-zinc-500">
+      <Icon name="pin" size={16} />
+      {site.location}
+    </p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href={url('/projects')} class="btn btn-primary">See my work <Icon name="arrowRight" size={16} /></a>
+      <a href={url(site.cv)} class="btn btn-ghost" target="_blank" rel="noopener"><Icon name="download" size={16} /> Download CV</a>
+      <a href={site.socials.github} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="GitHub"><Icon name="github" /></a>
+      <a href={site.socials.linkedin} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="LinkedIn"><Icon name="linkedin" /></a>
     </div>
 
-    <dl class="mt-14 grid grid-cols-3 gap-4 border-y border-zinc-200 py-6 dark:border-zinc-800">
+    <dl class="mt-14 grid grid-cols-3 gap-4 border-y border-zinc-200 py-8 dark:border-zinc-800">
       {
         highlights.map((h) => (
           <div>
             <dt class="sr-only">{h.label}</dt>
-            <dd class="text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl dark:text-zinc-50">{h.value}</dd>
+            <dd class="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">{h.value}</dd>
             <dd class="mt-1 text-xs leading-snug text-zinc-500 sm:text-sm">{h.label}</dd>
           </div>
         ))
@@ -77,7 +74,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   <!-- Featured projects -->
   <section class="container-wide pb-20">
     <SectionHeading eyebrow="Selected work" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {featured.map((p) => <ProjectCard project={p} />)}
     </div>
   </section>
@@ -88,14 +85,15 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
     <ol class="divide-y divide-zinc-200 dark:divide-zinc-800">
       {
         experience.slice(0, 4).map((e) => (
-          <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-            <div>
+          <li class="flex items-center gap-4 py-4">
+            <OrgLogo name={e.org} logo={e.logo} size="sm" />
+            <div class="min-w-0 flex-1">
               <p class="font-medium text-zinc-900 dark:text-zinc-100">{e.title}</p>
               <p class="text-sm text-zinc-500">
                 {e.org} · {e.kind}
               </p>
             </div>
-            <p class="shrink-0 font-mono text-xs text-zinc-500">
+            <p class="hidden shrink-0 font-mono text-xs text-zinc-500 sm:block">
               {e.start} – {e.end}
             </p>
           </li>
@@ -121,7 +119,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   <!-- Toolbox -->
   <section class="container-wide pb-20">
     <SectionHeading eyebrow="Toolbox" title="What I work with" href="/about#skills" linkLabel="All skills" />
-    <div class="flex flex-wrap gap-2">
+    <div class="mx-auto flex max-w-4xl flex-wrap justify-center gap-2">
       {topSkills.map((s) => <span class="rounded-full bg-zinc-100 px-3 py-1.5 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{s}</span>)}
     </div>
   </section>
