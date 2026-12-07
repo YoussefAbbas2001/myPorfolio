@@ -1,0 +1,33 @@
+---
+import { site } from '@/config/site';
+import Icon from './Icon.astro';
+---
+
+<section class="card relative overflow-hidden p-8 sm:p-10">
+  <div class="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-accent-500/15 blur-3xl"></div>
+  <h2 class="text-xl font-semibold tracking-tight sm:text-2xl">Let's build something together</h2>
+  <p class="mt-2 max-w-xl text-zinc-600 dark:text-zinc-400">
+    Working on perception, autonomy, simulation or an AI product? I'm happy to talk about roles, freelance work or collaborations.
+  </p>
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <a href={`mailto:${site.email}`} class="btn btn-primary"><Icon name="mail" size={16} /> Email me</a>
+    <button type="button" class="btn btn-ghost" data-copy-email={site.email}>
+      <Icon name="copy" size={16} /><span data-label>Copy email</span>
+    </button>
+    <a href={site.socials.linkedin} target="_blank" rel="noopener" class="btn btn-ghost"><Icon name="linkedin" size={16} /> LinkedIn</a>
+  </div>
+</section>
+
+<script>
+  function init() {
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-email]').forEach((btn) => {
+      btn.onclick = async () => {
+        await navigator.clipboard.writeText(btn.dataset.copyEmail!);
+        const label = btn.querySelector('[data-label]')!;
+        label.textContent = 'Copied!';
+        setTimeout(() => (label.textContent = 'Copy email'), 1800);
+      };
+    });
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

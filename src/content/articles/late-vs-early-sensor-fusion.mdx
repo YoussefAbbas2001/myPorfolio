@@ -1,0 +1,82 @@
+---
+title: Late vs. early sensor fusion, a practical guide
+description: Cameras, LiDAR and radar each see a different slice of the world. Here's how to choose where to fuse them, and why I went with late fusion on an 11-sensor platform.
+date: 2025-12-01
+tags: [robotics, sensor-fusion, perception]
+---
+
+Every autonomous system eventually faces the same question: you have several sensors that each see part of the truth, so **where in the pipeline do you combine them?**
+
+On a recent project I fused **5 fisheye cameras, 3 LiDARs and 3 radars**. This article is the guide I wish I'd had before starting.
+
+## What each sensor is good at
+
+| Sensor | Strong at | Weak at |
+| --- | --- | --- |
+| Camera | Semantics: *what* is it? | Depth, low light, glare |
+| LiDAR | Precise 3D geometry | Semantics, rain/fog, cost |
+| Radar | Velocity, bad weather, long range | Resolution, clutter |
+
+Fusion exists because these columns complement each other.
+
+## The three places you can fuse
+
+### Early fusion (raw data)
+
+Combine raw measurements before any detection happens, for example by projecting LiDAR points into the image and feeding an RGB-D tensor to a single network.
+
+- ✅ The network can learn cross-sensor patterns
+- ❌ Needs very precise calibration and time sync
+- ❌ One model, one failure point; adding a sensor means retraining
+
+### Mid-level fusion (features)
+
+Each sensor has its own encoder, and the feature maps are merged (BEV fusion is the popular version today).
+
+- ✅ Strong accuracy on benchmarks
+- ❌ Heavy, harder to debug, still tightly coupled
+
+### Late fusion (decisions)
+
+Each sensor pipeline produces its **own detections**, and you fuse the *objects*: associate them, then merge their states.
+
+- ✅ Modules are independent, testable and swappable
+- ✅ Degrades gracefully when a sensor fails
+- ❌ Information thrown away before fusion can't be recovered
+
+## Why I chose late fusion
+
+With 11 heterogeneous sensors, the deciding factors were practical:
+
+1. **Robustness.** If a camera is blinded by the sun, LiDAR and radar tracks still exist. Nothing downstream breaks.
+2. **Team velocity.** The camera detector, the LiDAR clustering (C++ with PCL) and the radar processing could be developed and tested separately.
+3. **Extensibility.** Adding a sensor means adding a branch and an association rule, not retraining a giant network.
+
+## The core of a late-fusion step
+
+At its heart, late fusion is *association + state update*. A simplified version:
+
+```python
+def fuse(camera_dets, lidar_dets, max_dist=1.5):
+    fused = []
+    for lidar in lidar_dets:
+        # Find the camera detection whose ray best matches this 3D cluster
+        best = min(camera_dets, key=lambda c: angular_distance(c, lidar), default=None)
+        if best and angular_distance(best, lidar) < max_dist:
+            fused.append(Object(position=lidar.position,   # trust LiDAR for geometry
+                                label=best.label,          # trust camera for semantics
+                                score=combine(best.score, lidar.score)))
+        else:
+            fused.append(Object(position=lidar.position, label="unknown", score=lidar.score))
+    return fused
+```
+
+In a real system you'd replace the greedy match with Hungarian assignment, work in a common frame, and feed the result into a tracker (a Kalman filter per object) so detections become stable tracks over time.
+
+## Takeaways
+
+- Start with **late fusion** when you have many sensors, a small team, or need graceful degradation.
+- Move toward **mid-level fusion** when you have the data, compute and calibration discipline to squeeze out more accuracy.
+- Whatever you choose, **calibration and time synchronization** are where most fusion bugs really live.
+
+*Questions or a different experience? I'd love to hear it. Reach me on [LinkedIn](https://www.linkedin.com/in/youssefabbas2001).*

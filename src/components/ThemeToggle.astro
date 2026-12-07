@@ -1,0 +1,26 @@
+---
+import Icon from './Icon.astro';
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex size-9 items-center justify-center rounded-full text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+  aria-label="Toggle dark mode"
+  title="Toggle theme"
+>
+  <Icon name="sun" class="hidden dark:block" />
+  <Icon name="moon" class="block dark:hidden" />
+</button>
+
+<script>
+  function bind() {
+    document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+      btn.onclick = () => {
+        const dark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('theme', dark ? 'dark' : 'light');
+      };
+    });
+  }
+  document.addEventListener('astro:page-load', bind);
+</script>

@@ -1,0 +1,95 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import CertificateGallery from '@/components/CertificateGallery.astro';
+import ContactCTA from '@/components/ContactCTA.astro';
+import { site } from '@/config/site';
+import { education, experience } from '@/data/experience';
+import { skills } from '@/data/skills';
+import { url } from '@/utils';
+---
+
+<BaseLayout title="About" description={`About ${site.name}: experience, education, skills and certificates.`}>
+  <section class="container-page pt-14 sm:pt-20">
+    <p class="eyebrow mb-2">About</p>
+    <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Hi, I'm Youssef 👋</h1>
+    <div class="mt-6 space-y-4 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
+      <p>
+        I'm an AI and Robotics Engineer from Alexandria, Egypt. I like the part of engineering where models meet the real world: cameras, LiDARs and radars that
+        disagree, robots that have to decide in milliseconds, and simulators that have to feel real.
+      </p>
+      <p>
+        My work spans computer vision and NLP, sensor fusion and SLAM, and deploying models on embedded and resource-constrained hardware with ROS, C++ and
+        Python. I've also built high-performance Qt/C++ back-ends for Unreal Engine simulators, and I spent three years at M.I.A Robotics building competition
+        robots, leading the computer vision team and running the training program.
+      </p>
+    </div>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-primary"><Icon name="download" size={16} /> Download CV (PDF)</a>
+      <a href={`mailto:${site.email}`} class="btn btn-ghost"><Icon name="mail" size={16} /> {site.email}</a>
+    </div>
+  </section>
+
+  <section class="container-page mt-16" id="experience">
+    <h2 class="text-xl font-semibold tracking-tight">Experience</h2>
+    <ol class="mt-6 space-y-8 border-l border-zinc-200 pl-6 dark:border-zinc-800">
+      {
+        experience.map((e) => (
+          <li class="relative">
+            <span class="absolute top-1.5 -left-[29px] size-2.5 rounded-full border-2 border-white bg-accent-500 dark:border-zinc-950" />
+            <p class="font-mono text-xs text-zinc-500">
+              {e.start} – {e.end}
+            </p>
+            <h3 class="mt-1 font-semibold">{e.title}</h3>
+            <p class="text-sm text-zinc-500">
+              {e.org} · {e.kind}
+            </p>
+            <ul class="mt-3 list-disc space-y-1.5 pl-4 text-sm leading-relaxed text-zinc-600 marker:text-zinc-300 dark:text-zinc-400 dark:marker:text-zinc-700">
+              {e.points.map((p) => (
+                <li>{p}</li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="container-page mt-16" id="education">
+    <h2 class="text-xl font-semibold tracking-tight">Education</h2>
+    <div class="card mt-6 flex items-center justify-between gap-4 p-5">
+      <div>
+        <p class="font-medium text-zinc-900 dark:text-zinc-100">{education.degree}</p>
+        <p class="text-sm text-zinc-500">{education.school} · {education.detail}</p>
+      </div>
+      <p class="font-mono text-sm text-zinc-500">{education.year}</p>
+    </div>
+  </section>
+
+  <section class="container-page mt-16" id="skills">
+    <h2 class="text-xl font-semibold tracking-tight">Skills</h2>
+    <dl class="mt-6 divide-y divide-zinc-200 dark:divide-zinc-800">
+      {
+        skills.map((g) => (
+          <div class="grid gap-2 py-4 sm:grid-cols-[11rem_1fr]">
+            <dt class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{g.title}</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {g.items.map((s) => (
+                <span class="chip">{s}</span>
+              ))}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <section class="container-page mt-16" id="certificates">
+    <h2 class="mb-6 text-xl font-semibold tracking-tight">Certificates</h2>
+    <CertificateGallery />
+  </section>
+
+  <div class="container-page mt-20">
+    <ContactCTA />
+  </div>
+</BaseLayout>

@@ -1,0 +1,19 @@
+---
+import { site } from '@/config/site';
+import { url } from '@/utils';
+import Icon from './Icon.astro';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-zinc-200 py-10 dark:border-zinc-800">
+  <div class="container-wide flex flex-col items-start justify-between gap-6 text-sm text-zinc-500 sm:flex-row sm:items-center">
+    <p>© {year} {site.name}. Built with Astro.</p>
+    <div class="flex items-center gap-1">
+      <a href={`mailto:${site.email}`} class="rounded-full p-2 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Email"><Icon name="mail" /></a>
+      <a href={site.socials.github} target="_blank" rel="noopener me" class="rounded-full p-2 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="GitHub"><Icon name="github" /></a>
+      <a href={site.socials.linkedin} target="_blank" rel="noopener me" class="rounded-full p-2 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="LinkedIn"><Icon name="linkedin" /></a>
+      <a href={url('/rss.xml')} class="rounded-full p-2 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Articles RSS feed"><Icon name="rss" /></a>
+    </div>
+  </div>
+</footer>
