@@ -1,9 +1,10 @@
 name: Deploy to GitHub Pages
 
-# Manual only: the site is hosted on Netlify (see netlify.toml).
-# To use GitHub Pages instead, enable Pages (Settings -> Pages -> Source: GitHub Actions)
-# and add back:  push: { branches: [master] }
+# Main host. Requires Settings -> Pages -> Source: "GitHub Actions".
+# Netlify (netlify.toml) keeps deploying in parallel as a mirror.
 on:
+  push:
+    branches: [master]
   workflow_dispatch:
 
 permissions:
