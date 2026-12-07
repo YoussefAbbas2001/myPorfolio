@@ -15,18 +15,10 @@ import { url } from '@/utils';
     <div class="page-header max-w-3xl">
       <img src={url(site.avatar)} alt="" width="96" height="96" class="mx-auto mb-6 size-24 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
       <p class="eyebrow mb-2">About</p>
-      <h1 class="page-title">Hi, I'm Youssef 👋</h1>
+      <h1 class="page-title">{site.aboutTitle}</h1>
     </div>
     <div class="mx-auto mt-6 max-w-3xl space-y-4 text-center text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-zinc-400">
-      <p>
-        I'm an AI and Robotics Engineer from Alexandria, Egypt. I like the part of engineering where models meet the real world: cameras, LiDARs and radars that
-        disagree, robots that have to decide in milliseconds, and simulators that have to feel real.
-      </p>
-      <p>
-        My work spans computer vision and NLP, sensor fusion and SLAM, and deploying models on embedded and resource-constrained hardware with ROS, C++ and
-        Python. I've also built high-performance Qt/C++ back-ends for Unreal Engine simulators, and I spent three years at M.I.A Robotics building competition
-        robots, leading the computer vision team and running the training program.
-      </p>
+      {site.aboutBio.split(/\n\s*\n/).map((para) => <p>{para}</p>)}
     </div>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
       <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-primary"><Icon name="download" size={16} /> Download CV (PDF)</a>

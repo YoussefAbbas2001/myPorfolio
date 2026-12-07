@@ -1,0 +1,197 @@
+# Admin panel (Sveltia CMS) for the portfolio.
+# Open /admin on the live site, then "Sign In with Token" using a GitHub token (see README).
+# Every save is a commit to master, and GitHub Actions republishes the site in about a minute.
+
+backend:
+  name: github
+  repo: YoussefAbbas2001/myPorfolio
+  branch: master
+  commit_messages:
+    create: 'Admin: create {{collection}} “{{slug}}”'
+    update: 'Admin: update {{collection}} “{{slug}}”'
+    delete: 'Admin: delete {{collection}} “{{slug}}”'
+    uploadMedia: 'Admin: upload “{{path}}”'
+    deleteMedia: 'Admin: delete “{{path}}”'
+
+site_url: https://youssefabbas2001.github.io/myPorfolio
+display_url: https://youssefabbas2001.github.io/myPorfolio
+
+# Uploaded images go to public/images/uploads and are referenced as /images/uploads/<file>
+media_folder: public/images/uploads
+public_folder: /images/uploads
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  # ---------------------------------------------------------------- Articles
+  - name: articles
+    label: Articles
+    label_singular: Article
+    description: Each article gets its own shareable page at /articles/<slug>.
+    folder: src/content/articles
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{date}}'
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: description, label: Short description, widget: text, hint: 'One or two sentences, shown in lists and link previews (max 200 characters).' }
+      - { name: date, label: Publish date, widget: datetime, format: YYYY-MM-DD, time_format: false }
+      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, required: false }
+      - { name: tags, label: Tags, widget: list, required: false, hint: 'Comma separated, e.g. robotics, perception' }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Also used as the preview image when the article is shared.' }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: true }
+      - { name: body, label: Article, widget: richtext }
+
+  # ---------------------------------------------------------------- Projects
+  - name: projects
+    label: Projects
+    label_singular: Project
+    description: Each project gets its own page at /projects/<slug>.
+    folder: src/content/projects
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{period}}'
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
+      - name: category
+        label: Category
+        widget: select
+        options:
+          - { label: AI & Vision, value: ai }
+          - { label: Robotics, value: robotics }
+          - { label: Simulation & C++, value: simulation }
+          - { label: Embedded, value: embedded }
+          - { label: Tools & Learning, value: tools }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image or paste a URL. Leave empty for a designed cover.' }
+      - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
+      - { name: video, label: Demo video URL, widget: string, required: false, hint: 'YouTube embed URL (https://www.youtube.com/embed/ID) or Google Drive …/preview URL.' }
+      - { name: stack, label: Tech stack, widget: list, required: false }
+      - { name: role, label: My role, widget: string, required: false }
+      - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
+      - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
+      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first.' }
+      - { name: featured, label: Featured on home page, widget: boolean, default: false }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+      - name: links
+        label: Links
+        widget: object
+        required: false
+        fields:
+          - { name: repo, label: Source code URL, widget: string, required: false }
+          - { name: demo, label: Live demo URL, widget: string, required: false }
+          - { name: doc, label: Documentation URL, widget: string, required: false }
+      - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
+      - { name: body, label: Write-up, widget: richtext }
+
+  # ---------------------------------------------------------------- Site data
+  - name: site
+    label: Profile & Site
+    editor: { preview: false }
+    files:
+      - name: profile
+        label: Profile
+        file: src/data/profile.json
+        fields:
+          - { name: name, label: Name, widget: string }
+          - { name: role, label: Role / headline, widget: string }
+          - { name: location, label: Location, widget: string }
+          - { name: tagline, label: Tagline (home page), widget: text }
+          - { name: description, label: SEO description, widget: text, hint: 'Shown in Google results and link previews.' }
+          - { name: availableForWork, label: Show "open to work" badge, widget: boolean }
+          - { name: availability, label: Badge text, widget: string }
+          - { name: email, label: Email, widget: string }
+          - { name: cv, label: CV (PDF), widget: file, media_folder: /public/cv, public_folder: /cv }
+          - { name: avatar, label: Profile photo, widget: image }
+          - { name: ogImage, label: Default share image (1200×630), widget: image }
+          - name: socials
+            label: Social links
+            widget: object
+            fields:
+              - { name: github, label: GitHub URL, widget: string }
+              - { name: linkedin, label: LinkedIn URL, widget: string }
+          - { name: aboutTitle, label: About page title, widget: string }
+          - { name: aboutBio, label: About page bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
+          - { name: contactTitle, label: Contact box title, widget: string }
+          - { name: contactText, label: Contact box text, widget: text }
+
+      - name: experience
+        label: Experience & Education
+        file: src/data/experience.json
+        fields:
+          - name: highlights
+            label: Home page numbers
+            widget: list
+            summary: '{{fields.value}} {{fields.label}}'
+            fields:
+              - { name: value, label: Number, widget: string }
+              - { name: label, label: Label, widget: string }
+          - name: items
+            label: Experience (newest first)
+            label_singular: Position
+            widget: list
+            summary: '{{fields.title}} · {{fields.org}}'
+            fields:
+              - { name: title, label: Job title, widget: string }
+              - { name: org, label: Organisation, widget: string }
+              - { name: kind, label: Type, widget: string, hint: 'e.g. Remote, Freelance, Student team' }
+              - { name: start, label: Start, widget: string, hint: 'e.g. Jul 2024' }
+              - { name: end, label: End, widget: string, hint: 'e.g. Mar 2025 or Present' }
+              - { name: logo, label: Logo, widget: image, required: false, media_folder: /public/logos, public_folder: /logos, hint: 'Square-ish logo. Leave empty to show initials.' }
+              - { name: points, label: Bullet points, widget: list, field: { name: point, label: Point, widget: text } }
+          - name: education
+            label: Education
+            widget: object
+            fields:
+              - { name: degree, label: Degree, widget: string }
+              - { name: school, label: School, widget: string }
+              - { name: detail, label: Detail, widget: string, hint: 'e.g. CGPA 3.44' }
+              - { name: year, label: Year, widget: string }
+              - { name: logo, label: Logo, widget: image, required: false, media_folder: /public/logos, public_folder: /logos }
+
+      - name: skills
+        label: Skills
+        file: src/data/skills.json
+        fields:
+          - name: groups
+            label: Skill groups
+            label_singular: Group
+            widget: list
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Group name, widget: string }
+              - { name: items, label: Skills, widget: list }
+
+      - name: certificates
+        label: Certificates
+        file: src/data/certificates.json
+        fields:
+          - name: groups
+            label: Certificate groups
+            label_singular: Group
+            widget: list
+            summary: '{{fields.title}}'
+            fields:
+              - { name: id, label: ID, widget: string, hint: 'Short unique id, e.g. ai' }
+              - { name: title, label: Group name, widget: string }
+              - name: items
+                label: Certificates
+                label_singular: Certificate
+                widget: list
+                summary: '{{fields.title}} · {{fields.issuer}}'
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - { name: issuer, label: Issuer, widget: string }
+                  - { name: image, label: Certificate image, widget: image, media_folder: /public/certificates, public_folder: /certificates }

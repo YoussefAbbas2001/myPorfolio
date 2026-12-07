@@ -1,0 +1,107 @@
+{
+  "groups": [
+    {
+      "id": "ai",
+      "title": "Artificial Intelligence",
+      "items": [
+        {
+          "title": "Machine Learning Specialization",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/machine-learning-specialization.webp"
+        },
+        {
+          "title": "Neural Networks and Deep Learning",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/neural-networks-deep-learning.webp"
+        },
+        {
+          "title": "Convolutional Neural Networks",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/convolutional-neural-networks.webp"
+        },
+        {
+          "title": "Improving Deep Neural Networks",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/improving-deep-neural-networks.webp"
+        },
+        {
+          "title": "Structuring ML Projects",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/structuring-ml-projects.webp"
+        },
+        {
+          "title": "Advanced Learning Algorithms",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/advanced-learning-algorithms.webp"
+        },
+        {
+          "title": "Supervised Machine Learning",
+          "issuer": "Coursera · DeepLearning.AI",
+          "image": "/certificates/ai/supervised-machine-learning.webp"
+        },
+        {
+          "title": "Introduction to AI",
+          "issuer": "Simplilearn",
+          "image": "/certificates/ai/introduction-to-ai.webp"
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data Science",
+      "items": [
+        {
+          "title": "Data Analysis Challenger",
+          "issuer": "FWD",
+          "image": "/certificates/data-science/fwd-data-analysis-challenger.webp"
+        },
+        {
+          "title": "Introduction to Data Analytics",
+          "issuer": "Professional Certificate",
+          "image": "/certificates/data-science/introduction-to-data-analytics.webp"
+        },
+        {
+          "title": "Intro to Machine Learning",
+          "issuer": "Kaggle",
+          "image": "/certificates/data-science/kaggle-intro-to-machine-learning.webp"
+        },
+        {
+          "title": "Intro to Programming",
+          "issuer": "Kaggle",
+          "image": "/certificates/data-science/kaggle-intro-to-programming.webp"
+        },
+        {
+          "title": "Data Cleaning",
+          "issuer": "Kaggle",
+          "image": "/certificates/data-science/kaggle-data-cleaning.webp"
+        },
+        {
+          "title": "Pandas",
+          "issuer": "Kaggle",
+          "image": "/certificates/data-science/kaggle-pandas.webp"
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Embedded, Competitions & More",
+      "items": [
+        {
+          "title": "MATE ROV Competition",
+          "issuer": "MATE Egypt Regional",
+          "image": "/certificates/competitions/mate-rov-egypt-regional.webp"
+        },
+        {
+          "title": "Embedded Systems",
+          "issuer": "FWD",
+          "image": "/certificates/embedded/fwd-embedded-systems.webp"
+        },
+        {
+          "title": "Work Smarter",
+          "issuer": "Professional Development",
+          "image": "/certificates/soft-skills/work-smarter.webp"
+        }
+      ]
+    }
+  ]
+}

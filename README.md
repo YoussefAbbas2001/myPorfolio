@@ -23,19 +23,41 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
 ```
 
-## How to update content
+## Admin panel (edit without code)
+
+The site has a built-in admin at **`/admin`** (e.g. `https://youssefabbas2001.github.io/myPorfolio/admin/`), powered by [Sveltia CMS](https://github.com/sveltia/sveltia-cms). From there you can:
+
+- write, edit, publish or unpublish **articles** (drafts stay hidden)
+- add or edit **projects** (cover image, video, stack, links, write-up, featured on home)
+- edit your **profile**: name, headline, bio, availability badge, email, socials, photo, CV
+- edit **experience & education** (with logos), **skills**, **certificates** and the home page numbers
+- upload images
+
+Each save is a commit to `master`, so GitHub Actions republishes the site in about a minute.
+
+### Signing in (one-time)
+
+1. Create a GitHub token: <https://github.com/settings/personal-access-tokens/new>
+   - **Repository access:** *Only select repositories* → `myPorfolio`
+   - **Permissions → Repository permissions → Contents:** *Read and write*
+   - Set an expiration you're comfortable with, then *Generate token* and copy it.
+2. Open `/admin`, click **Sign In Using Access Token**, and paste the token.
+
+The token stays in your browser. Don't share it. If it leaks, delete it on the same GitHub page.
+
+## How to update content in code
 
 | I want to… | Edit |
 | --- | --- |
-| Change name, bio, email, socials, menu | `src/config/site.ts` |
-| Update experience, education, headline numbers | `src/data/experience.ts` |
-| Update skills | `src/data/skills.ts` |
-| Add a certificate | Put the image in `public/certificates/…` and add a line in `src/data/certificates.ts` |
-| Replace the CV | `public/cv/Youssef_Abbas_CV.pdf` |
+| Change name, bio, email, socials, CV, photo | `src/data/profile.json` |
+| Update experience, education, headline numbers | `src/data/experience.json` |
+| Update skills | `src/data/skills.json` |
+| Add a certificate | Put the image in `public/certificates/…` and add it to `src/data/certificates.json` |
 | Add a project | Add a `.mdx` file in `src/content/projects/` (copy an existing one) |
 | Write an article | `npm run new:article "My title"`, then edit the new file in `src/content/articles/` |
+| Change navigation or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
 
-Articles and projects with `draft: true` show up in `npm run dev` but are not published. See `src/content/articles/_template.mdx` for everything an article can contain (code, images, embedded videos).
+Articles and projects with `draft: true` show up in `npm run dev` but are not published. See `scripts/article-template.mdx` for everything an article can contain (code, images, embedded videos).
 
 Frontmatter is validated by `src/content.config.ts`, so a typo fails the build instead of breaking the site.
 
@@ -43,8 +65,8 @@ Frontmatter is validated by `src/content.config.ts`, so a typo fails the build i
 
 ```
 src/
-├── config/site.ts         # personal info, links, navigation, project categories
-├── data/                  # experience, skills, certificates (typed TS data)
+├── config/site.ts         # navigation, project categories
+├── data/                  # profile, experience, skills, certificates (JSON, editable in /admin)
 ├── content/
 │   ├── projects/*.mdx     # one file per project  -> /projects/<file-name>
 │   └── articles/*.mdx     # one file per article  -> /articles/<file-name>
@@ -55,6 +77,7 @@ src/
 ├── styles/global.css      # Tailwind + theme (accent colour lives here)
 └── utils/                 # helpers (base-aware URLs, dates, reading time)
 public/                    # static files: CV, certificates, images, favicon
+public/admin/              # admin panel (Sveltia CMS) and its config.yml
 ```
 
 ## Deployment
