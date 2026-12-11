@@ -6,7 +6,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 
 ## Features
 
-- **Projects** with filters by area and a detailed page per project (video demo, highlights, stack, links)
+- **Projects** with filters by area and a detailed page per project (video demo, highlights, gallery, stack, links), plus a separate **Labs & Tutorials** section
 - **Articles** written in Markdown/MDX. Each one has its own shareable page with reading time, table of contents, reading progress, share buttons (LinkedIn, X, email, copy link, native share) and tag pages
 - **RSS feed**, **sitemap**, Open Graph / Twitter cards and JSON-LD for SEO and nice link previews
 - **Dark / light mode** that follows the system and remembers the visitor's choice
@@ -71,6 +71,16 @@ src/content/projects/my-project-title/
 
 See [`src/content/projects/mark1-rov/`](src/content/projects/mark1-rov/) for a full example with a gallery, or [`robocon-robots/`](src/content/projects/robocon-robots/) for videos.
 
+### Add a lab or tutorial
+
+Workshops, hands-on labs and from-scratch implementations live in their own **Labs & Tutorials** section (`/labs`), separate from projects:
+
+```bash
+npm run new:lab "My lab title"
+```
+
+It works exactly like a project: `src/content/labs/<slug>/index.mdx` plus its images, live at `/labs/<slug>`. Example: [`src/content/labs/video-streaming/`](src/content/labs/video-streaming/).
+
 ### Write an article
 
 ```bash
@@ -99,6 +109,7 @@ src/
 ├── data/                  # profile, experience, skills, certificates (JSON, editable in /admin)
 ├── content/
 │   ├── projects/<slug>/   # one folder per project: index.mdx + its images -> /projects/<slug>
+│   ├── labs/<slug>/       # one folder per lab or tutorial                 -> /labs/<slug>
 │   └── articles/<slug>/   # one folder per article: index.mdx + its images -> /articles/<slug>
 ├── content.config.ts      # schemas for projects & articles
 ├── components/            # small, reusable UI pieces
@@ -107,7 +118,7 @@ src/
 ├── styles/global.css      # Tailwind + theme (accent colour lives here)
 └── utils/                 # helpers (base-aware URLs, dates, reading time)
 public/                    # static files: CV, certificates, logos, profile photo, favicon
-scripts/                   # npm run new:project / new:article
+scripts/                   # npm run new:project / new:lab / new:article
 public/admin/              # admin panel (Sveltia CMS) and its config.yml
 ```
 

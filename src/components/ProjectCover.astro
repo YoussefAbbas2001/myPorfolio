@@ -1,12 +1,11 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import { projectCategories } from '@/config/site';
 import { Image } from 'astro:assets';
-import { url } from '@/utils';
+import { url, type WorkEntry } from '@/utils';
 import Icon from './Icon.astro';
 
 interface Props {
-  project: CollectionEntry<'projects'>;
+  project: WorkEntry;
   class?: string;
   eager?: boolean;
 }

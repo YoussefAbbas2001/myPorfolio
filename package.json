@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "new:project": "node scripts/new-entry.mjs project",
-    "new:article": "node scripts/new-entry.mjs article"
+    "new:article": "node scripts/new-entry.mjs article",
+    "new:lab": "node scripts/new-entry.mjs lab"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

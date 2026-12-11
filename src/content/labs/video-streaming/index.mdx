@@ -1,15 +1,14 @@
 ---
-title: ROV Video Streaming Lab & Workshop
-summary: A complete teaching kit for real-time video on underwater robots, with a Streamlit "Encoding Lab", 35 notebook experiments, an 87-slide deck and field guides for debugging video.
+title: Video Streaming Lab & Workshop
+summary: A complete, hands-on course on real-time video streaming, with a Streamlit "Encoding Lab", 35 notebook experiments, an 87-slide deck and field guides for debugging video.
 category: video
 stack: [Python, Streamlit, FFmpeg, x264, NVENC, Jetson, Raspberry Pi 5, Jupyter]
 role: Author & instructor
-type: Workshop for M.I.A Robotics
+type: Workshop (first run for M.I.A Robotics)
 period: 2026
 date: 2026-11-28
 cover: ./cover.webp
-coverAlt: ROV Encoding Lab, comparing encoders on a live underwater clip
-featured: true
+coverAlt: The Encoding Lab app, comparing encoders on a live clip
 links:
   repo: https://github.com/YoussefAbbas2001/video-streaming
 highlights:
@@ -22,11 +21,11 @@ highlights:
 
 ## Why
 
-ROV pilots fly by video. When the picture freezes, smears or lags, the mission stops. Team members needed a way to *understand* streaming, not just copy commands, so I built a full workshop around hands-on experiments.
+Robots, drones, cameras and video apps all live or die by their stream: when the picture freezes, smears or lags, the job stops. People needed a way to *understand* streaming, not just copy commands, so I built a full workshop around hands-on experiments. It first ran for the M.I.A Robotics ROV team, so some examples use underwater robots, but everything applies to any live-video system.
 
 ## What's inside
 
-- **ROV Encoding Lab** (Streamlit): encode clips, compare MJPEG passthrough vs x264 vs NVENC on a live camera with a latency overlay, sweep encoder settings, measure the bandwidth budget of the actual computer (Pi 5, Jetson, laptop) and export a report.
+- **Encoding Lab** (Streamlit): encode clips, compare MJPEG passthrough vs x264 vs NVENC on a live camera with a latency overlay, sweep encoder settings, measure the bandwidth budget of the actual computer (Pi 5, Jetson, laptop) and export a report.
 - **Session notebook**: 35 experiments that follow the slides one by one.
 - **Field guides**: measuring and diagnosing the stream (45 problems with pictures), choosing cameras and the encoder board (Jetson Nano vs Raspberry Pi 5, heat), and practical FFmpeg recipes.
 - **Experiments on the real ROV**: a member handbook plus a leader's guide with six 90-minute session recipes and an answer key.

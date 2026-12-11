@@ -6,7 +6,7 @@ import { projectCategories, type ProjectCategory } from './config/site';
 const categoryKeys = Object.keys(projectCategories) as [ProjectCategory, ...ProjectCategory[]];
 
 /**
- * Every project and article is a folder: <slug>/index.mdx plus its images.
+ * Every project, lab and article is a folder: <slug>/index.mdx plus its images.
  * The folder name is the URL: projects/mate-rov/index.mdx -> /projects/mate-rov
  */
 const folderEntries = (base: string) =>
@@ -18,9 +18,9 @@ const folderEntries = (base: string) =>
  */
 const imageField = (image: SchemaContext['image']) => z.union([z.url(), z.string().startsWith('/'), image()]);
 
-const projects = defineCollection({
-  loader: folderEntries('./src/content/projects'),
-  schema: ({ image }) => z.object({
+/** Shared by projects and labs, so both use the same page layout and cards. */
+const workSchema = ({ image }: SchemaContext) =>
+  z.object({
     title: z.string(),
     summary: z.string().max(220),
     category: z.enum(categoryKeys),
@@ -50,8 +50,13 @@ const projects = defineCollection({
     /** Photos shown in a gallery under the write-up, usually files in the project's folder. */
     gallery: z.array(z.object({ src: imageField(image), caption: z.string().optional() })).default([]),
     highlights: z.array(z.string()).default([]),
-  }),
-});
+  });
+
+/** Projects: things I built. /projects/<folder-name> */
+const projects = defineCollection({ loader: folderEntries('./src/content/projects'), schema: workSchema });
+
+/** Labs & tutorials: workshops, courses and from-scratch implementations to learn from. /labs/<folder-name> */
+const labs = defineCollection({ loader: folderEntries('./src/content/labs'), schema: workSchema });
 
 /** Articles: each gets its own shareable page at /articles/<folder-name>. */
 const articles = defineCollection({
@@ -68,4 +73,4 @@ const articles = defineCollection({
   }),
 });
 
-export const collections = { projects, articles };
+export const collections = { projects, labs, articles };

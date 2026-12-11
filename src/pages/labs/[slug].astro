@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import ProjectDetail from '@/components/ProjectDetail.astro';
+import { getLabs } from '@/utils';
+
+export async function getStaticPaths() {
+  const labs = await getLabs();
+  return labs.map((project) => ({
+    params: { slug: project.id },
+    props: { project, related: labs.filter((p) => p.id !== project.id).slice(0, 3) },
+  }));
+}
+
+interface Props {
+  project: CollectionEntry<'labs'>;
+  related: CollectionEntry<'labs'>[];
+}
+const { project, related } = Astro.props;
+---
+
+<ProjectDetail project={project} related={related} />

@@ -2,14 +2,15 @@
 // Creates a new project or article folder with a ready-to-edit index.mdx.
 // Usage:
 //   npm run new:project "My project title"
+//   npm run new:lab "My lab or tutorial title"
 //   npm run new:article "My article title"
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [kind, ...words] = process.argv.slice(2);
 const title = words.join(' ').trim();
-if (!['project', 'article'].includes(kind) || !title) {
-  console.error('Usage: npm run new:project "Title"   or   npm run new:article "Title"');
+if (!['project', 'lab', 'article'].includes(kind) || !title) {
+  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"');
   process.exit(1);
 }
 
@@ -21,8 +22,7 @@ if (existsSync(dir)) {
 }
 const today = new Date().toISOString().slice(0, 10);
 
-const templates = {
-  project: `---
+const projectTemplate = `---
 title: ${JSON.stringify(title)}
 summary: One or two sentences shown on the project card (max 220 characters).
 category: ai # ai | robotics | video | simulation | embedded | tools
@@ -60,7 +60,11 @@ What the project is and why it matters.
 ## Results
 
 - ...
-`,
+`;
+
+const templates = {
+  project: projectTemplate,
+  lab: projectTemplate.replace('type: Personal / Freelance / Competition / Company', 'type: Workshop / Tutorial / Course notes').replace('featured: false\n', ''),
   article: `---
 title: ${JSON.stringify(title)}
 description: One or two sentences that summarize the article (shown in lists and link previews).
