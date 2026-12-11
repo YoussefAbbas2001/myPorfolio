@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { getLabs } from '@/utils';
+
+const labs = await getLabs();
+---
+
+<BaseLayout title="Labs & Tutorials" description="Hands-on labs, workshops and from-scratch implementations by Youssef Abbas, for learning video streaming, machine learning and robotics.">
+  <section class="container-wide pt-16 pb-12 sm:pt-24">
+    <div class="page-header">
+      <p class="eyebrow mb-2">Labs & Tutorials</p>
+      <h1 class="page-title">Learn by building</h1>
+      <p class="page-intro">
+        Workshops, hands-on labs and from-scratch implementations I made to teach others (and myself). Each one is open, practical and ready to run.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-wide">
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {labs.map((l) => <ProjectCard project={l} />)}
+    </div>
+  </section>
+</BaseLayout>

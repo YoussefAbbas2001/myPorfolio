@@ -15,6 +15,16 @@ export default defineConfig({
   base,
   trailingSlash: 'ignore',
   integrations: [mdx(), sitemap()],
+  // Old links keep working after pages move.
+  // Targets need the base path, which Astro doesn't add to redirect destinations.
+  redirects: Object.fromEntries(
+    Object.entries({
+      '/projects/rov-video-streaming': '/labs/video-streaming',
+      '/projects/ml-from-scratch': '/labs/ml-from-scratch',
+      '/projects/filterha': '/labs/filterha',
+      '/projects/mate-rov': '/projects/mark1-rov',
+    }).map(([from, to]) => [from, `${base.replace(/\/$/, '')}${to}`]),
+  ),
   markdown: {
     shikiConfig: {
       themes: { light: 'github-light', dark: 'github-dark-dimmed' },

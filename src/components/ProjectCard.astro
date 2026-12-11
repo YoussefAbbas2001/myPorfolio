@@ -1,12 +1,11 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import { projectCategories } from '@/config/site';
-import { url } from '@/utils';
+import { url, type WorkEntry } from '@/utils';
 import Icon from './Icon.astro';
 import ProjectCover from './ProjectCover.astro';
 
 interface Props {
-  project: CollectionEntry<'projects'>;
+  project: WorkEntry;
   compact?: boolean;
 }
 const { project, compact = false } = Astro.props;
@@ -26,7 +25,7 @@ const shown = stack.slice(0, compact ? 3 : 5);
     </span>
   </div>
   <h3 class="text-lg font-semibold tracking-tight">
-    <a href={url(`/projects/${project.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
+    <a href={url(`/${project.collection}/${project.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
       {title}
     </a>
   </h3>

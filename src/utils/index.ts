@@ -38,6 +38,13 @@ export async function getProjects(): Promise<CollectionEntry<'projects'>[]> {
   return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+export type WorkEntry = CollectionEntry<'projects'> | CollectionEntry<'labs'>;
+
+export async function getLabs(): Promise<CollectionEntry<'labs'>[]> {
+  const items = await getCollection('labs', isPublished);
+  return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+}
+
 export async function getArticles(): Promise<CollectionEntry<'articles'>[]> {
   const items = await getCollection('articles', isPublished);
   return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());

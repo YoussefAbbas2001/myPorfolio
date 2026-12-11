@@ -9,11 +9,12 @@ import OrgLogo from '@/components/OrgLogo.astro';
 import { site } from '@/config/site';
 import { experience, highlights } from '@/data/experience';
 import { skills } from '@/data/skills';
-import { getArticles, getProjects, url } from '@/utils';
+import { getArticles, getLabs, getProjects, url } from '@/utils';
 
 const projects = await getProjects();
 const featured = projects.filter((p) => p.data.featured).slice(0, 6);
 const articles = (await getArticles()).slice(0, 3);
+const labs = await getLabs();
 const intro = site.aboutBio.split(/\n\s*\n/).slice(0, 2).join(' ');
 const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 ---
@@ -105,6 +106,20 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
     </div>
   </div>
   </section>
+
+  <!-- Labs & tutorials -->
+  {
+    labs.length > 0 && (
+      <section class="container-wide section" data-reveal>
+        <SectionHeading eyebrow="Labs & Tutorials" title="Learn by building" href="/labs" linkLabel={`All ${labs.length} labs`} />
+        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {labs.slice(0, 3).map((l) => (
+            <ProjectCard project={l} compact />
+          ))}
+        </div>
+      </section>
+    )
+  }
 
   <!-- Articles -->
   {

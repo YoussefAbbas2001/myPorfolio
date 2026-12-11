@@ -124,6 +124,75 @@ collections:
       - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
       - { name: body, label: Write-up, widget: richtext }
 
+  # ---------------------------------------------------------------- Labs & tutorials
+  - name: labs
+    label: Labs & Tutorials
+    label_singular: Lab
+    description: Workshops, tutorials and from-scratch implementations. Each gets its own page at /labs/<slug>.
+    folder: src/content/labs
+    # One folder per entry: src/content/projects/<slug>/index.mdx, with its images next to it.
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{period}}'
+    sortable_fields: [date, title]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
+      - name: category
+        label: Category
+        widget: select
+        options:
+          - { label: AI & Vision, value: ai }
+          - { label: Robotics, value: robotics }
+          - { label: Video & Streaming, value: video }
+          - { label: Simulation & C++, value: simulation }
+          - { label: Embedded, value: embedded }
+          - { label: Tools & Learning, value: tools }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
+      - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
+      - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
+      - name: videos
+        label: More videos
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        hint: 'Shown in a Videos section. Paste normal YouTube links.'
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: url, label: YouTube URL, widget: string }
+      - name: gallery
+        label: Photo gallery
+        widget: list
+        required: false
+        summary: '{{fields.caption}}'
+        hint: 'Photos shown under the write-up, with a click-to-zoom view.'
+        fields:
+          - { name: src, label: Photo, widget: image }
+          - { name: caption, label: Caption, widget: string, required: false }
+      - { name: stack, label: Tech stack, widget: list, required: false }
+      - { name: role, label: My role, widget: string, required: false }
+      - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
+      - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
+      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first.' }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+      - name: links
+        label: Links
+        widget: object
+        required: false
+        fields:
+          - { name: repo, label: Source code URL, widget: string, required: false }
+          - { name: demo, label: Live demo URL, widget: string, required: false }
+          - { name: doc, label: Documentation URL, widget: string, required: false }
+      - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
+      - { name: body, label: Write-up, widget: richtext }
+
   # ---------------------------------------------------------------- Site data
   - name: site
     label: Profile & Site
