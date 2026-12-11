@@ -6,10 +6,12 @@
  */
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 let html = await Astro.slots.render('default');
-if (base) html = html.replace(/(href|src)="\/(?!\/)/g, `$1="${base}/`);
+// Skip paths that already include the base (e.g. images Astro optimized from the entry's folder).
+const escaped = base.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+if (base) html = html.replace(new RegExp(`(href|src)="\\/(?!\\/|${escaped}\\/)`, 'g'), `$1="${base}/`);
 ---
 
 <div
-  class="prose max-w-none prose-zinc dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-accent-600 prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border prose-pre:border-zinc-200 prose-img:rounded-xl dark:prose-a:text-accent-400 dark:prose-pre:border-zinc-800"
+  class="prose max-w-none prose-zinc sm:prose-lg prose-h2:mt-14 prose-h2:border-t prose-h2:border-zinc-200 prose-h2:pt-10 [&>h2:first-child]:mt-0 [&>h2:first-child]:border-0 [&>h2:first-child]:pt-0 dark:prose-h2:border-zinc-800 dark:prose-invert prose-headings:scroll-mt-24 prose-headings:font-semibold prose-headings:tracking-tight prose-a:text-accent-600 prose-a:underline-offset-4 prose-code:before:content-none prose-code:after:content-none prose-pre:rounded-xl prose-pre:border prose-pre:border-zinc-200 prose-img:rounded-xl dark:prose-a:text-accent-400 dark:prose-pre:border-zinc-800"
   set:html={html}
 />

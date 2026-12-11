@@ -16,7 +16,8 @@ backend:
 site_url: https://youssefabbas2001.github.io/myPorfolio
 display_url: https://youssefabbas2001.github.io/myPorfolio
 
-# Uploaded images go to public/images/uploads and are referenced as /images/uploads/<file>
+# Images for profile, certificates etc. go to public/images/uploads (/images/uploads/<file>).
+# Projects and articles keep their own images inside their folder (see the collections below).
 media_folder: public/images/uploads
 public_folder: /images/uploads
 
@@ -31,6 +32,10 @@ collections:
     label_singular: Article
     description: Each article gets its own shareable page at /articles/<slug>.
     folder: src/content/articles
+    # One folder per entry: src/content/articles/<slug>/index.mdx, with its images next to it.
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
     extension: mdx
     format: frontmatter
     create: true
@@ -55,6 +60,10 @@ collections:
     label_singular: Project
     description: Each project gets its own page at /projects/<slug>.
     folder: src/content/projects
+    # One folder per entry: src/content/projects/<slug>/index.mdx, with its images next to it.
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
     extension: mdx
     format: frontmatter
     create: true
@@ -76,9 +85,27 @@ collections:
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
           - { label: Tools & Learning, value: tools }
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image or paste a URL. Leave empty for a designed cover.' }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
-      - { name: video, label: Demo video URL, widget: string, required: false, hint: 'YouTube embed URL (https://www.youtube.com/embed/ID) or Google Drive …/preview URL.' }
+      - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
+      - name: videos
+        label: More videos
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        hint: 'Shown in a Videos section. Paste normal YouTube links.'
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: url, label: YouTube URL, widget: string }
+      - name: gallery
+        label: Photo gallery
+        widget: list
+        required: false
+        summary: '{{fields.caption}}'
+        hint: 'Photos shown under the write-up, with a click-to-zoom view.'
+        fields:
+          - { name: src, label: Photo, widget: image }
+          - { name: caption, label: Caption, widget: string, required: false }
       - { name: stack, label: Tech stack, widget: list, required: false }
       - { name: role, label: My role, widget: string, required: false }
       - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }

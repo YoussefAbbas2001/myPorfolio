@@ -1,11 +1,11 @@
 ---
 import { site } from '@/config/site';
-import { url } from '@/utils';
+import { imageSrc, url, type ImageRef } from '@/utils';
 
 export interface SEOProps {
   title?: string;
   description?: string;
-  image?: string;
+  image?: ImageRef;
   type?: 'website' | 'article';
   publishedTime?: Date;
   modifiedTime?: Date;
@@ -18,7 +18,7 @@ const { title, description = site.description, image = site.ogImage, type = 'web
 
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const imageUrl = /^https?:/.test(image) ? new URL(image) : new URL(url(image), Astro.site);
+const imageUrl = new URL(imageSrc(image), Astro.site);
 
 const jsonLd =
   type === 'article'
@@ -40,7 +40,7 @@ const jsonLd =
         name: site.name,
         jobTitle: site.role,
         url: new URL(url('/'), Astro.site).href,
-        image: new URL(url(site.avatar), Astro.site).href,
+        image: new URL(imageSrc(site.avatar), Astro.site).href,
         sameAs: Object.values(site.socials),
         address: { '@type': 'PostalAddress', addressLocality: site.location },
       };

@@ -28,7 +28,7 @@ npm run preview    # serve the production build
 The site has a built-in admin at **`/admin`** (e.g. `https://youssefabbas2001.github.io/myPorfolio/admin/`), powered by [Sveltia CMS](https://github.com/sveltia/sveltia-cms). From there you can:
 
 - write, edit, publish or unpublish **articles** (drafts stay hidden)
-- add or edit **projects** (cover image, video, stack, links, write-up, featured on home)
+- add or edit **projects** (cover, videos, photo gallery, stack, links, write-up, featured on home). Images you upload are saved in the project's own folder
 - edit your **profile**: name, headline, bio, availability badge, email, socials, photo, CV
 - edit **experience & education** (with logos), **skills**, **certificates** and the home page numbers
 - upload images
@@ -45,21 +45,51 @@ Each save is a commit to `master`, so GitHub Actions republishes the site in abo
 
 The token stays in your browser. Don't share it. If it leaks, delete it on the same GitHub page.
 
-## How to update content in code
+## How to add or update content
+
+Everything you'd want to change lives in **`src/content/`** (projects and articles) or **`src/data/`** (profile, experience, skills, certificates). You never need to touch the page code to add content.
+
+### Add a project
+
+```bash
+npm run new:project "My project title"
+```
+
+This creates a folder with a filled-in template:
+
+```
+src/content/projects/my-project-title/
+├── index.mdx        # details (frontmatter) + the write-up
+├── cover.webp       # optional cover image (16:9 looks best)
+└── photo-1.webp     # any other images: gallery, inline images
+```
+
+- The **folder name is the URL**: `/projects/my-project-title`.
+- In `index.mdx`, point to images in the same folder with `./`, e.g. `cover: ./cover.webp`. Astro resizes and optimizes them automatically.
+- Optional extras: `video` (shown at the top), `videos` (a Videos section, normal YouTube links work), `gallery` (a photo grid with click-to-zoom), `links`, `highlights`, `featured: true` (shows it on the home page).
+- Set `draft: false` when it's ready.
+
+See [`src/content/projects/mark1-rov/`](src/content/projects/mark1-rov/) for a full example with a gallery, or [`robocon-robots/`](src/content/projects/robocon-robots/) for videos.
+
+### Write an article
+
+```bash
+npm run new:article "My article title"
+```
+
+Same idea: `src/content/articles/<slug>/index.mdx` plus its images, live at `/articles/<slug>` with its own share buttons. Use `![Alt text](./image.webp)` for images. `scripts/article-template.mdx` shows everything an article can contain (code, images, videos).
+
+### Everything else
 
 | I want to… | Edit |
 | --- | --- |
 | Change name, bio, email, socials, CV, photo | `src/data/profile.json` |
-| Update experience, education, headline numbers | `src/data/experience.json` |
+| Update experience, education, home page numbers | `src/data/experience.json` (logos go in `public/logos/`) |
 | Update skills | `src/data/skills.json` |
-| Add a certificate | Put the image in `public/certificates/…` and add it to `src/data/certificates.json` |
-| Add a project | Add a `.mdx` file in `src/content/projects/` (copy an existing one) |
-| Write an article | `npm run new:article "My title"`, then edit the new file in `src/content/articles/` |
+| Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
 
-Articles and projects with `draft: true` show up in `npm run dev` but are not published. See `scripts/article-template.mdx` for everything an article can contain (code, images, embedded videos).
-
-Frontmatter is validated by `src/content.config.ts`, so a typo fails the build instead of breaking the site.
+Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.
 
 ## Project structure
 
@@ -68,15 +98,16 @@ src/
 ├── config/site.ts         # navigation, project categories
 ├── data/                  # profile, experience, skills, certificates (JSON, editable in /admin)
 ├── content/
-│   ├── projects/*.mdx     # one file per project  -> /projects/<file-name>
-│   └── articles/*.mdx     # one file per article  -> /articles/<file-name>
+│   ├── projects/<slug>/   # one folder per project: index.mdx + its images -> /projects/<slug>
+│   └── articles/<slug>/   # one folder per article: index.mdx + its images -> /articles/<slug>
 ├── content.config.ts      # schemas for projects & articles
 ├── components/            # small, reusable UI pieces
 ├── layouts/BaseLayout.astro
 ├── pages/                 # routes (home, projects, articles, about, rss, 404)
 ├── styles/global.css      # Tailwind + theme (accent colour lives here)
 └── utils/                 # helpers (base-aware URLs, dates, reading time)
-public/                    # static files: CV, certificates, images, favicon
+public/                    # static files: CV, certificates, logos, profile photo, favicon
+scripts/                   # npm run new:project / new:article
 public/admin/              # admin panel (Sveltia CMS) and its config.yml
 ```
 

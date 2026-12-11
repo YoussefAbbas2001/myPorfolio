@@ -7,6 +7,7 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import { site } from '@/config/site';
 import { url } from '@/utils';
+import Icon from '@/components/Icon.astro';
 
 type Props = SEOProps;
 const props = Astro.props;
@@ -32,6 +33,7 @@ const props = Astro.props;
           const stored = localStorage.getItem('theme');
           const dark = stored ? stored === 'dark' : !window.matchMedia('(prefers-color-scheme: light)').matches;
           document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.classList.add('js');
         };
         apply();
         document.addEventListener('astro:after-swap', apply);
@@ -46,5 +48,47 @@ const props = Astro.props;
       <slot />
     </main>
     <Footer />
+    <button
+      type="button"
+      data-to-top
+      aria-label="Back to top"
+      class="fixed right-5 bottom-5 z-40 grid size-11 translate-y-3 place-items-center rounded-full border border-zinc-200 bg-white/90 text-zinc-700 opacity-0 shadow-lg backdrop-blur transition pointer-events-none hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-300 dark:hover:text-white"
+    >
+      <Icon name="arrowUp" size={18} />
+    </button>
+    <script>
+      // Fade sections in as they scroll into view, and show a back-to-top button on long pages.
+      function init() {
+        const items = document.querySelectorAll<HTMLElement>('[data-reveal]');
+        if (!('IntersectionObserver' in window)) {
+          items.forEach((el) => el.classList.add('is-visible'));
+        } else {
+          const io = new IntersectionObserver(
+            (entries) =>
+              entries.forEach((e) => {
+                if (e.isIntersecting) {
+                  e.target.classList.add('is-visible');
+                  io.unobserve(e.target);
+                }
+              }),
+            { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+          );
+          items.forEach((el) => io.observe(el));
+        }
+
+        const btn = document.querySelector<HTMLButtonElement>('[data-to-top]');
+        if (!btn) return;
+        const toggle = () => {
+          const show = window.scrollY > 900;
+          btn.classList.toggle('opacity-0', !show);
+          btn.classList.toggle('pointer-events-none', !show);
+          btn.classList.toggle('translate-y-3', !show);
+        };
+        btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.onscroll = toggle;
+        toggle();
+      }
+      document.addEventListener('astro:page-load', init);
+    </script>
   </body>
 </html>

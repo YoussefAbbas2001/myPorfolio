@@ -16,7 +16,7 @@ const shown = stack.slice(0, compact ? 3 : 5);
 
 <article class="card card-hover group relative flex h-full flex-col overflow-hidden" data-category={category}>
   <ProjectCover project={project} class="border-b border-zinc-200/80 dark:border-zinc-800/80" />
-  <div class="flex flex-1 flex-col p-5">
+  <div class="flex flex-1 flex-col p-6">
   <div class="mb-3 flex items-center justify-between gap-3 text-xs text-zinc-500">
     <span class="font-medium text-accent-600 dark:text-accent-400">{projectCategories[category]}</span>
     <span class="flex items-center gap-2">
@@ -25,7 +25,7 @@ const shown = stack.slice(0, compact ? 3 : 5);
       {links.repo && <Icon name="github" size={14} class="text-zinc-400" />}
     </span>
   </div>
-  <h3 class="text-base font-semibold tracking-tight">
+  <h3 class="text-lg font-semibold tracking-tight">
     <a href={url(`/projects/${project.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
       {title}
     </a>

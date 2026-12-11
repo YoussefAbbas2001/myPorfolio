@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
 
 /** Prefix an internal path with the configured base (needed for GitHub Pages sub-paths). */
 export function url(path = '/'): string {
@@ -48,4 +49,24 @@ export function getTags(articles: CollectionEntry<'articles'>[]): { tag: string;
   return [...counts.entries()]
     .map(([tag, count]) => ({ tag, slug: slugify(tag), count }))
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/** An image from content frontmatter: a file next to the entry (optimized by Astro), a /public path or a URL. */
+export type ImageRef = string | ImageMetadata;
+
+/** A plain URL for an image reference, e.g. for <img src> or social previews. */
+export function imageSrc(image: ImageRef): string {
+  return typeof image === 'string' ? url(image) : image.src;
+}
+
+/** Turn a YouTube watch/short link into an embeddable URL. Other URLs are returned unchanged. */
+export function toEmbedUrl(link: string): string {
+  const u = new URL(link);
+  if (u.hostname.endsWith('youtu.be')) return `https://www.youtube-nocookie.com/embed/${u.pathname.slice(1)}`;
+  if (u.hostname.includes('youtube.com') && u.pathname === '/watch') {
+    const id = u.searchParams.get('v');
+    const list = u.searchParams.get('list');
+    return `https://www.youtube-nocookie.com/embed/${id}${list ? `?list=${list}` : ''}`;
+  }
+  return link.replace('www.youtube.com/embed', 'www.youtube-nocookie.com/embed');
 }
