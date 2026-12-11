@@ -1,0 +1,62 @@
+---
+title: 'aNet: Computer Networking Lab'
+summary: Learn networking from the ground up. Chapter recaps of Kurose & Ross, a Linux networking and debugging guide, Python socket code, and a one-command virtual network to break, sniff and fix.
+category: networking
+stack: [Linux, iproute2, Network namespaces, tcpdump, Wireshark, nftables, tc netem, Python sockets, Bash]
+role: Author
+type: Course notes & hands-on lab
+period: 2026
+date: 2026-12-10
+highlights:
+  - "8 chapter recaps of Computer Networking: A Top-Down Approach, each with diagrams, key terms, Linux commands and self-test questions"
+  - A virtual network (2 LANs, a switch and a router) built in one command with Linux namespaces, with no risk to your real network
+  - 19 guided exercises mapped to the book's chapters, from delay and loss to ARP, NAT, TCP and firewalls
+  - A 1,500-line Linux networking guide, a one-page cheat sheet and a tools guide organized by layer
+links:
+  repo: https://github.com/YoussefAbbas2001/aNet
+---
+
+## Why I built it
+
+Most networking courses stay on the slides: you learn what a TCP handshake or an ARP request is, but you never watch one happen. aNet connects the theory to a real Linux terminal. Every concept from the book comes with the commands to see it, and a safe lab where you can break things on purpose and fix them.
+
+It follows **Kurose & Ross, *Computer Networking: A Top-Down Approach***, the standard textbook, from the application layer down to the link layer and security.
+
+## What's inside
+
+- **Top-Down Approach recaps.** One page per chapter (8 in total): packet vs circuit switching, HTTP/1.1 to HTTP/3, DNS, TCP congestion control (Reno, CUBIC, BBR), QUIC, IPv4/IPv6 and subnetting, NAT, OSPF and BGP, SDN, Ethernet, ARP and VLANs, Wi-Fi and 4G/5G, TLS 1.3 and IPsec. Each ends with a "See it on Linux" section and hidden-answer questions.
+- **Linux networking guide.** Concepts, commands and debugging with diagrams, plus a step-by-step troubleshooting method and a "60-second network check".
+- **Cheat sheet and tools guide.** The most-used commands on one page, and every tool (`ip`, `ss`, `dig`, `mtr`, `tcpdump`, `nft`, `iperf3`, `openssl` and more) grouped by layer, with an install script for apt, dnf and pacman.
+- **Socket programming.** TCP and UDP clients and servers in Python, including a multi-client threaded chat server.
+
+## The virtual network lab
+
+`netns-lab.sh` builds a small network on one Linux machine in a single command. Each host, the switch and the router is a **network namespace** (the same isolation Docker and Kubernetes use), cables are **veth pairs**, and the switch is a **Linux bridge**.
+
+```
+ h1 10.0.1.10 ─┐                               ┌─ h2 10.0.2.10
+               ├─ switch ─── router ───────────┘
+ h3 10.0.1.11 ─┘   LAN 1: 10.0.1.0/24     LAN 2: 10.0.2.0/24
+```
+
+```bash
+sudo ./labs/netns-lab.sh up                       # build the network
+sudo ./labs/netns-lab.sh demo                     # guided tour: ARP, switching, routing, TCP
+sudo ./labs/netns-lab.sh impair "delay 100ms loss 5%"   # add delay and loss
+sudo ./labs/netns-lab.sh nat on                   # put LAN 1 behind NAT
+sudo ./labs/netns-lab.sh down                     # clean up
+```
+
+## Sample exercises
+
+The 19 exercises are mapped to the book's chapters. You predict the result first, then run it.
+
+- **Delay and loss:** add 100 ms of delay and explain why the ping RTT is 100 ms, not 200 ms.
+- **Transport:** capture a `curl` on the router and find the SYN, SYN-ACK, ACK and FIN. Add 5% loss and watch TCP retransmit in `iperf3` and `ss -tin`.
+- **Network layer:** turn off IP forwarding, enable NAT and see how the source address changes, and test MTU and fragmentation.
+- **Link layer:** watch an ARP broadcast and reply, read the switch's MAC table, and see that MAC addresses change at every hop while IP addresses don't.
+- **Security:** write a stateful nftables firewall, then compare plain HTTP and HTTPS in a packet capture.
+
+## How to use it
+
+Read a chapter, review its recap, run its Linux commands and lab exercises, test yourself, then do the matching Wireshark lab. Everything is open source on [GitHub](https://github.com/YoussefAbbas2001/aNet).
