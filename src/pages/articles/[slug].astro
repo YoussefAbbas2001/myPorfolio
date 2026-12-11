@@ -6,7 +6,7 @@ import Prose from '@/components/Prose.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import TableOfContents from '@/components/TableOfContents.astro';
 import { site } from '@/config/site';
-import { formatDate, getArticles, readingTime, slugify, url } from '@/utils';
+import { formatDate, getArticles, readingTime, slugify, url, imageSrc } from '@/utils';
 
 export async function getStaticPaths() {
   const articles = await getArticles();
@@ -67,7 +67,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
         </div>
       </header>
 
-      {cover && <img src={url(cover)} alt="" class="mt-8 w-full rounded-2xl border border-zinc-200 dark:border-zinc-800" />}
+      {cover && <img src={imageSrc(cover)} alt="" class="mt-8 w-full rounded-2xl border border-zinc-200 dark:border-zinc-800" />}
 
       <div class="mt-8">
         <Prose><Content /></Prose>

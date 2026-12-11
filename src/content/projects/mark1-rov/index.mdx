@@ -1,0 +1,124 @@
+---
+title: Mark1 ROV · MATE ROV 2024 & ARC (1st place)
+summary: M.I.A Robotics' most advanced underwater robot. I built its underwater 3D construction and vision systems, and the same ROV won 1st place at ARC with a fully autonomous mission.
+category: robotics
+stack: [ROS, Python, C++, OpenCV, YOLOv8, ZED 2 stereo camera, COLMAP, Instant-NGP, Jetson Nano, Svelte]
+role: Machine Learning CTO · 3D construction & vision
+type: MATE ROV 2024 & ARC competitions
+period: 2023 – 2024
+date: 2024-06-01
+cover: ./cover.webp
+coverAlt: The Mark1 ROV in the test pool
+featured: true
+highlights:
+  - 1st place at ARC with the same ROV, including a fully autonomous mission
+  - Underwater 3D construction with a calibrated ZED 2 stereo camera, COLMAP and Instant-NGP (NeRF)
+  - Real-time underwater color correction in C++ / OpenCV at up to 25 FPS
+  - YOLOv8 vision that guides the robot to the target zone on its own
+  - 8 thrusters, 6 degrees of freedom, carbon-fiber frame, 8 cameras streamed to a web GUI
+gallery:
+  - src: ./mark1-in-pool.webp
+    caption: Mark1 during pool testing
+  - src: ./3d-construction.webp
+    caption: Building a 3D model of the coral restoration area
+  - src: ./color-correction-before.webp
+    caption: Raw underwater frame (before color correction)
+  - src: ./color-correction-after.webp
+    caption: The same frame after real-time color correction
+  - src: ./autonomous-debugger.webp
+    caption: Autonomous mission debugger, detecting the target zone
+  - src: ./camera-streaming-gui.webp
+    caption: The multi-camera streaming GUI
+  - src: ./web-gui.webp
+    caption: The web-based pilot GUI
+  - src: ./mark1-cad.webp
+    caption: Mark1 CAD model
+  - src: ./cfd-streamlines.webp
+    caption: CFD study of the flow around the frame
+  - src: ./electrical-system.webp
+    caption: Electrical system layout
+  - src: ./team-2024.webp
+    caption: The M.I.A Robotics ROV team, 2024
+---
+
+## Overview
+
+**Mark1 (Mk1)** is the most advanced ROV that **M.I.A Robotics** (Alexandria University) has built. It was designed from scratch for the **MATE ROV Competition 2024**, a contest where student teams act as companies and solve real ocean-industry tasks: coral restoration, offshore energy, aquaculture and inspection.
+
+The team was 31 students across mechanical, electrical and software. I was the team's **Machine Learning CTO**, and I worked on the two tasks that depend most on software:
+
+- **Underwater 3D construction**: building an accurate 3D model of a coral restoration area and measuring it.
+- **Vision**: color correction, detection, and the vision that drives the autonomous mission.
+
+We then took the **same ROV to ARC**, a second competition that includes an **autonomous mission**, where we completed the mission and **won 1st place**.
+
+<div class="not-prose my-8 grid gap-3 sm:grid-cols-4">
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">1st</p><p class="mt-1 text-xs text-zinc-500">place at ARC</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">8</p><p class="mt-1 text-xs text-zinc-500">cameras, incl. ZED 2 stereo</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">25 FPS</p><p class="mt-1 text-xs text-zinc-500">real-time color correction</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">6 DOF</p><p class="mt-1 text-xs text-zinc-500">with 8 T200 thrusters</p></div>
+</div>
+
+## Underwater 3D construction
+
+One of the standout tasks this year was to build a **3D model of a coral restoration area** and estimate its real dimensions, all from video taken by the ROV.
+
+**Research and trials.** We compared photogrammetry and NeRF tools on the three things that matter in a timed mission: processing time, model quality and reliability.
+
+| Software | Time | Quality | Reliability |
+| --- | --- | --- | --- |
+| Agisoft Metashape | Moderate | Moderate | Moderate |
+| **Instant-NGP** | **Low** | **High** | **High** |
+| Meshroom | High | Moderate | Moderate |
+| NeRF Studio | High | Low | Low |
+| Zephyr | Moderate | High | High |
+
+Zephyr was the best photogrammetry option, but **Instant-NGP** won overall for speed and quality.
+
+**The pipeline:**
+
+1. **Calibrate the ZED 2 stereo camera** (focal length, lens distortion, intrinsics and extrinsics) so measurements are metric.
+2. **Capture high-definition stereo images** of the area. A servo lets the pilot tilt the camera vertically for better coverage.
+3. Run **COLMAP** to recover camera poses and a sparse point cloud.
+4. Train **Instant-NGP** to produce the NeRF 3D model.
+5. **Scale the model with stereo measurements**, so lengths and heights read off the model match the real structure.
+
+## Vision
+
+### Real-time color correction
+
+Underwater, red light disappears first, so every frame is washed in blue and green. That hurts both the pilot and every detection model. We tried AI enhancement models based on **Sea-thru** and **Deep WaveNet**, but they were too slow for live video.
+
+So we wrote our own **color-correction filter in C++ with OpenCV** that restores color balance and reduces the blue/green cast, running in real time at **up to 25 frames per second**.
+
+### Autonomous mission
+
+The autonomous task is to **relocate a brain coral on its own**: after the coral is picked up, the robot has to find the release area, marked by a red square, and drive there without a pilot.
+
+- Vision finds the red square and feeds its position to the control system, which steers the vehicle.
+- In testing, **YOLOv8** detected the target much more reliably underwater than classical color and shape methods, so it became the detector for the mission.
+- A dedicated **autonomous-mission debugger** shows what the robot sees and decides, which made tuning in the pool much faster.
+
+This is the mission that won us **1st place at ARC**.
+
+### Cameras and streaming
+
+Mk1 carries **seven digital cameras and one ZED 2 stereo camera**. The digital cameras stream MJPEG over HTTP, the ZED runs as a ROS node streamed with `web_video_server`, and an RTSP fallback keeps video available if HTTP streaming fails. The camera GUI lets the pilot resize and rearrange each feed.
+
+## The rest of the robot
+
+Mark1 was a whole-team effort. Highlights from the other departments:
+
+- **Frame**: carbon-fiber plates on aluminum V-slot extrusions, with cavities for water flow and lower weight. A **CFD study** estimated about 27.6 N of drag at 0.75 m/s.
+- **Propulsion and control**: eight Blue Robotics **T200 thrusters** for six degrees of freedom, a kinematic model per thruster, **PID** stabilization, a "precision mode" and exponential smoothing for gentle starts.
+- **Sensor fusion**: a **Kalman filter** fuses the ZED camera IMU, an MPU6050 and a BNO055 to reduce drift.
+- **Electronics**: a three-layer modular enclosure rated to about 80 m of water, with a **Jetson Nano** on board and STM32 microcontrollers.
+- **Software**: **ROS** with Rosbridge (WebSockets), and a **web GUI built with Svelte** that runs on any device with no installation, shows sensors and a live 3D model of the ROV, and can even drive the ROV over the internet.
+- **Tools**: pneumatic main gripper and jaw gripper, a motor mechanism for turning valves, and the servo-tilted camera for 3D construction.
+
+## Results
+
+- **MATE ROV 2024**, competed with Mark1.
+- **ARC: 1st place**, with a completed **autonomous mission**.
+
+This project is also where much of my underwater video experience comes from, which later became the [ROV Video Streaming Lab](/projects/rov-video-streaming) workshop.

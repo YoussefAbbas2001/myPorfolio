@@ -1,11 +1,13 @@
 ---
+import { toEmbedUrl } from '@/utils';
+
 interface Props {
   src: string;
   title: string;
 }
 const { src, title } = Astro.props;
-// Use the privacy-friendly YouTube domain when possible.
-const embed = src.replace('www.youtube.com/embed', 'www.youtube-nocookie.com/embed');
+// Accepts YouTube watch links too, and uses the privacy-friendly YouTube domain.
+const embed = toEmbedUrl(src);
 ---
 
 <div class="aspect-video overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900">

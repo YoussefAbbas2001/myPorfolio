@@ -11,7 +11,7 @@ import { url } from '@/utils';
 ---
 
 <BaseLayout title="About" description={`About ${site.name}: experience, education, skills and certificates.`}>
-  <section class="container-page pt-14 sm:pt-20">
+  <section class="container-page pt-16 sm:pt-24">
     <div class="page-header">
       <img src={url(site.avatar)} alt="" width="96" height="96" class="mx-auto mb-6 size-24 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
       <p class="eyebrow mb-2">About</p>
@@ -26,7 +26,7 @@ import { url } from '@/utils';
     </div>
   </section>
 
-  <section class="container-page mt-20" id="experience">
+  <section class="container-page mt-24 sm:mt-32" data-reveal id="experience">
     <h2 class="section-title">Experience</h2>
     <ol class="mt-8 space-y-4">
       {
@@ -55,7 +55,7 @@ import { url } from '@/utils';
     </ol>
   </section>
 
-  <section class="container-page mt-20" id="education">
+  <section class="container-page mt-24 sm:mt-32" data-reveal id="education">
     <h2 class="section-title">Education</h2>
     <div class="card mt-8 flex items-center gap-4 p-5 sm:p-6">
       <OrgLogo name={education.school} logo={education.logo} />
@@ -67,7 +67,7 @@ import { url } from '@/utils';
     </div>
   </section>
 
-  <section class="container-page mt-20" id="skills">
+  <section class="container-page mt-24 sm:mt-32" data-reveal id="skills">
     <h2 class="section-title">Skills</h2>
     <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {
@@ -85,12 +85,12 @@ import { url } from '@/utils';
     </div>
   </section>
 
-  <section class="container-page mt-20" id="certificates">
+  <section class="container-page mt-24 sm:mt-32" data-reveal id="certificates">
     <h2 class="section-title mb-8">Certificates</h2>
     <CertificateGallery />
   </section>
 
-  <div class="container-page mt-20">
+  <div class="container-page mt-24 sm:mt-32" data-reveal>
     <ContactCTA />
   </div>
 </BaseLayout>

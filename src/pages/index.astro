@@ -20,7 +20,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 
 <BaseLayout>
   <!-- Hero -->
-  <section class="container-wide pt-14 pb-16 text-center sm:pt-20 sm:pb-20">
+  <section class="container-wide pt-16 pb-12 text-center sm:pt-24 sm:pb-16">
     <div class="relative mx-auto w-fit">
       <div class="absolute inset-0 -z-10 scale-125 rounded-full bg-linear-to-tr from-accent-500/30 to-transparent blur-2xl"></div>
       <img
@@ -59,7 +59,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
       <a href={site.socials.linkedin} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="LinkedIn"><Icon name="linkedin" /></a>
     </div>
 
-    <dl class="mt-14 grid grid-cols-3 gap-4 border-y border-zinc-200 py-8 dark:border-zinc-800">
+    <dl class="mx-auto mt-16 grid max-w-4xl grid-cols-3 gap-4 rounded-2xl border border-zinc-200 bg-white/60 px-4 py-8 shadow-sm shadow-zinc-900/[0.03] dark:border-zinc-800 dark:bg-zinc-900/40">
       {
         highlights.map((h) => (
           <div>
@@ -73,13 +73,13 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   </section>
 
   <!-- About -->
-  <section class="container-wide pb-20">
+  <section class="container-wide section" data-reveal>
     <SectionHeading eyebrow="About" title="About me" href="/about" linkLabel="Full story" />
-    <p class="mx-auto -mt-2 mb-8 max-w-3xl text-center leading-relaxed text-zinc-600 dark:text-zinc-400">{intro}</p>
-    <ol class="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <p class="mx-auto -mt-4 mb-10 max-w-3xl text-center text-base leading-relaxed sm:text-lg text-zinc-600 dark:text-zinc-400">{intro}</p>
+    <ol class="card divide-y divide-zinc-200 px-5 sm:px-6 dark:divide-zinc-800">
       {
         experience.slice(0, 4).map((e) => (
-          <li class="flex items-center gap-4 py-4">
+          <li class="flex items-center gap-4 py-5">
             <OrgLogo name={e.org} logo={e.logo} size="sm" />
             <div class="min-w-0 flex-1">
               <p class="font-medium text-zinc-900 dark:text-zinc-100">{e.title}</p>
@@ -97,17 +97,19 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   </section>
 
   <!-- Featured projects -->
-  <section class="container-wide pb-20">
+  <section class="band">
+  <div class="container-wide section" data-reveal>
     <SectionHeading eyebrow="Selected work" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {featured.map((p) => <ProjectCard project={p} />)}
     </div>
+  </div>
   </section>
 
   <!-- Articles -->
   {
     articles.length > 0 && (
-      <section class="container-wide pb-20">
+      <section class="container-wide section" data-reveal>
         <SectionHeading eyebrow="Writing" title="Latest articles" href="/articles" />
         <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
           {articles.map((a) => (
@@ -119,14 +121,16 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   }
 
   <!-- Toolbox -->
-  <section class="container-wide pb-20">
+  <section class="band">
+  <div class="container-wide section" data-reveal>
     <SectionHeading eyebrow="Toolbox" title="What I work with" href="/about#skills" linkLabel="All skills" />
     <div class="mx-auto flex max-w-4xl flex-wrap justify-center gap-2">
-      {topSkills.map((s) => <span class="rounded-full bg-zinc-100 px-3 py-1.5 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">{s}</span>)}
+      {topSkills.map((s) => <span class="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">{s}</span>)}
     </div>
+  </div>
   </section>
 
-  <div class="container-wide">
+  <div class="container-wide section" data-reveal>
     <ContactCTA />
   </div>
 </BaseLayout>

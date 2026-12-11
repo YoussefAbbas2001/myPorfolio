@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { projectCategories } from '@/config/site';
+import { Image } from 'astro:assets';
 import { url } from '@/utils';
 import Icon from './Icon.astro';
 
@@ -37,7 +38,16 @@ const iconPos = ['-right-6 -bottom-8', 'right-6 -bottom-12', '-right-10 top-1/2 
 
 <div class:list={['relative aspect-video overflow-hidden bg-zinc-100 dark:bg-zinc-900', className]}>
   {
-    cover ? (
+    cover && typeof cover !== 'string' ? (
+      <Image
+        src={cover}
+        alt={coverAlt ?? `${title} preview`}
+        widths={[480, 800, 1200]}
+        sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+        loading={eager ? 'eager' : 'lazy'}
+        class="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+      />
+    ) : cover ? (
       <img
         src={url(cover)}
         alt={coverAlt ?? `${title} preview`}
