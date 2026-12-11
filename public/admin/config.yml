@@ -271,6 +271,25 @@ collections:
               - { name: title, label: Group name, widget: string }
               - { name: items, label: Skills, widget: list }
 
+      - name: interests
+        label: Beyond work (hobbies)
+        file: src/data/interests.json
+        fields:
+          - { name: title, label: Section title, widget: string }
+          - { name: intro, label: Intro line, widget: string }
+          - name: items
+            label: Interests
+            label_singular: Interest
+            widget: list
+            summary: '{{fields.title}}'
+            fields:
+              - name: icon
+                label: Icon
+                widget: select
+                options: [chart, book, globe, users, terminal, heart, robot, chip, play, plane, scan, search, rss, mail]
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Short description, widget: text }
+
       - name: certificates
         label: Certificates
         file: src/data/certificates.json

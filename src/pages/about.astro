@@ -6,6 +6,7 @@ import CertificateGallery from '@/components/CertificateGallery.astro';
 import ContactCTA from '@/components/ContactCTA.astro';
 import { site } from '@/config/site';
 import { education, experience } from '@/data/experience';
+import { interests } from '@/data/interests';
 import { skills } from '@/data/skills';
 import { url } from '@/utils';
 ---
@@ -79,6 +80,24 @@ import { url } from '@/utils';
                 <span class="chip">{s}</span>
               ))}
             </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container-page mt-24 sm:mt-32" data-reveal id="beyond-work">
+    <h2 class="section-title">{interests.title}</h2>
+    <p class="page-intro mx-auto max-w-2xl text-center">{interests.intro}</p>
+    <div class="mt-8 flex flex-wrap justify-center gap-4">
+      {
+        interests.items.map((i) => (
+          <div class="card card-hover w-full p-6 sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
+            <span class="inline-flex size-10 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:text-accent-400">
+              <Icon name={i.icon} size={20} />
+            </span>
+            <h3 class="mt-4 font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{i.title}</h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{i.text}</p>
           </div>
         ))
       }

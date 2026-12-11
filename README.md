@@ -96,6 +96,7 @@ Same idea: `src/content/articles/<slug>/index.mdx` plus its images, live at `/ar
 | Change name, bio, email, socials, CV, photo | `src/data/profile.json` |
 | Update experience, education, home page numbers | `src/data/experience.json` (logos go in `public/logos/`) |
 | Update skills | `src/data/skills.json` |
+| Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
 
