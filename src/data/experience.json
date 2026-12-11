@@ -26,7 +26,8 @@
         "Integrated NVENC/NVDEC hardware codecs with automatic CPU fallback and live runtime performance metrics.",
         "Built an OpenGL renderer running at 60 FPS with aspect-ratio preservation, overlays and multi-session concurrency.",
         "Architected a modular, plugin-based design for devices, encoders, containers and streaming protocols (RTSP, WebRTC, SRT)."
-      ]
+      ],
+      "logo": "/logos/mcs.webp"
     },
     {
       "title": "C++ Developer",
@@ -38,7 +39,8 @@
         "Developed a high-fidelity flight and airport simulator with advanced physics for civil and military operations.",
         "Implemented multi-agent traffic and runway coordination with global path planning for collision-free routes.",
         "Built the C++/Qt back-end for control logic and hardware interfacing, feeding an Unreal Engine front-end."
-      ]
+      ],
+      "logo": "/logos/acme-saico.webp"
     },
     {
       "title": "Computer Vision Engineer",
