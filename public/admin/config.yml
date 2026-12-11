@@ -84,6 +84,7 @@ collections:
           - { label: Video & Streaming, value: video }
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
+          - { label: Networking & Linux, value: networking }
           - { label: Tools & Learning, value: tools }
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
@@ -154,6 +155,7 @@ collections:
           - { label: Video & Streaming, value: video }
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
+          - { label: Networking & Linux, value: networking }
           - { label: Tools & Learning, value: tools }
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }

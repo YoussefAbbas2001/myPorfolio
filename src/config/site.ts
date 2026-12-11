@@ -24,6 +24,7 @@ export const projectCategories = {
   video: 'Video & Streaming',
   simulation: 'Simulation & C++',
   embedded: 'Embedded',
+  networking: 'Networking & Linux',
   tools: 'Tools & Learning',
 } as const;
 
