@@ -1,0 +1,31 @@
+{
+  "title": "Beyond work",
+  "intro": "When I'm not building robots or video pipelines, this is where my head usually is.",
+  "items": [
+    {
+      "icon": "chart",
+      "title": "Stock market & investing",
+      "text": "I follow the markets and like reading company reports and charts to understand what really drives a business."
+    },
+    {
+      "icon": "book",
+      "title": "Reading",
+      "text": "Books are my favorite way to learn something new, from technical topics to ideas far outside engineering."
+    },
+    {
+      "icon": "globe",
+      "title": "Politics & economics",
+      "text": "I keep up with world affairs and economics, and how policy decisions ripple into markets, industries and everyday life."
+    },
+    {
+      "icon": "users",
+      "title": "Teaching & mentoring",
+      "text": "I enjoy helping others learn: I ran the M.I.A Robotics training program and built hands-on workshops like the Video Streaming Lab."
+    },
+    {
+      "icon": "terminal",
+      "title": "Building from scratch",
+      "text": "I like rebuilding tools myself to really understand them, from neural networks and autograd to state-estimation filters."
+    }
+  ]
+}
