@@ -1,0 +1,418 @@
+---
+import { getCollection } from 'astro:content';
+import GuideLayout from '@/layouts/GuideLayout.astro';
+import GIcon from '@/components/egx/GIcon.astro';
+import TickerTape from '@/components/egx/widgets/TickerTape.astro';
+import { url } from '@/utils';
+import { formatNumber, guidePath, langs, type Lang } from '@/i18n/egx';
+import { allChapters, curriculum } from '@/i18n/egx/curriculum';
+import { fill, ui } from '@/i18n/egx/ui';
+
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Lang;
+const t = ui[lang];
+const entries = await getCollection('egxGuide', ({ id, data }) => id.startsWith(`${lang}/`) && (import.meta.env.DEV || !data.draft));
+const minutesBySlug = new Map(entries.map((e) => [e.id.split('/')[1]!, e.data.minutes]));
+const published = new Set(minutesBySlug.keys());
+const first = allChapters.find((c) => c.slug && published.has(c.slug));
+const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l)])) as Record<Lang, string>;
+const how = t.howItems.split('|');
+const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
+---
+
+<GuideLayout lang={lang} title={t.guideTagline} description={t.heroLead} paths={paths}>
+  <section class="hub-hero g-wrap">
+    <h1 class="g-display hub-hero__title">{t.heroTitle}</h1>
+    <p class="hub-hero__lead"><strong>{t.heroTitle2}</strong> {t.heroLead}</p>
+    <div class="hub-hero__cta">
+      {
+        first && (
+          <a class="m-btn m-btn--gold hub-hero__start" href={url(guidePath(lang, first.slug))} data-start>
+            <span>{t.startReading}</span>
+            <GIcon name="forward" size={18} flip />
+          </a>
+        )
+      }
+      <a class="m-btn m-btn--outline" href="#path">{t.curriculumTitle}</a>
+    </div>
+  </section>
+
+  <div class="hub-ticker"><TickerTape /></div>
+
+  <section class="g-wrap hub-how" aria-labelledby="how-title">
+    <h2 id="how-title" class="g-sr">{t.howItWorks}</h2>
+    <ul>
+      {
+        how.map((item, i) => (
+          <li>
+            <span class="hub-how__icon">
+              <GIcon name={howIcons[i]!} size={22} />
+            </span>
+            {item}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="g-wrap hub-path" id="path" aria-labelledby="path-title">
+    <div class="hub-path__intro">
+      <h2 id="path-title" class="g-display hub-path__title">{t.curriculumTitle}</h2>
+      <p>{t.curriculumLead}</p>
+      <p class="hub-path__progress g-num" data-progress data-total={allChapters.length} data-template={t.progressDone} hidden></p>
+    </div>
+
+    <ol class="hub-parts">
+      {
+        curriculum.map((part, pi) => (
+          <li class="hub-part">
+            <p class="hub-part__title">
+              <span>
+                {t.part} {formatNumber(lang, pi + 1)}
+              </span>
+              {part.title[lang]}
+            </p>
+            <ol class="hub-chapters">
+              {part.chapters.map((ch) => {
+                const ready = !!ch.slug && published.has(ch.slug);
+                const inner = (
+                  <>
+                    <span class="hub-ch__num g-num">{formatNumber(lang, ch.number)}</span>
+                    <span class="hub-ch__body">
+                      <span class="hub-ch__title">{ch.title[lang]}</span>
+                      <span class="hub-ch__summary">{ch.summary[lang]}</span>
+                      {ready && minutesBySlug.get(ch.slug!) && (
+                        <span class="hub-ch__min">
+                          <GIcon name="clock" size={13} /> {fill(t.minutes, { n: formatNumber(lang, minutesBySlug.get(ch.slug!)!) })}
+                        </span>
+                      )}
+                    </span>
+                    <span class="hub-ch__status">
+                      {ready ? (
+                        <>
+                          <span class="hub-ch__chip hub-ch__chip--ready" data-when="todo">
+                            {t.available}
+                          </span>
+                          <span class="hub-ch__chip hub-ch__chip--done" data-when="done" hidden>
+                            <GIcon name="check" size={14} /> {t.done}
+                          </span>
+                        </>
+                      ) : (
+                        <span class="hub-ch__chip">
+                          <GIcon name="lock" size={14} /> {t.comingSoon}
+                        </span>
+                      )}
+                    </span>
+                  </>
+                );
+                return (
+                  <li>
+                    {ready ? (
+                      <a class="hub-ch hub-ch--ready" href={url(guidePath(lang, ch.slug))} data-slug={ch.slug}>
+                        {inner}
+                      </a>
+                    ) : (
+                      <div class="hub-ch" aria-disabled="true">
+                        {inner}
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="g-wrap hub-about">
+    <div class="hub-about__card">
+      <GIcon name="users" size={26} />
+      <h2>{t.audienceTitle}</h2>
+      <p>{t.audienceText}</p>
+    </div>
+    <div class="hub-about__card hub-about__card--warn">
+      <GIcon name="shield" size={26} />
+      <h2>{t.notAdviceTitle}</h2>
+      <p>{t.notAdviceText}</p>
+    </div>
+  </section>
+</GuideLayout>
+
+<style>
+  .hub-hero {
+    padding-block: clamp(3rem, 2rem + 5vw, 6.5rem) 2.5rem;
+  }
+  .hub-hero__title {
+    max-width: 15ch;
+    margin: 0;
+    font-size: clamp(2.6rem, 1.4rem + 5.6vw, 6rem);
+  }
+  :global([lang^='ar']) .hub-hero__title {
+    max-width: 14ch;
+    font-size: clamp(2.4rem, 1.4rem + 4.6vw, 5rem);
+  }
+  .hub-hero__lead {
+    max-width: 58ch;
+    margin: 1.6rem 0 0;
+    font-size: clamp(1.1rem, 1rem + 0.4vw, 1.3rem);
+    line-height: 1.6;
+    color: var(--g-text-2);
+  }
+  .hub-hero__lead strong {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+  .hub-hero__cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 2rem;
+  }
+  .hub-hero__start {
+    min-height: 52px;
+    padding-inline: 1.7rem;
+    font-size: 1.02rem;
+  }
+  .hub-how ul {
+    display: grid;
+    gap: 0.8rem 1.5rem;
+    margin: 2.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+  .hub-how li {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    font-size: 0.98rem;
+    line-height: 1.45;
+  }
+  .hub-how__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 15px;
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+  }
+  .hub-path {
+    display: grid;
+    gap: 2rem;
+    margin-top: 5rem;
+    scroll-margin-top: calc(var(--g-topbar) + 16px);
+  }
+  @media (min-width: 960px) {
+    .hub-path {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      gap: 4rem;
+    }
+    .hub-path__intro {
+      position: sticky;
+      top: calc(var(--g-topbar) + 32px);
+      align-self: start;
+    }
+  }
+  .hub-path__title {
+    margin: 0;
+    font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  }
+  .hub-path__intro p {
+    margin: 0.8rem 0 0;
+    color: var(--g-text-2);
+    line-height: 1.6;
+  }
+  .hub-path__progress {
+    display: inline-block;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: var(--g-up-soft);
+    color: var(--g-up) !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+  .hub-parts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 2rem;
+  }
+  .hub-part__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0 0 0.7rem;
+    font-size: 1.15rem;
+    font-weight: 620;
+  }
+  .hub-part__title span {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--g-text-3);
+  }
+  .hub-chapters {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .hub-ch {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.4rem 1rem;
+    align-items: start;
+    padding: 1rem 1.1rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-1);
+    border: 1px solid color-mix(in oklab, var(--g-outline) 55%, transparent);
+    color: var(--g-text-2);
+    text-decoration: none;
+  }
+  @media (min-width: 640px) {
+    .hub-ch {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+    }
+  }
+  .hub-ch--ready {
+    background: var(--g-raised);
+    color: var(--g-text);
+    border-color: var(--g-outline);
+    box-shadow: var(--g-shadow-1);
+    transition:
+      border-color 0.2s,
+      border-radius 0.3s var(--g-ease),
+      box-shadow 0.2s;
+  }
+  :global(html.dark) .hub-ch--ready {
+    background: var(--g-surface-2);
+  }
+  .hub-ch--ready:hover {
+    border-color: var(--g-primary);
+    border-radius: var(--g-r-m);
+  }
+  .hub-ch__num {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    background: var(--g-surface-2);
+    font-weight: 640;
+    font-variation-settings: 'HEXP' 50;
+  }
+  .hub-ch--ready .hub-ch__num {
+    background: var(--g-gold);
+    color: #241600;
+  }
+  .hub-ch__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .hub-ch__title {
+    font-weight: 600;
+    font-size: 1.02rem;
+    line-height: 1.4;
+  }
+  .hub-ch__summary {
+    font-size: 0.88rem;
+    line-height: 1.5;
+    color: var(--g-text-2);
+  }
+  .hub-ch__min {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: var(--g-text-3);
+  }
+  .hub-ch__status {
+    grid-column: 2;
+  }
+  @media (min-width: 640px) {
+    .hub-ch__status {
+      grid-column: auto;
+    }
+  }
+  .hub-ch__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: var(--g-surface-2);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    color: var(--g-text-3);
+  }
+  .hub-ch__chip--ready {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    font-weight: 560;
+  }
+  .hub-ch__chip--done {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+    font-weight: 560;
+  }
+  .hub-about {
+    display: grid;
+    gap: 1rem;
+    margin-top: 5rem;
+  }
+  @media (min-width: 760px) {
+    .hub-about {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .hub-about__card {
+    padding: 1.5rem;
+    border-radius: var(--g-r-xl);
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+  }
+  .hub-about__card--warn {
+    background: var(--g-gold-container);
+    color: var(--g-on-gold-container);
+  }
+  .hub-about__card h2 {
+    margin: 0.7rem 0 0.4rem;
+    color: inherit;
+    font-size: 1.3rem;
+    font-weight: 620;
+  }
+  .hub-about__card p {
+    margin: 0;
+    line-height: 1.65;
+  }
+</style>
+
+<script>
+  import { doneChapters, onPageLoad } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    const done = new Set(doneChapters());
+    document.querySelectorAll<HTMLElement>('.hub-ch[data-slug]').forEach((ch) => {
+      const isDone = done.has(ch.dataset.slug!);
+      ch.querySelector<HTMLElement>('[data-when="todo"]')!.hidden = isDone;
+      ch.querySelector<HTMLElement>('[data-when="done"]')!.hidden = !isDone;
+    });
+    const progress = document.querySelector<HTMLElement>('[data-progress]');
+    if (progress && done.size) {
+      progress.hidden = false;
+      progress.textContent = `${progress.dataset.template!.replace('{n}', String(done.size)).replace('{total}', progress.dataset.total!)}`;
+    }
+  });
+</script>

@@ -1,0 +1,370 @@
+---
+/**
+ * Section 7: cash melts like an ice cube in an Egyptian summer.
+ * The reader picks an inflation rate and a number of years; the cube shrinks to what the money can still buy.
+ */
+import Figure from '../Figure.astro';
+import { formatEGP, formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+import { purchasingPower } from '@/lib/egx/finance';
+
+const lang = langFromPath(Astro.url.pathname);
+const AMOUNT = 10_000;
+
+interface Copy {
+  title: string;
+  rate: string;
+  years: string;
+  yearsUnit: string;
+  result: string;
+  lost: string;
+  math: string;
+  mathLine: string;
+  chart: string;
+  yearLabel: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'The melting pound',
+    rate: 'Yearly inflation (your guess)',
+    years: 'Years under the mattress',
+    yearsUnit: '{n} years',
+    result: 'In {years}, {amount} will buy what {real} buys today.',
+    lost: 'It lost {pct} of its buying power. The note in your hand still says {amount}.',
+    math: 'Show the math',
+    mathLine: 'Value in today’s pounds = {amount} ÷ (1 + {rate})^{years} = {amount} ÷ {factor} = {real}',
+    chart: 'What {amount} can buy, in today’s pounds, after each year',
+    yearLabel: 'Year',
+    note: 'Inflation rates here are examples you pick. Egypt’s real rate changes every month (CAPMAS publishes it). The lesson stays the same: cash that sits still loses value, so savings need to grow at least as fast as prices to stand still.',
+  },
+  ar: {
+    title: 'الجنيه الذي يذوب',
+    rate: 'التضخم السنوي (توقّعك)',
+    years: 'سنوات تحت البلاطة',
+    yearsUnit: '{n} سنوات',
+    result: 'بعد {years}، ستشتري الـ{amount} ما تشتريه {real} اليوم.',
+    lost: 'فقدت {pct} من قدرتها الشرائية، مع أن الورقة في يدك ما زال مكتوبًا عليها {amount}.',
+    math: 'اعرض الحساب',
+    mathLine: 'القيمة بجنيهات اليوم = {amount} ÷ (1 + {rate})^{years} = {amount} ÷ {factor} = {real}',
+    chart: 'ما تشتريه {amount} بجنيهات اليوم بعد كل سنة',
+    yearLabel: 'السنة',
+    note: 'نسب التضخم هنا أمثلة تختارها أنت. النسبة الحقيقية في مصر تتغير كل شهر (ويعلنها الجهاز المركزي للتعبئة العامة والإحصاء). لكن الدرس ثابت: المال الساكن يفقد قيمته، ولكي تحافظ المدخرات على قيمتها فقط يجب أن تنمو بسرعة ارتفاع الأسعار على الأقل.',
+  },
+};
+const c = copy[lang];
+const initialReal = purchasingPower(AMOUNT, 0.2, 5);
+---
+
+<Figure title={c.title}>
+  <div class="mp" data-melting-pound data-amount={AMOUNT} data-copy={JSON.stringify(c)}>
+    <div class="mp__layout">
+      <div class="mp__stage" aria-hidden="true">
+        <svg viewBox="0 0 240 200" class="mp__svg">
+          <ellipse class="mp__puddle" cx="120" cy="184" rx="60" ry="9" data-puddle></ellipse>
+          <g data-cube>
+            <path class="mp__top" data-top></path>
+            <path class="mp__side" data-side></path>
+            <rect class="mp__front" data-front rx="6"></rect>
+            <path class="mp__shine" data-shine></path>
+            <text class="mp__sign" data-sign text-anchor="middle">E£</text>
+          </g>
+          <g data-dropg><path class="mp__drop" d="M0 0c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11Z" data-drop></path></g>
+          <line x1="20" x2="220" y1="184" y2="184" class="mp__ground"></line>
+        </svg>
+        <p class="mp__real g-num" data-out="real">{formatEGP(lang, Math.round(initialReal))}</p>
+      </div>
+
+      <div class="mp__controls">
+        <label>
+          <span class="m-field-label">{c.rate}<output class="g-num" data-out="rate">20%</output></span>
+          <input class="m-slider" type="range" min="0" max="40" step="1" value="20" data-rate style="--fill:50%" />
+        </label>
+        <label>
+          <span class="m-field-label">{c.years}<output class="g-num" data-out="years">5</output></span>
+          <input class="m-slider" type="range" min="0" max="10" step="1" value="5" data-years style="--fill:50%" />
+        </label>
+        <p class="mp__result" aria-live="polite" data-out="result"></p>
+        <p class="mp__lost" data-out="lost"></p>
+      </div>
+    </div>
+
+    <div class="mp__bars-wrap">
+      <p class="mp__bars-title">{c.chart.replace('{amount}', formatEGP(lang, AMOUNT))}</p>
+      <div class="mp__bars" data-bars aria-hidden="true">
+        {Array.from({ length: 11 }, (_, i) => (
+          <div class="mp__bar" data-year={i}>
+            <span class="mp__barfill"></span>
+            <span class="mp__barlabel g-num">{formatNumber(lang, i)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <details class="mp__math">
+      <summary>{c.math}</summary>
+      <p class="g-num" data-out="math"></p>
+    </details>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .mp__layout {
+    display: grid;
+    gap: 1.2rem;
+    align-items: center;
+  }
+  @media (min-width: 700px) {
+    .mp__layout {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+  .mp__stage {
+    position: relative;
+    border-radius: var(--g-r-l);
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--g-gold) 18%, var(--g-raised)), var(--g-raised));
+    box-shadow: var(--g-shadow-1);
+    padding: 0.5rem 0.5rem 0.8rem;
+    text-align: center;
+  }
+  :global(html.dark) .mp__stage {
+    background: linear-gradient(to bottom, color-mix(in oklab, var(--g-gold) 12%, var(--g-surface-2)), var(--g-surface-2));
+  }
+  .mp__svg {
+    display: block;
+    width: 100%;
+    max-width: 300px;
+    margin-inline: auto;
+    height: auto;
+  }
+  .mp__front {
+    fill: #bfe3f7;
+    stroke: #7fbfe2;
+    stroke-width: 1.5;
+  }
+  .mp__top {
+    fill: #e2f4fd;
+    stroke: #7fbfe2;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .mp__side {
+    fill: #9fd2ef;
+    stroke: #7fbfe2;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .mp__shine {
+    fill: #ffffff;
+    opacity: 0.55;
+  }
+  .mp__sign {
+    fill: #2c6e98;
+    font-family: var(--g-font);
+    font-weight: 640;
+  }
+  .mp__puddle {
+    fill: #bfe3f7;
+    opacity: 0.8;
+  }
+  :global(html.dark) .mp__puddle {
+    opacity: 0.45;
+  }
+  .mp__ground {
+    stroke: var(--g-outline-strong);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .mp__drop {
+    fill: #9fd2ef;
+    opacity: 0;
+  }
+  .mp__drop.is-falling {
+    animation: mp-drop 0.7s ease-in forwards;
+  }
+  @keyframes mp-drop {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--dx, 0), var(--dy, 40px));
+    }
+  }
+  .mp__real {
+    margin: 0.2rem 0 0;
+    font-size: 1.6rem;
+    font-weight: 640;
+  }
+  .mp__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .mp__controls label {
+    display: block;
+  }
+  .mp__result {
+    margin: 0.4rem 0 0;
+    font-size: 1.05rem;
+    font-weight: 560;
+    line-height: 1.6;
+  }
+  .mp__lost {
+    margin: 0;
+    color: var(--g-text-2);
+    font-size: 0.93rem;
+    line-height: 1.6;
+  }
+  .mp__bars-wrap {
+    margin-top: 1.3rem;
+  }
+  .mp__bars-title {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--g-text-2);
+  }
+  .mp__bars {
+    display: grid;
+    grid-template-columns: repeat(11, 1fr);
+    align-items: end;
+    gap: 6px;
+    height: 120px;
+    direction: ltr;
+  }
+  .mp__bar {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+  }
+  .mp__barfill {
+    display: block;
+    height: calc(var(--h, 1) * 100px);
+    border-radius: 6px 6px 3px 3px;
+    background: var(--g-surface-3);
+    transition:
+      height 0.4s var(--g-ease-emph),
+      background-color 0.2s;
+  }
+  .mp__bar.is-on .mp__barfill {
+    background: var(--g-primary);
+  }
+  .mp__bar.is-past .mp__barfill {
+    background: color-mix(in oklab, var(--g-primary) 45%, var(--g-surface-3));
+  }
+  .mp__barlabel {
+    margin-top: 0.2rem;
+    font-size: 0.7rem;
+    color: var(--g-text-3);
+    text-align: center;
+  }
+  .mp__math {
+    margin-top: 1rem;
+    font-size: 0.92rem;
+  }
+  .mp__math summary {
+    cursor: pointer;
+    color: var(--g-primary);
+    font-weight: 560;
+  }
+  .mp__math p {
+    margin: 0.5rem 0 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--g-r-m);
+    background: var(--g-surface-2);
+    line-height: 1.7;
+    text-align: start;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber, formatPercent } from '@/i18n/egx';
+  import { purchasingPower } from '@/lib/egx/finance';
+  import { onPageLoad, pageLang, paintSlider, readData, reducedMotion } from '@/lib/egx/client';
+
+  type Copy = { yearsUnit: string; result: string; lost: string; mathLine: string };
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-melting-pound]').forEach((root) => {
+      const lang = pageLang();
+      const c = readData<Copy>(root);
+      const amount = Number(root.dataset.amount);
+      const rate = root.querySelector<HTMLInputElement>('[data-rate]')!;
+      const years = root.querySelector<HTMLInputElement>('[data-years]')!;
+      const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+      const $ = <T extends Element>(k: string) => root.querySelector<T>(`[data-${k}]`)!;
+      let lastRatio = 1;
+
+      const drawCube = (ratio: number) => {
+        const s = 110 * Math.sqrt(Math.max(ratio, 0.02));
+        const d = s * 0.32; // depth of the 3D faces
+        const x = 120 - (s + d) / 2;
+        const y = 184 - s;
+        const front = $<SVGRectElement>('front');
+        front.setAttribute('x', x.toFixed(1));
+        front.setAttribute('y', y.toFixed(1));
+        front.setAttribute('width', s.toFixed(1));
+        front.setAttribute('height', s.toFixed(1));
+        $<SVGPathElement>('top').setAttribute('d', `M${x + 3},${y} L${x + d},${y - d} L${x + s + d},${y - d} L${x + s - 3},${y} Z`);
+        $<SVGPathElement>('side').setAttribute('d', `M${x + s},${y + 3} L${x + s + d},${y - d} L${x + s + d},${y + s - d} L${x + s},${y + s} Z`);
+        $<SVGPathElement>('shine').setAttribute('d', `M${x + s * 0.12},${y + s * 0.15} h${s * 0.12} v${s * 0.4} h-${s * 0.12} Z`);
+        const sign = $<SVGTextElement>('sign');
+        sign.setAttribute('x', (x + s / 2).toFixed(1));
+        sign.setAttribute('y', (y + s / 2 + s * 0.11).toFixed(1));
+        sign.setAttribute('font-size', (s * 0.32).toFixed(1));
+        const puddle = $<SVGEllipseElement>('puddle');
+        puddle.setAttribute('rx', (40 + 70 * (1 - ratio)).toFixed(1));
+        puddle.setAttribute('ry', (6 + 6 * (1 - ratio)).toFixed(1));
+
+        // A drop falls when the cube shrinks.
+        if (ratio < lastRatio - 0.001 && !reducedMotion()) {
+          const drop = $<SVGPathElement>('drop');
+          $<SVGGElement>('dropg').setAttribute('transform', `translate(${x + s + d * 0.5} ${y + s * 0.4})`);
+          drop.classList.remove('is-falling');
+          void (drop as unknown as HTMLElement).getBoundingClientRect();
+          drop.style.setProperty('--dy', `${s * 0.55}px`);
+          drop.classList.add('is-falling');
+        }
+        lastRatio = ratio;
+      };
+
+      const render = () => {
+        paintSlider(rate);
+        paintSlider(years);
+        const r = Number(rate.value) / 100;
+        const n = Number(years.value);
+        const real = purchasingPower(amount, r, n);
+        const ratio = real / amount;
+        out('rate').textContent = formatPercent(lang, r * 100, 0);
+        out('years').textContent = formatNumber(lang, n);
+        out('real').textContent = formatEGP(lang, Math.round(real));
+        const yearsText = c.yearsUnit.replace('{n}', formatNumber(lang, n));
+        out('result').textContent = c.result
+          .replace('{years}', yearsText)
+          .replace('{amount}', formatEGP(lang, amount))
+          .replace('{real}', formatEGP(lang, Math.round(real)));
+        out('lost').textContent = c.lost.replace('{pct}', formatPercent(lang, (1 - ratio) * 100, 0)).replace(/\{amount\}/g, formatEGP(lang, amount));
+        out('math').textContent = c.mathLine
+          .replace(/\{amount\}/g, formatEGP(lang, amount))
+          .replace('{rate}', formatNumber(lang, r, { maximumFractionDigits: 2 }))
+          .replace('{years}', formatNumber(lang, n))
+          .replace('{factor}', formatNumber(lang, (1 + r) ** n, { maximumFractionDigits: 2 }))
+          .replace('{real}', formatEGP(lang, Math.round(real)));
+        root.querySelectorAll<HTMLElement>('[data-year]').forEach((bar) => {
+          const y = Number(bar.dataset.year);
+          bar.style.setProperty('--h', String(purchasingPower(amount, r, y) / amount));
+          bar.classList.toggle('is-on', y === n);
+          bar.classList.toggle('is-past', y < n);
+        });
+        drawCube(ratio);
+      };
+
+      rate.addEventListener('input', render);
+      years.addEventListener('input', render);
+      render();
+    });
+  }
+  onPageLoad(init);
+</script>

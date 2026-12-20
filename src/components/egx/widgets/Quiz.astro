@@ -1,0 +1,356 @@
+---
+/** End-of-chapter check: one question at a time, with an explanation after every answer. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { chapterExtras } from '@/i18n/egx/chapters';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  chapter: string;
+}
+const { chapter } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const questions = chapterExtras[chapter]?.quiz[lang] ?? [];
+
+interface Copy {
+  title: string;
+  count: string;
+  right: string;
+  wrong: string;
+  next: string;
+  finish: string;
+  score: string;
+  great: string;
+  good: string;
+  again: string;
+  retry: string;
+  best: string;
+}
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Quick check: six questions',
+    count: 'Question {n} of {total}',
+    right: 'Correct.',
+    wrong: 'Not quite.',
+    next: 'Next question',
+    finish: 'See my score',
+    score: 'You got {n} of {total}.',
+    great: 'Excellent. You’re ready for the next chapter.',
+    good: 'Good start. Skim the sections you missed, then try again.',
+    again: 'Worth a second read. Every idea here comes back in later chapters.',
+    retry: 'Try again',
+    best: 'Best score: {n}/{total}',
+  },
+  ar: {
+    title: 'اختبار سريع: ستة أسئلة',
+    count: 'السؤال {n} من {total}',
+    right: 'إجابة صحيحة.',
+    wrong: 'ليست الإجابة الصحيحة.',
+    next: 'السؤال التالي',
+    finish: 'اعرض نتيجتي',
+    score: 'أجبت عن {n} من {total} إجابة صحيحة.',
+    great: 'ممتاز. أنت جاهز للفصل التالي.',
+    good: 'بداية جيدة. راجع الأقسام التي فاتتك ثم حاول مرة أخرى.',
+    again: 'تستحق قراءة ثانية، فكل فكرة هنا ستعود في الفصول القادمة.',
+    retry: 'حاول مرة أخرى',
+    best: 'أفضل نتيجة: {n}/{total}',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="qz" data-quiz data-chapter={chapter} data-questions={JSON.stringify(questions)} data-copy={JSON.stringify({ ...c, markDone: ui[lang].markDone, markedDone: ui[lang].markedDone })}>
+    <div class="qz__top">
+      <p class="qz__count" data-count></p>
+      <ol class="qz__dots" aria-hidden="true">
+        {questions.map(() => <li class="qz__pip" />)}
+      </ol>
+    </div>
+
+    <div data-stage>
+      <p class="qz__q" data-q></p>
+      <div class="qz__options" data-options role="group"></div>
+      <div class="qz__feedback" data-feedback aria-live="polite" hidden>
+        <p class="qz__verdict" data-verdict></p>
+        <p data-why></p>
+      </div>
+      <div class="qz__actions">
+        <button type="button" class="m-btn" data-next hidden>
+          <span data-next-label>{c.next}</span>
+          <GIcon name="forward" size={16} flip />
+        </button>
+      </div>
+    </div>
+
+    <div class="qz__result" data-result hidden aria-live="polite">
+      <p class="qz__score g-display" data-score></p>
+      <p data-message></p>
+      <p class="qz__best g-num" data-best></p>
+      <div class="qz__actions">
+        <button type="button" class="m-btn m-btn--gold" data-done>
+          <GIcon name="check" size={18} />
+          <span data-done-label>{ui[lang].markDone}</span>
+        </button>
+        <button type="button" class="m-btn m-btn--outline" data-retry>
+          <GIcon name="reset" size={18} />
+          {c.retry}
+        </button>
+      </div>
+    </div>
+    <noscript><p>{questions.map((q, i) => `${i + 1}. ${q.q} → ${q.options[q.answer]}`).join('  ')}</p></noscript>
+  </div>
+</Figure>
+
+<style>
+  .qz__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+  }
+  .qz__count {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--g-text-2);
+  }
+  .qz__dots {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .qz__pip {
+    width: 28px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--g-surface-3);
+    transition: background-color 0.3s;
+  }
+  .qz__pip.is-current {
+    background: var(--g-outline-strong);
+  }
+  .qz__pip.is-right {
+    background: var(--g-up);
+  }
+  .qz__pip.is-wrong {
+    background: var(--g-down);
+  }
+  .qz__q {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .qz__options {
+    display: grid;
+    gap: 0.5rem;
+  }
+  :global(.qz__opt) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--g-outline);
+    border-radius: var(--g-r-m);
+    background: var(--g-raised);
+    color: var(--g-text);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  :global(html.dark .qz__opt) {
+    background: var(--g-surface-2);
+  }
+  :global(.qz__opt:hover:not([disabled])) {
+    border-color: var(--g-primary);
+  }
+  :global(.qz__opt[disabled]) {
+    cursor: default;
+  }
+  :global(.qz__opt .qz__letter) {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    background: var(--g-surface-2);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  :global(.qz__opt.is-right) {
+    border-color: var(--g-up);
+    background: var(--g-up-soft);
+  }
+  :global(.qz__opt.is-right .qz__letter) {
+    background: var(--g-up);
+    color: var(--g-surface);
+  }
+  :global(.qz__opt.is-wrong) {
+    border-color: var(--g-down);
+    background: var(--g-down-soft);
+  }
+  :global(.qz__opt.is-wrong .qz__letter) {
+    background: var(--g-down);
+    color: var(--g-surface);
+  }
+  .qz__feedback {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: var(--g-r-m);
+    background: var(--g-surface-2);
+  }
+  .qz__feedback p {
+    margin: 0;
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+  .qz__verdict {
+    font-weight: 640;
+    margin-bottom: 0.25rem !important;
+  }
+  .qz__verdict.is-right {
+    color: var(--g-up);
+  }
+  .qz__verdict.is-wrong {
+    color: var(--g-down);
+  }
+  .qz__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .qz__result p {
+    margin: 0 0 0.5rem;
+  }
+  .qz__score {
+    font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem);
+  }
+  .qz__best {
+    font-size: 0.85rem;
+    color: var(--g-text-3);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { markChapterDone, doneChapters, onPageLoad, pageLang, readData, store } from '@/lib/egx/client';
+
+  type Q = { q: string; options: string[]; answer: number; why: string };
+  type Copy = Record<'count' | 'right' | 'wrong' | 'next' | 'finish' | 'score' | 'great' | 'good' | 'again' | 'best' | 'markDone' | 'markedDone', string>;
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
+      const lang = pageLang();
+      const qs = readData<Q[]>(root, 'questions');
+      const c = readData<Copy>(root);
+      const chapter = root.dataset.chapter!;
+      const key = `egx:quiz:${chapter}`;
+      const $ = <T extends Element = HTMLElement>(k: string) => root.querySelector<T>(`[data-${k}]`)!;
+      const pips = [...root.querySelectorAll<HTMLElement>('.qz__pip')];
+      const letters = lang === 'ar' ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D'];
+      const n = (x: number) => formatNumber(lang, x);
+      let index = 0;
+      let score = 0;
+
+      const renderQuestion = () => {
+        const q = qs[index]!;
+        $('stage').hidden = false;
+        $('result').hidden = true;
+        $('count').textContent = c.count.replace('{n}', n(index + 1)).replace('{total}', n(qs.length));
+        pips.forEach((p, i) => p.classList.toggle('is-current', i === index));
+        $('q').textContent = q.q;
+        const opts = $<HTMLElement>('options');
+        opts.innerHTML = '';
+        q.options.forEach((text, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'qz__opt';
+          btn.innerHTML = `<span class="qz__letter">${letters[i]}</span><span></span>`;
+          btn.lastElementChild!.textContent = text;
+          btn.addEventListener('click', () => answer(i));
+          opts.appendChild(btn);
+        });
+        $('feedback').hidden = true;
+        $('next').hidden = true;
+      };
+
+      const answer = (choice: number) => {
+        const q = qs[index]!;
+        const right = choice === q.answer;
+        if (right) score++;
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('.qz__opt')];
+        buttons.forEach((b, i) => {
+          b.disabled = true;
+          if (i === q.answer) b.classList.add('is-right');
+          else if (i === choice) b.classList.add('is-wrong');
+        });
+        pips[index]!.classList.remove('is-current');
+        pips[index]!.classList.add(right ? 'is-right' : 'is-wrong');
+        const verdict = $<HTMLElement>('verdict');
+        verdict.textContent = right ? c.right : c.wrong;
+        verdict.className = `qz__verdict ${right ? 'is-right' : 'is-wrong'}`;
+        $('why').textContent = q.why;
+        $('feedback').hidden = false;
+        $('next-label').textContent = index === qs.length - 1 ? c.finish : c.next;
+        const next = $<HTMLButtonElement>('next');
+        next.hidden = false;
+        next.focus({ preventScroll: true });
+      };
+
+      const finish = () => {
+        $('stage').hidden = true;
+        $('result').hidden = false;
+        $('count').textContent = '';
+        const best = Math.max(score, store.get<number>(key, 0));
+        store.set(key, best);
+        $('score').textContent = c.score.replace('{n}', n(score)).replace('{total}', n(qs.length));
+        const ratio = score / qs.length;
+        $('message').textContent = ratio >= 0.8 ? c.great : ratio >= 0.5 ? c.good : c.again;
+        $('best').textContent = c.best.replace('{n}', n(best)).replace('{total}', n(qs.length));
+        syncDone();
+      };
+
+      const syncDone = () => {
+        const done = doneChapters().includes(chapter);
+        $('done-label').textContent = done ? c.markedDone : c.markDone;
+        $<HTMLButtonElement>('done').disabled = done;
+      };
+
+      $('next').addEventListener('click', () => {
+        if (index < qs.length - 1) {
+          index++;
+          renderQuestion();
+        } else finish();
+      });
+      $('retry').addEventListener('click', () => {
+        index = 0;
+        score = 0;
+        pips.forEach((p) => p.classList.remove('is-right', 'is-wrong'));
+        renderQuestion();
+      });
+      $('done').addEventListener('click', () => {
+        markChapterDone(chapter);
+        syncDone();
+        document.dispatchEvent(new CustomEvent('egx:done', { detail: chapter }));
+      });
+
+      renderQuestion();
+    });
+  }
+  onPageLoad(init);
+</script>

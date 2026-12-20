@@ -1,0 +1,105 @@
+---
+/**
+ * Side notes inside a chapter.
+ *  analogy: an everyday comparison (gold)
+ *  note:    useful context (blue)
+ *  warning: a common mistake or risk (red)
+ *  fact:    a fact about Egypt's market (pyramid)
+ */
+import GIcon from './GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+type Kind = 'analogy' | 'note' | 'warning' | 'fact';
+interface Props {
+  type?: Kind;
+  title?: string;
+}
+
+const defaults: Record<Lang, Record<Kind, string>> = {
+  en: { analogy: 'Think of it like this', note: 'Good to know', warning: 'Be careful', fact: 'Did you know?' },
+  ar: { analogy: 'تخيّل الأمر هكذا', note: 'معلومة مفيدة', warning: 'انتبه', fact: 'هل تعلم؟' },
+};
+const icon = { analogy: 'bulb', note: 'info', warning: 'warning', fact: 'pyramid' } as const;
+
+const { type = 'note', title } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+---
+
+<aside class:list={['g-callout', `g-callout--${type}`]}>
+  <div class="g-callout__icon"><GIcon name={icon[type]} size={22} /></div>
+  <div class="g-callout__body">
+    <p class="g-callout__title">{title ?? defaults[lang][type]}</p>
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .g-callout {
+    --c-bg: var(--g-primary-container);
+    --c-fg: var(--g-on-primary-container);
+    --c-icon: var(--g-primary);
+    display: flex;
+    gap: 0.9rem;
+    margin-block: 2rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--g-r-l);
+    background: color-mix(in oklab, var(--c-bg) 70%, var(--g-surface));
+    color: var(--g-text);
+  }
+  .g-callout--analogy {
+    --c-bg: var(--g-gold-container);
+    --c-icon: var(--g-gold-strong);
+  }
+  .g-callout--warning {
+    --c-bg: var(--g-down-soft);
+    --c-icon: var(--g-down);
+  }
+  .g-callout--fact {
+    --c-bg: var(--g-surface-2);
+    --c-icon: var(--g-gold-strong);
+  }
+  .g-callout__icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--g-surface);
+    color: var(--c-icon);
+  }
+  .g-callout__title {
+    margin: 0 0 0.3rem !important;
+    font-weight: 620;
+    font-size: 0.98rem;
+  }
+  .g-callout__body {
+    min-width: 0;
+    font-size: 0.98em;
+  }
+  .g-callout__body :global(p) {
+    margin: 0 0 0.6em;
+  }
+  .g-callout__body :global(p:last-child) {
+    margin-bottom: 0;
+  }
+  .g-callout__body :global(ul) {
+    margin: 0.3em 0 0;
+  }
+  @media (max-width: 560px) {
+    .g-callout {
+      display: block;
+      padding: 1rem;
+    }
+    .g-callout__icon {
+      float: inline-start;
+      width: 32px;
+      height: 32px;
+      margin-inline-end: 0.6rem;
+      border-radius: 10px;
+    }
+    .g-callout__title {
+      line-height: 32px;
+    }
+  }
+</style>

@@ -1,0 +1,233 @@
+---
+/**
+ * A pretend ticker of everyday Egyptian things, priced like shares.
+ * The point: you already watch prices move every day. Prices are made up and labelled as such.
+ */
+import GIcon from '../GIcon.astro';
+import { formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+
+const items = [
+  { code: 'KSHR', en: 'Koshary', ar: 'كشري', price: 42.5 },
+  { code: 'FOUL', en: 'Foul', ar: 'فول', price: 18.25 },
+  { code: 'TAAM', en: 'Taameya', ar: 'طعمية', price: 9.8 },
+  { code: 'TMTO', en: 'Tomatoes', ar: 'طماطم', price: 22.4 },
+  { code: 'QASB', en: 'Sugarcane juice', ar: 'عصير قصب', price: 15 },
+  { code: 'SHAY', en: 'Tea', ar: 'شاي', price: 11.75 },
+  { code: 'MNGO', en: 'Mango', ar: 'مانجو', price: 64 },
+  { code: 'BSBS', en: 'Basbousa', ar: 'بسبوسة', price: 27.3 },
+];
+
+const copy: Record<Lang, { label: string; note: string; pause: string; play: string }> = {
+  en: {
+    label: 'A pretend market of everyday things',
+    note: 'A pretend market. Prices are made up.',
+    pause: 'Pause the ticker',
+    play: 'Play the ticker',
+  },
+  ar: {
+    label: 'سوق تخيّلي لأشياء من حياتنا اليومية',
+    note: 'سوق تخيّلي، والأسعار من الخيال.',
+    pause: 'إيقاف الشريط',
+    play: 'تشغيل الشريط',
+  },
+};
+const c = copy[lang];
+const fmt = (n: number) => formatNumber(lang, n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// Fixed starting changes so the server-rendered tape already looks alive.
+const startChanges = [1.2, -0.8, 0.4, -2.1, 0.9, 0.3, -1.4, 1.8];
+---
+
+<div class="g-ticker" data-ticker role="region" aria-label={c.label}>
+  <div class="g-ticker__viewport">
+    <div class="g-ticker__track" aria-hidden="true">
+      {
+        [0, 1].map(() => (
+          <ul class="g-ticker__list">
+            {items.map((item, i) => (
+              <li class="g-ticker__item" data-i={i} data-price={item.price} data-change={startChanges[i]}>
+                <span class="g-ticker__name">{item[lang]}</span>
+                <span class="g-ticker__code">{item.code}</span>
+                <span class="g-ticker__price g-num">{fmt(item.price)}</span>
+                <span class:list={['g-ticker__chg g-num', startChanges[i]! >= 0 ? 'is-up' : 'is-down']}>
+                  {startChanges[i]! >= 0 ? '▲' : '▼'} {fmt(Math.abs(startChanges[i]!))}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+  <div class="g-ticker__foot">
+    <span>{c.note}</span>
+    <button type="button" class="m-btn m-btn--text m-btn--small" data-ticker-toggle aria-pressed="false">
+      <span data-when="playing"><GIcon name="pause" size={16} /> <span class="g-sr">{c.pause}</span></span>
+      <span data-when="paused"><GIcon name="play" size={16} /> <span class="g-sr">{c.play}</span></span>
+    </button>
+  </div>
+  <ul class="g-sr">
+    {items.map((item, i) => <li>{item[lang]}: {fmt(item.price)} ({startChanges[i]}%)</li>)}
+  </ul>
+</div>
+
+<style>
+  .g-ticker {
+    --tk-speed: 48s;
+    position: relative;
+    border-block: 1px solid var(--g-outline);
+    background: var(--g-surface-1);
+  }
+  .g-ticker__viewport {
+    overflow: hidden;
+    direction: ltr;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+  .g-ticker__track {
+    display: flex;
+    width: max-content;
+    animation: g-ticker var(--tk-speed) linear infinite;
+  }
+  .g-ticker:hover .g-ticker__track,
+  .g-ticker:focus-within .g-ticker__track,
+  .g-ticker[data-paused] .g-ticker__track {
+    animation-play-state: paused;
+  }
+  @keyframes g-ticker {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .g-ticker__list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .g-ticker__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    padding: 0.85rem 1.6rem;
+    border-inline-end: 1px solid var(--g-outline);
+    white-space: nowrap;
+    font-size: 0.98rem;
+    transition: background-color 0.6s var(--g-ease);
+  }
+  .g-ticker__item.flash-up {
+    background: color-mix(in oklab, var(--g-up-soft) 70%, transparent);
+    transition-duration: 0s;
+  }
+  .g-ticker__item.flash-down {
+    background: color-mix(in oklab, var(--g-down-soft) 70%, transparent);
+    transition-duration: 0s;
+  }
+  .g-ticker__name {
+    font-weight: 600;
+    color: var(--g-text);
+  }
+  .g-ticker__code {
+    font-size: 0.75rem;
+    color: var(--g-text-3);
+    letter-spacing: 0.04em;
+  }
+  .g-ticker__price {
+    color: var(--g-text);
+  }
+  .g-ticker__chg {
+    font-size: 0.85rem;
+    font-weight: 560;
+  }
+  .g-ticker__chg.is-up {
+    color: var(--g-up);
+  }
+  .g-ticker__chg.is-down {
+    color: var(--g-down);
+  }
+  .g-ticker__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.1rem 0.75rem 0.1rem 1.25rem;
+    border-top: 1px dashed var(--g-outline);
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+  [data-ticker-toggle] [data-when='paused'],
+  .g-ticker[data-paused] [data-ticker-toggle] [data-when='playing'] {
+    display: none;
+  }
+  .g-ticker[data-paused] [data-ticker-toggle] [data-when='paused'] {
+    display: inline-flex;
+  }
+  [data-ticker-toggle] [data-when='playing'] {
+    display: inline-flex;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .g-ticker__viewport {
+      overflow-x: auto;
+      mask-image: none;
+    }
+    .g-ticker__track {
+      animation: none;
+    }
+    .g-ticker__list + .g-ticker__list {
+      display: none;
+    }
+    [data-ticker-toggle] {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { onLeave, onPageLoad, pageLang, reducedMotion } from '@/lib/egx/client';
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-ticker]').forEach((root) => {
+      if (reducedMotion()) return;
+      const lang = pageLang();
+      const fmt = (n: number) => formatNumber(lang, n, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const toggle = root.querySelector<HTMLButtonElement>('[data-ticker-toggle]');
+      toggle?.addEventListener('click', () => {
+        const paused = root.toggleAttribute('data-paused');
+        toggle.setAttribute('aria-pressed', String(paused));
+      });
+
+      const count = root.querySelectorAll('.g-ticker__list:first-child .g-ticker__item').length;
+      const timer = window.setInterval(() => {
+        if (root.hasAttribute('data-paused') || document.hidden) return;
+        // Move two random items; both copies of the list stay in sync.
+        for (let k = 0; k < 2; k++) {
+          const i = Math.floor(Math.random() * count);
+          const nodes = root.querySelectorAll<HTMLElement>(`.g-ticker__item[data-i="${i}"]`);
+          const first = nodes[0];
+          if (!first) continue;
+          const price = Number(first.dataset.price);
+          const change = Number(first.dataset.change);
+          const move = (Math.random() - 0.48) * 0.025;
+          const next = Math.max(1, price * (1 + move));
+          const nextChange = change + move * 100;
+          nodes.forEach((node) => {
+            node.dataset.price = String(next);
+            node.dataset.change = String(nextChange);
+            node.querySelector('.g-ticker__price')!.textContent = fmt(next);
+            const chg = node.querySelector<HTMLElement>('.g-ticker__chg')!;
+            chg.textContent = `${nextChange >= 0 ? '▲' : '▼'} ${fmt(Math.abs(nextChange))}%`;
+            chg.classList.toggle('is-up', nextChange >= 0);
+            chg.classList.toggle('is-down', nextChange < 0);
+            node.classList.remove('flash-up', 'flash-down');
+            void node.offsetWidth;
+            node.classList.add(move >= 0 ? 'flash-up' : 'flash-down');
+            window.setTimeout(() => node.classList.remove('flash-up', 'flash-down'), 120);
+          });
+        }
+      }, 1600);
+      onLeave(() => window.clearInterval(timer));
+    });
+  }
+  onPageLoad(init);
+</script>

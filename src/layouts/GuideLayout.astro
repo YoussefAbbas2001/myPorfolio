@@ -1,0 +1,131 @@
+---
+/**
+ * Layout for the bilingual EGX guide (/learn/egx/...).
+ * Sets <html lang/dir>, loads the guide's own type and styles, and adds the guide's top bar,
+ * footer and the shared glossary popover.
+ */
+import '@fontsource-variable/inter';
+import '@fontsource-variable/readex-pro/full.css';
+import '@/styles/global.css';
+import '@/styles/egx.css';
+import BaseHead from '@/components/BaseHead.astro';
+import GuideTopBar from '@/components/egx/GuideTopBar.astro';
+import GuideFooter from '@/components/egx/GuideFooter.astro';
+import TermPopover from '@/components/egx/TermPopover.astro';
+import type { ImageRef } from '@/utils';
+import { url } from '@/utils';
+import { langMeta, langs, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Path of this page in each language (without base), for hreflang and the language switch. */
+  paths: Record<Lang, string>;
+  image?: ImageRef;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  /** Show the reading-progress line under the top bar. */
+  progress?: boolean;
+}
+
+const { lang, title, description, paths, image, type = 'website', publishedTime, modifiedTime, progress = false } = Astro.props;
+const meta = langMeta[lang];
+const t = ui[lang];
+const fullTitle = `${title} · ${t.guideName}`;
+const abs = (p: string) => new URL(url(p), Astro.site).href;
+---
+
+<!doctype html>
+<html lang={meta.tag} dir={meta.dir} data-guide data-lang={lang}>
+  <head>
+    <BaseHead
+      title={title}
+      fullTitle={fullTitle}
+      description={description}
+      image={image}
+      type={type}
+      publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
+      locale={meta.tag.replace('-', '_')}
+    >
+      {langs.map((l) => <link rel="alternate" hreflang={langMeta[l].tag} href={abs(paths[l])} />)}
+      <link rel="alternate" hreflang="x-default" href={abs(paths.en)} />
+      <slot name="head" />
+    </BaseHead>
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a href="#main" class="g-sr focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:rounded-full focus:bg-[var(--g-primary)] focus:px-4 focus:py-2 focus:text-[var(--g-on-primary)] focus:start-3">
+      {t.skip}
+    </a>
+    <GuideTopBar lang={lang} paths={paths} progress={progress} />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    <GuideFooter lang={lang} />
+    <TermPopover lang={lang} />
+  </body>
+</html>
+
+<script>
+  import { onPageLoad, reducedMotion } from '@/lib/egx/client';
+
+  // Material-style ripple on buttons, chips and segmented buttons (delegated once for the whole visit).
+  document.addEventListener('pointerdown', (event) => {
+    if (!document.documentElement.hasAttribute('data-guide') || reducedMotion()) return;
+    const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('.m-btn, .m-chip, .m-seg > button');
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 2;
+    const ripple = document.createElement('span');
+    ripple.className = 'm-ripple';
+    ripple.style.width = ripple.style.height = `${size}px`;
+    ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+    ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+    target.appendChild(ripple);
+    ripple.addEventListener('animationend', () => ripple.remove());
+  });
+
+  // Theme toggle (same storage key as the portfolio, so the choice carries over).
+  document.addEventListener('click', (event) => {
+    const btn = (event.target as HTMLElement | null)?.closest('[data-g-theme]');
+    if (!btn) return;
+    const dark = document.documentElement.classList.toggle('dark');
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+      /* ignore */
+    }
+  });
+
+  // Remember the reader's language when they switch.
+  document.addEventListener('click', (event) => {
+    const link = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-g-lang]');
+    if (link) {
+      try {
+        localStorage.setItem('egx:lang', JSON.stringify(link.dataset.gLang));
+      } catch {
+        /* ignore */
+      }
+    }
+  });
+
+  // Top bar border and reading progress.
+  function onScroll() {
+    const bar = document.querySelector<HTMLElement>('.g-topbar');
+    if (!bar) return;
+    bar.toggleAttribute('data-scrolled', window.scrollY > 8);
+    const line = bar.querySelector<HTMLElement>('.g-progress > span');
+    const article = document.querySelector<HTMLElement>('[data-g-article]');
+    if (line && article) {
+      const rect = article.getBoundingClientRect();
+      const total = rect.height - window.innerHeight * 0.6;
+      const p = Math.min(1, Math.max(0, -rect.top / (total || 1)));
+      line.style.setProperty('--p', p.toFixed(4));
+    }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onPageLoad(onScroll);
+</script>

@@ -1,0 +1,308 @@
+---
+/**
+ * Section 4: IPO day (money goes to the company) vs every day after (money goes to another investor).
+ * Animated with SMIL so it costs no JavaScript; paused for reduced motion.
+ */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+
+interface Copy {
+  title: string;
+  ipo: string;
+  after: string;
+  company: string;
+  investor: string;
+  buyer: string;
+  seller: string;
+  exchange: string;
+  companyIdle: string;
+  money: string;
+  share: string;
+  captionIpo: string;
+  captionAfter: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Where does your money go?',
+    ipo: 'IPO day',
+    after: 'Every day after',
+    company: 'Hassan Koshary',
+    investor: 'Investor',
+    buyer: 'You (buyer)',
+    seller: 'Another investor (seller)',
+    exchange: 'EGX',
+    companyIdle: 'Gets no money from this trade',
+    money: 'Money',
+    share: 'Share',
+    captionIpo:
+      'On IPO day the company sells new shares. Investors’ money goes to the company, which uses it to open branches. This is the primary market.',
+    captionAfter:
+      'Afterwards, investors trade existing shares with each other on the EGX. Your money goes to the seller, not to the company. This is the secondary market, and it is what most people mean by “the stock market”.',
+    note: 'Like buying a new car from the dealer (IPO) versus buying a used car from its owner (every day after). Without the used market, few people would buy new cars, because they could never sell them.',
+  },
+  ar: {
+    title: 'إلى أين تذهب أموالك؟',
+    ipo: 'يوم الطرح',
+    after: 'كل يوم بعد ذلك',
+    company: 'حسن للكشري',
+    investor: 'مستثمر',
+    buyer: 'أنت (المشتري)',
+    seller: 'مستثمر آخر (البائع)',
+    exchange: 'البورصة',
+    companyIdle: 'لا تحصل على أي أموال من هذه الصفقة',
+    money: 'أموال',
+    share: 'سهم',
+    captionIpo:
+      'في يوم الطرح تبيع الشركة أسهمًا جديدة، فتذهب أموال المستثمرين إلى الشركة لتفتح بها الفروع. هذا هو السوق الأولي.',
+    captionAfter:
+      'بعد ذلك يتداول المستثمرون الأسهم الموجودة فيما بينهم في البورصة، فتذهب أموالك إلى البائع لا إلى الشركة. هذا هو السوق الثانوي، وهو ما يقصده أغلب الناس بكلمة “البورصة”.',
+    note: 'مثل شراء سيارة جديدة من التوكيل (الطرح) وشراء سيارة مستعملة من صاحبها (كل يوم بعد ذلك). ولولا سوق المستعمل لتردّد كثيرون في شراء سيارة جديدة، لأنهم لن يستطيعوا بيعها أبدًا.',
+  },
+};
+const c = copy[lang];
+const investors = [120, 320, 520];
+---
+
+<Figure title={c.title}>
+  <div class="tw" data-two-markets data-mode="ipo">
+    <div class="m-seg tw__seg" role="group" aria-label={c.title}>
+      <button type="button" data-set="ipo" aria-pressed="true">{c.ipo}</button>
+      <button type="button" data-set="after" aria-pressed="false">{c.after}</button>
+    </div>
+
+    <svg class="tw__svg" viewBox="0 0 640 300" role="img" aria-label={c.title}>
+      <defs>
+        <marker id="tw-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 10 5 0 10z" fill="var(--g-outline-strong)"></path>
+        </marker>
+      </defs>
+
+      <!-- IPO day -->
+      <g class="tw__ipo">
+        {
+          investors.map((x, i) => (
+            <g>
+              <path id={`tw-up-${i}`} d={`M${x} 212 L${320 + (x - 320) * 0.18} 108`} class="tw__line" marker-end="url(#tw-arrow)" />
+              <path id={`tw-down-${i}`} d={`M${320 + (x - 320) * 0.18} 108 L${x} 212`} fill="none" stroke="none" />
+            </g>
+          ))
+        }
+        <g transform="translate(320 70)">
+          <circle r="36" class="tw__node tw__node--company"></circle>
+          <g transform="translate(-14 -14)"><GIcon name="shop" size={28} /></g>
+        </g>
+        <text x="320" y="24" class="tw__label tw__label--strong">{c.company}</text>
+        {
+          investors.map((x) => (
+            <g>
+              <g transform={`translate(${x} 240)`}>
+                <circle r="27" class="tw__node" />
+                <g transform="translate(-12 -12)">
+                  <GIcon name="user" size={24} />
+                </g>
+              </g>
+              <text x={x} y="290" class="tw__label">{c.investor}</text>
+            </g>
+          ))
+        }
+        {
+          investors.map((_, i) => (
+            <g>
+              <circle r="7" class="tw__coin" visibility="hidden">
+                <set attributeName="visibility" to="visible" begin={`${i * 0.5}s`} />
+                <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${i * 0.5}s`}>
+                  <mpath href={`#tw-up-${i}`} />
+                </animateMotion>
+              </circle>
+              <rect x="-6" y="-6" width="12" height="12" rx="3" class="tw__share" visibility="hidden">
+                <set attributeName="visibility" to="visible" begin={`${1.3 + i * 0.5}s`} />
+                <animateMotion dur="2.6s" repeatCount="indefinite" begin={`${1.3 + i * 0.5}s`}>
+                  <mpath href={`#tw-down-${i}`} />
+                </animateMotion>
+              </rect>
+            </g>
+          ))
+        }
+      </g>
+
+      <!-- Every day after -->
+      <g class="tw__after">
+        <g opacity="0.45">
+          <g transform="translate(320 56)">
+            <circle r="30" class="tw__node tw__node--company"></circle>
+            <g transform="translate(-12 -12)"><GIcon name="shop" size={24} /></g>
+          </g>
+          <text x="320" y="112" class="tw__label">{c.company}</text>
+        </g>
+        <text x="320" y="132" class="tw__label tw__label--muted">{c.companyIdle}</text>
+
+        <path id="tw-a-b" d="M150 196 L490 196" class="tw__line" marker-end="url(#tw-arrow)"></path>
+        <path id="tw-b-a" d="M490 228 L150 228" class="tw__line" marker-end="url(#tw-arrow)"></path>
+
+        <g transform="translate(110 212)">
+          <circle r="30" class="tw__node"></circle>
+          <g transform="translate(-12 -12)"><GIcon name="user" size={24} /></g>
+        </g>
+        <text x="110" y="270" class="tw__label">{c.buyer}</text>
+
+        <g transform="translate(320 212)">
+          <rect x="-34" y="-28" width="68" height="56" rx="16" class="tw__node tw__node--egx"></rect>
+          <g transform="translate(-13 -13)"><GIcon name="columns" size={26} /></g>
+        </g>
+        <text x="320" y="270" class="tw__label tw__label--strong">{c.exchange}</text>
+
+        <g transform="translate(530 212)">
+          <circle r="30" class="tw__node"></circle>
+          <g transform="translate(-12 -12)"><GIcon name="user" size={24} /></g>
+        </g>
+        <text x="530" y="270" class="tw__label">{c.seller}</text>
+
+        <circle r="7" class="tw__coin">
+          <animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#tw-a-b"></mpath></animateMotion>
+        </circle>
+        <rect x="-6" y="-6" width="12" height="12" rx="3" class="tw__share" visibility="hidden">
+          <set attributeName="visibility" to="visible" begin="1.4s"></set>
+          <animateMotion dur="2.8s" repeatCount="indefinite" begin="1.4s"><mpath href="#tw-b-a"></mpath></animateMotion>
+        </rect>
+      </g>
+    </svg>
+
+    <div class="tw__legend">
+      <span><i class="tw__k tw__k--coin"></i>{c.money}</span>
+      <span><i class="tw__k tw__k--share"></i>{c.share}</span>
+    </div>
+    <p class="tw__caption" aria-live="polite">
+      <span class="tw__cap-ipo">{c.captionIpo}</span>
+      <span class="tw__cap-after">{c.captionAfter}</span>
+    </p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .tw__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 0.8rem;
+    direction: ltr;
+    font-family: var(--g-font);
+    color: var(--g-on-primary-container);
+  }
+  .tw[data-mode='ipo'] .tw__after,
+  .tw[data-mode='after'] .tw__ipo,
+  .tw[data-mode='ipo'] .tw__cap-after,
+  .tw[data-mode='after'] .tw__cap-ipo {
+    display: none;
+  }
+  .tw__line {
+    fill: none;
+    stroke: var(--g-outline-strong);
+    stroke-width: 1.6;
+    stroke-dasharray: 5 5;
+  }
+  .tw__node {
+    fill: var(--g-primary-container);
+  }
+  .tw__node--company {
+    fill: var(--g-gold-container);
+    color: var(--g-on-gold-container);
+  }
+  .tw__node--egx {
+    fill: var(--g-primary);
+  }
+  g:has(> .tw__node--company) {
+    color: var(--g-on-gold-container);
+  }
+  g:has(> .tw__node--egx) {
+    color: var(--g-on-primary);
+  }
+  .tw__label {
+    fill: var(--g-text-2);
+    font-size: 14px;
+    text-anchor: middle;
+  }
+  .tw__label--strong {
+    fill: var(--g-text);
+    font-weight: 620;
+    font-size: 15px;
+  }
+  .tw__label--muted {
+    fill: var(--g-down);
+    font-size: 13px;
+  }
+  .tw__coin {
+    fill: var(--g-gold);
+    stroke: var(--g-surface);
+    stroke-width: 2;
+  }
+  .tw__share {
+    fill: var(--g-primary);
+    stroke: var(--g-surface);
+    stroke-width: 2;
+  }
+  .tw__legend {
+    display: flex;
+    gap: 1.2rem;
+    font-size: 0.85rem;
+    color: var(--g-text-2);
+  }
+  .tw__k {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-inline-end: 0.4rem;
+    vertical-align: -1px;
+  }
+  .tw__k--coin {
+    border-radius: 999px;
+    background: var(--g-gold);
+  }
+  .tw__k--share {
+    border-radius: 3px;
+    background: var(--g-primary);
+  }
+  .tw__caption {
+    margin: 0.8rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    min-height: 3.3em;
+  }
+  @media (max-width: 520px) {
+    .tw__label {
+      font-size: 17px;
+    }
+    .tw__label--strong {
+      font-size: 18px;
+    }
+    .tw__label--muted {
+      font-size: 16px;
+    }
+  }
+</style>
+
+<script>
+  import { onPageLoad, reducedMotion } from '@/lib/egx/client';
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-two-markets]').forEach((root) => {
+      const svg = root.querySelector<SVGSVGElement>('svg');
+      if (svg && reducedMotion()) {
+        svg.pauseAnimations();
+        svg.querySelectorAll('.tw__coin, .tw__share').forEach((el) => el.setAttribute('visibility', 'hidden'));
+      }
+      root.querySelectorAll<HTMLButtonElement>('[data-set]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          root.dataset.mode = btn.dataset.set;
+          root.querySelectorAll('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+        }),
+      );
+    });
+  }
+  onPageLoad(init);
+</script>

@@ -1,0 +1,142 @@
+---
+/** The words a chapter introduced, with the term in both languages and a filter box. */
+import GIcon from './GIcon.astro';
+import { glossary } from '@/i18n/egx/glossary';
+import { chapterExtras } from '@/i18n/egx/chapters';
+import { langFromPath, langMeta, otherLang, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  chapter: string;
+}
+const lang = langFromPath(Astro.url.pathname);
+const other = otherLang(lang);
+const keys = chapterExtras[Astro.props.chapter]?.glossaryKeys ?? [];
+const filter: Record<Lang, string> = { en: 'Find a word', ar: 'ابحث عن كلمة' };
+const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', ar: 'لا توجد كلمة مطابقة. جرّب حروفًا أقل.' };
+---
+
+<section class="gl g-wide" data-glossary aria-labelledby="glossary-title">
+  <div class="gl__head">
+    <h2 id="glossary-title">{ui[lang].glossaryTitle}</h2>
+    <label class="gl__search">
+      <GIcon name="search" size={18} />
+      <span class="g-sr">{filter[lang]}</span>
+      <input type="search" placeholder={filter[lang]} data-filter autocomplete="off" />
+    </label>
+  </div>
+  <dl class="gl__list">
+    {
+      keys.map((k) => {
+        const e = glossary[k];
+        return (
+          <div class="gl__item" data-text={`${e.term.en} ${e.term.ar} ${e.def[lang]}`.toLowerCase()}>
+            <dt>
+              <span class="gl__term">{e.term[lang]}</span>
+              <span class="gl__alt" lang={langMeta[other].tag} dir={langMeta[other].dir}>
+                {e.term[other]}
+              </span>
+            </dt>
+            <dd>{e.def[lang]}</dd>
+          </div>
+        );
+      })
+    }
+  </dl>
+  <p class="gl__none" data-none hidden>{none[lang]}</p>
+</section>
+
+<style>
+  .gl {
+    margin-top: 4rem;
+  }
+  .gl__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .gl__head h2 {
+    margin: 0 !important;
+  }
+  .gl__search {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: min(100%, 280px);
+    padding: 0 1rem;
+    border-radius: 999px;
+    background: var(--g-surface-2);
+    color: var(--g-text-2);
+  }
+  .gl__search input {
+    flex: 1;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--g-text);
+    font: inherit;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  .gl__search:focus-within {
+    outline: 2px solid var(--g-primary);
+  }
+  .gl__list {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .gl__item {
+    padding: 0.9rem 1rem;
+    border-radius: var(--g-r-m);
+    background: var(--g-surface-1);
+    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
+  }
+  .gl__item dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.2rem 0.6rem;
+  }
+  .gl__term {
+    font-weight: 620;
+  }
+  .gl__alt {
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+  .gl__item dd {
+    margin: 0.3rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--g-text-2);
+  }
+  .gl__none {
+    color: var(--g-text-2);
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-glossary]').forEach((root) => {
+      const input = root.querySelector<HTMLInputElement>('[data-filter]')!;
+      const items = [...root.querySelectorAll<HTMLElement>('.gl__item')];
+      input.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        let shown = 0;
+        items.forEach((item) => {
+          const match = !q || (item.dataset.text ?? '').includes(q);
+          item.hidden = !match;
+          if (match) shown++;
+        });
+        root.querySelector<HTMLElement>('[data-none]')!.hidden = shown > 0;
+      });
+    });
+  });
+</script>

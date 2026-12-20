@@ -1,0 +1,11 @@
+---
+/** A word readers can tap to see its plain-language definition: <Term k="share">shares</Term> */
+import type { GlossaryKey } from '@/i18n/egx/glossary';
+
+interface Props {
+  k: GlossaryKey;
+}
+const { k } = Astro.props;
+---
+
+<button type="button" class="g-term" data-term={k} aria-haspopup="dialog" aria-expanded="false" aria-controls="g-term-pop"><slot /></button>

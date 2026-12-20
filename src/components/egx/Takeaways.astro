@@ -1,0 +1,64 @@
+---
+/** The chapter's key points, as a checklist. Write a normal Markdown list inside it. */
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const title: Record<Lang, string> = { en: 'What to remember', ar: 'ما يجب أن تتذكره' };
+const lang = langFromPath(Astro.url.pathname);
+---
+
+<section class="tk g-wide" aria-labelledby="takeaways-title">
+  <h2 id="takeaways-title">{title[lang]}</h2>
+  <div class="tk__body"><slot /></div>
+</section>
+
+<style>
+  .tk {
+    margin-block: 3.5rem 2rem;
+    padding: 1.4rem 1.5rem 1.2rem;
+    border-radius: var(--g-r-xl);
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+  }
+  .tk h2 {
+    margin: 0 0 0.8rem !important;
+    color: inherit !important;
+    font-size: 1.4rem !important;
+  }
+  .tk__body :global(ul) {
+    display: grid;
+    gap: 0.7rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    .tk__body :global(ul) {
+      grid-template-columns: 1fr 1fr;
+      column-gap: 1.6rem;
+    }
+  }
+  .tk__body :global(li) {
+    position: relative;
+    margin: 0;
+    padding-inline-start: 2rem;
+    line-height: 1.55;
+  }
+  .tk__body :global(li)::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0.15em;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 999px;
+    background: var(--g-gold)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23241600' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E")
+      center / 0.8rem no-repeat;
+  }
+  .tk__body :global(li::marker) {
+    content: '';
+  }
+  .tk__body :global(strong) {
+    color: inherit;
+  }
+</style>
