@@ -3,11 +3,325 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Portfolio Admin</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Portfolio admin</title>
+    <script>
+      // Same theme as the site (saved choice, else the system setting).
+      try {
+        const t = localStorage.getItem('theme');
+        if (t ? t === 'dark' : !matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.classList.add('dark');
+      } catch {}
+    </script>
+    <style>
+      :root {
+        --bg: #fafafa;
+        --card: #ffffff;
+        --text: #18181b;
+        --muted: #71717a;
+        --line: #e4e4e7;
+        --accent: #059669;
+        --accent-text: #ffffff;
+        --error: #b91c1c;
+        --error-bg: #fef2f2;
+        color-scheme: light;
+      }
+      .dark {
+        --bg: #09090b;
+        --card: #18181b;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --line: #27272a;
+        --accent: #34d399;
+        --accent-text: #052e1f;
+        --error: #fca5a5;
+        --error-bg: #3b1212;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html:not(.cms) body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: radial-gradient(60% 50% at 50% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent), var(--bg);
+        color: var(--text);
+        font: 16px/1.5 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+      }
+      .card {
+        width: min(100%, 380px);
+        padding: 32px 28px 28px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--card);
+        box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.25);
+      }
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: color-mix(in oklab, var(--accent) 16%, transparent);
+        color: var(--accent);
+      }
+      h1 {
+        margin: 18px 0 4px;
+        font-size: 1.35rem;
+        letter-spacing: -0.01em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      form {
+        display: grid;
+        gap: 14px;
+        margin-top: 24px;
+      }
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 0.85rem;
+        font-weight: 500;
+      }
+      input {
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text);
+        font: inherit;
+      }
+      input:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+        border-color: transparent;
+      }
+      button {
+        height: 46px;
+        margin-top: 4px;
+        border: 0;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+      .link-button {
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background: none;
+        color: var(--accent);
+        font-weight: 500;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .error {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--error-bg);
+        color: var(--error);
+        font-size: 0.88rem;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 20px;
+        font-size: 0.85rem;
+      }
+      .foot a {
+        color: var(--muted);
+      }
+      code {
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: color-mix(in oklab, var(--text) 8%, transparent);
+        font-size: 0.85em;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
   </head>
   <body>
-    <!-- Sveltia CMS: edits the content files in the GitHub repo. Settings are in config.yml next to this file. -->
-    <script src="https://unpkg.com/@sveltia/cms@5/dist/sveltia-cms.js"></script>
+    <main class="card" id="login" hidden>
+      <div class="mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </div>
+      <h1>Portfolio admin</h1>
+      <p>Sign in to edit articles, books and projects. Visitors never see this page.</p>
+
+      <form id="form" hidden>
+        <label>
+          Username
+          <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+        </label>
+        <label>
+          Password
+          <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button type="submit" id="submit">Sign in</button>
+      </form>
+
+      <div id="setup" hidden>
+        <p class="error" style="margin-top: 20px">The username and password login isn't set up yet.</p>
+        <p style="margin-top: 14px">
+          On your computer, run <code>npm run admin:setup</code> in the repo, then commit <code>public/admin/credentials.json</code>.
+        </p>
+        <p style="margin-top: 14px"><button type="button" class="link-button" id="token-signin">Sign in with a GitHub token instead</button></p>
+      </div>
+
+      <div class="foot">
+        <a href="../">← Back to the site</a>
+      </div>
+    </main>
+
+    <script type="module">
+      import { open } from './vault.js';
+
+      // Sveltia CMS keeps its login here and signs in by itself when it finds a token.
+      const CMS_USER = 'sveltia-cms.user';
+      // Marks this browser as being in admin mode, so the site shows "Edit this page".
+      const ADMIN = 'portfolio:admin';
+      const SESSION_DAYS = 14;
+      const CMS_SCRIPT = 'https://unpkg.com/@sveltia/cms@5/dist/sveltia-cms.js';
+
+      const $ = (id) => document.getElementById(id);
+      const read = (key) => {
+        try {
+          return JSON.parse(localStorage.getItem(key) || 'null');
+        } catch {
+          return null;
+        }
+      };
+      const signOut = () => {
+        localStorage.removeItem(ADMIN);
+        localStorage.setItem(CMS_USER, '{}');
+      };
+
+      function hasSession() {
+        const user = read(CMS_USER);
+        const admin = read(ADMIN);
+        if (!user?.token) {
+          localStorage.removeItem(ADMIN);
+          return false;
+        }
+        if (admin && Date.now() - admin.since > SESSION_DAYS * 86_400_000) {
+          signOut();
+          return false;
+        }
+        if (!admin) localStorage.setItem(ADMIN, JSON.stringify({ username: user.login ?? 'admin', since: Date.now() }));
+        return true;
+      }
+
+      // Ask GitHub whether the token still works and can edit the repo, so problems get a clear message
+      // here instead of the editor's generic sign-in screen. Network trouble lets you through.
+      async function checkToken(token) {
+        let repo = '';
+        try {
+          repo = (await (await fetch('config.yml', { cache: 'no-cache' })).text()).match(/^\s*repo:\s*(\S+)/m)?.[1] ?? '';
+        } catch {}
+        if (!repo) return null;
+        try {
+          const res = await fetch(`https://api.github.com/repos/${repo}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } });
+          if (res.status === 401) return 'GitHub says the saved token has expired or was deleted. Create a new one and run npm run admin:setup again.';
+          if (!res.ok) return `The saved token can't open ${repo}. Check its repository access and run npm run admin:setup again.`;
+          const info = await res.json();
+          if (info.permissions && !info.permissions.push) return `The saved token can read ${repo} but not edit it. Give it Contents: Read and write.`;
+        } catch {}
+        return null;
+      }
+
+      function startCms() {
+        $('login').remove();
+        document.documentElement.classList.add('cms');
+        const script = document.createElement('script');
+        script.src = CMS_SCRIPT;
+        document.body.append(script);
+        // When you sign out inside the editor (or GitHub refuses the token), come back to this login.
+        setInterval(() => {
+          if (!read(CMS_USER)?.token) {
+            localStorage.removeItem(ADMIN);
+            location.reload();
+          }
+        }, 2000);
+      }
+
+      async function showLogin(message = '') {
+        $('login').hidden = false;
+
+        let vault = null;
+        try {
+          const res = await fetch('credentials.json', { cache: 'no-cache' });
+          if (res.ok) vault = await res.json();
+        } catch {}
+
+        if (!vault) {
+          $('setup').hidden = false;
+          $('token-signin').onclick = startCms;
+          return;
+        }
+
+        const form = $('form');
+        const error = $('error');
+        form.hidden = false;
+        if (message) {
+          error.textContent = message;
+          error.hidden = false;
+        }
+        form.username.focus();
+
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          error.hidden = true;
+          $('submit').disabled = true;
+          $('submit').textContent = 'Checking…';
+          try {
+            const { token, username } = await open(vault, form.username.value, form.password.value);
+            const problem = await checkToken(token);
+            if (problem) throw new Error(problem);
+            localStorage.setItem(CMS_USER, JSON.stringify({ backendName: 'github', token }));
+            localStorage.setItem(ADMIN, JSON.stringify({ username, since: Date.now() }));
+            startCms();
+          } catch (e) {
+            error.textContent = e.message === 'Wrong username or password' ? 'Wrong username or password.' : e.message;
+            error.hidden = false;
+            form.password.value = '';
+            form.password.focus();
+          } finally {
+            const button = $('submit');
+            if (button) {
+              button.disabled = false;
+              button.textContent = 'Sign in';
+            }
+          }
+        };
+      }
+
+      if (hasSession()) {
+        // Already signed in on this browser: go straight to the editor, unless the token stopped working.
+        checkToken(read(CMS_USER).token).then((problem) => {
+          if (!problem) return startCms();
+          signOut();
+          showLogin(problem);
+        });
+      } else showLogin();
+    </script>
   </body>
 </html>

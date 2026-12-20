@@ -31,7 +31,7 @@ const meta = [
 ].filter((m) => m.value);
 ---
 
-<BaseLayout title={title} description={summary} image={project.data.cover}>
+<BaseLayout title={title} description={summary} image={project.data.cover} edit={{ collection: project.collection, id: project.id }}>
   <article class="container-page pt-10 sm:pt-14">
     <a href={url(back.href)} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
       <Icon name="arrowLeft" size={16} /> {back.label}

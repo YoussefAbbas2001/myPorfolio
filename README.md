@@ -25,27 +25,37 @@ npm run build      # type-check + production build into dist/
 npm run preview    # serve the production build
 ```
 
-## Admin panel (edit without code)
+## Admin mode (edit without code)
 
-The site has a built-in admin at **`/admin`** (e.g. `https://youssefabbas2001.github.io/myPorfolio/admin/`), powered by [Sveltia CMS](https://github.com/sveltia/sveltia-cms). From there you can:
+Go to **`/admin`** (e.g. `https://youssefabbas2001.github.io/myPorfolio/admin/`) and sign in with your **username and password** to:
 
 - write, edit, publish or unpublish **articles** (drafts stay hidden)
-- add or edit **projects** (cover, videos, photo gallery, stack, links, write-up, featured on home). Images you upload are saved in the project's own folder
-- edit your **profile**: name, headline, bio, availability badge, email, socials, photo, CV
-- edit **experience & education** (with logos), **skills**, **certificates** and the home page numbers
-- upload images
+- add or edit **books** (status, dates, rating, brief, what you learned, cover)
+- add or edit **projects** and labs (cover, videos, photo gallery, stack, links, write-up, featured on home)
+- edit your profile, experience, skills and certificates
 
-Each save is a commit to `master`, so GitHub Actions republishes the site in about a minute.
+Each save is a commit to `master`, so GitHub Actions republishes the site in about a minute. The editor is [Sveltia CMS](https://github.com/sveltia/sveltia-cms).
 
-### Signing in (one-time)
+While you're signed in, that browser also shows a small **Admin** bar on the site, with **Edit this page** on every article, book, project and lab, plus **+ New** and **Exit**. Visitors never see it, and for them the site stays read-only. The session ends after 14 days or when you press **Exit**.
+
+### One-time setup
 
 1. Create a GitHub token: <https://github.com/settings/personal-access-tokens/new>
    - **Repository access:** *Only select repositories* → `myPorfolio`
    - **Permissions → Repository permissions → Contents:** *Read and write*
-   - Set an expiration you're comfortable with, then *Generate token* and copy it.
-2. Open `/admin`, click **Sign In Using Access Token**, and paste the token.
+   - Pick an expiration, then *Generate token* and copy it.
+2. In the repo, run:
 
-The token stays in your browser. Don't share it. If it leaks, delete it on the same GitHub page.
+   ```bash
+   npm run admin:setup
+   ```
+
+   Paste the token and choose a username and a password (12+ characters; a few random words work well).
+3. Commit and push `public/admin/credentials.json`.
+
+**How it works:** the site has no server, so the token is stored in `credentials.json` **encrypted** with your username and password (PBKDF2, 600,000 rounds, then AES-256-GCM; see `public/admin/vault.js`). The file is public, but useless without both. Signing in unlocks the token in your browser only. Your password is never saved anywhere.
+
+Keep the password long and unique, because anyone who gets it can edit the site. To change it, or when the token expires, run `npm run admin:setup` again and commit the new file. To lock everyone out right away, delete the token on GitHub.
 
 ## How to add or update content
 
@@ -143,6 +153,7 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation (including the Documents menu) or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
+| Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |
 | Edit or add EGX guide chapters | `src/content/egx-guide/` and `src/i18n/egx/` (see above) |
 
 Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.
@@ -166,7 +177,7 @@ src/
 └── utils/                 # helpers (base-aware URLs, dates, reading time)
 public/                    # static files: CV, certificates, logos, profile photo, favicon
 scripts/                   # npm run new:project / new:lab / new:article / new:book
-public/admin/              # admin panel (Sveltia CMS) and its config.yml
+public/admin/              # admin login + editor (Sveltia CMS), config.yml, encrypted credentials.json
 ```
 
 ## Deployment
