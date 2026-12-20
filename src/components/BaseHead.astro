@@ -38,3 +38,22 @@ const props = Astro.props;
   })();
 </script>
 <ClientRouter />
+<script>
+  // GitHub Pages lets browsers reuse a page for 10 minutes (Cache-Control: max-age=600).
+  // Without this, moving between pages after a deploy could show a copy cached before it,
+  // e.g. an About page with the old menu. Before each in-site navigation, ask the server
+  // whether the page changed (usually a tiny "304 Not Modified"); the router then reads
+  // the refreshed copy from the cache.
+  document.addEventListener('astro:before-preparation', (event) => {
+    if (event.formData) return;
+    const load = event.loader;
+    event.loader = async () => {
+      try {
+        await fetch(event.to.href, { cache: 'no-cache', signal: event.signal });
+      } catch {
+        /* offline or aborted: fall back to whatever the cache has */
+      }
+      await load();
+    };
+  });
+</script>

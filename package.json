@@ -12,7 +12,8 @@
     "new:project": "node scripts/new-entry.mjs project",
     "new:article": "node scripts/new-entry.mjs article",
     "new:lab": "node scripts/new-entry.mjs lab",
-    "new:book": "node scripts/new-entry.mjs book"
+    "new:book": "node scripts/new-entry.mjs book",
+    "admin:setup": "node scripts/admin-setup.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

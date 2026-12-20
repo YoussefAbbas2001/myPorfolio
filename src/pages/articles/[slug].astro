@@ -29,7 +29,7 @@ const minutes = readingTime(article.body ?? '');
 const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
 ---
 
-<BaseLayout title={title} description={description} type="article" image={cover} publishedTime={date} modifiedTime={updated} tags={tags}>
+<BaseLayout title={title} description={description} type="article" image={cover} publishedTime={date} modifiedTime={updated} tags={tags} edit={{ collection: 'articles', id: article.id }}>
   <!-- Reading progress -->
   <div class="fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-accent-500" data-progress aria-hidden="true"></div>
 

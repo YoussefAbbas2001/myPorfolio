@@ -73,7 +73,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={`${d.title} (book notes)`} description={d.brief} image={d.cover ? imageSrc(d.cover) : undefined}>
+<BaseLayout title={`${d.title} (book notes)`} description={d.brief} image={d.cover ? imageSrc(d.cover) : undefined} edit={{ collection: 'books', id: book.id }}>
   <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
 
   <!-- Hero, tinted with the book's colour -->
