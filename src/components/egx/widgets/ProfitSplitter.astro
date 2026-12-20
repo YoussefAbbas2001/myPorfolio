@@ -1,0 +1,261 @@
+---
+/**
+ * Section 3: what happens to a year's profit. Part is paid to owners (the dividend, or "coupon"),
+ * the rest is kept to grow the business. The reader chooses the split.
+ */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { formatEGP, formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const PROFIT = 2_000_000;
+const TOTAL_SHARES = 1_000_000;
+const YOUR_SHARES = 10_000;
+const BRANCH_COST = 500_000;
+
+interface Copy {
+  title: string;
+  setup: string;
+  payoutLabel: string;
+  paid: string;
+  kept: string;
+  yourCoupon: string;
+  perShare: string;
+  branches: string;
+  branchUnit: string;
+  insight: { none: string; all: string; mid: string };
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Split this year’s profit',
+    setup: 'Hassan Koshary made {profit} profit this year. It has {total} shares, and you own {yours} of them (1%).',
+    payoutLabel: 'Share of profit paid to owners',
+    paid: 'Paid out as dividends',
+    kept: 'Kept to grow',
+    yourCoupon: 'Your dividend (coupon)',
+    perShare: 'per share',
+    branches: 'New branches the kept profit can open',
+    branchUnit: 'each branch costs {cost}',
+    insight: {
+      none: 'No dividend this year. Every pound goes into growth. Young, fast-growing companies often do this, hoping to be worth much more later.',
+      all: 'Everything is paid out. Nice cash for you today, but nothing is left to open new branches, so future profit may not grow.',
+      mid: 'A balance: you get cash now, and the company still grows. Owners vote on this choice at the general assembly.',
+    },
+    note: 'As an owner you can benefit in two ways: cash dividends today, and a more valuable company tomorrow if the kept profit is used well. Neither is guaranteed.',
+  },
+  ar: {
+    title: 'قسّم أرباح هذا العام',
+    setup: 'حققت شركة حسن للكشري أرباحًا قدرها {profit} هذا العام. لديها {total} سهم، وأنت تملك {yours} منها (1%).',
+    payoutLabel: 'نسبة الأرباح التي تُوزَّع على الملاك',
+    paid: 'تُوزَّع كأرباح نقدية',
+    kept: 'تُحتجز للتوسع',
+    yourCoupon: 'نصيبك من التوزيعات (الكوبون)',
+    perShare: 'للسهم',
+    branches: 'فروع جديدة تكفيها الأرباح المحتجزة',
+    branchUnit: 'تكلفة الفرع الواحد {cost}',
+    insight: {
+      none: 'لا توزيعات هذا العام، فكل جنيه يذهب إلى التوسع. الشركات الناشئة سريعة النمو تفعل ذلك كثيرًا، على أمل أن تصبح قيمتها أكبر بكثير لاحقًا.',
+      all: 'كل الأرباح وُزّعت. نقود جيدة في يدك اليوم، لكن لم يبقَ شيء لفتح فروع جديدة، فقد لا تنمو الأرباح في المستقبل.',
+      mid: 'توازن: تحصل على نقود الآن، والشركة تستمر في النمو. والملاك يصوّتون على هذا القرار في الجمعية العمومية.',
+    },
+    note: 'كمالك يمكنك أن تستفيد بطريقتين: توزيعات نقدية اليوم، وشركة أعلى قيمة غدًا إذا استُخدمت الأرباح المحتجزة جيدًا. ولا شيء منهما مضمون.',
+  },
+};
+const c = copy[lang];
+const setup = c.setup
+  .replace('{profit}', formatEGP(lang, PROFIT))
+  .replace('{total}', formatNumber(lang, TOTAL_SHARES))
+  .replace('{yours}', formatNumber(lang, YOUR_SHARES));
+---
+
+<Figure title={c.title}>
+  <div
+    class="ps"
+    data-profit-splitter
+    data-profit={PROFIT}
+    data-total={TOTAL_SHARES}
+    data-yours={YOUR_SHARES}
+    data-branch={BRANCH_COST}
+    data-copy={JSON.stringify(c.insight)}
+  >
+    <p class="ps__setup">{setup}</p>
+
+    <label class="ps__slider">
+      <span class="m-field-label">{c.payoutLabel}<output class="g-num" data-out="payout">40%</output></span>
+      <input class="m-slider" type="range" min="0" max="100" step="10" value="40" data-payout style="--fill: 40%" />
+    </label>
+
+    <div class="ps__bar" aria-hidden="true">
+      <div class="ps__seg ps__seg--paid" data-seg="paid" style="flex-basis: 40%"></div>
+      <div class="ps__seg ps__seg--kept" data-seg="kept" style="flex-basis: 60%"></div>
+    </div>
+    <div class="ps__legend">
+      <span><i class="ps__dot ps__dot--paid"></i>{c.paid} <strong class="g-num" data-out="paid">{formatEGP(lang, 800_000)}</strong></span>
+      <span><i class="ps__dot ps__dot--kept"></i>{c.kept} <strong class="g-num" data-out="kept">{formatEGP(lang, 1_200_000)}</strong></span>
+    </div>
+
+    <div class="ps__cards">
+      <div class="g-panel ps__coupon">
+        <p class="g-stat__label">{c.yourCoupon}</p>
+        <p class="ps__big g-num" data-out="coupon">{formatEGP(lang, 8_000)}</p>
+        <p class="ps__sub"><span class="g-num" data-out="dps">{formatEGP(lang, 0.8, 2)}</span> {c.perShare}</p>
+      </div>
+      <div class="g-panel">
+        <p class="g-stat__label">{c.branches}</p>
+        <div class="ps__branches" data-branches>
+          {Array.from({ length: 4 }, (_, i) => <span class:list={['ps__branch', i < 2 && 'is-on']}><GIcon name="shop" size={22} /></span>)}
+        </div>
+        <p class="ps__sub">{c.branchUnit.replace('{cost}', formatEGP(lang, BRANCH_COST))}</p>
+      </div>
+    </div>
+    <p class="ps__insight" aria-live="polite" data-insight>{c.insight.mid}</p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .ps__setup {
+    margin: 0 0 1rem;
+  }
+  .ps__slider {
+    display: block;
+  }
+  .ps__bar {
+    display: flex;
+    height: 44px;
+    margin-top: 0.6rem;
+    border-radius: 14px;
+    overflow: hidden;
+    gap: 3px;
+  }
+  .ps__seg {
+    flex-grow: 0;
+    flex-shrink: 0;
+    border-radius: 6px;
+    transition: flex-basis 0.45s var(--g-ease-emph);
+  }
+  .ps__seg--paid {
+    background: var(--g-gold);
+  }
+  .ps__seg--kept {
+    background: var(--g-primary);
+  }
+  .ps__legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1.2rem;
+    margin-top: 0.6rem;
+    font-size: 0.88rem;
+    color: var(--g-text-2);
+  }
+  .ps__legend strong {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+  .ps__dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-inline-end: 0.4rem;
+    border-radius: 3px;
+  }
+  .ps__dot--paid {
+    background: var(--g-gold);
+  }
+  .ps__dot--kept {
+    background: var(--g-primary);
+  }
+  .ps__cards {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1.1rem;
+  }
+  @media (min-width: 620px) {
+    .ps__cards {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .ps__cards p {
+    margin: 0;
+  }
+  .ps__big {
+    font-size: 1.7rem;
+    font-weight: 640;
+    color: var(--g-gold-strong);
+    line-height: 1.3;
+  }
+  .ps__sub {
+    font-size: 0.82rem;
+    color: var(--g-text-3);
+  }
+  .ps__branches {
+    display: flex;
+    gap: 0.4rem;
+    margin: 0.4rem 0 0.3rem;
+  }
+  .ps__branch {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--g-surface-2);
+    color: var(--g-text-3);
+    transition:
+      background-color 0.3s,
+      color 0.3s,
+      transform 0.3s var(--g-ease-emph);
+  }
+  .ps__branch.is-on {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    transform: translateY(-2px);
+  }
+  .ps__insight {
+    margin: 1.1rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    min-height: 3.3em;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatPercent } from '@/i18n/egx';
+  import { splitProfit } from '@/lib/egx/finance';
+  import { onPageLoad, pageLang, paintSlider, readData } from '@/lib/egx/client';
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-profit-splitter]').forEach((root) => {
+      const lang = pageLang();
+      const insight = readData<{ none: string; all: string; mid: string }>(root);
+      const profit = Number(root.dataset.profit);
+      const total = Number(root.dataset.total);
+      const yours = Number(root.dataset.yours);
+      const branchCost = Number(root.dataset.branch);
+      const slider = root.querySelector<HTMLInputElement>('[data-payout]')!;
+      const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+
+      const render = () => {
+        paintSlider(slider);
+        const payout = Number(slider.value) / 100;
+        const s = splitProfit(profit, payout, total, yours);
+        out('payout').textContent = formatPercent(lang, payout * 100, 0);
+        out('paid').textContent = formatEGP(lang, s.distributed);
+        out('kept').textContent = formatEGP(lang, s.retained);
+        out('coupon').textContent = formatEGP(lang, s.yourDividend);
+        out('dps').textContent = formatEGP(lang, s.dividendPerShare, 2);
+        root.querySelector<HTMLElement>('[data-seg="paid"]')!.style.flexBasis = `calc(${payout * 100}% - 1.5px)`;
+        root.querySelector<HTMLElement>('[data-seg="kept"]')!.style.flexBasis = `calc(${(1 - payout) * 100}% - 1.5px)`;
+        const branches = Math.floor(s.retained / branchCost);
+        root.querySelectorAll('.ps__branch').forEach((b, i) => b.classList.toggle('is-on', i < branches));
+        root.querySelector('[data-insight]')!.textContent = payout === 0 ? insight.none : payout === 1 ? insight.all : insight.mid;
+      };
+      slider.addEventListener('input', render);
+      render();
+    });
+  }
+  onPageLoad(init);
+</script>

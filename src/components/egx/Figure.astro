@@ -1,0 +1,47 @@
+---
+/**
+ * Frame for every figure in a chapter: a title, the figure itself, and an optional
+ * "What to notice" note (slot="note") that tells the reader what the figure proves.
+ */
+import GIcon from './GIcon.astro';
+import { langFromPath } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  title: string;
+  /** Interactive figures get a "Try it" badge so readers know they can touch them. */
+  interactive?: boolean;
+  id?: string;
+}
+const { title, interactive = true, id } = Astro.props;
+const t = ui[langFromPath(Astro.url.pathname)];
+const hasNote = Astro.slots.has('note');
+---
+
+<figure class="g-figure" id={id}>
+  <div class="g-figure__head">
+    {
+      interactive && (
+        <span class="g-figure__badge">
+          <GIcon name="spark" size={14} />
+          {t.tryIt}
+        </span>
+      )
+    }
+    <figcaption class="g-figure__title">{title}</figcaption>
+  </div>
+  <div class="g-figure__body">
+    <slot />
+  </div>
+  {
+    hasNote && (
+      <div class="g-figure__note">
+        <GIcon name="bulb" size={18} />
+        <div>
+          <span class="g-sr">{t.lookCloser}: </span>
+          <slot name="note" />
+        </div>
+      </div>
+    )
+  }
+</figure>

@@ -1,0 +1,106 @@
+---
+/**
+ * /learn/egx: one link to share, in both languages. Readers who already picked a language go straight to it.
+ */
+import GuideLayout from '@/layouts/GuideLayout.astro';
+import GuideLogo from '@/components/egx/GuideLogo.astro';
+import GIcon from '@/components/egx/GIcon.astro';
+import { url } from '@/utils';
+import { guidePath, langs, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l)])) as Record<Lang, string>;
+const targets = Object.fromEntries(langs.map((l) => [l, url(paths[l])]));
+const en = ui.en;
+const ar = ui.ar;
+---
+
+<GuideLayout lang="en" title={`${en.guideName} · ${ar.guideName}`} description={`${en.guideTagline}. ${ar.guideTagline}.`} paths={paths}>
+  <script is:inline slot="head" define:vars={{ targets }}>
+    // Skip the choice for readers who already chose a language.
+    try {
+      const saved = JSON.parse(localStorage.getItem('egx:lang') || 'null');
+      if (saved && targets[saved]) location.replace(targets[saved]);
+    } catch (e) {
+      /* no storage: show the choice */
+    }
+  </script>
+  <section class="gw g-wrap">
+    <GuideLogo size={72} />
+    <div class="gw__grid">
+      <a class="gw__card" href={targets.en} data-g-lang="en" lang="en" dir="ltr">
+        <span class="gw__name g-display">{en.guideName}</span>
+        <span class="gw__tag">{en.guideTagline}</span>
+        <span class="m-btn m-btn--gold gw__btn">Start in English <GIcon name="forward" size={18} /></span>
+      </a>
+      <a class="gw__card" href={targets.ar} data-g-lang="ar" lang="ar-EG" dir="rtl">
+        <span class="gw__name g-display">{ar.guideName}</span>
+        <span class="gw__tag">{ar.guideTagline}</span>
+        <span class="m-btn m-btn--gold gw__btn">ابدأ بالعربية <GIcon name="back" size={18} /></span>
+      </a>
+    </div>
+    <p class="gw__note" lang="en">You can switch language at any time from the top bar.</p>
+    <p class="gw__note gw__note--ar" lang="ar-EG" dir="rtl">يمكنك تغيير اللغة في أي وقت من الشريط العلوي.</p>
+  </section>
+</GuideLayout>
+
+<style>
+  .gw {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: clamp(3rem, 2rem + 6vw, 7rem) 2rem;
+    text-align: center;
+  }
+  .gw__grid {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    max-width: 920px;
+    margin-top: 2.5rem;
+  }
+  @media (min-width: 760px) {
+    .gw__grid {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .gw__card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 2.2rem 1.6rem;
+    border-radius: var(--g-r-xl);
+    background: var(--g-surface-1);
+    border: 1px solid var(--g-outline);
+    color: var(--g-text);
+    text-decoration: none;
+    transition:
+      border-radius 0.3s var(--g-ease),
+      border-color 0.2s;
+  }
+  .gw__card:hover {
+    border-color: var(--g-primary);
+    border-radius: var(--g-r-l);
+  }
+  .gw__name {
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.8rem);
+  }
+  .gw__tag {
+    max-width: 30ch;
+    color: var(--g-text-2);
+    line-height: 1.55;
+  }
+  .gw__btn {
+    margin-top: 0.6rem;
+    pointer-events: none;
+  }
+  .gw__note--ar {
+    margin-top: 0.3rem !important;
+  }
+  .gw__note {
+    margin: 2rem 0 0;
+    font-size: 0.9rem;
+    color: var(--g-text-3);
+  }
+</style>

@@ -1,0 +1,192 @@
+---
+/** After the last section: mark the chapter as done, share it, and see what comes next. */
+import GIcon from './GIcon.astro';
+import { url } from '@/utils';
+import { formatNumber, guidePath, type Lang } from '@/i18n/egx';
+import { allChapters, type PlannedChapter } from '@/i18n/egx/curriculum';
+import { fill, ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+  slug: string;
+  number: number;
+  /** Chapters that are written and published, by number. */
+  published: number[];
+}
+const { lang, slug, number, published } = Astro.props;
+const t = ui[lang];
+const next: PlannedChapter | undefined = allChapters.find((c) => c.number === number + 1);
+const nextReady = !!next?.slug && published.includes(next.number);
+---
+
+<section class="ce g-wrap" data-chapter-end data-slug={slug} data-copy={JSON.stringify({ markDone: t.markDone, markedDone: t.markedDone, copied: t.copied })}>
+  <div class="ce__actions">
+    <button type="button" class="m-btn m-btn--gold" data-mark>
+      <GIcon name="check" size={18} />
+      <span data-mark-label>{t.markDone}</span>
+    </button>
+    <button type="button" class="m-btn m-btn--outline" data-share>
+      <GIcon name="share" size={18} />
+      <span data-share-label>{t.share}</span>
+    </button>
+  </div>
+
+  <div class="ce__grid">
+    {
+      next && (
+        <a class:list={['ce__next', !nextReady && 'is-soon']} href={nextReady ? url(guidePath(lang, next.slug)) : url(guidePath(lang)) + '#path'}>
+          <span class="ce__kicker">{nextReady ? t.next : t.nextSoon}</span>
+          <span class="ce__title">
+            <span class="ce__num g-num">{formatNumber(lang, next.number)}</span>
+            {next.title[lang]}
+          </span>
+          <span class="ce__summary">{next.summary[lang]}</span>
+          <span class="ce__go">
+            <GIcon name="forward" size={20} flip />
+          </span>
+        </a>
+      )
+    }
+    <a class="ce__all" href={url(guidePath(lang)) + '#path'}>
+      <GIcon name="book" size={22} />
+      <span>{t.backToPath}</span>
+      <span class="ce__all-sub">{fill(t.chapterOf, { n: formatNumber(lang, number), total: formatNumber(lang, allChapters.length) })}</span>
+    </a>
+  </div>
+</section>
+
+<style>
+  .ce {
+    margin-top: 4rem;
+  }
+  .ce__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+  }
+  .ce__grid {
+    display: grid;
+    gap: 0.8rem;
+  }
+  @media (min-width: 760px) {
+    .ce__grid {
+      grid-template-columns: 2fr 1fr;
+    }
+  }
+  .ce__next,
+  .ce__all {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.3rem 1.4rem;
+    border-radius: var(--g-r-xl);
+    text-decoration: none;
+    color: var(--g-text);
+    transition:
+      background-color 0.2s,
+      border-radius 0.3s var(--g-ease);
+  }
+  .ce__next {
+    background: var(--g-primary);
+    color: var(--g-on-primary);
+  }
+  .ce__next.is-soon {
+    background: var(--g-surface-2);
+    color: var(--g-text);
+  }
+  .ce__next:hover,
+  .ce__all:hover {
+    border-radius: var(--g-r-l);
+  }
+  .ce__kicker {
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+  .ce__title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 1.35rem;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .ce__num {
+    font-variation-settings: 'HEXP' 60;
+    opacity: 0.6;
+  }
+  .ce__summary {
+    max-width: 52ch;
+    font-size: 0.95rem;
+    opacity: 0.85;
+    line-height: 1.55;
+  }
+  .ce__go {
+    position: absolute;
+    inset-inline-end: 1.2rem;
+    top: 1.2rem;
+  }
+  .ce__all {
+    justify-content: center;
+    background: var(--g-surface-1);
+    border: 1px solid var(--g-outline);
+    font-weight: 600;
+  }
+  .ce__all :global(svg) {
+    color: var(--g-primary);
+  }
+  .ce__all-sub {
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--g-text-2);
+  }
+</style>
+
+<script>
+  import { doneChapters, markChapterDone, onPageLoad, readData } from '@/lib/egx/client';
+
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-chapter-end]');
+    if (!root) return;
+    const c = readData<{ markDone: string; markedDone: string; copied: string }>(root);
+    const slug = root.dataset.slug!;
+    const mark = root.querySelector<HTMLButtonElement>('[data-mark]')!;
+    const label = root.querySelector<HTMLElement>('[data-mark-label]')!;
+
+    const sync = () => {
+      const done = doneChapters().includes(slug);
+      label.textContent = done ? c.markedDone : c.markDone;
+      mark.disabled = done;
+    };
+    mark.addEventListener('click', () => {
+      markChapterDone(slug);
+      sync();
+    });
+    document.addEventListener('egx:done', sync);
+    sync();
+
+    const share = root.querySelector<HTMLButtonElement>('[data-share]')!;
+    share.addEventListener('click', async () => {
+      const data = { title: document.title, url: location.href.split('#')[0]! };
+      if (navigator.share) {
+        try {
+          await navigator.share(data);
+        } catch {
+          /* cancelled */
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(data.url);
+        const l = root.querySelector<HTMLElement>('[data-share-label]')!;
+        const before = l.textContent;
+        l.textContent = c.copied;
+        setTimeout(() => (l.textContent = before), 2000);
+      } catch {
+        /* clipboard blocked */
+      }
+    });
+  }
+  onPageLoad(init);
+</script>

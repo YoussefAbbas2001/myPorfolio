@@ -1,0 +1,119 @@
+---
+import GuideLogo from './GuideLogo.astro';
+import GIcon from './GIcon.astro';
+import { site } from '@/config/site';
+import { url } from '@/utils';
+import { guidePath, langMeta, langs, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+  paths: Record<Lang, string>;
+  progress?: boolean;
+}
+const { lang, paths, progress = false } = Astro.props;
+const t = ui[lang];
+const short: Record<Lang, string> = { en: 'EN', ar: 'عربي' };
+---
+
+<header class="g-topbar">
+  <div class="g-topbar__inner">
+    <a href={url('/')} class="g-home" aria-label={t.backToPortfolio} title={t.backToPortfolio}>
+      <img src={url(site.avatar)} alt="" width="28" height="28" />
+    </a>
+    <a href={url(guidePath(lang))} class="g-brand">
+      <GuideLogo size={30} />
+      <span>{t.guideName}</span>
+    </a>
+    <span class="flex-1"></span>
+    <nav class="m-seg g-lang" aria-label={t.languageLabel}>
+      {
+        langs.map((l) =>
+          l === lang ? (
+            <button type="button" aria-pressed="true" lang={langMeta[l].tag} aria-label={langMeta[l].name}>
+              {short[l]}
+            </button>
+          ) : (
+            <a href={url(paths[l])} hreflang={langMeta[l].tag} lang={langMeta[l].tag} data-g-lang={l} aria-label={ui[l].switchTo}>
+              {short[l]}
+            </a>
+          ),
+        )
+      }
+    </nav>
+    <button type="button" class="m-btn m-btn--text m-btn--icon" data-g-theme aria-label={t.themeToggle} title={t.themeToggle}>
+      <span class="g-theme-icon g-theme-icon--sun"><GIcon name="sun" /></span>
+      <span class="g-theme-icon g-theme-icon--moon"><GIcon name="moon" /></span>
+    </button>
+  </div>
+  {progress && <div class="g-progress" aria-hidden="true"><span></span></div>}
+</header>
+
+<style>
+  .g-home {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    flex: none;
+    transition: background-color 0.2s;
+  }
+  .g-home:hover {
+    background: var(--g-surface-2);
+  }
+  .g-home img {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    object-fit: cover;
+  }
+  .g-lang {
+    flex: none;
+  }
+  .g-lang > a,
+  .g-lang > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    min-height: 38px;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-inline-start: 1px solid var(--g-outline-strong);
+    background: transparent;
+    color: var(--g-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 560;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .g-lang > :first-child {
+    border-inline-start: 0;
+  }
+  .g-lang > a:hover {
+    background: color-mix(in oklab, var(--g-text) 7%, transparent);
+  }
+  .g-lang > [aria-pressed='true'] {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    cursor: default;
+  }
+  .g-theme-icon {
+    display: inline-flex;
+  }
+  :global(html.dark) .g-theme-icon--moon,
+  :global(html:not(.dark)) .g-theme-icon--sun {
+    display: none;
+  }
+  @media (max-width: 420px) {
+    .g-brand span {
+      font-size: 0.95rem;
+    }
+    .g-home {
+      display: none;
+    }
+  }
+</style>

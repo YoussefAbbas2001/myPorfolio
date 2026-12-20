@@ -1,0 +1,647 @@
+---
+/**
+ * Section 6: why prices move. A pretend stock whose price follows the crowd:
+ * move the crowd's mood, or drop news on it, and watch the price react.
+ * The model lives in src/lib/egx/price-sim.ts (tested).
+ */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { formatEGP, langFromPath, type Lang } from '@/i18n/egx';
+import { createRng, defaultParams, gaussian, nextPrice } from '@/lib/egx/price-sim';
+
+const lang = langFromPath(Astro.url.pathname);
+const START = 12;
+const SEED = 273;
+const HISTORY = 50;
+
+interface Copy {
+  title: string;
+  name: string;
+  code: string;
+  last: string;
+  sinceStart: string;
+  start: string;
+  pause: string;
+  resume: string;
+  reset: string;
+  buyers: string;
+  sellers: string;
+  mood: string;
+  moodLeft: string;
+  moodRight: string;
+  news: string;
+  intro: string;
+  chartLabel: string;
+  startLine: string;
+  events: Record<'profits' | 'branches' | 'rumor' | 'rates' | 'crash', { label: string; title: string; why: string }>;
+  status: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'The Price Lab: make the price move',
+    name: 'Hassan Koshary',
+    code: 'HKSH',
+    last: 'Last trade',
+    sinceStart: 'since start',
+    start: 'Start the market',
+    pause: 'Pause',
+    resume: 'Resume',
+    reset: 'Reset',
+    buyers: 'Buyers',
+    sellers: 'Sellers',
+    mood: 'The crowd’s mood',
+    moodLeft: 'Eager to sell',
+    moodRight: 'Eager to buy',
+    news: 'Drop some news',
+    intro: 'Press “Start the market”, then move the crowd’s mood or tap a news button. Watch who wins, buyers or sellers, and what happens to the price.',
+    chartLabel: 'Price chart of the pretend Hassan Koshary share',
+    startLine: 'Start',
+    events: {
+      profits: {
+        label: 'Record profits',
+        title: 'Profits up 40%',
+        why: 'Owning the company now looks more valuable, so more people want to buy than to sell. Buyers have to offer higher prices to find sellers, and the price climbs.',
+      },
+      branches: {
+        label: '10 new branches',
+        title: 'Ten new branches announced',
+        why: 'More branches could mean more profit later. Some investors buy now, ahead of that future, which nudges the price up.',
+      },
+      rumor: {
+        label: 'Viral rumour',
+        title: '“It will triple next week!” says a Telegram group',
+        why: 'Excited buyers rush in and the price jumps. Then nothing happens, the excitement fades and they rush out. Whoever bought at the top loses. Many “pump and dump” scams work exactly like this.',
+      },
+      rates: {
+        label: 'Interest rates rise',
+        title: 'The Central Bank raises interest rates',
+        why: 'Bank certificates now pay more with almost no risk, so some investors sell shares to move their money there. More sellers, lower price.',
+      },
+      crash: {
+        label: 'Global scare',
+        title: 'Bad news hits markets everywhere',
+        why: 'When fear spreads, many investors sell at once, even shares of good companies. Prices fall across the market, whether or not the business changed.',
+      },
+    },
+    status: 'Price now {price}, {change} since start.',
+    note: 'During the rumour, the company didn’t change at all: only people’s feelings did. In the short run, prices follow emotions and news. Over many years, they tend to follow the company’s profits. This lab is a simplified toy, not a real market model.',
+  },
+  ar: {
+    title: 'معمل الأسعار: حرّك السعر بنفسك',
+    name: 'حسن للكشري',
+    code: 'HKSH',
+    last: 'آخر صفقة',
+    sinceStart: 'منذ البداية',
+    start: 'شغّل السوق',
+    pause: 'إيقاف مؤقت',
+    resume: 'استكمال',
+    reset: 'إعادة',
+    buyers: 'مشترون',
+    sellers: 'بائعون',
+    mood: 'مزاج الناس',
+    moodLeft: 'متحمسون للبيع',
+    moodRight: 'متحمسون للشراء',
+    news: 'أطلق خبرًا',
+    intro: 'اضغط “شغّل السوق”، ثم حرّك مزاج الناس أو اضغط على أحد الأخبار. لاحظ من يفوز، المشترون أم البائعون، وماذا يحدث للسعر.',
+    chartLabel: 'رسم بياني لسعر سهم حسن للكشري التخيّلي',
+    startLine: 'البداية',
+    events: {
+      profits: {
+        label: 'أرباح قياسية',
+        title: 'الأرباح ارتفعت 40%',
+        why: 'أصبح امتلاك الشركة أكثر قيمة، فزاد عدد من يريدون الشراء عن عدد من يريدون البيع. يضطر المشترون لعرض أسعار أعلى ليجدوا بائعين، فيرتفع السعر.',
+      },
+      branches: {
+        label: '10 فروع جديدة',
+        title: 'الإعلان عن عشرة فروع جديدة',
+        why: 'فروع أكثر قد تعني أرباحًا أكثر لاحقًا. بعض المستثمرين يشترون الآن قبل أن يأتي هذا المستقبل، فيرتفع السعر قليلًا.',
+      },
+      rumor: {
+        label: 'شائعة منتشرة',
+        title: 'جروب على تليجرام: “السهم هيتضاعف 3 مرات الأسبوع الجاي!”',
+        why: 'يندفع المشترون المتحمسون ويقفز السعر. ثم لا يحدث شيء، فيخفت الحماس ويندفعون للبيع. ومن اشترى في القمة يخسر. كثير من عمليات النصب المعروفة بـ“التجميع ثم التصريف” تعمل بهذه الطريقة بالضبط.',
+      },
+      rates: {
+        label: 'رفع الفائدة',
+        title: 'البنك المركزي يرفع أسعار الفائدة',
+        why: 'أصبحت شهادات البنوك تعطي عائدًا أعلى بمخاطرة شبه معدومة، فيبيع بعض المستثمرين أسهمهم لينقلوا أموالهم إليها. بائعون أكثر، سعر أقل.',
+      },
+      crash: {
+        label: 'ذعر عالمي',
+        title: 'أخبار سيئة تضرب الأسواق في كل مكان',
+        why: 'عندما ينتشر الخوف يبيع كثير من المستثمرين في وقت واحد، حتى أسهم الشركات الجيدة. فتنخفض الأسعار في السوق كله، سواء تغيّر النشاط أم لا.',
+      },
+    },
+    status: 'السعر الآن {price}، والتغيّر {change} منذ البداية.',
+    note: 'أثناء الشائعة لم يتغير في الشركة أي شيء، ما تغيّر هو مشاعر الناس فقط. على المدى القصير تتبع الأسعار المشاعر والأخبار، وعلى مدى سنوات طويلة تميل إلى أن تتبع أرباح الشركة. هذا المعمل لعبة مبسطة، وليس نموذجًا حقيقيًا للسوق.',
+  },
+};
+const c = copy[lang];
+
+// Server-render a starting history so the chart is meaningful before any JavaScript runs.
+const rng = createRng(SEED);
+const history: number[] = [START];
+for (let i = 1; i < HISTORY; i++) history.push(nextPrice(history[i - 1]!, Math.sin(i / 8) * 0.18, gaussian(rng), defaultParams));
+const eventIds = Object.keys(c.events) as (keyof Copy['events'])[];
+const eventIcons = { profits: 'trendUp', branches: 'shop', rumor: 'users', rates: 'columns', crash: 'trendDown' } as const;
+---
+
+<Figure title={c.title}>
+  <div class="pl" data-price-lab data-start={START} data-seed={SEED} data-history={JSON.stringify(history)} data-copy={JSON.stringify(c)}>
+    <div class="pl__head">
+      <div class="pl__id">
+        <span class="pl__code">{c.code}</span>
+        <span class="pl__name">{c.name}</span>
+      </div>
+      <div class="pl__quote">
+        <span class="pl__label">{c.last}</span>
+        <span class="pl__price g-num" data-price>{formatEGP(lang, history.at(-1)!, 2)}</span>
+        <span class="pl__chg g-num" data-chg>—</span>
+      </div>
+    </div>
+
+    <div class="pl__chart">
+      <svg viewBox="0 0 600 220" preserveAspectRatio="none" role="img" aria-label={c.chartLabel} data-chart>
+        <defs>
+          <linearGradient id="pl-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stop-color="currentColor" stop-opacity="0.28"></stop>
+            <stop offset="1" stop-color="currentColor" stop-opacity="0"></stop>
+          </linearGradient>
+        </defs>
+        <g data-grid></g>
+        <line class="pl__base" x1="0" x2="600" data-base></line>
+        <g data-markers></g>
+        <path class="pl__area" fill="url(#pl-fill)" data-area></path>
+        <path class="pl__line" data-line></path>
+        <circle class="pl__dot" r="5" data-dot></circle>
+      </svg>
+      <span class="pl__baselabel g-num" data-baselabel>{c.startLine}</span>
+    </div>
+
+    <div class="pl__crowd">
+      <div class="pl__gauge" aria-hidden="true">
+        <span class="pl__gauge-s" data-gauge-s style="flex-basis:50%"></span>
+        <span class="pl__gauge-b" data-gauge-b style="flex-basis:50%"></span>
+      </div>
+      <div class="pl__gauge-labels">
+        <span><i class="pl__k pl__k--s"></i>{c.sellers} <b class="g-num" data-pct-s>50%</b></span>
+        <span>{c.buyers} <b class="g-num" data-pct-b>50%</b><i class="pl__k pl__k--b"></i></span>
+      </div>
+    </div>
+
+    <div class="pl__controls">
+      <label class="pl__mood">
+        <span class="m-field-label">{c.mood}</span>
+        <input class="m-slider pl__slider" type="range" min="-100" max="100" step="5" value="0" data-mood style="--fill:50%" />
+        <span class="pl__ends"><span>{c.moodLeft}</span><span>{c.moodRight}</span></span>
+      </label>
+
+      <div>
+        <p class="m-field-label">{c.news}</p>
+        <div class="pl__news">
+          {
+            eventIds.map((id) => (
+              <button type="button" class="m-chip" data-event={id}>
+                <GIcon name={eventIcons[id]} size={16} />
+                {c.events[id].label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="pl__explain g-panel" aria-live="polite" data-explain>
+      <p class="pl__etitle" data-etitle hidden></p>
+      <p data-ewhy>{c.intro}</p>
+    </div>
+
+    <div class="pl__actions">
+      <button type="button" class="m-btn m-btn--gold" data-play>
+        <GIcon name="play" size={18} />
+        <span data-play-label>{c.start}</span>
+      </button>
+      <button type="button" class="m-btn m-btn--text" data-reset>
+        <GIcon name="reset" size={18} />
+        {c.reset}
+      </button>
+    </div>
+    <p class="g-sr" aria-live="polite" data-status></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .pl__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .pl__id {
+    display: flex;
+    flex-direction: column;
+  }
+  .pl__code {
+    font-size: 0.78rem;
+    color: var(--g-text-3);
+    letter-spacing: 0.06em;
+  }
+  .pl__name {
+    font-weight: 640;
+    font-size: 1.1rem;
+  }
+  .pl__quote {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .pl__label {
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+  .pl__price {
+    font-size: 1.7rem;
+    font-weight: 640;
+    font-variation-settings: 'HEXP' 25;
+  }
+  .pl__chg {
+    padding: 0.1rem 0.6rem;
+    border-radius: 999px;
+    background: var(--g-surface-2);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .pl__chg.is-up {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+  }
+  .pl__chg.is-down {
+    background: var(--g-down-soft);
+    color: var(--g-down);
+  }
+  .pl__chart {
+    position: relative;
+    margin-top: 0.8rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-raised);
+    box-shadow: var(--g-shadow-1);
+    padding: 0.6rem 0;
+    direction: ltr;
+  }
+  :global(html.dark) .pl__chart {
+    background: var(--g-surface-2);
+  }
+  .pl__chart svg {
+    display: block;
+    width: 100%;
+    height: clamp(180px, 32vw, 250px);
+    color: var(--g-up);
+    overflow: visible;
+  }
+  .pl__chart svg.is-down {
+    color: var(--g-down);
+  }
+  :global(.pl__gridline) {
+    stroke: var(--g-outline);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .pl__base {
+    stroke: var(--g-outline-strong);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
+  }
+  .pl__line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .pl__dot {
+    fill: currentColor;
+    stroke: var(--g-raised);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
+  }
+  :global(.pl__marker) {
+    stroke: var(--g-gold-strong);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
+  }
+  .pl__baselabel {
+    position: absolute;
+    inset-inline-start: 0.6rem;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    background: var(--g-raised);
+    font-size: 0.7rem;
+    color: var(--g-text-3);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  :global(html.dark) .pl__baselabel {
+    background: var(--g-surface-2);
+  }
+  .pl__crowd {
+    margin-top: 1rem;
+  }
+  .pl__gauge {
+    display: flex;
+    gap: 3px;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+    direction: ltr;
+  }
+  .pl__gauge span {
+    transition: flex-basis 0.35s var(--g-ease);
+  }
+  .pl__gauge-s {
+    background: var(--g-gold);
+    border-radius: 999px 4px 4px 999px;
+  }
+  .pl__gauge-b {
+    background: var(--g-primary);
+    border-radius: 4px 999px 999px 4px;
+  }
+  .pl__gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--g-text-2);
+    direction: ltr;
+  }
+  .pl__gauge-labels span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .pl__gauge-labels b {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+  .pl__k {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .pl__k--s {
+    background: var(--g-gold);
+  }
+  .pl__k--b {
+    background: var(--g-primary);
+  }
+  .pl__controls {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  @media (min-width: 760px) {
+    .pl__controls {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+      align-items: start;
+    }
+  }
+  .pl__mood {
+    display: block;
+  }
+  /* The mood slider reads sellers-to-buyers left to right, like the gauge above it. */
+  .pl__slider,
+  .pl__ends {
+    direction: ltr;
+  }
+  .pl__slider::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, var(--g-gold), var(--g-surface-3) 50%, var(--g-primary)) !important;
+  }
+  .pl__slider::-moz-range-track {
+    background: linear-gradient(to right, var(--g-gold), var(--g-surface-3) 50%, var(--g-primary));
+  }
+  .pl__slider::-moz-range-progress {
+    background: transparent;
+  }
+  .pl__ends {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--g-text-3);
+  }
+  .pl__news {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.45rem;
+  }
+  .pl__explain {
+    margin-top: 1rem;
+    min-height: 7.5rem;
+  }
+  .pl__explain p {
+    margin: 0;
+    font-size: 0.97rem;
+    line-height: 1.65;
+  }
+  .pl__etitle {
+    margin-bottom: 0.3rem !important;
+    font-weight: 640;
+  }
+  .pl__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatPercent } from '@/i18n/egx';
+  import { onLeave, onPageLoad, pageLang, paintSlider, readData, reducedMotion } from '@/lib/egx/client';
+  import { clamp, createRng, eventLength, eventPressure, gaussian, labEvents, nextPrice, type MarketEvent } from '@/lib/egx/price-sim';
+
+  type Copy = {
+    start: string;
+    pause: string;
+    resume: string;
+    intro: string;
+    status: string;
+    events: Record<string, { title: string; why: string }>;
+  };
+
+  const WINDOW = 90;
+  const W = 600;
+  const H = 220;
+  const PAD = 18;
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-price-lab]').forEach((root) => {
+      const lang = pageLang();
+      const c = readData<Copy>(root);
+      const start = Number(root.dataset.start);
+      const initial = JSON.parse(root.dataset.history ?? '[]') as number[];
+      const seed = Number(root.dataset.seed);
+      const q = <T extends Element>(sel: string) => root.querySelector<T>(sel)!;
+
+      const svg = q<SVGSVGElement>('[data-chart]');
+      const line = q<SVGPathElement>('[data-line]');
+      const area = q<SVGPathElement>('[data-area]');
+      const dot = q<SVGCircleElement>('[data-dot]');
+      const base = q<SVGLineElement>('[data-base]');
+      const baseLabel = q<HTMLElement>('[data-baselabel]');
+      const markersG = q<SVGGElement>('[data-markers]');
+      const gridG = q<SVGGElement>('[data-grid]');
+      const mood = q<HTMLInputElement>('[data-mood]');
+      const playBtn = q<HTMLButtonElement>('[data-play]');
+      const playLabel = q<HTMLElement>('[data-play-label]');
+
+      let rng = createRng(seed + 1);
+      let prices = [...initial];
+      let markers: number[] = []; // absolute tick index of each event
+      let tick = prices.length;
+      let active: { event: MarketEvent; startedAt: number }[] = [];
+      let running = false;
+      let visible = true;
+      let timer = 0;
+
+      // Grid lines (static).
+      gridG.innerHTML = [0.25, 0.5, 0.75].map((f) => `<line class="pl__gridline" x1="0" x2="${W}" y1="${f * H}" y2="${f * H}" />`).join('');
+
+      const pressure = () => {
+        const base = (Number(mood.value) / 100) * 0.7;
+        const news = active.reduce((sum, a) => sum + eventPressure(a.event, tick - a.startedAt), 0);
+        return clamp(base + news, -1, 1);
+      };
+
+      const draw = () => {
+        const view = prices.slice(-WINDOW);
+        const offset = tick - view.length;
+        let lo = Math.min(...view, start);
+        let hi = Math.max(...view, start);
+        const span = Math.max(hi - lo, 0.8);
+        const mid = (hi + lo) / 2;
+        lo = mid - span / 2 - span * 0.08;
+        hi = mid + span / 2 + span * 0.08;
+        const x = (i: number) => (i / (WINDOW - 1)) * W;
+        const y = (p: number) => PAD + (1 - (p - lo) / (hi - lo)) * (H - 2 * PAD);
+        const pts = view.map((p, i) => `${x(i).toFixed(1)},${y(p).toFixed(1)}`);
+        line.setAttribute('d', `M${pts.join('L')}`);
+        area.setAttribute('d', `M${x(0)},${H}L${pts.join('L')}L${x(view.length - 1).toFixed(1)},${H}Z`);
+        const last = view[view.length - 1]!;
+        dot.setAttribute('cx', x(view.length - 1).toFixed(1));
+        dot.setAttribute('cy', y(last).toFixed(1));
+        const by = y(start);
+        base.setAttribute('y1', by.toFixed(1));
+        base.setAttribute('y2', by.toFixed(1));
+        // The SVG stretches (preserveAspectRatio="none"), so place the HTML label in pixels: chart padding + scaled y.
+        baseLabel.style.top = `${(by / H) * (svg.clientHeight || H) + 9.6}px`;
+        markersG.innerHTML = markers
+          .map((m) => m - offset)
+          .filter((i) => i >= 0 && i < view.length)
+          .map((i) => `<line class="pl__marker" x1="${x(i)}" x2="${x(i)}" y1="4" y2="${H - 4}" />`)
+          .join('');
+
+        const change = ((last - start) / start) * 100;
+        const up = last >= start;
+        svg.classList.toggle('is-down', !up);
+        q('[data-price]').textContent = formatEGP(lang, last, 2);
+        const chg = q<HTMLElement>('[data-chg]');
+        chg.textContent = formatPercent(lang, change, 2, true);
+        chg.classList.toggle('is-up', change > 0);
+        chg.classList.toggle('is-down', change < 0);
+
+        const b = Math.round(50 + 50 * pressure());
+        q<HTMLElement>('[data-gauge-b]').style.flexBasis = `${b}%`;
+        q<HTMLElement>('[data-gauge-s]').style.flexBasis = `${100 - b}%`;
+        q('[data-pct-b]').textContent = `${b}%`;
+        q('[data-pct-s]').textContent = `${100 - b}%`;
+      };
+
+      const step = () => {
+        if (!visible || document.hidden) return;
+        const p = pressure();
+        prices.push(nextPrice(prices[prices.length - 1]!, p, gaussian(rng)));
+        if (prices.length > WINDOW * 2) prices = prices.slice(-WINDOW);
+        tick++;
+        active = active.filter((a) => tick - a.startedAt < eventLength(a.event));
+        draw();
+      };
+
+      const announce = () => {
+        const last = prices[prices.length - 1]!;
+        q('[data-status]').textContent = c.status
+          .replace('{price}', formatEGP(lang, last, 2))
+          .replace('{change}', formatPercent(lang, ((last - start) / start) * 100, 2, true));
+      };
+
+      const setRunning = (on: boolean) => {
+        running = on;
+        window.clearInterval(timer);
+        if (on) timer = window.setInterval(step, reducedMotion() ? 600 : 300);
+        playLabel.textContent = on ? c.pause : prices.length > initial.length ? c.resume : c.start;
+        playBtn.classList.toggle('m-btn--gold', !on);
+        playBtn.classList.toggle('m-btn--tonal', on);
+        playBtn.querySelector('svg')!.innerHTML = on ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M7 5v14l12-7L7 5Z"/>';
+        if (!on) announce();
+      };
+
+      playBtn.addEventListener('click', () => setRunning(!running));
+
+      q('[data-reset]').addEventListener('click', () => {
+        rng = createRng(seed + 1);
+        prices = [...initial];
+        tick = prices.length;
+        markers = [];
+        active = [];
+        mood.value = '0';
+        paintSlider(mood);
+        q<HTMLElement>('[data-etitle]').hidden = true;
+        q('[data-ewhy]').textContent = c.intro;
+        setRunning(false);
+        draw();
+      });
+
+      mood.addEventListener('input', () => {
+        paintSlider(mood);
+        draw();
+      });
+
+      root.querySelectorAll<HTMLButtonElement>('[data-event]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          const event = labEvents.find((e) => e.id === btn.dataset.event);
+          if (!event) return;
+          active.push({ event, startedAt: tick });
+          markers.push(tick);
+          const text = c.events[event.id]!;
+          const title = q<HTMLElement>('[data-etitle]');
+          title.textContent = text.title;
+          title.hidden = false;
+          q('[data-ewhy]').textContent = text.why;
+          if (!running) setRunning(true);
+          draw();
+        }),
+      );
+
+      // Don't spend battery on a chart nobody is looking at.
+      const io = new IntersectionObserver((entries) => entries.forEach((e) => (visible = e.isIntersecting)), { threshold: 0.05 });
+      io.observe(root);
+      window.addEventListener('resize', draw, { passive: true });
+
+      onLeave(() => {
+        window.clearInterval(timer);
+        io.disconnect();
+        window.removeEventListener('resize', draw);
+      });
+
+      paintSlider(mood);
+      draw();
+    });
+  }
+  onPageLoad(init);
+</script>

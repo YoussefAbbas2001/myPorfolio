@@ -12,6 +12,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **Dark / light mode** that follows the system and remembers the visitor's choice
 - **Smooth page transitions**, accessible markup, mobile-first layout
 - **Certificates gallery** with a lightbox
+- **EGX, simply**: a bilingual (English / Arabic) interactive guide to the Egyptian stock market at `/learn/egx`
 - **Auto-deploy** to GitHub Pages on every push to `master`, plus a CI build on every pull request
 
 ## Quick start
@@ -89,6 +90,30 @@ npm run new:article "My article title"
 
 Same idea: `src/content/articles/<slug>/index.mdx` plus its images, live at `/articles/<slug>` with its own share buttons. Use `![Alt text](./image.webp)` for images. `scripts/article-template.mdx` shows everything an article can contain (code, images, videos).
 
+### EGX guide (bilingual, English / Arabic)
+
+`/learn/egx` is **EGX, simply / البورصة ببساطة**, a free, interactive beginner's guide to the Egyptian stock market. Every page exists in English (`/learn/egx/en/...`) and Arabic (`/learn/egx/ar/...`, right-to-left), with a language switch in the top bar.
+
+```
+src/
+├── content/egx-guide/{en,ar}/<slug>.mdx   # one file per chapter per language (same slug in both)
+├── i18n/egx/
+│   ├── curriculum.ts                       # the 12-chapter plan; a chapter goes live when it gets a slug + MDX files
+│   ├── ui.ts, glossary.ts                  # interface strings and the glossary (typed: a missing translation fails the build)
+│   └── chapters/<slug>.ts                  # quiz and myths for a chapter, both languages side by side
+├── components/egx/                         # layout pieces, <Term>, <Callout>, <Figure> and the interactive figures (widgets/)
+├── lib/egx/                                # pure maths behind the figures (tested in tests/egx)
+└── layouts/GuideLayout.astro               # sets lang/dir, fonts and the guide's design system (src/styles/egx.css)
+```
+
+To add a chapter:
+
+1. Give it a `slug` in `src/i18n/egx/curriculum.ts`.
+2. Write `src/content/egx-guide/en/<slug>.mdx` and `src/content/egx-guide/ar/<slug>.mdx`. Components such as `<Term k="share">`, `<Callout type="analogy">` and the figures are available without importing them (see `src/components/egx/mdx.ts`).
+3. Add its quiz and myths in `src/i18n/egx/chapters/<slug>.ts` and register it in `chapters/index.ts`.
+
+The build stops if a chapter exists in only one language or doesn't match the curriculum. Run `npm test` for the maths and `npm run build` for everything else.
+
 ### Everything else
 
 | I want to… | Edit |
@@ -99,6 +124,7 @@ Same idea: `src/content/articles/<slug>/index.mdx` plus its images, live at `/ar
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
+| Edit or add EGX guide chapters | `src/content/egx-guide/` and `src/i18n/egx/` (see above) |
 
 Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.
 

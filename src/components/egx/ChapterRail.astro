@@ -1,0 +1,262 @@
+---
+/**
+ * Chapter navigation. Desktop: a sticky rail whose line fills in green as you read (progress drawn like a rising chart).
+ * Mobile: a floating "Sections" button that opens a bottom sheet with the same list.
+ */
+import type { MarkdownHeading } from 'astro';
+import GIcon from './GIcon.astro';
+import { formatNumber, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+  headings: MarkdownHeading[];
+}
+const { lang, headings } = Astro.props;
+const t = ui[lang];
+const items = headings.filter((h) => h.depth === 2);
+---
+
+<nav class="cr" aria-label={t.onThisPage} data-rail>
+  <p class="cr__title">{t.onThisPage}</p>
+  <div class="cr__list">
+  <span class="cr__line" aria-hidden="true"><span class="cr__fill" data-fill></span></span>
+  <ol class="cr__ol">
+    {
+      items.map((h, i) => (
+        <li>
+          <a href={`#${h.slug}`} data-slug={h.slug}>
+            <span class="cr__dot g-num">{formatNumber(lang, i + 1)}</span>
+            <span class="cr__text">{h.text}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  </div>
+</nav>
+
+<button type="button" class="m-btn m-btn--tonal cr__fab" data-sheet-open aria-haspopup="dialog">
+  <GIcon name="list" size={18} />
+  {t.sections}
+</button>
+
+<dialog class="cr__sheet" data-sheet aria-label={t.onThisPage}>
+  <div class="cr__handle" aria-hidden="true"></div>
+  <div class="cr__sheet-head">
+    <p class="cr__title">{t.onThisPage}</p>
+    <button type="button" class="m-btn m-btn--text m-btn--icon" data-sheet-close aria-label={t.closeSections}>
+      <GIcon name="close" />
+    </button>
+  </div>
+  <ol class="cr__sheet-list">
+    {
+      items.map((h, i) => (
+        <li>
+          <a href={`#${h.slug}`} data-slug={h.slug}>
+            <span class="cr__dot g-num">{formatNumber(lang, i + 1)}</span>
+            <span>{h.text}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</dialog>
+
+<style>
+  .cr {
+    position: sticky;
+    top: calc(var(--g-topbar) + 24px);
+    display: none;
+    max-height: calc(100dvh - var(--g-topbar) - 48px);
+    overflow-y: auto;
+    padding-bottom: 1rem;
+  }
+  @media (min-width: 1100px) {
+    .cr {
+      display: block;
+    }
+  }
+  .cr__title {
+    margin: 0 0 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--g-text-2);
+  }
+  .cr__list {
+    position: relative;
+  }
+  .cr__ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cr__line {
+    position: absolute;
+    top: 14px;
+    bottom: 14px;
+    inset-inline-start: 13px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--g-outline);
+  }
+  .cr__fill {
+    display: block;
+    width: 100%;
+    height: var(--fill, 0%);
+    border-radius: 2px;
+    background: var(--g-up);
+    transition: height 0.3s var(--g-ease);
+  }
+  .cr__list a,
+  .cr__sheet-list a {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    padding: 0.4rem 0;
+    color: var(--g-text-2);
+    font-size: 0.88rem;
+    line-height: 1.4;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .cr__list a:hover {
+    color: var(--g-text);
+  }
+  .cr__dot {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    border-radius: 999px;
+    border: 2px solid var(--g-outline);
+    background: var(--g-surface);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition:
+      background-color 0.3s,
+      border-color 0.3s,
+      color 0.3s;
+  }
+  .cr__text {
+    padding-top: 0.25rem;
+  }
+  a[data-state='done'] .cr__dot {
+    border-color: var(--g-up);
+    background: var(--g-up);
+    color: var(--g-surface);
+  }
+  a[data-state='current'] {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+  a[data-state='current'] .cr__dot {
+    border-color: var(--g-up);
+    color: var(--g-up);
+  }
+  .cr__fab {
+    position: fixed;
+    inset-inline-end: 16px;
+    bottom: 16px;
+    z-index: 35;
+    box-shadow: var(--g-shadow-2);
+  }
+  @media (min-width: 1100px) {
+    .cr__fab {
+      display: none;
+    }
+  }
+  .cr__sheet {
+    width: 100%;
+    max-width: 640px;
+    max-height: 75dvh;
+    margin: auto auto 0;
+    padding: 0.5rem 1.2rem 1.5rem;
+    border: 0;
+    border-radius: var(--g-r-xl) var(--g-r-xl) 0 0;
+    background: var(--g-surface-1);
+    color: var(--g-text);
+  }
+  .cr__sheet[open] {
+    animation: cr-up 0.3s var(--g-ease-emph);
+  }
+  @keyframes cr-up {
+    from {
+      transform: translateY(40%);
+      opacity: 0;
+    }
+  }
+  .cr__sheet::backdrop {
+    background: var(--g-scrim);
+  }
+  .cr__handle {
+    width: 36px;
+    height: 4px;
+    margin: 0.3rem auto 0.6rem;
+    border-radius: 2px;
+    background: var(--g-outline-strong);
+  }
+  .cr__sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .cr__sheet-head .cr__title {
+    margin: 0;
+  }
+  .cr__sheet-list {
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cr__sheet-list a {
+    padding: 0.6rem 0;
+    font-size: 1rem;
+    color: var(--g-text);
+  }
+</style>
+
+<script>
+  import { onLeave, onPageLoad } from '@/lib/egx/client';
+
+  function init() {
+    const rail = document.querySelector<HTMLElement>('[data-rail]');
+    if (!rail) return;
+    const slugs = [...rail.querySelectorAll<HTMLAnchorElement>('a[data-slug]')].map((a) => a.dataset.slug!);
+    const headings = slugs.map((s) => document.getElementById(s)).filter((h): h is HTMLElement => !!h);
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-rail] a[data-slug], [data-sheet] a[data-slug]')];
+    const fill = rail.querySelector<HTMLElement>('[data-fill]');
+
+    const update = () => {
+      const line = window.innerHeight * 0.35;
+      let current = -1;
+      headings.forEach((h, i) => {
+        if (h.getBoundingClientRect().top <= line) current = i;
+      });
+      links.forEach((a) => {
+        const i = slugs.indexOf(a.dataset.slug!);
+        a.dataset.state = i < current ? 'done' : i === current ? 'current' : '';
+        if (i === current) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+      if (fill) fill.style.setProperty('--fill', `${headings.length > 1 ? (Math.max(0, current) / (headings.length - 1)) * 100 : 0}%`);
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    onLeave(() => window.removeEventListener('scroll', update));
+    update();
+
+    // Bottom sheet for small screens.
+    const sheet = document.querySelector<HTMLDialogElement>('[data-sheet]');
+    document.querySelector('[data-sheet-open]')?.addEventListener('click', () => sheet?.showModal());
+    document.querySelector('[data-sheet-close]')?.addEventListener('click', () => sheet?.close());
+    sheet?.addEventListener('click', (e) => {
+      if (e.target === sheet) sheet.close();
+    });
+    sheet?.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => sheet.close()));
+  }
+  onPageLoad(init);
+</script>

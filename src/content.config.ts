@@ -73,4 +73,29 @@ const articles = defineCollection({
   }),
 });
 
-export const collections = { projects, labs, articles };
+/**
+ * EGX guide chapters, one MDX file per language: egx-guide/<lang>/<slug>.mdx -> /learn/egx/<lang>/<slug>
+ * The slug is shared between languages so the language switch can jump to the same chapter.
+ * The chapter list (including planned chapters) lives in src/i18n/egx/curriculum.ts.
+ */
+const egxGuide = defineCollection({
+  loader: glob({
+    pattern: '*/*.{md,mdx}',
+    base: './src/content/egx-guide',
+    generateId: ({ entry }) => entry.replace(/\.mdx?$/, ''),
+  }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string().max(200),
+    chapter: z.number().int().positive(),
+    minutes: z.number().int().positive(),
+    /** "By the end, you'll be able to…" bullets shown in the chapter header. */
+    objectives: z.array(z.string()).min(1),
+    updated: z.coerce.date(),
+    /** Show the pretend everyday-goods ticker under the chapter title. */
+    ticker: z.boolean().default(false),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { projects, labs, articles, egxGuide };

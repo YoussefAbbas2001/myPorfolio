@@ -1,0 +1,40 @@
+---
+/**
+ * Everything every page needs in <head>: meta, SEO, theme (no flash) and page transitions.
+ * Used by BaseLayout (the portfolio) and GuideLayout (the bilingual EGX guide).
+ * Stylesheets and fonts are imported by the layouts, so each one loads only what it uses.
+ */
+import { ClientRouter } from 'astro:transitions';
+import SEO, { type SEOProps } from '@/components/SEO.astro';
+import { site } from '@/config/site';
+import { url } from '@/utils';
+
+export type Props = SEOProps;
+const props = Astro.props;
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+<meta name="author" content={site.name} />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
+<link rel="icon" type="image/svg+xml" href={url('/favicon.svg')} />
+<link rel="sitemap" href={url('/sitemap-index.xml')} />
+<link rel="alternate" type="application/rss+xml" title={`${site.name} · Articles`} href={url('/rss.xml')} />
+<SEO {...props} />
+<slot />
+<script is:inline>
+  // Apply the theme before paint to avoid a flash. Dark by default, unless the visitor chose light.
+  (function () {
+    const apply = () => {
+      const stored = localStorage.getItem('theme');
+      const dark = stored ? stored === 'dark' : !window.matchMedia('(prefers-color-scheme: light)').matches;
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.classList.add('js');
+    };
+    apply();
+    document.addEventListener('astro:after-swap', apply);
+  })();
+</script>
+<ClientRouter />

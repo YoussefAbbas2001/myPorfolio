@@ -1,0 +1,111 @@
+---
+/**
+ * One popover per page that explains any tapped glossary word (<Term k="...">).
+ * The definitions for the page's language are embedded once as JSON.
+ */
+import { glossary } from '@/i18n/egx/glossary';
+import { otherLang, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const other = otherLang(lang);
+const data = Object.fromEntries(
+  Object.entries(glossary).map(([k, v]) => [k, { term: v.term[lang], alt: v.term[other], def: v.def[lang] }]),
+);
+---
+
+<div id="g-term-pop" class="g-pop" popover="auto" role="dialog" aria-labelledby="g-term-pop-term">
+  <p class="g-pop__term" id="g-term-pop-term"></p>
+  <p class="g-pop__alt" lang={other === 'ar' ? 'ar-EG' : 'en'} dir={other === 'ar' ? 'rtl' : 'ltr'}></p>
+  <p class="g-pop__def"></p>
+  <button type="button" class="m-btn m-btn--text m-btn--small g-pop__close" data-close>{ui[lang].close}</button>
+</div>
+<script type="application/json" id="g-glossary" set:html={JSON.stringify(data)} />
+
+<style>
+  .g-pop__close {
+    margin-top: 0.5rem;
+    margin-inline-start: -0.9rem;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+
+  type Entry = { term: string; alt: string; def: string };
+
+  function init() {
+    const pop = document.getElementById('g-term-pop') as HTMLElement | null;
+    const json = document.getElementById('g-glossary');
+    if (!pop || !json) return;
+    const data = JSON.parse(json.textContent || '{}') as Record<string, Entry>;
+    const supportsPopover = typeof pop.showPopover === 'function';
+    let opener: HTMLElement | null = null;
+
+    const hide = () => {
+      if (supportsPopover) {
+        if (pop.matches(':popover-open')) pop.hidePopover();
+      } else pop.classList.remove('is-open');
+    };
+
+    const place = (anchor: HTMLElement) => {
+      const r = anchor.getBoundingClientRect();
+      const w = pop.offsetWidth;
+      const h = pop.offsetHeight;
+      const rtl = document.documentElement.dir === 'rtl';
+      let left = rtl ? r.right - w : r.left;
+      left = Math.min(Math.max(12, left), window.innerWidth - w - 12);
+      let top = r.bottom + 8;
+      if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 8);
+      pop.style.left = `${left}px`;
+      pop.style.top = `${top}px`;
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('.g-term').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const entry = data[btn.dataset.term ?? ''];
+        if (!entry) return;
+        pop.querySelector('.g-pop__term')!.textContent = entry.term;
+        pop.querySelector('.g-pop__alt')!.textContent = entry.alt;
+        pop.querySelector('.g-pop__def')!.textContent = entry.def;
+        opener = btn;
+        if (supportsPopover) {
+          if (pop.matches(':popover-open')) pop.hidePopover();
+          pop.showPopover();
+        } else {
+          pop.classList.add('is-open');
+        }
+        place(btn);
+        pop.dataset.scrollY = String(window.scrollY);
+        btn.setAttribute('aria-expanded', 'true');
+      });
+    });
+
+    pop.querySelector('[data-close]')?.addEventListener('click', () => {
+      hide();
+      opener?.focus();
+    });
+    pop.addEventListener('toggle', (e) => {
+      if ((e as ToggleEvent).newState === 'closed') opener?.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  // Scrolling the word away from its explanation closes it (one listener for the whole visit).
+  // Small scrolls are ignored, so a tap during a gentle scroll doesn't close it straight away.
+  window.addEventListener(
+    'scroll',
+    () => {
+      const pop = document.getElementById('g-term-pop');
+      if (!pop || Math.abs(window.scrollY - Number(pop.dataset.scrollY ?? 0)) < 80) return;
+      if (typeof pop.hidePopover === 'function') {
+        if (pop.matches(':popover-open')) pop.hidePopover();
+      } else pop.classList.remove('is-open');
+    },
+    { passive: true },
+  );
+
+  onPageLoad(init);
+</script>

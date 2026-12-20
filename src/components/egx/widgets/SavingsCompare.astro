@@ -1,0 +1,222 @@
+---
+/** Section 7: where Egyptians keep savings, compared on the same questions. General traits, not advice. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+
+type Option = { id: string; icon: 'cash' | 'certificate' | 'gold' | 'home' | 'trendUp'; name: string; own: string; grow: string; cash: string; risk: string; good: string; swings: number; speed: number };
+interface Copy {
+  title: string;
+  labels: { own: string; grow: string; cash: string; risk: string; good: string };
+  swings: string;
+  calm: string;
+  bumpy: string;
+  speed: string;
+  slow: string;
+  fast: string;
+  options: Option[];
+  footnote: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Where to keep savings: the same five questions for each',
+    labels: { own: 'What you own', grow: 'How it can grow', cash: 'Turning it into cash', risk: 'Main risk', good: 'Often used for' },
+    swings: 'Price swings',
+    calm: 'Calm',
+    bumpy: 'Bumpy',
+    speed: 'Speed to cash',
+    slow: 'Slow',
+    fast: 'Fast',
+    options: [
+      { id: 'cash', icon: 'cash', name: 'Cash at home', own: 'Paper money.', grow: 'It doesn’t. Inflation slowly shrinks what it can buy.', cash: 'Instant.', risk: 'Inflation, theft or loss.', good: 'Small amounts for daily needs.', swings: 1, speed: 5 },
+      { id: 'bank', icon: 'certificate', name: 'Bank certificate', own: 'A deposit: you lend your money to the bank.', grow: 'Interest at a rate set in advance.', cash: 'Savings accounts are quick. Certificates are locked for a period, and breaking one early can cost you.', risk: 'If inflation is higher than the interest rate, you still lose buying power.', good: 'Emergency money and short-term goals.', swings: 1, speed: 3 },
+      { id: 'gold', icon: 'gold', name: 'Gold', own: 'Metal: jewellery, coins or bars.', grow: 'Only if its price rises. It pays no income.', cash: 'Fairly quick, but you lose the gap between buying and selling prices, plus workmanship fees on jewellery.', risk: 'The price can fall and stay down for years.', good: 'Protection against a weaker pound, as part of savings.', swings: 4, speed: 4 },
+      { id: 'property', icon: 'home', name: 'Real estate', own: 'A flat, a house or land.', grow: 'Rent, plus a higher price over time.', cash: 'Slow. Selling can take months.', risk: 'Needs a large sum, is hard to sell quickly, and its price isn’t visible every day.', good: 'Long-term savings for those with a large sum.', swings: 2, speed: 1 },
+      { id: 'shares', icon: 'trendUp', name: 'Shares', own: 'Parts of real businesses.', grow: 'Dividends, and a higher share price if the business grows. Companies can raise their own prices when inflation rises.', cash: 'Quick: you can sell on any trading day.', risk: 'Prices swing a lot, and a single company can fail.', good: 'Long-term goals (five years or more), spread across many companies.', swings: 5, speed: 4 },
+    ],
+    footnote: 'General traits, not a ranking or advice. Many people combine several of these.',
+    note: 'There is no perfect place for money. Each option trades safety, growth and speed differently. Shares are the one where you own a working business, which is why they can grow over the long run, and why their price is bumpy along the way.',
+  },
+  ar: {
+    title: 'أين تحفظ مدخراتك: الأسئلة الخمسة نفسها لكل خيار',
+    labels: { own: 'ماذا تملك', grow: 'كيف يمكن أن ينمو', cash: 'تحويله إلى نقود', risk: 'الخطر الأساسي', good: 'يُستخدم غالبًا لـ' },
+    swings: 'تقلّب السعر',
+    calm: 'هادئ',
+    bumpy: 'متقلّب',
+    speed: 'سرعة التحويل لنقود',
+    slow: 'بطيء',
+    fast: 'سريع',
+    options: [
+      { id: 'cash', icon: 'cash', name: 'كاش في البيت', own: 'أوراق نقدية.', grow: 'لا ينمو. والتضخم يقلّل ما يمكن أن يشتريه ببطء.', cash: 'فوري.', risk: 'التضخم، أو السرقة، أو الضياع.', good: 'مبالغ صغيرة للاحتياجات اليومية.', swings: 1, speed: 5 },
+      { id: 'bank', icon: 'certificate', name: 'شهادة بنكية', own: 'وديعة: أنت تُقرض أموالك للبنك.', grow: 'فائدة بسعر محدد مسبقًا.', cash: 'حسابات التوفير سريعة. أما الشهادات فمربوطة لمدة، وكسرها مبكرًا قد يكلّفك.', risk: 'إذا كان التضخم أعلى من سعر الفائدة فستظل تفقد قدرتك الشرائية.', good: 'أموال الطوارئ والأهداف القريبة.', swings: 1, speed: 3 },
+      { id: 'gold', icon: 'gold', name: 'الذهب', own: 'معدن: مشغولات أو جنيهات أو سبائك.', grow: 'فقط إذا ارتفع سعره، فهو لا يدرّ أي دخل.', cash: 'سريع نسبيًا، لكنك تخسر الفرق بين سعر الشراء والبيع، بالإضافة للمصنعية في المشغولات.', risk: 'قد ينخفض السعر ويظل منخفضًا لسنوات.', good: 'الحماية من ضعف الجنيه، كجزء من المدخرات.', swings: 4, speed: 4 },
+      { id: 'property', icon: 'home', name: 'العقار', own: 'شقة أو بيت أو أرض.', grow: 'إيجار، وارتفاع في السعر مع الوقت.', cash: 'بطيء، فالبيع قد يستغرق شهورًا.', risk: 'يحتاج إلى مبلغ كبير، وصعب البيع بسرعة، وسعره لا يظهر كل يوم.', good: 'الادخار طويل المدى لمن معه مبلغ كبير.', swings: 2, speed: 1 },
+      { id: 'shares', icon: 'trendUp', name: 'الأسهم', own: 'أجزاء من أنشطة حقيقية.', grow: 'توزيعات أرباح، وسعر أعلى للسهم إذا نما النشاط. والشركات تستطيع رفع أسعار منتجاتها عندما يرتفع التضخم.', cash: 'سريع: يمكنك البيع في أي يوم تداول.', risk: 'الأسعار تتقلّب كثيرًا، وقد تفشل شركة بعينها.', good: 'الأهداف البعيدة (خمس سنوات أو أكثر)، مع التوزيع على شركات كثيرة.', swings: 5, speed: 4 },
+    ],
+    footnote: 'سمات عامة، وليست ترتيبًا أو نصيحة. وكثير من الناس يجمعون بين أكثر من خيار.',
+    note: 'لا يوجد مكان مثالي للمال، فكل خيار يوازن بين الأمان والنمو والسرعة بطريقة مختلفة. والأسهم هي الخيار الذي تملك فيه نشاطًا يعمل، ولهذا يمكن أن تنمو على المدى الطويل، ولهذا أيضًا يتقلّب سعرها في الطريق.',
+  },
+};
+const c = copy[lang];
+const meter = (n: number) => Array.from({ length: 5 }, (_, i) => i < n);
+---
+
+<Figure title={c.title}>
+  <div class="sc" data-savings>
+    <div class="sc__tabs" role="tablist" aria-label={c.title}>
+      {
+        c.options.map((o, i) => (
+          <button type="button" class="m-chip" role="tab" id={`sc-tab-${o.id}`} aria-controls={`sc-panel-${o.id}`} aria-selected={i === 4 ? 'true' : 'false'} tabindex={i === 4 ? 0 : -1} data-tab={o.id}>
+            <GIcon name={o.icon} size={16} />
+            {o.name}
+          </button>
+        ))
+      }
+    </div>
+
+    {
+      c.options.map((o, i) => (
+        <div class="sc__panel g-panel" role="tabpanel" id={`sc-panel-${o.id}`} aria-labelledby={`sc-tab-${o.id}`} hidden={i !== 4} data-panel={o.id}>
+          <dl class="sc__rows">
+            {(['own', 'grow', 'cash', 'risk', 'good'] as const).map((k) => (
+              <div class="sc__row">
+                <dt>{c.labels[k]}</dt>
+                <dd>{o[k]}</dd>
+              </div>
+            ))}
+          </dl>
+          <div class="sc__meters">
+            <div class="sc__meter">
+              <p class="sc__mlabel">{c.swings}</p>
+              <div class="sc__bars" role="img" aria-label={`${c.swings}: ${o.swings}/5`}>
+                {meter(o.swings).map((on) => <span class:list={['sc__seg', on && 'is-on', 'is-swing']} />)}
+              </div>
+              <p class="sc__ends"><span>{c.calm}</span><span>{c.bumpy}</span></p>
+            </div>
+            <div class="sc__meter">
+              <p class="sc__mlabel">{c.speed}</p>
+              <div class="sc__bars" role="img" aria-label={`${c.speed}: ${o.speed}/5`}>
+                {meter(o.speed).map((on) => <span class:list={['sc__seg', on && 'is-on']} />)}
+              </div>
+              <p class="sc__ends"><span>{c.slow}</span><span>{c.fast}</span></p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+    <p class="sc__foot">{c.footnote}</p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .sc__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.9rem;
+  }
+  .sc__panel {
+    display: grid;
+    gap: 1.2rem;
+  }
+  .sc__panel[hidden] {
+    display: none;
+  }
+  @media (min-width: 720px) {
+    .sc__panel {
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+  }
+  .sc__rows {
+    margin: 0;
+    display: grid;
+    gap: 0.7rem;
+  }
+  .sc__row dt {
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+  .sc__row dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.97rem;
+    line-height: 1.55;
+  }
+  .sc__meters {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .sc__meter p {
+    margin: 0;
+  }
+  .sc__mlabel {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem !important;
+  }
+  .sc__bars {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .sc__seg {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--g-surface-3);
+    transition: background-color 0.3s;
+  }
+  .sc__seg.is-on {
+    background: var(--g-primary);
+  }
+  .sc__seg.is-on.is-swing {
+    background: var(--g-gold);
+  }
+  .sc__ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.25rem !important;
+    font-size: 0.75rem;
+    color: var(--g-text-3);
+  }
+  .sc__foot {
+    margin: 0.8rem 0 0;
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-savings]').forEach((root) => {
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+      const select = (tab: HTMLButtonElement, focus = false) => {
+        tabs.forEach((t) => {
+          const on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          root.querySelector<HTMLElement>(`[data-panel="${t.dataset.tab}"]`)!.hidden = !on;
+        });
+        if (focus) tab.focus();
+      };
+      tabs.forEach((tab, i) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', (e) => {
+          const rtl = document.documentElement.dir === 'rtl';
+          const next = e.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
+          const prev = e.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
+          if (!next && !prev) return;
+          e.preventDefault();
+          select(tabs[(i + (next ? 1 : -1) + tabs.length) % tabs.length]!, true);
+        });
+      });
+    });
+  }
+  onPageLoad(init);
+</script>

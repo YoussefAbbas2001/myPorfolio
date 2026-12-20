@@ -1,0 +1,157 @@
+---
+/** Section 8: common myths. Tap a card to flip it and read what's actually true. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { chapterExtras } from '@/i18n/egx/chapters';
+
+interface Props {
+  chapter: string;
+}
+const lang = langFromPath(Astro.url.pathname);
+const myths = chapterExtras[Astro.props.chapter]?.myths[lang] ?? [];
+
+const copy: Record<Lang, { title: string; myth: string; truth: string; tap: string; back: string }> = {
+  en: { title: 'Myth or truth? Tap a card to flip it', myth: 'Myth', truth: 'What’s true', tap: 'Tap to see what’s true', back: 'Tap to flip back' },
+  ar: { title: 'خرافة أم حقيقة؟ اضغط على البطاقة لتقلبها', myth: 'خرافة', truth: 'الحقيقة', tap: 'اضغط لترى الحقيقة', back: 'اضغط للرجوع' },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <ul class="my" data-myths>
+    {
+      myths.map((m) => (
+        <li>
+          <button type="button" class="my__card" aria-pressed="false">
+            <span class="my__face my__front">
+              <span class="my__tag my__tag--myth">{c.myth}</span>
+              <span class="my__text">{m.myth}</span>
+              <span class="my__hint">
+                <GIcon name="flip" size={14} /> {c.tap}
+              </span>
+            </span>
+            <span class="my__face my__back">
+              <span class="my__tag my__tag--truth">{c.truth}</span>
+              <span class="my__text my__text--small">{m.truth}</span>
+              <span class="my__hint">
+                <GIcon name="flip" size={14} /> {c.back}
+              </span>
+            </span>
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+</Figure>
+
+<style>
+  .my {
+    display: grid;
+    gap: 0.8rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+  .my li {
+    display: flex;
+  }
+  .my__card {
+    display: grid;
+    flex: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    perspective: 1200px;
+  }
+  .my__face {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 13rem;
+    padding: 1.1rem;
+    border-radius: var(--g-r-l);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition: transform 0.6s var(--g-ease-emph);
+  }
+  .my__front {
+    background: var(--g-raised);
+    box-shadow: var(--g-shadow-1);
+  }
+  :global(html.dark) .my__front {
+    background: var(--g-surface-2);
+  }
+  .my__back {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    transform: rotateY(180deg);
+  }
+  .my__card[aria-pressed='true'] .my__front {
+    transform: rotateY(-180deg);
+  }
+  .my__card[aria-pressed='true'] .my__back {
+    transform: rotateY(0deg);
+  }
+  .my__tag {
+    align-self: flex-start;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 620;
+  }
+  .my__tag--myth {
+    background: var(--g-down-soft);
+    color: var(--g-down);
+  }
+  .my__tag--truth {
+    background: var(--g-surface);
+    color: var(--g-up);
+  }
+  .my__text {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .my__text--small {
+    font-size: 0.93rem;
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .my__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: auto;
+    font-size: 0.78rem;
+    opacity: 0.7;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .my__face {
+      backface-visibility: visible;
+      transform: none !important;
+    }
+    .my__back,
+    .my__card[aria-pressed='true'] .my__front {
+      visibility: hidden;
+    }
+    .my__card[aria-pressed='true'] .my__back {
+      visibility: visible;
+    }
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLButtonElement>('[data-myths] .my__card').forEach((card) => {
+      card.addEventListener('click', () => card.setAttribute('aria-pressed', String(card.getAttribute('aria-pressed') !== 'true')));
+    });
+  });
+</script>

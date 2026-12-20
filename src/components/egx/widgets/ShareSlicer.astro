@@ -1,0 +1,289 @@
+---
+/**
+ * Section 2: cut Am Hassan's shop into shares and buy some.
+ * Shows that the number of shares changes the price of one share, not the slice your money buys,
+ * and why companies split into many cheap shares (you can't buy part of a share).
+ */
+import Figure from '../Figure.astro';
+import { formatEGP, formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const VALUE = 10_000_000;
+const SPLITS = [100, 1_000, 100_000, 1_000_000];
+
+interface Copy {
+  title: string;
+  worth: string;
+  splitLabel: string;
+  moneyLabel: string;
+  price: string;
+  shares: string;
+  owned: string;
+  left: string;
+  gridLabel: string;
+  tile: string;
+  insightOwn: string;
+  insightNone: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Cut the shop into shares',
+    worth: 'Am Hassan’s koshary shop is worth {value}.',
+    splitLabel: 'Cut it into',
+    moneyLabel: 'Money you invest',
+    price: 'Price of one share',
+    shares: 'Shares you get',
+    owned: 'Your slice of the shop',
+    left: 'Left over',
+    gridLabel: 'The whole shop. Each square is 1%.',
+    tile: '= 1% of the shop',
+    insightOwn: 'You own {pct} of the shop. Change how many shares it’s cut into: the price of one share changes, your slice stays the same.',
+    insightNone:
+      'Cut into only {n} shares, one share costs {price}, more than you have. You can’t buy part of a share. That’s why companies cut themselves into millions of cheap shares: so almost anyone can own a piece.',
+    note: 'A share is a slice. More slices means smaller, cheaper slices, but the shop is worth the same. Your money buys the same share of the business either way.',
+  },
+  ar: {
+    title: 'قسّم المحل إلى أسهم',
+    worth: 'محل الكشري الخاص بعم حسن قيمته {value}.',
+    splitLabel: 'قسّمه إلى',
+    moneyLabel: 'المبلغ الذي تستثمره',
+    price: 'سعر السهم الواحد',
+    shares: 'عدد أسهمك',
+    owned: 'نصيبك من المحل',
+    left: 'الباقي معك',
+    gridLabel: 'المحل كله. كل مربع يساوي 1%.',
+    tile: '= 1% من المحل',
+    insightOwn: 'أنت تملك {pct} من المحل. غيّر عدد الأسهم التي قُسّم إليها: سيتغير سعر السهم الواحد، لكن نصيبك يبقى كما هو.',
+    insightNone:
+      'إذا قُسّم المحل إلى {n} سهم فقط، فسعر السهم الواحد {price}، وهو أكثر مما معك. ولا يمكنك شراء جزء من سهم. لهذا تقسّم الشركات نفسها إلى ملايين الأسهم الرخيصة: حتى يستطيع أي شخص تقريبًا أن يملك جزءًا منها.',
+    note: 'السهم شريحة. كلما زادت الشرائح صغرت ورخصت، لكن قيمة المحل لا تتغير. ومبلغك يشتري النصيب نفسه من النشاط في كل الحالات.',
+  },
+};
+const c = copy[lang];
+const shares: Record<Lang, string> = { en: 'shares', ar: 'سهم' };
+---
+
+<Figure title={c.title}>
+  <div class="ss" data-share-slicer data-value={VALUE} data-copy={JSON.stringify(c)}>
+    <p class="ss__worth">{c.worth.replace('{value}', formatEGP(lang, VALUE))}</p>
+
+    <div class="ss__layout">
+      <div class="ss__controls">
+        <div>
+          <p class="m-field-label" id="ss-split-label">{c.splitLabel}</p>
+          <div class="m-seg ss__seg" role="group" aria-labelledby="ss-split-label">
+            {
+              SPLITS.map((n) => (
+                <button type="button" data-split={n} aria-pressed={n === 1_000_000 ? 'true' : 'false'}>
+                  <span class="g-num">{formatNumber(lang, n, { notation: n >= 100_000 ? 'compact' : 'standard' })}</span>
+                </button>
+              ))
+            }
+          </div>
+          <p class="ss__unit">{shares[lang]}</p>
+        </div>
+
+        <label class="ss__money">
+          <span class="m-field-label">
+            {c.moneyLabel}
+            <output class="g-num" data-out="money">{formatEGP(lang, 100_000)}</output>
+          </span>
+          <input class="m-slider" type="range" min="0" max="1000000" step="5000" value="100000" data-money style="--fill: 10%" />
+        </label>
+
+        <dl class="ss__stats">
+          <div class="g-stat">
+            <dt class="g-stat__label">{c.price}</dt>
+            <dd class="g-stat__value g-num" data-out="price">{formatEGP(lang, 10, 2)}</dd>
+          </div>
+          <div class="g-stat">
+            <dt class="g-stat__label">{c.shares}</dt>
+            <dd class="g-stat__value g-num" data-out="shares">{formatNumber(lang, 10_000)}</dd>
+          </div>
+          <div class="g-stat">
+            <dt class="g-stat__label">{c.owned}</dt>
+            <dd class="g-stat__value g-num ss__own" data-out="pct">1%</dd>
+          </div>
+          <div class="g-stat">
+            <dt class="g-stat__label">{c.left}</dt>
+            <dd class="g-stat__value g-num" data-out="left">{formatEGP(lang, 0)}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="ss__shop">
+        <div class="ss__awning" aria-hidden="true"></div>
+        <div class="ss__grid" role="img" aria-label={c.gridLabel} data-grid>
+          {Array.from({ length: 100 }, (_, i) => <span class="ss__tile" style={`--f:${i < 1 ? 1 : 0}`} />)}
+        </div>
+        <p class="ss__legend"><span class="ss__swatch"></span> {c.tile}</p>
+      </div>
+    </div>
+
+    <p class="ss__insight" aria-live="polite" data-insight></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .ss__worth {
+    margin: 0 0 1rem;
+    font-weight: 560;
+  }
+  .ss__layout {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 760px) {
+    .ss__layout {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+  }
+  .ss__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+  .ss__seg {
+    margin-top: 0.4rem;
+    width: 100%;
+  }
+  .ss__unit {
+    margin: 0.3rem 0 0;
+    font-size: 0.8rem;
+    color: var(--g-text-3);
+  }
+  .ss__money {
+    display: block;
+  }
+  .ss__stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.9rem 1.2rem;
+    margin: 0;
+    padding: 1rem 1.1rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-raised);
+    box-shadow: var(--g-shadow-1);
+  }
+  :global(html.dark) .ss__stats {
+    background: var(--g-surface-2);
+  }
+  .ss__stats dd {
+    margin: 0;
+    font-size: 1.25rem;
+  }
+  .ss__own {
+    color: var(--g-gold-strong);
+  }
+  .ss__shop {
+    padding: 0 0 1rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-raised);
+    box-shadow: var(--g-shadow-1);
+    overflow: hidden;
+  }
+  :global(html.dark) .ss__shop {
+    background: var(--g-surface-2);
+  }
+  /* A striped awning so the grid reads as a shop front. */
+  .ss__awning {
+    height: 26px;
+    background: repeating-linear-gradient(90deg, var(--g-primary) 0 22px, var(--g-surface) 22px 44px);
+    mask-image: radial-gradient(circle at 11px 26px, transparent 10px, #000 10.5px);
+    mask-size: 22px 26px;
+    -webkit-mask-image: radial-gradient(circle at 11px 26px, transparent 10px, #000 10.5px);
+    -webkit-mask-size: 22px 26px;
+  }
+  .ss__grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+    padding: 1rem 1rem 0.6rem;
+    direction: ltr;
+  }
+  .ss__tile {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background:
+      linear-gradient(to top, var(--g-gold) calc(var(--f) * 100%), transparent calc(var(--f) * 100%)),
+      var(--g-surface-3);
+    transition: background 0.35s var(--g-ease);
+  }
+  .ss__legend {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding-inline: 1rem;
+    font-size: 0.8rem;
+    color: var(--g-text-2);
+  }
+  .ss__swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--g-gold);
+  }
+  .ss__insight {
+    margin: 1.2rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    min-height: 3.3em;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber, formatPercent } from '@/i18n/egx';
+  import { ownershipPercent, sharePrice, sharesAffordable } from '@/lib/egx/finance';
+  import { onPageLoad, pageLang, paintSlider, readData } from '@/lib/egx/client';
+
+  type Copy = { insightOwn: string; insightNone: string };
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-share-slicer]').forEach((root) => {
+      const lang = pageLang();
+      const c = readData<Copy>(root);
+      const value = Number(root.dataset.value);
+      const money = root.querySelector<HTMLInputElement>('[data-money]')!;
+      const tiles = [...root.querySelectorAll<HTMLElement>('.ss__tile')];
+      const out = (k: string) => root.querySelector<HTMLElement>(`[data-out="${k}"]`)!;
+      let split = 1_000_000;
+
+      const pctText = (p: number) => formatPercent(lang, p, p < 1 && p > 0 ? 2 : p % 1 === 0 ? 0 : 2);
+
+      const render = () => {
+        paintSlider(money);
+        const cash = Number(money.value);
+        const price = sharePrice(value, split);
+        const owned = sharesAffordable(cash, price);
+        const pct = ownershipPercent(owned, split);
+        out('money').textContent = formatEGP(lang, cash);
+        out('price').textContent = formatEGP(lang, price, price < 100 ? 2 : 0);
+        out('shares').textContent = formatNumber(lang, owned);
+        out('pct').textContent = pctText(pct);
+        out('left').textContent = formatEGP(lang, cash - owned * price, price < 100 ? 2 : 0);
+        tiles.forEach((tile, i) => tile.style.setProperty('--f', String(Math.min(1, Math.max(0, pct - i)))));
+        const insight = root.querySelector<HTMLElement>('[data-insight]')!;
+        insight.textContent =
+          owned === 0 && cash > 0
+            ? c.insightNone.replace('{n}', formatNumber(lang, split)).replace('{price}', formatEGP(lang, price))
+            : c.insightOwn.replace('{pct}', pctText(pct));
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-split]').forEach((btn) =>
+        btn.addEventListener('click', () => {
+          split = Number(btn.dataset.split);
+          root.querySelectorAll('[data-split]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          render();
+        }),
+      );
+      money.addEventListener('input', render);
+      render();
+    });
+  }
+  onPageLoad(init);
+</script>

@@ -1,0 +1,74 @@
+---
+import GuideLogo from './GuideLogo.astro';
+import { site } from '@/config/site';
+import { url } from '@/utils';
+import { guidePath, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = ui[lang];
+const year = new Date().getFullYear();
+---
+
+<footer class="g-footer">
+  <div class="g-wrap g-footer__inner">
+    <div class="g-footer__brand">
+      <a href={url(guidePath(lang))} class="g-brand"><GuideLogo size={28} /><span>{t.guideName}</span></a>
+      <p>{t.guideTagline}</p>
+    </div>
+    <div class="g-footer__note">
+      <p><strong>{t.notAdviceTitle}.</strong> {t.notAdviceText}</p>
+      <p>{t.writtenBy}</p>
+      <p class="g-footer__links">
+        <a href={url('/')}>{t.backToPortfolio}</a>
+        <a href={`mailto:${site.email}?subject=${encodeURIComponent(t.guideName)}`}>{t.feedback}</a>
+        <span class="g-num">© {year}</span>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .g-footer {
+    margin-top: 6rem;
+    border-top: 1px solid var(--g-outline);
+    background: var(--g-surface-1);
+    color: var(--g-text-2);
+    font-size: 0.9rem;
+    line-height: 1.65;
+  }
+  .g-footer__inner {
+    display: grid;
+    gap: 2rem;
+    padding-block: 2.5rem 3rem;
+  }
+  @media (min-width: 800px) {
+    .g-footer__inner {
+      grid-template-columns: 1fr 2fr;
+    }
+  }
+  .g-footer__brand p {
+    margin: 0.6rem 0 0;
+  }
+  .g-footer__note p {
+    margin: 0 0 0.75rem;
+    max-width: 70ch;
+  }
+  .g-footer__note strong {
+    color: var(--g-text);
+    font-weight: 600;
+  }
+  .g-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+  }
+  .g-footer__links a {
+    color: var(--g-primary);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

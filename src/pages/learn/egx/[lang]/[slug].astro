@@ -1,0 +1,216 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import GuideLayout from '@/layouts/GuideLayout.astro';
+import ChapterRail from '@/components/egx/ChapterRail.astro';
+import ChapterEnd from '@/components/egx/ChapterEnd.astro';
+import GIcon from '@/components/egx/GIcon.astro';
+import TickerTape from '@/components/egx/widgets/TickerTape.astro';
+import { guideComponents } from '@/components/egx/mdx';
+import { url } from '@/utils';
+import { formatNumber, guidePath, isLang, langMeta, langs, type Lang } from '@/i18n/egx';
+import { allChapters, chapterBySlug, curriculum } from '@/i18n/egx/curriculum';
+import { fill, ui } from '@/i18n/egx/ui';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('egxGuide', ({ data }) => import.meta.env.DEV || !data.draft);
+  const bySlug = new Map<string, Partial<Record<Lang, CollectionEntry<'egxGuide'>>>>();
+
+  for (const entry of entries) {
+    const [lang, slug] = entry.id.split('/');
+    if (!isLang(lang) || !slug) throw new Error(`EGX guide: "${entry.id}" must live in egx-guide/<en|ar>/<slug>.mdx`);
+    const planned = chapterBySlug(slug);
+    if (!planned) throw new Error(`EGX guide: "${slug}" is not in src/i18n/egx/curriculum.ts`);
+    if (planned.number !== entry.data.chapter) throw new Error(`EGX guide: "${entry.id}" says chapter ${entry.data.chapter}, the curriculum says ${planned.number}`);
+    bySlug.set(slug, { ...bySlug.get(slug), [lang]: entry });
+  }
+
+  // Every published chapter must exist in both languages, so the language switch never leads nowhere.
+  for (const [slug, versions] of bySlug) {
+    const missing = langs.filter((l) => !versions[l]);
+    if (missing.length) throw new Error(`EGX guide: chapter "${slug}" is missing its ${missing.join(', ')} version`);
+  }
+
+  const published = [...bySlug.keys()].map((s) => chapterBySlug(s)!.number);
+  return entries.map((entry) => {
+    const [lang, slug] = entry.id.split('/') as [Lang, string];
+    return { params: { lang, slug }, props: { entry, published } };
+  });
+}
+
+interface Props {
+  entry: CollectionEntry<'egxGuide'>;
+  published: number[];
+}
+
+const { entry, published } = Astro.props;
+const [lang, slug] = entry.id.split('/') as [Lang, string];
+const t = ui[lang];
+const { Content, headings } = await render(entry);
+const part = curriculum.find((p) => p.chapters.some((c) => c.slug === slug))!;
+const partIndex = curriculum.indexOf(part) + 1;
+const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, slug)])) as Record<Lang, string>;
+const date = entry.data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+
+<GuideLayout lang={lang} title={entry.data.title} description={entry.data.description} paths={paths} type="article" modifiedTime={entry.data.updated} progress>
+  <article data-g-article>
+    <header class="chh g-wrap">
+      <nav class="chh__crumbs" aria-label={t.backToPath}>
+        <a href={url(guidePath(lang)) + '#path'}>
+          <GIcon name="back" size={16} flip />
+          {t.backToPath}
+        </a>
+        <span aria-hidden="true">/</span>
+        <span>{t.part} {formatNumber(lang, partIndex)}: {part.title[lang]}</span>
+      </nav>
+      <p class="chh__num">
+        <span class="g-num chh__big">{formatNumber(lang, entry.data.chapter)}</span>
+        <span>{fill(t.chapterOf, { n: formatNumber(lang, entry.data.chapter), total: formatNumber(lang, allChapters.length) })}</span>
+      </p>
+      <h1 class="g-display chh__title">{entry.data.title}</h1>
+      <p class="chh__lead">{entry.data.description}</p>
+      <div class="chh__meta">
+        <span class="chh__chip"><GIcon name="clock" size={16} /> {fill(t.minutes, { n: formatNumber(lang, entry.data.minutes) })}</span>
+        <span class="chh__chip">{fill(t.updated, { date })}</span>
+      </div>
+      <div class="chh__goals">
+        <p class="chh__goals-title">{t.youWillLearn}</p>
+        <ul>
+          {entry.data.objectives.map((o) => <li>{o}</li>)}
+        </ul>
+      </div>
+    </header>
+
+    {entry.data.ticker && <div class="chh__ticker"><TickerTape /></div>}
+
+    <div class="chb g-wrap">
+      <ChapterRail lang={lang} headings={headings} />
+      <div class="g-prose chb__prose">
+        <Content components={guideComponents} />
+      </div>
+    </div>
+
+    <ChapterEnd lang={lang} slug={slug} number={entry.data.chapter} published={published} />
+  </article>
+</GuideLayout>
+
+<style>
+  .chh {
+    padding-top: 2.5rem;
+  }
+  @media (min-width: 1100px) {
+    .chh {
+      padding-inline-start: calc(32px + 220px + 56px);
+    }
+  }
+  .chh__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    color: var(--g-text-2);
+  }
+  .chh__crumbs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--g-primary);
+    text-decoration: none;
+    font-weight: 560;
+  }
+  .chh__num {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin: 2rem 0 0.6rem;
+    font-size: 0.9rem;
+    color: var(--g-text-2);
+  }
+  .chh__big {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--g-gold);
+    color: #241600;
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-variation-settings: 'HEXP' 60;
+  }
+  .chh__title {
+    max-width: 18ch;
+    margin: 0;
+    font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4.2rem);
+  }
+  :global([lang^='ar']) .chh__title {
+    max-width: 16ch;
+    font-size: clamp(2.1rem, 1.4rem + 3vw, 3.6rem);
+  }
+  .chh__lead {
+    max-width: 56ch;
+    margin: 1.1rem 0 0;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--g-text-2);
+  }
+  .chh__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+  }
+  .chh__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: var(--g-r-s);
+    border: 1px solid var(--g-outline);
+    font-size: 0.85rem;
+    color: var(--g-text-2);
+  }
+  .chh__goals {
+    max-width: 62ch;
+    margin-top: 1.8rem;
+    padding: 1.1rem 1.3rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-1);
+    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
+  }
+  .chh__goals-title {
+    margin: 0 0 0.5rem;
+    font-weight: 620;
+    font-size: 0.98rem;
+  }
+  .chh__goals ul {
+    margin: 0;
+    padding-inline-start: 1.2rem;
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+  .chh__goals li {
+    margin: 0.25rem 0;
+  }
+  .chh__goals li::marker {
+    color: var(--g-gold-strong);
+  }
+  .chh__ticker {
+    margin-top: 2.5rem;
+  }
+  .chb {
+    display: grid;
+    gap: 56px;
+    margin-top: 1rem;
+  }
+  @media (min-width: 1100px) {
+    .chb {
+      grid-template-columns: 220px minmax(0, 1fr);
+    }
+  }
+  .chb__prose {
+    min-width: 0;
+    max-width: 880px;
+  }
+</style>

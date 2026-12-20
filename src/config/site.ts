@@ -15,6 +15,8 @@ export const nav = [
   { label: 'Projects', href: '/projects' },
   { label: 'Labs', href: '/labs' },
   { label: 'Articles', href: '/articles' },
+  /** Bilingual (English / Arabic) beginner's guide to the Egyptian stock market. */
+  { label: 'EGX Guide', href: '/learn/egx' },
 ] as const;
 
 /** Project categories, used for filters and badges. Add a new one here and use it in a project's frontmatter. */

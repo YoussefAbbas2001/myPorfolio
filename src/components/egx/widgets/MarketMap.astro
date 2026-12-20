@@ -1,0 +1,496 @@
+---
+/**
+ * Section 5: who does what in Egypt's market. Tap a player to learn its role,
+ * or follow one buy order from your phone to the official record.
+ */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+
+type Player = { id: string; icon: 'phone' | 'briefcase' | 'columns' | 'ledger' | 'shield'; name: string; short: string; role: string; like: string; egypt: string };
+interface Copy {
+  title: string;
+  hint: string;
+  follow: string;
+  next: string;
+  back: string;
+  restart: string;
+  stepOf: string;
+  likeLabel: string;
+  egyptLabel: string;
+  players: Player[];
+  steps: { at: string; text: string }[];
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Who does what when you buy a share',
+    hint: 'Tap a player to see its job, or follow an order from start to finish.',
+    follow: 'Follow a buy order',
+    next: 'Next step',
+    back: 'Back',
+    restart: 'Start again',
+    stepOf: 'Step {n} of {total}',
+    likeLabel: 'Like',
+    egyptLabel: 'In Egypt',
+    players: [
+      {
+        id: 'you',
+        icon: 'phone',
+        name: 'You',
+        short: 'The investor',
+        role: 'You decide what to buy or sell, how many shares and at what price, usually from your broker’s app.',
+        like: 'A customer walking into the market with a shopping list.',
+        egypt: 'Anyone with an Egyptian national ID, from age 15, can get a “unified code” (investor code) from the MCDR through a broker. Investors under 21 can buy and sell shares, with some limits.',
+      },
+      {
+        id: 'broker',
+        icon: 'briefcase',
+        name: 'Broker',
+        short: 'Your gate to the market',
+        role: 'A licensed company that holds your account, checks you have the money, and sends your order to the exchange.',
+        like: 'A licensed agent: you can’t walk onto the trading floor yourself, so they do it for you.',
+        egypt: 'Brokerage firms (شركات السمسرة) licensed by the FRA. Many now offer phone apps.',
+      },
+      {
+        id: 'egx',
+        icon: 'columns',
+        name: 'EGX',
+        short: 'The marketplace',
+        role: 'Runs the trading system that matches buyers and sellers at agreed prices, and publishes prices and indices like EGX30.',
+        like: 'The market square itself, with fixed opening hours and rules for everyone.',
+        egypt: 'The Egyptian Exchange, Cairo and Alexandria. Trading runs Sunday to Thursday.',
+      },
+      {
+        id: 'mcdr',
+        icon: 'ledger',
+        name: 'MCDR',
+        short: 'The record keeper',
+        role: 'Keeps the official record of who owns which shares, and moves shares and money between buyer and seller after a trade.',
+        like: 'The land registry (الشهر العقاري), but for shares: proof that it’s yours.',
+        egypt: 'Misr for Central Clearing, Depository and Registry (مصر للمقاصة).',
+      },
+      {
+        id: 'fra',
+        icon: 'shield',
+        name: 'FRA',
+        short: 'The referee',
+        role: 'Licenses brokers, writes the rules, watches for manipulation and protects investors. It doesn’t trade.',
+        like: 'The referee in a football match: not on either team, but can stop the game.',
+        egypt: 'The Financial Regulatory Authority (الهيئة العامة للرقابة المالية).',
+      },
+    ],
+    steps: [
+      { at: 'you', text: 'You open your broker’s app and place an order: buy 100 shares of Hassan Koshary at EGP 12.' },
+      { at: 'broker', text: 'Your broker checks that you have EGP 1,200 (plus fees) and sends the order to the EGX.' },
+      { at: 'egx', text: 'The EGX trading system finds someone selling at EGP 12 and matches the two orders. That’s a trade.' },
+      { at: 'mcdr', text: 'The MCDR records the 100 shares under your investor code and moves the money to the seller.' },
+      { at: 'you', text: 'Done. The shares appear in your portfolio. You are now a part-owner of Hassan Koshary.' },
+    ],
+    note: 'Every step is done by a separate, licensed party, and the FRA watches all of them. That separation is what lets strangers trade with each other safely.',
+  },
+  ar: {
+    title: 'من يفعل ماذا عندما تشتري سهمًا',
+    hint: 'اضغط على أي طرف لتعرف دوره، أو تابع أمر شراء من البداية إلى النهاية.',
+    follow: 'تابع أمر شراء',
+    next: 'الخطوة التالية',
+    back: 'رجوع',
+    restart: 'ابدأ من جديد',
+    stepOf: 'الخطوة {n} من {total}',
+    likeLabel: 'مثل',
+    egyptLabel: 'في مصر',
+    players: [
+      {
+        id: 'you',
+        icon: 'phone',
+        name: 'أنت',
+        short: 'المستثمر',
+        role: 'أنت من يقرر ماذا يشتري أو يبيع، وكم سهمًا، وبأي سعر، غالبًا من تطبيق شركة السمسرة.',
+        like: 'زبون يدخل السوق ومعه قائمة مشتريات.',
+        egypt: 'أي شخص معه بطاقة رقم قومي مصرية، بدءًا من سن 15 عامًا، يستطيع استخراج “كود موحد” (كود المستثمر) من مصر للمقاصة عن طريق شركة السمسرة. ومن هم أقل من 21 عامًا يمكنهم شراء الأسهم وبيعها مع بعض القيود.',
+      },
+      {
+        id: 'broker',
+        icon: 'briefcase',
+        name: 'شركة السمسرة',
+        short: 'بوابتك إلى السوق',
+        role: 'شركة مرخّصة تفتح لك الحساب، وتتأكد من وجود المال، وترسل أمرك إلى البورصة.',
+        like: 'وكيل مرخّص: لا يمكنك دخول قاعة التداول بنفسك، فيقوم هو بذلك نيابة عنك.',
+        egypt: 'شركات السمسرة المرخّصة من الهيئة العامة للرقابة المالية، وكثير منها يقدّم تطبيقات للموبايل.',
+      },
+      {
+        id: 'egx',
+        icon: 'columns',
+        name: 'البورصة',
+        short: 'السوق نفسه',
+        role: 'تدير نظام التداول الذي يوفّق بين المشترين والبائعين عند أسعار متفق عليها، وتنشر الأسعار والمؤشرات مثل EGX30.',
+        like: 'ساحة السوق نفسها، بمواعيد عمل ثابتة وقواعد تسري على الجميع.',
+        egypt: 'البورصة المصرية في القاهرة والإسكندرية، والتداول من الأحد إلى الخميس.',
+      },
+      {
+        id: 'mcdr',
+        icon: 'ledger',
+        name: 'مصر للمقاصة',
+        short: 'أمين السجلات',
+        role: 'تحتفظ بالسجل الرسمي لمن يملك أي أسهم، وتنقل الأسهم والأموال بين المشتري والبائع بعد الصفقة.',
+        like: 'الشهر العقاري، لكن للأسهم: إثبات أن السهم ملكك.',
+        egypt: 'شركة مصر للمقاصة والإيداع والقيد المركزي (MCDR).',
+      },
+      {
+        id: 'fra',
+        icon: 'shield',
+        name: 'الرقابة المالية',
+        short: 'الحَكَم',
+        role: 'ترخّص لشركات السمسرة، وتضع القواعد، وتراقب التلاعب، وتحمي المستثمرين. ولا تتداول بنفسها.',
+        like: 'حكم مباراة كرة القدم: لا ينتمي لأي فريق، لكنه يستطيع إيقاف اللعب.',
+        egypt: 'الهيئة العامة للرقابة المالية (FRA).',
+      },
+    ],
+    steps: [
+      { at: 'you', text: 'تفتح تطبيق شركة السمسرة وتضع أمرًا: شراء 100 سهم من حسن للكشري بسعر 12 جنيهًا.' },
+      { at: 'broker', text: 'تتأكد شركة السمسرة من وجود 1,200 جنيه في حسابك (بالإضافة للعمولة) وترسل الأمر إلى البورصة.' },
+      { at: 'egx', text: 'يجد نظام التداول في البورصة شخصًا يبيع بسعر 12 جنيهًا، فيطابق الأمرين. هذه هي الصفقة.' },
+      { at: 'mcdr', text: 'تسجّل مصر للمقاصة الـ100 سهم على كود المستثمر الخاص بك، وتنقل المال إلى البائع.' },
+      { at: 'you', text: 'تمّ. تظهر الأسهم في محفظتك، وأصبحت شريكًا في ملكية حسن للكشري.' },
+    ],
+    note: 'كل خطوة يقوم بها طرف مستقل ومرخّص، والهيئة العامة للرقابة المالية تراقبهم جميعًا. هذا الفصل بين الأدوار هو ما يجعل الغرباء يتداولون فيما بينهم بأمان.',
+  },
+};
+const c = copy[lang];
+const flow = c.players.filter((p) => p.id !== 'fra');
+const fra = c.players.find((p) => p.id === 'fra')!;
+---
+
+<Figure title={c.title}>
+  <div class="mm" data-market-map data-copy={JSON.stringify({ players: c.players, steps: c.steps, stepOf: c.stepOf, follow: c.follow, next: c.next, restart: c.restart })}>
+    <p class="mm__hint">{c.hint}</p>
+
+    <div class="mm__board">
+      <button type="button" class="mm__fra" data-player="fra" aria-pressed="false">
+        <GIcon name="shield" size={20} />
+        <span><strong>{fra.name}</strong> <span class="mm__short">{fra.short}</span></span>
+      </button>
+      <ol class="mm__flow">
+        {
+          flow.map((p, i) => (
+            <li class="mm__step">
+              <button type="button" class="mm__node" data-player={p.id} aria-pressed="false">
+                <span class="mm__icon">
+                  <GIcon name={p.icon} size={24} />
+                </span>
+                <span class="mm__name">{p.name}</span>
+                <span class="mm__short">{p.short}</span>
+              </button>
+              {i < flow.length - 1 && <span class="mm__link" data-link={i} aria-hidden="true" />}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+
+    <div class="mm__panel g-panel" aria-live="polite">
+      <div data-view="info" hidden>
+        <p class="mm__ptitle" data-p="name"></p>
+        <p data-p="role"></p>
+        <p class="mm__row"><strong>{c.likeLabel}:</strong> <span data-p="like"></span></p>
+        <p class="mm__row"><strong>{c.egyptLabel}:</strong> <span data-p="egypt"></span></p>
+      </div>
+      <div data-view="step" hidden>
+        <p class="mm__count" data-p="count"></p>
+        <p class="mm__steptext" data-p="step"></p>
+      </div>
+      <div data-view="start">
+        <p class="mm__ptitle">{c.follow}</p>
+        <p class="g-muted">{c.steps[0]!.text}</p>
+      </div>
+      <div class="mm__actions">
+        <button type="button" class="m-btn m-btn--text m-btn--small" data-back hidden>
+          <GIcon name="back" size={16} flip />
+          {c.back}
+        </button>
+        <button type="button" class="m-btn m-btn--small" data-go>
+          <span data-go-label>{c.follow}</span>
+          <GIcon name="forward" size={16} flip />
+        </button>
+      </div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .mm__hint {
+    margin: 0 0 1rem;
+    color: var(--g-text-2);
+    font-size: 0.95rem;
+  }
+  .mm__board {
+    position: relative;
+    padding: 0.9rem;
+    border: 2px dashed color-mix(in oklab, var(--g-primary) 45%, transparent);
+    border-radius: var(--g-r-l);
+  }
+  .mm__fra {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    margin-bottom: 0.9rem;
+    padding: 0.6rem 0.9rem;
+    border: 0;
+    border-radius: var(--g-r-m);
+    background: var(--g-surface-2);
+    color: var(--g-text);
+    font: inherit;
+    font-size: 0.92rem;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .mm__fra strong {
+    font-weight: 620;
+  }
+  .mm__fra[aria-pressed='true'] {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+  }
+  .mm__flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mm__step {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+  }
+  .mm__node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    margin: 0 0.3rem;
+    padding: 0.8rem 0.4rem;
+    border: 1px solid var(--g-outline);
+    border-radius: var(--g-r-l);
+    background: var(--g-raised);
+    color: var(--g-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      transform 0.3s var(--g-ease-emph),
+      background-color 0.25s,
+      border-color 0.25s,
+      box-shadow 0.25s;
+  }
+  :global(html.dark) .mm__node {
+    background: var(--g-surface-2);
+  }
+  .mm__node:hover {
+    border-color: var(--g-outline-strong);
+  }
+  .mm__node[aria-pressed='true'],
+  .mm__node.is-active {
+    border-color: var(--g-primary);
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    transform: translateY(-3px);
+    box-shadow: var(--g-shadow-2);
+  }
+  .mm__icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--g-surface-2);
+    color: var(--g-primary);
+  }
+  .mm__node.is-active .mm__icon,
+  .mm__node[aria-pressed='true'] .mm__icon {
+    background: var(--g-surface);
+  }
+  .mm__name {
+    font-weight: 620;
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+  .mm__short {
+    font-size: 0.75rem;
+    color: var(--g-text-3);
+    line-height: 1.3;
+  }
+  .mm__node.is-active .mm__short {
+    color: inherit;
+  }
+  .mm__link {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: -0.3rem;
+    width: 0.6rem;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: 2px;
+    background: var(--g-outline);
+    z-index: 0;
+    overflow: hidden;
+  }
+  .mm__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--g-up);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s var(--g-ease);
+  }
+  :global([dir='rtl']) .mm__link::after {
+    transform-origin: right;
+  }
+  .mm__link.is-done::after {
+    transform: scaleX(1);
+  }
+  @media (max-width: 640px) {
+    .mm__flow {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+    }
+    .mm__node {
+      flex-direction: row;
+      text-align: start;
+      gap: 0.75rem;
+      margin: 0;
+    }
+    .mm__node .mm__short {
+      margin-inline-start: auto;
+    }
+    .mm__link {
+      top: auto;
+      bottom: -0.6rem;
+      inset-inline-start: 2.1rem;
+      inset-inline-end: auto;
+      width: 4px;
+      height: 0.6rem;
+      margin: 0;
+    }
+    .mm__link::after {
+      transform: scaleY(0);
+      transform-origin: top;
+    }
+    .mm__link.is-done::after {
+      transform: scaleY(1);
+    }
+  }
+  .mm__panel {
+    margin-top: 1rem;
+    min-height: 11rem;
+    display: flex;
+    flex-direction: column;
+  }
+  .mm__panel p {
+    margin: 0 0 0.5rem;
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+  .mm__ptitle {
+    font-weight: 640;
+    font-size: 1.05rem !important;
+  }
+  .mm__row strong {
+    font-weight: 600;
+  }
+  .mm__count {
+    font-size: 0.8rem !important;
+    color: var(--g-text-3);
+  }
+  .mm__steptext {
+    font-size: 1.05rem !important;
+  }
+  .mm__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+  import { readData } from '@/lib/egx/client';
+
+  type Player = { id: string; name: string; role: string; like: string; egypt: string; short: string };
+  type Copy = { players: Player[]; steps: { at: string; text: string }[]; stepOf: string; follow: string; next: string; restart: string };
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-market-map]').forEach((root) => {
+      const c = readData<Copy>(root);
+      const views = {
+        info: root.querySelector<HTMLElement>('[data-view="info"]')!,
+        step: root.querySelector<HTMLElement>('[data-view="step"]')!,
+        start: root.querySelector<HTMLElement>('[data-view="start"]')!,
+      };
+      const p = (k: string) => root.querySelector<HTMLElement>(`[data-p="${k}"]`)!;
+      const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+      const goLabel = root.querySelector<HTMLElement>('[data-go-label]')!;
+      const back = root.querySelector<HTMLButtonElement>('[data-back]')!;
+      const order = ['you', 'broker', 'egx', 'mcdr'];
+      let step = -1;
+
+      const show = (view: keyof typeof views) => {
+        (Object.keys(views) as (keyof typeof views)[]).forEach((k) => (views[k].hidden = k !== view));
+      };
+      const clearHighlights = () => {
+        root.querySelectorAll('[data-player]').forEach((b) => {
+          b.setAttribute('aria-pressed', 'false');
+          b.classList.remove('is-active');
+        });
+        root.querySelectorAll('[data-link]').forEach((l) => l.classList.remove('is-done'));
+      };
+
+      const showPlayer = (id: string) => {
+        step = -1;
+        clearHighlights();
+        const player = c.players.find((x) => x.id === id);
+        if (!player) return;
+        root.querySelector(`[data-player="${id}"]`)?.setAttribute('aria-pressed', 'true');
+        p('name').textContent = `${player.name}: ${player.short}`;
+        p('role').textContent = player.role;
+        p('like').textContent = player.like;
+        p('egypt').textContent = player.egypt;
+        show('info');
+        back.hidden = true;
+        goLabel.textContent = c.follow;
+      };
+
+      const showStep = (n: number) => {
+        step = n;
+        clearHighlights();
+        const s = c.steps[n]!;
+        const reached = n === c.steps.length - 1 ? order.length - 1 : order.indexOf(s.at);
+        root.querySelector(`.mm__node[data-player="${s.at}"]`)?.classList.add('is-active');
+        root.querySelectorAll<HTMLElement>('[data-link]').forEach((l) => l.classList.toggle('is-done', Number(l.dataset.link) < reached));
+        p('count').textContent = c.stepOf.replace('{n}', String(n + 1)).replace('{total}', String(c.steps.length));
+        p('step').textContent = s.text;
+        show('step');
+        back.hidden = n === 0;
+        goLabel.textContent = n === c.steps.length - 1 ? c.restart : c.next;
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-player]').forEach((b) => b.addEventListener('click', () => showPlayer(b.dataset.player!)));
+      go.addEventListener('click', () => showStep(step >= c.steps.length - 1 || step < 0 ? 0 : step + 1));
+      back.addEventListener('click', () => showStep(Math.max(0, step - 1)));
+    });
+  }
+  onPageLoad(init);
+</script>

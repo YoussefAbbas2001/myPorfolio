@@ -1,0 +1,304 @@
+---
+/**
+ * Section 1: the vegetable market, the used-car market and the stock exchange follow the same rule.
+ * One switch changes the crowd for all three at once.
+ */
+import Figure from '../Figure.astro';
+import { formatEGP, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+
+interface Copy {
+  title: string;
+  buyers: string;
+  sellers: string;
+  modes: { buyers: string; balanced: string; sellers: string };
+  markets: { name: string; good: string; unit: string }[];
+  insight: { buyers: string; balanced: string; sellers: string };
+  note: string;
+  example: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Three markets, one rule',
+    buyers: 'Buyers',
+    sellers: 'Sellers',
+    modes: { buyers: 'More buyers', balanced: 'Balanced', sellers: 'More sellers' },
+    markets: [
+      { name: 'Vegetable market', good: 'Tomatoes', unit: 'per kilo' },
+      { name: 'Used-car market', good: 'A 2018 hatchback', unit: 'per car' },
+      { name: 'Stock exchange', good: 'A share of Hassan Koshary', unit: 'per share' },
+    ],
+    insight: {
+      buyers: 'More people want to buy than to sell. Sellers can ask for more, so the price rises in all three markets.',
+      balanced: 'Buyers and sellers are about even, so prices barely move.',
+      sellers: 'More people want to sell than to buy. Sellers compete for the few buyers, so the price falls in all three markets.',
+    },
+    note: 'The stock exchange isn’t magic. It is a market like the ones you already know, only the thing being sold is a piece of a company.',
+    example: 'Example prices',
+  },
+  ar: {
+    title: 'ثلاثة أسواق وقاعدة واحدة',
+    buyers: 'مشترون',
+    sellers: 'بائعون',
+    modes: { buyers: 'مشترون أكثر', balanced: 'متوازن', sellers: 'بائعون أكثر' },
+    markets: [
+      { name: 'سوق الخضار', good: 'الطماطم', unit: 'للكيلو' },
+      { name: 'سوق السيارات المستعملة', good: 'سيارة هاتشباك موديل 2018', unit: 'للسيارة' },
+      { name: 'البورصة', good: 'سهم في شركة حسن للكشري', unit: 'للسهم' },
+    ],
+    insight: {
+      buyers: 'عدد من يريد الشراء أكبر من عدد من يريد البيع، فيستطيع البائع أن يطلب أكثر، ويرتفع السعر في الأسواق الثلاثة.',
+      balanced: 'المشترون والبائعون متقاربون في العدد، فلا تتحرك الأسعار تقريبًا.',
+      sellers: 'عدد من يريد البيع أكبر من عدد من يريد الشراء، فيتنافس البائعون على القلة من المشترين، وينخفض السعر في الأسواق الثلاثة.',
+    },
+    note: 'البورصة ليست سحرًا. إنها سوق مثل الأسواق التي تعرفها، لكن الشيء الذي يُباع فيها هو جزء من شركة.',
+    example: 'أسعار للتوضيح',
+  },
+};
+
+const c = copy[lang];
+const markets = [
+  { icon: 'shop', base: 20, swing: 0.25, decimals: 0 },
+  { icon: 'briefcase', base: 450000, swing: 0.06, decimals: 0 },
+  { icon: 'columns', base: 12, swing: 0.12, decimals: 2 },
+] as const;
+const icons = ['tomato', 'car', 'chart'] as const;
+---
+
+<Figure title={c.title}>
+  <div class="tm" data-three-markets data-copy={JSON.stringify(c.insight)}>
+    <div class="tm__controls">
+      <div class="m-seg" role="group" aria-label={c.title}>
+        <button type="button" data-mode="buyers" aria-pressed="false">{c.modes.buyers}</button>
+        <button type="button" data-mode="balanced" aria-pressed="true">{c.modes.balanced}</button>
+        <button type="button" data-mode="sellers" aria-pressed="false">{c.modes.sellers}</button>
+      </div>
+      <div class="tm__crowd" aria-hidden="true">
+        <span class="tm__legend tm__legend--b">{c.buyers}</span>
+        <span class="tm__dots">
+          {Array.from({ length: 12 }, (_, i) => <span class:list={['tm__dot', i < 6 ? 'is-buyer' : 'is-seller']} />)}
+        </span>
+        <span class="tm__legend tm__legend--s">{c.sellers}</span>
+      </div>
+    </div>
+
+    <div class="tm__grid">
+      {
+        markets.map((m, i) => (
+          <div class="tm__card g-panel" data-base={m.base} data-swing={m.swing} data-decimals={m.decimals}>
+            <div class="tm__art" aria-hidden="true">
+              {icons[i] === 'tomato' && (
+                <svg viewBox="0 0 64 64" width="56" height="56">
+                  <circle cx="32" cy="36" r="20" fill="#e0453a" />
+                  <ellipse cx="25" cy="30" rx="5" ry="3" fill="#fff" opacity=".35" />
+                  <path d="M32 18c-4-4-9-3-11-1 4 0 6 2 7 4-4-1-7 1-8 3 4-1 8 0 10 2 0-3 1-5 2-6 1 1 2 3 2 6 2-2 6-3 10-2-1-2-4-4-8-3 1-2 3-4 7-4-2-2-7-3-11 1Z" fill="#2f8f4e" />
+                </svg>
+              )}
+              {icons[i] === 'car' && (
+                <svg viewBox="6 12 54 40" width="56" height="56">
+                  <path d="M10 40v-6l6-10h26l10 10h4v6Z" fill="var(--g-primary)" />
+                  <path d="M20 26h9v8H15Zm12 0h8l7 8H32Z" fill="var(--g-surface)" opacity=".85" />
+                  <circle cx="20" cy="42" r="5.5" fill="var(--g-text)" />
+                  <circle cx="46" cy="42" r="5.5" fill="var(--g-text)" />
+                  <circle cx="20" cy="42" r="2" fill="var(--g-surface)" />
+                  <circle cx="46" cy="42" r="2" fill="var(--g-surface)" />
+                </svg>
+              )}
+              {icons[i] === 'chart' && (
+                <svg viewBox="0 0 64 64" width="56" height="56">
+                  <rect x="8" y="10" width="48" height="40" rx="8" fill="var(--g-primary-container)" />
+                  <path d="M14 40l9-9 6 5 10-12 9 6" fill="none" stroke="var(--g-gold)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <rect x="20" y="52" width="24" height="4" rx="2" fill="var(--g-outline-strong)" />
+                </svg>
+              )}
+            </div>
+            <p class="tm__name">{c.markets[i]!.name}</p>
+            <p class="tm__good">{c.markets[i]!.good}</p>
+            <p class="tm__price">
+              <span class="g-num" data-price>{formatEGP(lang, m.base, m.decimals)}</span>
+              <span class="tm__unit">{c.markets[i]!.unit}</span>
+            </p>
+            <p class="tm__chg g-num" data-chg>±0%</p>
+          </div>
+        ))
+      }
+    </div>
+    <p class="tm__insight" aria-live="polite" data-insight>{c.insight.balanced}</p>
+    <p class="tm__example">{c.example}</p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .tm__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+  }
+  .tm__crowd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--g-text-2);
+  }
+  .tm__dots {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .tm__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    transition: background-color 0.4s var(--g-ease);
+  }
+  .tm__dot.is-buyer {
+    background: var(--g-primary);
+  }
+  .tm__dot.is-seller {
+    background: var(--g-gold);
+  }
+  .tm__legend::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-inline-end: 0.35rem;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+  .tm__legend--b::before {
+    background: var(--g-primary);
+  }
+  .tm__legend--s::before {
+    background: var(--g-gold);
+  }
+  .tm__grid {
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+  .tm__card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .tm__card p {
+    margin: 0;
+  }
+  .tm__art {
+    margin-bottom: 0.4rem;
+  }
+  .tm__name {
+    font-weight: 620;
+    font-size: 1rem;
+  }
+  .tm__good {
+    color: var(--g-text-2);
+    font-size: 0.85rem;
+    line-height: 1.4;
+    min-height: 2.4em;
+  }
+  .tm__price {
+    margin-top: 0.4rem !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 1.3rem;
+    font-weight: 620;
+  }
+  .tm__unit {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: var(--g-text-3);
+  }
+  .tm__chg {
+    align-self: flex-start;
+    margin-top: 0.3rem !important;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    background: var(--g-surface-2);
+    color: var(--g-text-2);
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  .tm__chg.is-up {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+  }
+  .tm__chg.is-down {
+    background: var(--g-down-soft);
+    color: var(--g-down);
+  }
+  .tm__insight {
+    margin: 1.1rem 0 0;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    min-height: 3.2em;
+  }
+  .tm__example {
+    margin: 0.4rem 0 0;
+    font-size: 0.78rem;
+    color: var(--g-text-3);
+  }
+</style>
+
+<script>
+  import { formatEGP, formatPercent } from '@/i18n/egx';
+  import { onPageLoad, pageLang, readData, tweenNumber } from '@/lib/egx/client';
+
+  type Mode = 'buyers' | 'balanced' | 'sellers';
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-three-markets]').forEach((root) => {
+      const lang = pageLang();
+      const insight = readData<Record<Mode, string>>(root);
+      const cards = [...root.querySelectorAll<HTMLElement>('.tm__card')];
+      const dots = [...root.querySelectorAll<HTMLElement>('.tm__dot')];
+      const current = cards.map((c) => Number(c.dataset.base));
+      const stops: (() => void)[] = [];
+
+      const setMode = (mode: Mode) => {
+        root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        const buyers = mode === 'buyers' ? 9 : mode === 'sellers' ? 3 : 6;
+        dots.forEach((d, i) => {
+          d.classList.toggle('is-buyer', i < buyers);
+          d.classList.toggle('is-seller', i >= buyers);
+        });
+        const dir = mode === 'buyers' ? 1 : mode === 'sellers' ? -1 : 0;
+        stops.splice(0).forEach((s) => s());
+        cards.forEach((card, i) => {
+          const base = Number(card.dataset.base);
+          const swing = Number(card.dataset.swing);
+          const decimals = Number(card.dataset.decimals);
+          const target = base * (1 + dir * swing);
+          const priceEl = card.querySelector<HTMLElement>('[data-price]')!;
+          const chgEl = card.querySelector<HTMLElement>('[data-chg]')!;
+          stops.push(
+            tweenNumber(current[i]!, target, 700, (v) => {
+              current[i] = v;
+              priceEl.textContent = formatEGP(lang, decimals ? v : Math.round(v / (base > 1000 ? 1000 : 1)) * (base > 1000 ? 1000 : 1), decimals);
+            }),
+          );
+          const pct = dir * swing * 100;
+          chgEl.textContent = dir === 0 ? '±0%' : formatPercent(lang, pct, 0, true);
+          chgEl.classList.toggle('is-up', dir > 0);
+          chgEl.classList.toggle('is-down', dir < 0);
+        });
+        root.querySelector('[data-insight]')!.textContent = insight[mode];
+      };
+
+      root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
+    });
+  }
+  onPageLoad(init);
+</script>

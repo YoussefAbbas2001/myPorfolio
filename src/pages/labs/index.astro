@@ -1,7 +1,8 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
-import { getLabs } from '@/utils';
+import Icon from '@/components/Icon.astro';
+import { getLabs, url } from '@/utils';
 
 const labs = await getLabs();
 ---
@@ -15,6 +16,19 @@ const labs = await getLabs();
         Workshops, hands-on labs and from-scratch implementations I made to teach others (and myself). Each one is open, practical and ready to run.
       </p>
     </div>
+  </section>
+
+  <section class="container-wide mb-10">
+    <a href={url('/learn/egx')} class="card card-hover flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm text-zinc-500">New, in English and العربية</p>
+        <h2 class="mt-1 text-xl font-semibold tracking-tight">EGX, simply (البورصة ببساطة)</h2>
+        <p class="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">
+          A free, interactive guide to the Egyptian stock market for complete beginners, with everyday analogies, simulations and quizzes.
+        </p>
+      </div>
+      <span class="btn btn-primary shrink-0">Start learning <Icon name="arrowRight" size={16} /></span>
+    </a>
   </section>
 
   <section class="container-wide">

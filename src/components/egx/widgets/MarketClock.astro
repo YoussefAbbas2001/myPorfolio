@@ -1,0 +1,286 @@
+---
+/** "Is the EGX open right now?" A live clock in Cairo time with the regular session drawn on a day bar. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { EGX_CLOSE, EGX_OPEN, EGX_TRADING_DAYS } from '@/lib/egx/market-hours';
+
+const lang = langFromPath(Astro.url.pathname);
+
+interface Copy {
+  title: string;
+  cairo: string;
+  open: string;
+  closed: string;
+  closesIn: string;
+  opensIn: string;
+  hours: string;
+  minutes: string;
+  days: string[];
+  schedule: string;
+  caveat: string;
+  note: string;
+}
+
+const copy: Record<Lang, Copy> = {
+  en: {
+    title: 'Is the EGX open right now?',
+    cairo: 'Time in Cairo',
+    open: 'Open now',
+    closed: 'Closed now',
+    closesIn: 'Closes in {t}',
+    opensIn: 'Opens in {t}',
+    hours: '{n} h',
+    minutes: '{n} min',
+    days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    schedule: 'Sunday to Thursday, 10:00 AM to 2:30 PM Cairo time. The last 15 minutes are a closing auction that sets the day’s official closing prices.',
+    caveat: 'Public holidays and the shorter Ramadan hours are not included here. Check the EGX website for those.',
+    note: 'The EGX keeps office hours, like a shop. Some broker apps let you place an order outside these hours, but it waits until the market opens to be matched.',
+  },
+  ar: {
+    title: 'هل البورصة مفتوحة الآن؟',
+    cairo: 'الوقت في القاهرة',
+    open: 'مفتوحة الآن',
+    closed: 'مغلقة الآن',
+    closesIn: 'تُغلق بعد {t}',
+    opensIn: 'تفتح بعد {t}',
+    hours: '{n} ساعة',
+    minutes: '{n} دقيقة',
+    days: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+    schedule: 'من الأحد إلى الخميس، من 10:00 صباحًا حتى 2:30 ظهرًا بتوقيت القاهرة. آخر 15 دقيقة مزاد إغلاق يحدّد أسعار الإغلاق الرسمية لليوم.',
+    caveat: 'العطلات الرسمية ومواعيد رمضان الأقصر غير محسوبة هنا. راجع موقع البورصة المصرية لمعرفتها.',
+    note: 'للبورصة مواعيد عمل مثل أي محل. بعض تطبيقات السمسرة تسمح بوضع أمر خارج هذه المواعيد، لكنه ينتظر حتى يفتح السوق ليُنفَّذ.',
+  },
+};
+const c = copy[lang];
+const pct = (m: number) => (m / (24 * 60)) * 100;
+---
+
+<Figure title={c.title}>
+  <div class="mc" data-market-clock data-copy={JSON.stringify(c)}>
+    <div class="mc__top">
+      <div>
+        <p class="mc__label">{c.cairo}</p>
+        <p class="mc__time g-num" data-time>--:--</p>
+      </div>
+      <div class="mc__status">
+        <span class="mc__pill" data-pill>
+          <span class="mc__dot"></span>
+          <span data-status>…</span>
+        </span>
+        <span class="mc__count" data-count></span>
+      </div>
+    </div>
+
+    <div class="mc__day" aria-hidden="true">
+      <div class="mc__track">
+        <span class="mc__session" style={`inset-inline-start:${pct(EGX_OPEN)}%;width:${pct(EGX_CLOSE - EGX_OPEN)}%`}></span>
+        <span class="mc__now" data-now></span>
+      </div>
+      <div class="mc__ticks g-num">
+        {[0, 6, 10, 14.5, 18, 24].map((h) => (
+          <span style={`inset-inline-start:${pct(h * 60)}%`}>{h === 14.5 ? '14:30' : `${String(Math.floor(h)).padStart(2, '0')}:00`}</span>
+        ))}
+      </div>
+    </div>
+
+    <ol class="mc__week">
+      {c.days.map((d, i) => <li class:list={['mc__wd', EGX_TRADING_DAYS.includes(i) && 'is-trading']} data-day={i}>{d}</li>)}
+    </ol>
+
+    <p class="mc__schedule"><GIcon name="clock" size={16} /> {c.schedule}</p>
+    <p class="mc__caveat">{c.caveat}</p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .mc__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .mc__top p {
+    margin: 0;
+  }
+  .mc__label {
+    font-size: 0.85rem;
+    color: var(--g-text-2);
+  }
+  .mc__time {
+    font-size: clamp(2.6rem, 2rem + 3vw, 3.6rem);
+    font-weight: 600;
+    line-height: 1.05;
+    font-variation-settings: 'HEXP' 30;
+    letter-spacing: -0.02em;
+  }
+  .mc__status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.35rem;
+  }
+  .mc__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: var(--g-surface-3);
+    color: var(--g-text);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .mc__pill.is-open {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+  }
+  .mc__dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+  .mc__pill.is-open .mc__dot {
+    animation: mc-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes mc-pulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  .mc__count {
+    font-size: 0.88rem;
+    color: var(--g-text-2);
+  }
+  .mc__day {
+    margin-top: 1.3rem;
+    direction: ltr;
+  }
+  .mc__track {
+    position: relative;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--g-surface-3);
+  }
+  .mc__session {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+    background: var(--g-primary);
+  }
+  .mc__now {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 4px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--g-gold);
+    box-shadow: 0 0 0 3px var(--g-surface-1);
+    left: 0;
+    transition: left 0.6s var(--g-ease);
+  }
+  .mc__ticks {
+    position: relative;
+    height: 1.4rem;
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    color: var(--g-text-3);
+  }
+  .mc__ticks span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+  .mc__ticks span:first-child {
+    transform: none;
+  }
+  .mc__ticks span:last-child {
+    transform: translateX(-100%);
+  }
+  .mc__week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.35rem;
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mc__wd {
+    padding: 0.4rem 0;
+    border-radius: var(--g-r-s);
+    background: var(--g-surface-2);
+    color: var(--g-text-3);
+    font-size: 0.78rem;
+    text-align: center;
+  }
+  .mc__wd.is-trading {
+    background: var(--g-primary-container);
+    color: var(--g-on-primary-container);
+    font-weight: 560;
+  }
+  .mc__wd.is-today {
+    outline: 2px solid var(--g-gold);
+    outline-offset: 1px;
+  }
+  .mc__schedule {
+    display: flex;
+    gap: 0.5rem;
+    margin: 1rem 0 0.3rem;
+    font-size: 0.93rem;
+    line-height: 1.6;
+  }
+  .mc__schedule svg {
+    flex: none;
+    margin-top: 0.25em;
+    color: var(--g-primary);
+  }
+  .mc__caveat {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--g-text-3);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { onLeave, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+  import { sessionStatus } from '@/lib/egx/market-hours';
+
+  type Copy = { open: string; closed: string; closesIn: string; opensIn: string; hours: string; minutes: string };
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-market-clock]').forEach((root) => {
+      const lang = pageLang();
+      const c = readData<Copy>(root);
+      const two = (n: number) => formatNumber(lang, n, { minimumIntegerDigits: 2, useGrouping: false });
+
+      const duration = (mins: number) => {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        const parts = [];
+        if (h) parts.push(c.hours.replace('{n}', formatNumber(lang, h)));
+        if (m || !h) parts.push(c.minutes.replace('{n}', formatNumber(lang, m)));
+        return parts.join(' ');
+      };
+
+      const render = () => {
+        const s = sessionStatus(new Date());
+        root.querySelector('[data-time]')!.textContent = `${two(s.clock.hour)}:${two(s.clock.minute)}`;
+        const pill = root.querySelector<HTMLElement>('[data-pill]')!;
+        pill.classList.toggle('is-open', s.open);
+        root.querySelector('[data-status]')!.textContent = s.open ? c.open : c.closed;
+        root.querySelector('[data-count]')!.textContent = (s.open ? c.closesIn : c.opensIn).replace('{t}', duration(s.minutesUntilChange));
+        root.querySelector<HTMLElement>('[data-now]')!.style.left = `${(s.clock.minutes / 1440) * 100}%`;
+        root.querySelectorAll<HTMLElement>('[data-day]').forEach((d) => d.classList.toggle('is-today', Number(d.dataset.day) === s.clock.weekday));
+      };
+      render();
+      const timer = window.setInterval(render, 20_000);
+      onLeave(() => window.clearInterval(timer));
+    });
+  }
+  onPageLoad(init);
+</script>
