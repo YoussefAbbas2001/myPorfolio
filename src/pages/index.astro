@@ -9,12 +9,15 @@ import OrgLogo from '@/components/OrgLogo.astro';
 import { site } from '@/config/site';
 import { experience, highlights } from '@/data/experience';
 import { skills } from '@/data/skills';
+import BookCard from '@/components/books/BookCard.astro';
 import { getArticles, getLabs, getProjects, url } from '@/utils';
+import { getBooks } from '@/utils/books';
 
 const projects = await getProjects();
 const featured = projects.filter((p) => p.data.featured).slice(0, 6);
 const articles = (await getArticles()).slice(0, 3);
 const labs = await getLabs();
+const books = (await getBooks()).filter((b) => b.data.status !== 'want').slice(0, 4);
 const intro = site.aboutBio.split(/\n\s*\n/).slice(0, 2).join(' ');
 const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 ---
@@ -129,6 +132,20 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
         <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
           {articles.map((a) => (
             <ArticleCard article={a} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Bookshelf -->
+  {
+    books.length > 0 && (
+      <section class="container-wide section" data-reveal>
+        <SectionHeading eyebrow="Reading" title="On my bookshelf" href="/books" linkLabel="All books" />
+        <div class="mx-auto grid max-w-4xl grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+          {books.map((b) => (
+            <BookCard book={b} />
           ))}
         </div>
       </section>

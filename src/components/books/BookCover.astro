@@ -1,0 +1,164 @@
+---
+/**
+ * A book cover. Uses the book's own image when there is one (cover: ./cover.webp),
+ * otherwise draws an original typographic cover coloured and patterned by topic.
+ */
+import { Image } from 'astro:assets';
+import { url } from '@/utils';
+import { coverColor, type Book } from '@/utils/books';
+
+interface Props {
+  book: Book;
+  size?: 'card' | 'hero';
+  eager?: boolean;
+  class?: string;
+}
+const { book, size = 'card', eager = false, class: className = '' } = Astro.props;
+const { cover, coverAlt, title, subtitle, authors, topic } = book.data;
+
+const bg = coverColor(book);
+const author = authors.join(' & ');
+const alt = coverAlt ?? `Cover of ${title}`;
+
+// A small neural network for AI books: three layers, every node linked to the next layer.
+const layers: [number, number[]][] = [
+  [40, [176, 214, 252]],
+  [100, [166, 196, 226, 256]],
+  [160, [196, 236]],
+];
+const nodes = layers.flatMap(([x, ys]) => ys.map((y) => [x, y] as const));
+const edges = layers.slice(0, -1).flatMap(([x, ys], i) => {
+  const [x2, ys2] = layers[i + 1]!;
+  return ys.flatMap((y) => ys2.map((y2) => [x, y, x2, y2] as const));
+});
+---
+
+<div class:list={['bc', `bc--${size}`, className]} style={`--bc:${bg}`}>
+  {
+    cover && typeof cover !== 'string' ? (
+      <Image src={cover} alt={alt} widths={size === 'hero' ? [320, 480, 640] : [240, 360]} sizes={size === 'hero' ? '280px' : '200px'} loading={eager ? 'eager' : 'lazy'} class="bc__img" />
+    ) : cover ? (
+      <img src={url(cover)} alt={alt} width="400" height="600" loading={eager ? 'eager' : 'lazy'} decoding="async" class="bc__img" />
+    ) : (
+      <div class="bc__design" role="img" aria-label={alt}>
+        <svg class="bc__pattern" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          {topic === 'architecture' && (
+            <g fill="none" stroke="white">
+              <g opacity="0.12" stroke-width="0.6">
+                {Array.from({ length: 16 }, (_, i) => <path d={`M${i * 14} 0V300`} />)}
+                {Array.from({ length: 22 }, (_, i) => <path d={`M0 ${i * 14}H200`} />)}
+              </g>
+              <g opacity="0.55" stroke-width="1.4">
+                <rect x="28" y="182" width="52" height="30" rx="3" />
+                <rect x="120" y="182" width="52" height="30" rx="3" />
+                <rect x="74" y="236" width="52" height="30" rx="3" />
+                <path d="M80 197h40M54 212v38h20M146 212v38h-20" />
+              </g>
+            </g>
+          )}
+          {topic === 'ai' && (
+            <g stroke="white" fill="white">
+              {edges.map(([x1, y1, x2, y2]) => <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke-width="0.7" opacity="0.28" />)}
+              {nodes.map(([x, y]) => <circle cx={x} cy={y} r="4.5" opacity="0.7" />)}
+            </g>
+          )}
+          {topic === 'programming' && (
+            <g fill="none" stroke="white" stroke-linecap="round" opacity="0.45" stroke-width="3">
+              <path d="M40 190h70M40 206h110M56 222h60M56 238h84M40 254h50" />
+            </g>
+          )}
+          {topic === 'finance' && (
+            <g fill="white" opacity="0.35">
+              {[30, 52, 44, 70, 62, 92].map((h, i) => <rect x={30 + i * 25} y={270 - h} width="14" height={h} rx="2" />)}
+            </g>
+          )}
+          {topic === 'math' && <path d="M0 230 C 33 180, 66 180, 100 230 S 166 280, 200 230" fill="none" stroke="white" stroke-width="2" opacity="0.5" />}
+          {topic === 'robotics' && (
+            <g fill="none" stroke="white" opacity="0.35">
+              {[20, 40, 60, 80].map((r) => <circle cx="100" cy="240" r={r} stroke-width="1.2" />)}
+            </g>
+          )}
+          {(topic === 'growth' || topic === 'other') && (
+            <g fill="white" opacity="0.3">
+              {Array.from({ length: 40 }, (_, i) => <circle cx={20 + (i % 8) * 23} cy={175 + Math.floor(i / 8) * 22} r="2" />)}
+            </g>
+          )}
+        </svg>
+        <div class="bc__text">
+          <span class="bc__author">{author}</span>
+          <span class="bc__title">{title}</span>
+          {subtitle && <span class="bc__subtitle">{subtitle}</span>}
+        </div>
+      </div>
+    )
+  }
+  <span class="bc__spine" aria-hidden="true"></span>
+</div>
+
+<style>
+  .bc {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 3px 8px 8px 3px;
+    background: var(--bc);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.12),
+      0 10px 24px -8px rgb(0 0 0 / 0.35);
+    container-type: inline-size;
+  }
+  .bc__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bc__design {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(120% 80% at 80% 0%, rgb(255 255 255 / 0.14), transparent 60%),
+      var(--bc);
+    color: white;
+  }
+  .bc__pattern {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .bc__text {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3cqw;
+    padding: 11cqw 10cqw 0 13cqw;
+  }
+  .bc__author {
+    font-size: 5.6cqw;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    opacity: 0.8;
+  }
+  .bc__title {
+    font-family: ui-serif, Georgia, 'Times New Roman', serif;
+    font-size: 12cqw;
+    font-weight: 700;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .bc__subtitle {
+    font-size: 5.4cqw;
+    line-height: 1.35;
+    opacity: 0.75;
+  }
+  /* The spine: a crease and a soft highlight along the binding edge. */
+  .bc__spine {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 9%;
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.28), rgb(255 255 255 / 0.16) 38%, rgb(0 0 0 / 0.12) 55%, transparent);
+    pointer-events: none;
+  }
+</style>

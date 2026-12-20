@@ -1,0 +1,304 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BookCover from '@/components/books/BookCover.astro';
+import RatingStars from '@/components/books/RatingStars.astro';
+import Prose from '@/components/Prose.astro';
+import ShareButtons from '@/components/ShareButtons.astro';
+import Icon from '@/components/Icon.astro';
+import { bookStatuses } from '@/config/site';
+import { site } from '@/config/site';
+import { imageSrc, url } from '@/utils';
+import { coverColor, getBooks, readingSummary, resolveRelated, topicLabel, type Book } from '@/utils/books';
+import { formatPartialDate } from '@/utils/dates';
+
+export async function getStaticPaths() {
+  const books = await getBooks();
+  return books.map((book, i) => ({
+    params: { slug: book.id },
+    props: { book, prev: books[i - 1], next: books[i + 1] },
+  }));
+}
+
+interface Props {
+  book: Book;
+  prev?: Book;
+  next?: Book;
+}
+const { book, prev, next } = Astro.props;
+const d = book.data;
+const { Content } = await render(book);
+const hasNotes = !!book.body?.trim();
+const related = await resolveRelated(book);
+const summary = readingSummary(book);
+const color = coverColor(book);
+const pageUrl = new URL(url(`/books/${book.id}`), Astro.site).href;
+
+const formats = { print: 'Print', ebook: 'E-book', audiobook: 'Audiobook', online: 'Free online book' } as const;
+const facts = [
+  d.status === 'finished' && d.finished && { label: 'Finished', value: formatPartialDate(d.finished) },
+  d.started && { label: 'Started', value: formatPartialDate(d.started) },
+  summary.days && { label: 'Time to read', value: `${summary.days} days` },
+  d.pages && { label: 'Pages', value: new Intl.NumberFormat('en-US').format(d.pages) },
+  (d.edition || d.published) && { label: 'Edition', value: [d.edition, d.published].filter(Boolean).join(', ') },
+  d.publisher && { label: 'Publisher', value: d.publisher },
+  d.format && { label: 'Format', value: formats[d.format] },
+  { label: 'Language', value: d.language },
+  d.isbn && { label: 'ISBN', value: d.isbn },
+].filter((f): f is { label: string; value: string } => !!f);
+
+const links = [
+  d.links.website && { label: 'Book website', href: d.links.website, icon: 'link' },
+  d.links.notes && { label: 'My code & notes', href: d.links.notes, icon: 'github' },
+  d.links.publisher && { label: 'Publisher page', href: d.links.publisher, icon: 'book' },
+  d.links.goodreads && { label: 'Goodreads', href: d.links.goodreads, icon: 'arrowUpRight' },
+].filter((l): l is { label: string; href: string; icon: string } => !!l);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Book',
+  name: d.title,
+  author: d.authors.map((name) => ({ '@type': 'Person', name })),
+  ...(d.isbn && { isbn: d.isbn }),
+  ...(d.pages && { numberOfPages: d.pages }),
+  ...(d.publisher && { publisher: d.publisher }),
+  ...(d.rating && {
+    review: {
+      '@type': 'Review',
+      author: { '@type': 'Person', name: site.name },
+      reviewRating: { '@type': 'Rating', ratingValue: d.rating, bestRating: 5 },
+      reviewBody: d.brief,
+    },
+  }),
+};
+---
+
+<BaseLayout title={`${d.title} (book notes)`} description={d.brief} image={d.cover ? imageSrc(d.cover) : undefined}>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+
+  <!-- Hero, tinted with the book's colour -->
+  <section class="bk-hero relative overflow-hidden border-b border-zinc-200/70 dark:border-zinc-800/60" style={`--bc:${color}`}>
+    <div class="container-wide pt-10 pb-14 sm:pt-14 sm:pb-20">
+      <a href={url('/books')} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
+        <Icon name="arrowLeft" size={16} /> Bookshelf
+      </a>
+      <div class="mt-8 grid items-center gap-10 md:grid-cols-[minmax(0,260px)_1fr] md:gap-16">
+        <div class="bk-3d mx-auto w-48 sm:w-56 md:w-full">
+          <div class="bk-3d__book" transition:name={`book-cover-${book.id}`}>
+            <BookCover book={book} size="hero" eager />
+          </div>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800">{topicLabel(book)}</span>
+            <span class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
+              {bookStatuses[d.status]}{summary.when && d.status !== 'finished' ? ` ${summary.when}` : ''}
+            </span>
+          </div>
+          <h1 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{d.title}</h1>
+          {d.subtitle && <p class="mt-2 text-lg text-zinc-600 sm:text-xl dark:text-zinc-400">{d.subtitle}</p>}
+          <p class="mt-3 text-zinc-600 dark:text-zinc-400">by <span class="font-medium text-zinc-900 dark:text-zinc-100">{d.authors.join(' & ')}</span></p>
+          {
+            d.rating && (
+              <p class="mt-3 flex items-center gap-2 text-sm text-zinc-500">
+                <RatingStars rating={d.rating} size={18} />
+                {d.rating}/5
+              </p>
+            )
+          }
+          <p class="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-700 dark:text-zinc-300">{d.brief}</p>
+          {
+            d.status === 'reading' && d.progress !== undefined && (
+              <div class="mt-6 max-w-md">
+                <div class="flex justify-between text-sm text-zinc-500">
+                  <span>Progress</span>
+                  <span class="font-mono">{d.progress}%</span>
+                </div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                  <div class="h-full rounded-full bg-accent-500" style={`width:${d.progress}%`} />
+                </div>
+              </div>
+            )
+          }
+          {
+            links.length > 0 && (
+              <div class="mt-7 flex flex-wrap gap-2">
+                {links.map((l, i) => (
+                  <a href={l.href} target="_blank" rel="noopener" class:list={['btn', i === 0 ? 'btn-primary' : 'btn-ghost']}>
+                    <Icon name={l.icon} size={16} /> {l.label}
+                  </a>
+                ))}
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Facts -->
+  <section class="container-wide -mt-8 relative">
+    <dl class="card grid grid-cols-2 gap-px overflow-hidden !bg-zinc-200 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(140px,1fr))] dark:!bg-zinc-800">
+      {
+        facts.map((f) => (
+          <div class="bg-white px-5 py-4 dark:bg-zinc-950">
+            <dt class="text-xs text-zinc-500">{f.label}</dt>
+            <dd class="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{f.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+
+  <div class="container-wide mt-16 grid gap-16 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="min-w-0">
+      {
+        d.takeaways.length > 0 && (
+          <section aria-labelledby="learned">
+            <h2 id="learned" class="text-2xl font-semibold tracking-tight">What I learned</h2>
+            <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+              {d.takeaways.map((t) => (
+                <li class="card p-5">
+                  <span class="grid size-9 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
+                    <Icon name="check" size={18} />
+                  </span>
+                  <h3 class="mt-3 font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">{t.title}</h3>
+                  <p class="mt-1.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{t.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      {
+        hasNotes && (
+          <section class="mt-16 border-t border-zinc-200 pt-12 dark:border-zinc-800" aria-labelledby="notes">
+            <h2 id="notes" class="sr-only">My notes</h2>
+            <Prose>
+              <Content />
+            </Prose>
+          </section>
+        )
+      }
+    </div>
+
+    <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+      {
+        d.audience && (
+          <div class="card p-5">
+            <p class="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+              <Icon name="users" size={18} class="text-accent-600 dark:text-accent-400" /> Who should read it
+            </p>
+            <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{d.audience}</p>
+          </div>
+        )
+      }
+      {
+        related.length > 0 && (
+          <div class="card p-5">
+            <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Related work</p>
+            <ul class="mt-3 space-y-3">
+              {related.map((r) => (
+                <li>
+                  <a href={url(r.href)} class="group block rounded-xl p-2 -m-2 transition hover:bg-zinc-50 dark:hover:bg-zinc-900">
+                    <span class="text-xs text-zinc-500">{r.kind}</span>
+                    <span class="block text-sm font-medium text-zinc-900 group-hover:text-accent-600 dark:text-zinc-100 dark:group-hover:text-accent-400">{r.title}</span>
+                    <span class="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-500">{r.summary}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+      {
+        d.tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5">
+            {d.tags.map((t) => (
+              <span class="chip">{t}</span>
+            ))}
+          </div>
+        )
+      }
+      <ShareButtons title={`${d.title}: my notes`} link={pageUrl} />
+    </aside>
+  </div>
+
+  {
+    (prev || next) && (
+      <nav class="container-wide mt-20 grid gap-4 sm:grid-cols-2" aria-label="More books">
+        {prev ? (
+          <a href={url(`/books/${prev.id}`)} class="card card-hover group flex items-center gap-4 p-4">
+            <div class="w-12 shrink-0">
+              <BookCover book={prev} />
+            </div>
+            <span class="min-w-0">
+              <span class="text-xs text-zinc-500">Previous</span>
+              <span class="block truncate font-medium text-zinc-900 dark:text-zinc-100">{prev.data.title}</span>
+            </span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {next && (
+          <a href={url(`/books/${next.id}`)} class="card card-hover group flex items-center justify-end gap-4 p-4 text-right">
+            <span class="min-w-0">
+              <span class="text-xs text-zinc-500">Next</span>
+              <span class="block truncate font-medium text-zinc-900 dark:text-zinc-100">{next.data.title}</span>
+            </span>
+            <div class="w-12 shrink-0">
+              <BookCover book={next} />
+            </div>
+          </a>
+        )}
+      </nav>
+    )
+  }
+</BaseLayout>
+
+<style>
+  .bk-hero {
+    background:
+      radial-gradient(70% 90% at 15% 30%, color-mix(in oklab, var(--bc) 22%, transparent), transparent 70%),
+      linear-gradient(to bottom, color-mix(in oklab, var(--bc) 7%, white), white);
+  }
+  :global(html.dark) .bk-hero {
+    background:
+      radial-gradient(70% 90% at 15% 30%, color-mix(in oklab, var(--bc) 45%, transparent), transparent 70%),
+      linear-gradient(to bottom, color-mix(in oklab, var(--bc) 18%, #09090b), #09090b);
+  }
+  /* The cover stands like a real book, turned slightly; it faces you on hover. */
+  .bk-3d {
+    perspective: 1200px;
+  }
+  .bk-3d__book {
+    position: relative;
+    transform: rotateY(-22deg) rotateX(4deg);
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+    filter: drop-shadow(18px 24px 28px rgb(0 0 0 / 0.28));
+  }
+  /* Page edges on the open side. */
+  .bk-3d__book::after {
+    content: '';
+    position: absolute;
+    top: 1.5%;
+    bottom: 1.5%;
+    right: -14px;
+    width: 14px;
+    background: repeating-linear-gradient(to bottom, #f4f1ea 0 2px, #e2ddd2 2px 3px);
+    border-radius: 0 3px 3px 0;
+    transform: rotateY(90deg);
+    transform-origin: left center;
+  }
+  .bk-3d:hover .bk-3d__book {
+    transform: rotateY(-6deg) rotateX(0deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bk-3d__book,
+    .bk-3d:hover .bk-3d__book {
+      transform: none;
+    }
+  }
+</style>

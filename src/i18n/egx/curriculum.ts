@@ -25,113 +25,113 @@ export const curriculum: Part[] = [
       {
         number: 1,
         slug: 'what-is-the-stock-market',
-        title: { en: 'What is the stock market, really?', ar: 'ما هي البورصة… ببساطة؟' },
+        title: { en: 'What is the stock market, really?', ar: 'يعني إيه بورصة أصلًا؟' },
         summary: {
           en: 'Shares, companies, who does what in Egypt’s market, and why prices move.',
-          ar: 'الأسهم والشركات، ومن يفعل ماذا في السوق المصري، ولماذا تتحرك الأسعار.',
+          ar: 'الأسهم والشركات، ومين بيعمل إيه في السوق المصري، والأسعار بتتحرك ليه.',
         },
       },
       {
         number: 2,
-        title: { en: 'Meet the EGX', ar: 'تعرّف على البورصة المصرية' },
+        title: { en: 'Meet the EGX', ar: 'اتعرّف على البورصة المصرية' },
         summary: {
           en: 'EGX30 and the other indices, sectors, trading days and a short history.',
-          ar: 'مؤشر EGX30 وباقي المؤشرات، والقطاعات، وأيام التداول، وتاريخ مختصر.',
+          ar: 'مؤشر EGX30 وباقي المؤشرات، والقطاعات، وأيام الشغل، وحتة تاريخ.',
         },
       },
       {
         number: 3,
-        title: { en: 'Your money vs inflation', ar: 'فلوسك في مواجهة التضخم' },
+        title: { en: 'Your money vs inflation', ar: 'فلوسك والتضخم' },
         summary: {
           en: 'Compounding, real returns, and how stocks compare with certificates, gold and property.',
-          ar: 'العائد المركب والعائد الحقيقي، ومقارنة الأسهم بالشهادات والذهب والعقار.',
+          ar: 'الفايدة المركبة، والمكسب الحقيقي، والأسهم قصاد الشهادات والدهب والعقار.',
         },
       },
     ],
   },
   {
-    title: { en: 'Your first steps', ar: 'خطواتك الأولى' },
+    title: { en: 'Your first steps', ar: 'أول خطواتك' },
     chapters: [
       {
         number: 4,
-        title: { en: 'Opening an account', ar: 'فتح حساب تداول' },
+        title: { en: 'Opening an account', ar: 'إزاي تفتح حساب' },
         summary: {
           en: 'Choosing a broker, the investor code, documents, apps and fees.',
-          ar: 'اختيار شركة السمسرة، وكود المستثمر، والأوراق المطلوبة، والتطبيقات، والعمولات.',
+          ar: 'تختار شركة سمسرة، وتطلّع كود المستثمر، والورق المطلوب، والأبليكيشنات، والعمولات.',
         },
       },
       {
         number: 5,
-        title: { en: 'Your first order', ar: 'أول أمر شراء' },
+        title: { en: 'Your first order', ar: 'أول أمر شرا' },
         summary: {
           en: 'Reading a quote, bid and ask, market and limit orders, and settlement.',
-          ar: 'قراءة شاشة السعر، وسعر الطلب والعرض، والأوامر السوقية والمحددة، والتسوية.',
+          ar: 'تقرا شاشة السعر، وسعر العرض والطلب، والأمر بسعر السوق والأمر المحدد، والتسوية.',
         },
       },
       {
         number: 6,
-        title: { en: 'Dividends and corporate actions', ar: 'التوزيعات وإجراءات الشركات' },
+        title: { en: 'Dividends and corporate actions', ar: 'الكوبونات وقرارات الشركات' },
         summary: {
           en: 'Cash dividends, bonus shares, splits and rights issues, explained with examples.',
-          ar: 'الكوبونات النقدية، والأسهم المجانية، وتجزئة السهم، وزيادة رأس المال، بأمثلة.',
+          ar: 'الكوبون الكاش، والأسهم المجانية، وتجزئة السهم، وزيادة رأس المال، بأمثلة.',
         },
       },
     ],
   },
   {
-    title: { en: 'Understanding companies', ar: 'فهم الشركات' },
+    title: { en: 'Understanding companies', ar: 'افهم الشركات' },
     chapters: [
       {
         number: 7,
-        title: { en: 'Reading financial statements', ar: 'قراءة القوائم المالية' },
+        title: { en: 'Reading financial statements', ar: 'إزاي تقرا القوائم المالية' },
         summary: {
           en: 'Income statement, balance sheet and cash flow, in plain words.',
-          ar: 'قائمة الدخل والمركز المالي والتدفقات النقدية، بكلام بسيط.',
+          ar: 'قايمة الدخل والميزانية والتدفقات النقدية، بالبلدي.',
         },
       },
       {
         number: 8,
-        title: { en: 'Cheap or expensive?', ar: 'رخيص أم غالٍ؟' },
+        title: { en: 'Cheap or expensive?', ar: 'رخيص ولا غالي؟' },
         summary: {
           en: 'P/E, P/B and dividend yield, and when each one can fool you.',
-          ar: 'مكرر الربحية ومضاعف القيمة الدفترية وعائد التوزيعات، ومتى يخدعك كل منها.',
+          ar: 'مكرر الربحية والقيمة الدفترية وعائد الكوبون، وإمتى كل واحد فيهم ممكن يضحك عليك.',
         },
       },
       {
         number: 9,
-        title: { en: 'Reading price charts', ar: 'قراءة الرسوم البيانية' },
+        title: { en: 'Reading price charts', ar: 'إزاي تقرا الشارت' },
         summary: {
           en: 'Candles, volume, trends, and what charts can and cannot tell you.',
-          ar: 'الشموع، وأحجام التداول، والاتجاهات، وما تستطيع الرسوم قوله وما لا تستطيع.',
+          ar: 'الشموع، وحجم التداول، والاتجاه، والشارت يقدر يقولك إيه وميقدرش يقولك إيه.',
         },
       },
     ],
   },
   {
-    title: { en: 'Investing wisely', ar: 'الاستثمار بحكمة' },
+    title: { en: 'Investing wisely', ar: 'استثمر بعقل' },
     chapters: [
       {
         number: 10,
         title: { en: 'Risk and diversification', ar: 'المخاطرة والتنويع' },
         summary: {
           en: 'Why one stock is a bet and twenty is a plan, plus mutual funds.',
-          ar: 'لماذا يُعد سهم واحد مراهنة وعشرون سهمًا خطة، مع شرح صناديق الاستثمار.',
+          ar: 'ليه سهم واحد يبقى مراهنة وعشرين سهم يبقوا خطة، ومعاهم صناديق الاستثمار.',
         },
       },
       {
         number: 11,
-        title: { en: 'Your mind is the biggest risk', ar: 'عقلك هو أكبر خطر' },
+        title: { en: 'Your mind is the biggest risk', ar: 'دماغك هي أكبر خطر' },
         summary: {
           en: 'Fear, greed, rumours, “tips” groups and how scams work.',
-          ar: 'الخوف والطمع والشائعات وجروبات “التوصيات” وكيف تعمل عمليات النصب.',
+          ar: 'الخوف والطمع والإشاعات وجروبات “التوصيات”، والنصب بيحصل إزاي.',
         },
       },
       {
         number: 12,
-        title: { en: 'Build your plan', ar: 'ابنِ خطتك' },
+        title: { en: 'Build your plan', ar: 'اعمل خطتك' },
         summary: {
           en: 'Goals, time horizon, taxes and rules, and a checklist before every buy.',
-          ar: 'الأهداف، والمدى الزمني، والضرائب والقواعد، وقائمة مراجعة قبل كل شراء.',
+          ar: 'أهدافك، والمدة، والضرايب والقواعد، وليستة تراجعها قبل أي شرا.',
         },
       },
     ],

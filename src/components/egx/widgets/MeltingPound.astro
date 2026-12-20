@@ -14,7 +14,8 @@ interface Copy {
   title: string;
   rate: string;
   years: string;
-  yearsUnit: string;
+  /** Plural forms by Intl.PluralRules category (Arabic has zero, one, two, few, many, other). */
+  yearsUnit: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
   result: string;
   lost: string;
   math: string;
@@ -29,7 +30,7 @@ const copy: Record<Lang, Copy> = {
     title: 'The melting pound',
     rate: 'Yearly inflation (your guess)',
     years: 'Years under the mattress',
-    yearsUnit: '{n} years',
+    yearsUnit: { one: '{n} year', other: '{n} years' },
     result: 'In {years}, {amount} will buy what {real} buys today.',
     lost: 'It lost {pct} of its buying power. The note in your hand still says {amount}.',
     math: 'Show the math',
@@ -39,17 +40,17 @@ const copy: Record<Lang, Copy> = {
     note: 'Inflation rates here are examples you pick. Egypt’s real rate changes every month (CAPMAS publishes it). The lesson stays the same: cash that sits still loses value, so savings need to grow at least as fast as prices to stand still.',
   },
   ar: {
-    title: 'الجنيه الذي يذوب',
-    rate: 'التضخم السنوي (توقّعك)',
-    years: 'سنوات تحت البلاطة',
-    yearsUnit: '{n} سنوات',
-    result: 'بعد {years}، ستشتري الـ{amount} ما تشتريه {real} اليوم.',
-    lost: 'فقدت {pct} من قدرتها الشرائية، مع أن الورقة في يدك ما زال مكتوبًا عليها {amount}.',
-    math: 'اعرض الحساب',
-    mathLine: 'القيمة بجنيهات اليوم = {amount} ÷ (1 + {rate})^{years} = {amount} ÷ {factor} = {real}',
-    chart: 'ما تشتريه {amount} بجنيهات اليوم بعد كل سنة',
+    title: 'الجنيه اللي بيسيح',
+    rate: 'التضخم في السنة (على حسب توقعك)',
+    years: 'سنين تحت البلاطة',
+    yearsUnit: { zero: '{n} سنة', one: 'سنة', two: 'سنتين', few: '{n} سنين', many: '{n} سنة', other: '{n} سنة' },
+    result: 'بعد {years}، الـ{amount} هتجيب نفس اللي {real} بتجيبه النهارده.',
+    lost: 'كده خسرت {pct} من قيمتها، مع إن الورقة اللي في إيدك لسه مكتوب عليها {amount}.',
+    math: 'وريني الحسبة',
+    mathLine: 'القيمة بفلوس النهارده = {amount} ÷ (1 + {rate})^{years} = {amount} ÷ {factor} = {real}',
+    chart: '{amount} هتجيب قد إيه بفلوس النهارده، بعد كل سنة',
     yearLabel: 'السنة',
-    note: 'نسب التضخم هنا أمثلة تختارها أنت. النسبة الحقيقية في مصر تتغير كل شهر (ويعلنها الجهاز المركزي للتعبئة العامة والإحصاء). لكن الدرس ثابت: المال الساكن يفقد قيمته، ولكي تحافظ المدخرات على قيمتها فقط يجب أن تنمو بسرعة ارتفاع الأسعار على الأقل.',
+    note: 'نسب التضخم هنا أمثلة إنت بتختارها. النسبة الحقيقية في مصر بتتغير كل شهر (والجهاز المركزي للتعبئة العامة والإحصاء هو اللي بيعلنها). بس الدرس واحد: الفلوس اللي قاعدة مكانها بتخسر قيمتها، وعشان مدخراتك تفضل زي ما هي بس، لازم تزيد على الأقل بنفس سرعة الأسعار.',
   },
 };
 const c = copy[lang];
@@ -82,7 +83,7 @@ const initialReal = purchasingPower(AMOUNT, 0.2, 5);
         </label>
         <label>
           <span class="m-field-label">{c.years}<output class="g-num" data-out="years">5</output></span>
-          <input class="m-slider" type="range" min="0" max="10" step="1" value="5" data-years style="--fill:50%" />
+          <input class="m-slider" type="range" min="1" max="10" step="1" value="5" data-years style="--fill:44.4%" />
         </label>
         <p class="mp__result" aria-live="polite" data-out="result"></p>
         <p class="mp__lost" data-out="lost"></p>
@@ -284,7 +285,7 @@ const initialReal = purchasingPower(AMOUNT, 0.2, 5);
   import { purchasingPower } from '@/lib/egx/finance';
   import { onPageLoad, pageLang, paintSlider, readData, reducedMotion } from '@/lib/egx/client';
 
-  type Copy = { yearsUnit: string; result: string; lost: string; mathLine: string };
+  type Copy = { yearsUnit: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }; result: string; lost: string; mathLine: string };
 
   function init() {
     document.querySelectorAll<HTMLElement>('[data-melting-pound]').forEach((root) => {
@@ -340,7 +341,8 @@ const initialReal = purchasingPower(AMOUNT, 0.2, 5);
         out('rate').textContent = formatPercent(lang, r * 100, 0);
         out('years').textContent = formatNumber(lang, n);
         out('real').textContent = formatEGP(lang, Math.round(real));
-        const yearsText = c.yearsUnit.replace('{n}', formatNumber(lang, n));
+        const form = c.yearsUnit[new Intl.PluralRules(lang).select(n)] ?? c.yearsUnit.other;
+        const yearsText = form.replace('{n}', formatNumber(lang, n));
         out('result').textContent = c.result
           .replace('{years}', yearsText)
           .replace('{amount}', formatEGP(lang, amount))

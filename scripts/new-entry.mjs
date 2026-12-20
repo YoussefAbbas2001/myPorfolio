@@ -1,16 +1,17 @@
 #!/usr/bin/env node
-// Creates a new project or article folder with a ready-to-edit index.mdx.
+// Creates a new project, lab, article or book folder with a ready-to-edit index.mdx.
 // Usage:
 //   npm run new:project "My project title"
 //   npm run new:lab "My lab or tutorial title"
 //   npm run new:article "My article title"
+//   npm run new:book "Book title"
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [kind, ...words] = process.argv.slice(2);
 const title = words.join(' ').trim();
-if (!['project', 'lab', 'article'].includes(kind) || !title) {
-  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"');
+if (!['project', 'lab', 'article', 'book'].includes(kind) || !title) {
+  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"  |  npm run new:book "Title"');
   process.exit(1);
 }
 
@@ -79,6 +80,41 @@ Start writing here. Put images in this folder and use them like this:
 ![What the image shows](./my-image.webp)
 
 Set \`draft: false\` when it's ready to publish.
+`,
+  book: `---
+title: ${JSON.stringify(title)}
+# subtitle: The subtitle on the cover
+authors: [Author Name]
+# published: ${new Date().getFullYear()}          # year this edition came out
+# edition: 2nd edition
+# publisher: Publisher
+# pages: 300
+# format: print            # print | ebook | audiobook | online
+topic: architecture        # architecture | ai | programming | robotics | finance | math | growth | other
+tags: []
+status: reading            # reading | finished | paused | want
+started: ${today.slice(0, 7)}          # YYYY, YYYY-MM or YYYY-MM-DD
+# finished: ${today}
+# progress: 10             # percent read (for books you're reading)
+# rating: 4                # 1 to 5
+# cover: ./cover.webp      # a photo of the cover in this folder; leave out for a designed cover
+# color: "#1d3a5c"         # background of the designed cover
+brief: Two or three sentences about what the book covers (shown on the card and at the top of the page).
+takeaways:
+  - title: A lesson
+    text: One or two sentences on what you learned and why it matters.
+# audience: Who you'd recommend it to.
+# related: [/projects/some-project]   # your projects, labs or articles connected to the book
+links: {}
+#   website: https://...
+#   publisher: https://...
+#   notes: https://github.com/...     # your code or notes from the book
+draft: true
+---
+
+## My notes
+
+Anything longer: chapter notes, quotes you wrote down, what you'd do differently.
 `,
 };
 
