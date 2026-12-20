@@ -1,7 +1,8 @@
 import { defineCollection, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { projectCategories, type ProjectCategory } from './config/site';
+import { bookStatuses, bookTopics, projectCategories, type BookStatus, type BookTopic, type ProjectCategory } from './config/site';
+import { normalizePartialDate } from './utils/dates';
 
 const categoryKeys = Object.keys(projectCategories) as [ProjectCategory, ...ProjectCategory[]];
 
@@ -98,4 +99,80 @@ const egxGuide = defineCollection({
   }),
 });
 
-export const collections = { projects, labs, articles, egxGuide };
+/**
+ * A date that may be only a year (2022), a month (2022-05) or a day (2022-05-14).
+ * YAML turns 2022 into a number and 2022-05-14 into a Date, so all three are accepted and stored as text.
+ */
+const partialDate = z
+  .union([z.date(), z.number().int(), z.string()])
+  .transform((value, ctx) => {
+    const normalized = normalizePartialDate(value);
+    if (!normalized) {
+      ctx.addIssue({ code: 'custom', message: 'Use YYYY, YYYY-MM or YYYY-MM-DD' });
+      return z.NEVER;
+    }
+    return normalized;
+  });
+
+const topicKeys = Object.keys(bookTopics) as [BookTopic, ...BookTopic[]];
+const statusKeys = Object.keys(bookStatuses) as [BookStatus, ...BookStatus[]];
+
+/** Books I read: one folder per book, books/<slug>/index.mdx (+ cover image). /books/<slug> */
+const books = defineCollection({
+  loader: folderEntries('./src/content/books'),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      subtitle: z.string().optional(),
+      authors: z.array(z.string()).min(1),
+      /** Year this edition came out. */
+      published: z.number().int().optional(),
+      edition: z.string().optional(),
+      publisher: z.string().optional(),
+      pages: z.number().int().positive().optional(),
+      isbn: z.string().optional(),
+      format: z.enum(['print', 'ebook', 'audiobook', 'online']).optional(),
+      language: z.string().default('English'),
+      topic: z.enum(topicKeys),
+      tags: z.array(z.string()).default([]),
+      status: z.enum(statusKeys),
+      started: partialDate.optional(),
+      finished: partialDate.optional(),
+      /** Percent read, for books in progress. */
+      progress: z.number().min(0).max(100).optional(),
+      /** 1 to 5. Leave empty until you have an opinion. */
+      rating: z.number().int().min(1).max(5).optional(),
+      /** A photo of your copy or the cover (./cover.webp). A designed cover is drawn when empty. */
+      cover: imageField(image).optional(),
+      coverAlt: z.string().optional(),
+      /** Background colour of the designed cover, e.g. "#1f4e79". */
+      color: z
+        .string()
+        .regex(/^#[0-9a-fA-F]{6}$/)
+        .optional(),
+      /** Two or three sentences: what the book is about. Shown on cards and at the top of the page. */
+      brief: z.string().max(360),
+      /** What I learned: short title + one or two sentences each. */
+      takeaways: z.array(z.object({ title: z.string(), text: z.string() })).default([]),
+      /** Who I'd recommend it to. */
+      audience: z.string().optional(),
+      /** My projects, labs or articles connected to the book, e.g. /labs/ml-from-scratch */
+      related: z.array(z.string().regex(/^\/(projects|labs|articles)\/[a-z0-9-]+$/)).default([]),
+      links: z
+        .object({
+          website: z.url().optional(),
+          publisher: z.url().optional(),
+          goodreads: z.url().optional(),
+          notes: z.url().optional(),
+        })
+        .default({}),
+      featured: z.boolean().default(false),
+      draft: z.boolean().default(false),
+    })
+    .refine((b) => b.status !== 'finished' || !b.progress || b.progress === 100, {
+      message: 'A finished book should not have a progress below 100',
+      path: ['progress'],
+    }),
+});
+
+export const collections = { projects, labs, articles, egxGuide, books };

@@ -1,0 +1,92 @@
+---
+/** A book on the shelf: its cover (which tilts open on hover) and the essentials. Click opens the book's page. */
+import BookCover from './BookCover.astro';
+import RatingStars from './RatingStars.astro';
+import { url } from '@/utils';
+import { bookDate, readingSummary, topicLabel, type Book } from '@/utils/books';
+import { partialDateStart } from '@/utils/dates';
+
+interface Props {
+  book: Book;
+  eager?: boolean;
+}
+const { book, eager = false } = Astro.props;
+const { title, authors, rating, status, topic, tags, progress } = book.data;
+const summary = readingSummary(book);
+const date = bookDate(book);
+const year = date?.slice(0, 4);
+---
+
+<article
+  class="bk-card group relative flex flex-col"
+  data-book
+  data-topic={topic}
+  data-status={status}
+  data-title={title.toLowerCase()}
+  data-rating={rating ?? 0}
+  data-date={date ? partialDateStart(date).getTime() : 0}
+  data-search={[title, authors.join(' '), tags.join(' '), topicLabel(book)].join(' ').toLowerCase()}
+>
+  <div class="bk-stage">
+    <div class="bk-tilt" transition:name={`book-cover-${book.id}`}>
+      <BookCover book={book} eager={eager} />
+    </div>
+  </div>
+  <div class="mt-4 flex flex-1 flex-col">
+    <p class="text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
+    <h3 class="mt-1 text-base leading-snug font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+      <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">
+        {title}
+      </a>
+    </h3>
+    <p class="mt-0.5 text-sm text-zinc-500">{authors.join(', ')}</p>
+    <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-xs text-zinc-500">
+      {
+        status === 'reading' ? (
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-2 py-0.5 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
+            <span class="relative flex size-1.5">
+              <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
+              <span class="relative inline-flex size-1.5 rounded-full bg-accent-500" />
+            </span>
+            {summary.label}
+            {progress !== undefined && <span class="font-mono">{progress}%</span>}
+          </span>
+        ) : status === 'finished' ? (
+          <span>{year ? `Read ${year}` : 'Read'}</span>
+        ) : (
+          <span class="rounded-full border border-zinc-200 px-2 py-0.5 dark:border-zinc-800">{summary.label}</span>
+        )
+      }
+      {rating && <RatingStars rating={rating} size={13} />}
+    </div>
+  </div>
+</article>
+
+<style>
+  .bk-stage {
+    perspective: 900px;
+    padding: 0 8% 0 4%;
+  }
+  .bk-tilt {
+    transform-origin: left center;
+    transition:
+      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 0.45s;
+  }
+  .bk-card:hover .bk-tilt,
+  .bk-card:focus-within .bk-tilt {
+    transform: rotateY(-16deg) translateY(-6px);
+    filter: drop-shadow(10px 14px 18px rgb(0 0 0 / 0.18));
+  }
+  .bk-card:focus-within {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 6px;
+    border-radius: 1rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bk-card:hover .bk-tilt,
+    .bk-card:focus-within .bk-tilt {
+      transform: none;
+    }
+  }
+</style>

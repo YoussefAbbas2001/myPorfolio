@@ -7,6 +7,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 ## Features
 
 - **Projects** with filters by area and a detailed page per project (video demo, highlights, gallery, stack, links), plus a separate **Labs & Tutorials** section
+- **Books**: a bookshelf with reading stats, filters and a page per book (brief, what I learned, notes, related work)
 - **Articles** written in Markdown/MDX. Each one has its own shareable page with reading time, table of contents, reading progress, share buttons (LinkedIn, X, email, copy link, native share) and tag pages
 - **RSS feed**, **sitemap**, Open Graph / Twitter cards and JSON-LD for SEO and nice link previews
 - **Dark / light mode** that follows the system and remembers the visitor's choice
@@ -90,6 +91,23 @@ npm run new:article "My article title"
 
 Same idea: `src/content/articles/<slug>/index.mdx` plus its images, live at `/articles/<slug>` with its own share buttons. Use `![Alt text](./image.webp)` for images. `scripts/article-template.mdx` shows everything an article can contain (code, images, videos).
 
+### Add a book
+
+```bash
+npm run new:book "Book title"
+```
+
+This creates `src/content/books/<slug>/index.mdx`, live at `/books/<slug>` once `draft` is false. Fill in:
+
+- `status`: `reading`, `finished`, `paused` or `want`. Books you're reading show at the top with a progress bar (`progress: 40`).
+- `started` / `finished`: a year (`2022`), a month (`2022-05`) or a day (`2022-05-14`). With two full dates the page shows how long it took.
+- `brief` (shown on the card and at the top of the page), `takeaways` (the "What I learned" cards), `audience`, `rating` (1 to 5), `tags`.
+- `cover: ./cover.webp` for a photo of the cover in the same folder. Leave it out and an original cover is drawn from the title, author and topic (`color` changes its colour).
+- `related: [/labs/ml-from-scratch]` links your own projects, labs or articles. A wrong path stops the build.
+- Anything under the frontmatter becomes the "My notes" section.
+
+Books can also be added and edited from `/admin` (**Books** collection). Topics live in `bookTopics` in `src/config/site.ts`.
+
 ### EGX guide (bilingual, English / Arabic)
 
 `/learn/egx` is **EGX, simply / البورصة ببساطة**, a free, interactive beginner's guide to the Egyptian stock market. Every page exists in English (`/learn/egx/en/...`) and Arabic (`/learn/egx/ar/...`, right-to-left), with a language switch in the top bar.
@@ -123,7 +141,8 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Update skills | `src/data/skills.json` |
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
-| Change navigation or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
+| Change navigation (including the Documents menu) or project categories | `src/config/site.ts` (also update the category list in `public/admin/config.yml`) |
+| Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
 | Edit or add EGX guide chapters | `src/content/egx-guide/` and `src/i18n/egx/` (see above) |
 
 Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.
@@ -137,7 +156,8 @@ src/
 ├── content/
 │   ├── projects/<slug>/   # one folder per project: index.mdx + its images -> /projects/<slug>
 │   ├── labs/<slug>/       # one folder per lab or tutorial                 -> /labs/<slug>
-│   └── articles/<slug>/   # one folder per article: index.mdx + its images -> /articles/<slug>
+│   ├── articles/<slug>/   # one folder per article: index.mdx + its images -> /articles/<slug>
+│   └── books/<slug>/      # one folder per book: index.mdx (+ cover)       -> /books/<slug>
 ├── content.config.ts      # schemas for projects & articles
 ├── components/            # small, reusable UI pieces
 ├── layouts/BaseLayout.astro
@@ -145,7 +165,7 @@ src/
 ├── styles/global.css      # Tailwind + theme (accent colour lives here)
 └── utils/                 # helpers (base-aware URLs, dates, reading time)
 public/                    # static files: CV, certificates, logos, profile photo, favicon
-scripts/                   # npm run new:project / new:lab / new:article
+scripts/                   # npm run new:project / new:lab / new:article / new:book
 public/admin/              # admin panel (Sveltia CMS) and its config.yml
 ```
 

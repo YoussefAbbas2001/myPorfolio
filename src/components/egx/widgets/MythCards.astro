@@ -13,7 +13,7 @@ const myths = chapterExtras[Astro.props.chapter]?.myths[lang] ?? [];
 
 const copy: Record<Lang, { title: string; myth: string; truth: string; tap: string; back: string }> = {
   en: { title: 'Myth or truth? Tap a card to flip it', myth: 'Myth', truth: 'What’s true', tap: 'Tap to see what’s true', back: 'Tap to flip back' },
-  ar: { title: 'خرافة أم حقيقة؟ اضغط على البطاقة لتقلبها', myth: 'خرافة', truth: 'الحقيقة', tap: 'اضغط لترى الحقيقة', back: 'اضغط للرجوع' },
+  ar: { title: 'خرافة ولا حقيقة؟ دوس على الكارت يتقلب', myth: 'خرافة', truth: 'الحقيقة', tap: 'دوس تشوف الحقيقة', back: 'دوس يرجع' },
 };
 const c = copy[lang];
 ---

@@ -1,0 +1,45 @@
+---
+title: Fundamentals of Software Architecture
+subtitle: A Modern Engineering Approach
+authors: [Mark Richards, Neal Ford]
+published: 2025
+edition: 2nd edition
+publisher: O'Reilly Media
+pages: 546
+topic: architecture
+tags: [Architecture styles, Trade-offs, ADRs, Modularity, Microservices]
+status: reading
+# started: 2026-11          # when you began (YYYY, YYYY-MM or YYYY-MM-DD)
+# progress: 40              # percent read, shows a progress bar
+# rating: 5                 # 1 to 5, once you have an opinion
+# cover: ./cover.webp       # a photo of your copy; a designed cover is drawn until then
+brief: A practical map of what software architects do and how they think. It shows how to find the few qualities a system really needs, how to measure modularity, how the main architecture styles compare, and how to make and record decisions.
+takeaways:
+  - title: Everything is a trade-off
+    text: There is no best architecture, only the least bad mix of trade-offs for a given context. If a choice looks like it has no downside, I haven't found the downside yet.
+  - title: Why matters more than how
+    text: The reasoning behind a decision is worth more than the decision itself. Architecture Decision Records keep the context, the options and the consequences next to the choice.
+  - title: Characteristics before styles
+    text: Pick the three or four qualities that matter most (scalability, deployability, fault tolerance…) and choose a style that fits them. Trying to support every "-ility" builds a system that is good at nothing.
+  - title: Modularity can be measured
+    text: Cohesion, coupling and connascence turn "this code feels tangled" into something you can name and compare, so refactoring stops being a matter of taste.
+  - title: Styles are a menu, not a ladder
+    text: Layered, modular monolith, microkernel, event-driven, space-based, microservices… each is rated on cost, simplicity, scalability and more. Microservices aren't a goal, and a modular monolith is often the right start.
+  - title: Guard the design with tests
+    text: Fitness functions are automated checks for architecture rules, such as which layer may depend on which, so the design doesn't quietly decay between reviews.
+audience: Developers moving toward design or tech-lead roles, and anyone who has to choose between a monolith and microservices and wants a clear vocabulary for the trade-offs.
+links:
+  publisher: https://www.oreilly.com/library/view/fundamentals-of-software/9781098175504/
+---
+
+## The book in three parts
+
+**Foundations.** What architecture is, how it differs from design, and the "architecture characteristics" (the -ilities) that drive every structural decision. It also covers modularity metrics and how to identify components.
+
+**Architecture styles.** One chapter per style, each with its topology, data, when to use it and a star rating table. The second edition adds the modular monolith, which has become a popular middle ground between a classic layered app and microservices.
+
+**Techniques and soft skills.** Making and documenting decisions, analyzing risk, diagramming, negotiating with stakeholders and leading a team: the parts of the job that aren't code.
+
+## Where I'm applying it
+
+In Stocker, my analysis app for the Egyptian Exchange, data providers plug in through a small core, which is the microkernel style the book describes, and the main design decisions are written down as ADRs. Reading the styles chapters gave me words for choices I had been making by instinct.

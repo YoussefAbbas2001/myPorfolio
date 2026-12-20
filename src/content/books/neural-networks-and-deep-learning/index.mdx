@@ -1,0 +1,42 @@
+---
+title: Neural Networks and Deep Learning
+authors: [Michael Nielsen]
+published: 2015
+publisher: Determination Press
+format: online
+topic: ai
+tags: [Backpropagation, Gradient descent, MNIST, Regularization, CNNs]
+status: finished
+finished: 2022
+# started: 2022-03          # when you began (YYYY, YYYY-MM or YYYY-MM-DD)
+# rating: 5                 # 1 to 5
+brief: A free online book that builds a neural network from scratch in Python to read handwritten digits, then explains why it works, from gradient descent and backpropagation to better cost functions, regularization and convolutional networks.
+takeaways:
+  - title: Backpropagation is the chain rule
+    text: The book derives the four backpropagation equations one step at a time. After that, autograd in PyTorch stopped feeling like magic.
+  - title: Start from a working baseline
+    text: A short Python program already reads MNIST digits with over 95% accuracy. Every later idea is tested as an improvement on a model you fully understand.
+  - title: The cost function shapes learning
+    text: With a quadratic cost, saturated sigmoid neurons learn painfully slowly. Cross-entropy removes that slowdown, which is why it's the default for classification.
+  - title: Fight overfitting on purpose
+    text: L2 regularization, dropout, more (or artificially expanded) data and early stopping on a validation set each attack overfitting from a different side.
+  - title: Initialization matters
+    text: Scaling initial weights by 1/√n of the inputs keeps neurons out of saturation from the first step, so training starts faster.
+  - title: Deep nets are hard to train for a reason
+    text: Gradients shrink or explode as they flow back through many layers. Understanding this unstable-gradient problem explains why modern architectures and activations exist.
+audience: Programmers who want to understand what happens inside deep learning frameworks. Basic Python and high-school algebra are enough; the book explains the calculus it uses.
+related: [/labs/ml-from-scratch]
+links:
+  website: https://neuralnetworksanddeeplearning.com/
+---
+
+## Chapter by chapter
+
+1. **Using neural nets to recognize handwritten digits.** Perceptrons, sigmoid neurons, gradient descent, and a first network that learns MNIST.
+2. **How the backpropagation algorithm works.** The four fundamental equations and a proof of each.
+3. **Improving the way neural networks learn.** Cross-entropy, softmax, regularization, weight initialization and choosing hyperparameters.
+4. **A visual proof that neural nets can compute any function.** Universality, shown with interactive plots instead of heavy maths.
+5. **Why are deep neural networks hard to train?** The vanishing and exploding gradient problem.
+6. **Deep learning.** Convolutional networks, plus a look at where the field was heading.
+
+The book is free to read online under a Creative Commons licence.

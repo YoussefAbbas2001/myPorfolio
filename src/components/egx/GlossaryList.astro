@@ -12,8 +12,8 @@ interface Props {
 const lang = langFromPath(Astro.url.pathname);
 const other = otherLang(lang);
 const keys = chapterExtras[Astro.props.chapter]?.glossaryKeys ?? [];
-const filter: Record<Lang, string> = { en: 'Find a word', ar: 'ابحث عن كلمة' };
-const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', ar: 'لا توجد كلمة مطابقة. جرّب حروفًا أقل.' };
+const filter: Record<Lang, string> = { en: 'Find a word', ar: 'دوّر على كلمة' };
+const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', ar: 'مفيش كلمة زي كده. جرّب حروف أقل.' };
 ---
 
 <section class="gl g-wide" data-glossary aria-labelledby="glossary-title">

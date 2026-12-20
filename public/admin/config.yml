@@ -195,6 +195,95 @@ collections:
       - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
       - { name: body, label: Write-up, widget: richtext }
 
+  # ---------------------------------------------------------------- Books
+  - name: books
+    label: Books
+    label_singular: Book
+    description: Books you read or are reading. Each gets a page at /books/<slug>. Leave the cover empty for a designed one.
+    folder: src/content/books
+    # One folder per book: src/content/books/<slug>/index.mdx, with its cover image next to it.
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{status}}'
+    sortable_fields: [title, finished, status]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: subtitle, label: Subtitle, widget: string, required: false }
+      - { name: authors, label: Authors, widget: list, hint: 'Comma separated, e.g. Mark Richards, Neal Ford' }
+      - name: status
+        label: Status
+        widget: select
+        default: finished
+        options:
+          - { label: Reading now, value: reading }
+          - { label: Read, value: finished }
+          - { label: Paused, value: paused }
+          - { label: Want to read, value: want }
+      - name: topic
+        label: Topic
+        widget: select
+        options:
+          - { label: Software architecture, value: architecture }
+          - { label: AI & machine learning, value: ai }
+          - { label: Programming & C++, value: programming }
+          - { label: Robotics & vision, value: robotics }
+          - { label: Finance & investing, value: finance }
+          - { label: Math & statistics, value: math }
+          - { label: Career & growth, value: growth }
+          - { label: Other, value: other }
+      - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the book (max 360 characters). Shown on the card and at the top of the page.' }
+      - name: takeaways
+        label: What I learned
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Lesson, widget: string }
+          - { name: text, label: Why it matters, widget: text }
+      - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+      - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+      - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'For books you are reading.' }
+      - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'A photo of the cover (saved in the book folder). Leave empty for a designed cover.' }
+      - { name: coverAlt, label: Cover description, widget: string, required: false }
+      - { name: color, label: Designed cover colour, widget: string, required: false, hint: 'Hex colour, e.g. #1d3a5c' }
+      - { name: audience, label: Who should read it, widget: text, required: false }
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: published, label: Edition year, widget: number, value_type: int, required: false }
+      - { name: edition, label: Edition, widget: string, required: false, hint: 'e.g. 2nd edition' }
+      - { name: publisher, label: Publisher, widget: string, required: false }
+      - { name: pages, label: Pages, widget: number, value_type: int, required: false }
+      - { name: isbn, label: ISBN, widget: string, required: false }
+      - name: format
+        label: Format
+        widget: select
+        required: false
+        options:
+          - { label: Print, value: print }
+          - { label: E-book, value: ebook }
+          - { label: Audiobook, value: audiobook }
+          - { label: Free online book, value: online }
+      - { name: language, label: Language, widget: string, default: English, required: false }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles, e.g. /labs/ml-from-scratch' }
+      - name: links
+        label: Links
+        widget: object
+        required: false
+        fields:
+          - { name: website, label: Book website, widget: string, required: false }
+          - { name: publisher, label: Publisher page, widget: string, required: false }
+          - { name: goodreads, label: Goodreads, widget: string, required: false }
+          - { name: notes, label: My code or notes, widget: string, required: false }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+      - { name: body, label: My notes, widget: richtext, required: false }
+
   # ---------------------------------------------------------------- Site data
   - name: site
     label: Profile & Site
