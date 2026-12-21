@@ -14,7 +14,8 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'ignore',
-  integrations: [mdx(), sitemap()],
+  // The admin pages are for the owner only, so they stay out of the sitemap.
+  integrations: [mdx(), sitemap({ filter: (page) => !new URL(page).pathname.includes('/admin/') })],
   // Old links keep working after pages move.
   // Targets need the base path, which Astro doesn't add to redirect destinations.
   redirects: Object.fromEntries(

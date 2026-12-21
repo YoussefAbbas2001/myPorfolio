@@ -1,0 +1,59 @@
+---
+/**
+ * A progress bar for a book: "10 of 13 chapters · 77%". When the book lists which chapters were read,
+ * the bar is split into one segment per chapter, so a reference book read out of order shows its gaps.
+ */
+import { progressOf, type Book } from '@/utils/books';
+
+interface Props {
+  book: Book;
+  size?: 'sm' | 'md' | 'lg';
+  /** Text on the left, e.g. "Reading since May 2026". Defaults to the chapter count. */
+  caption?: string;
+}
+const { book, size = 'md', caption } = Astro.props;
+const p = progressOf(book);
+const segmented = p.positions !== null && !!p.total && p.total <= 60;
+const read = new Set(p.positions ?? []);
+const left = caption ?? (p.label || 'Progress');
+const right = p.label && caption ? `${p.label} · ${p.percent}%` : `${p.percent}%`;
+const height = { sm: 'h-1', md: 'h-1.5', lg: 'h-2' }[size];
+---
+
+<div class="w-full" data-progress={p.percent}>
+  {
+    size !== 'sm' && (
+      <div class:list={['flex justify-between gap-3 text-zinc-500', size === 'lg' ? 'text-sm' : 'text-xs']}>
+        <span class="truncate">{left}</span>
+        <span class="shrink-0 font-mono">{right}</span>
+      </div>
+    )
+  }
+  {
+    segmented ? (
+      <div
+        class:list={['mt-1.5 flex gap-[2px]', height]}
+        role="progressbar"
+        aria-valuenow={p.percent}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label={`${p.label} read`}
+      >
+        {Array.from({ length: p.total! }, (_, i) => (
+          <span class:list={['h-full flex-1 first:rounded-l-full last:rounded-r-full', read.has(i + 1) ? 'bg-accent-500' : 'bg-zinc-200 dark:bg-zinc-800']} />
+        ))}
+      </div>
+    ) : (
+      <div
+        class:list={['mt-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800', height]}
+        role="progressbar"
+        aria-valuenow={p.percent}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label={p.label ? `${p.label} read` : `${p.percent}% read`}
+      >
+        <div class="h-full rounded-full bg-accent-500" style={`width:${p.percent}%`} />
+      </div>
+    )
+  }
+</div>

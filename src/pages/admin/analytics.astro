@@ -1,0 +1,482 @@
+---
+/**
+ * /admin/analytics: the visitor dashboard, for the site owner only.
+ *
+ * The page itself is static and holds no numbers. In the browser it reads a read-only GoatCounter API key
+ * (unlocked at the /admin sign-in, or pasted here and kept in this browser only), asks GoatCounter for the
+ * stats and draws them. The content list below is built at build time, so the dashboard can show which
+ * pages had no visitors. Logic lives in src/lib/analytics; this file is layout and drawing.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { analytics, analyticsEndpoint, site } from '@/config/site';
+import { getArticles, getLabs, getProjects, url } from '@/utils';
+import { getBooks, progressOf } from '@/utils/books';
+import { presets } from '@/lib/analytics/range';
+
+const [projects, labs, articles, books] = await Promise.all([getProjects(), getLabs(), getArticles(), getBooks()]);
+const content = [
+  ...projects.map((e) => ({ path: url(`/projects/${e.id}`), title: e.data.title, kind: 'Project' })),
+  ...labs.map((e) => ({ path: url(`/labs/${e.id}`), title: e.data.title, kind: 'Lab' })),
+  ...articles.map((e) => ({ path: url(`/articles/${e.id}`), title: e.data.title, kind: 'Article' })),
+  ...books.map((e) => ({ path: url(`/books/${e.id}`), title: e.data.title, kind: 'Book' })),
+];
+const inventory = [
+  { label: 'Projects', value: projects.length, href: '/projects' },
+  { label: 'Labs', value: labs.length, href: '/labs' },
+  { label: 'Articles', value: articles.length, href: '/articles' },
+  { label: 'Books', value: books.length, href: '/books' },
+];
+const inProgress = books
+  .filter((b) => ['reading', 'reference', 'paused'].includes(b.data.status) && progressOf(b).source !== 'none')
+  .map((b) => ({ title: b.data.title, href: url(`/books/${b.id}`), progress: progressOf(b) }));
+
+const endpoint = analyticsEndpoint();
+const config = {
+  provider: analytics.provider,
+  endpoint,
+  base: import.meta.env.BASE_URL,
+  content,
+};
+const tile = 'bg-white px-5 py-4 dark:bg-zinc-950';
+---
+
+<BaseLayout title="Analytics" description={`Visitor analytics for ${site.name}'s site.`} noindex>
+  <section class="container-wide pt-12 pb-24 sm:pt-16" data-dash>
+    <script type="application/json" data-config set:html={JSON.stringify(config)} />
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow mb-2">Admin</p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Analytics</h1>
+        <p class="mt-2 text-zinc-500" data-subtitle>Who visits the site, what they read and where they come from.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2" data-controls hidden>
+        <div class="inline-flex rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900" role="group" aria-label="Time range">
+          {
+            Object.entries(presets).map(([key, p]) => (
+              <button type="button" class="rounded-full px-3 py-1 text-sm text-zinc-600 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:text-zinc-300 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900" data-range={key} aria-pressed={key === '30d' ? 'true' : 'false'}>
+                {p.label.replace('Last ', '')}
+              </button>
+            ))
+          }
+        </div>
+        <button type="button" class="btn btn-ghost !py-1.5" data-refresh title="Fetch fresh numbers">Refresh</button>
+        <button type="button" class="btn btn-ghost !py-1.5" data-csv>Download CSV</button>
+      </div>
+    </div>
+
+    <!-- Not signed in -->
+    <div class="card mt-10 max-w-xl p-6" data-state="signin" hidden>
+      <p class="font-medium">Sign in first</p>
+      <p class="mt-1 text-sm text-zinc-500">The dashboard is for the site owner. Sign in at the admin page, then come back here.</p>
+      <a href={url('/admin/')} class="btn btn-primary mt-4" data-astro-reload>Go to admin sign-in</a>
+    </div>
+
+    <!-- Analytics not set up -->
+    <div class="card mt-10 max-w-2xl p-6" data-state="setup" hidden>
+      <p class="font-medium">Analytics isn't switched on yet</p>
+      <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+        <li>Create a free account at <a class="underline" href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a> and pick a site code (for example <code>myportfolio</code>).</li>
+        <li>Put that code in <code>src/data/analytics.json</code> under <code>goatcounter.code</code> (or in /admin → Profile &amp; Site → Analytics), and publish.</li>
+        <li>Come back here and paste a read-only API key. Full steps are in <code>docs/analytics.md</code>.</li>
+      </ol>
+    </div>
+
+    <!-- Needs an API key -->
+    <form class="card mt-10 max-w-xl p-6" data-state="key" hidden>
+      <p class="font-medium">Connect your stats</p>
+      <p class="mt-1 text-sm text-zinc-500">
+        Paste a GoatCounter API key with only the <b>Read statistics</b> permission.
+        <a class="underline" data-key-help target="_blank" rel="noopener">Create one here</a>. It stays in this browser and is sent only to GoatCounter.
+      </p>
+      <label class="mt-4 block text-sm font-medium">
+        API key
+        <input name="key" required autocomplete="off" spellcheck="false" class="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-transparent px-3 font-mono text-sm dark:border-zinc-800" />
+      </label>
+      <p class="mt-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" data-key-error role="alert"></p>
+      <button class="btn btn-primary mt-4">Show my stats</button>
+    </form>
+
+    <!-- Loading / error -->
+    <p class="mt-10 text-zinc-500" data-state="loading" hidden>Loading the numbers…</p>
+    <div class="mt-10 max-w-xl rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" data-state="error" role="alert" hidden>
+      <p data-error-text></p>
+      <button type="button" class="mt-3 underline" data-forget>Use a different API key</button>
+    </div>
+
+    <!-- The dashboard -->
+    <div data-state="ready" hidden>
+      <dl class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-3 lg:grid-cols-5 dark:border-zinc-800 dark:bg-zinc-800">
+        <div class={tile}><dt class="text-xs text-zinc-500">Visitors</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="visitors"></dd><dd class="mt-0.5 text-xs" data-kpi="change"></dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Per day</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="perDay"></dd><dd class="mt-0.5 text-xs text-zinc-500">average</dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Busiest day</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="peak"></dd><dd class="mt-0.5 text-xs text-zinc-500" data-kpi="peakDay"></dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Pages viewed</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="pagesSeen"></dd><dd class="mt-0.5 text-xs text-zinc-500" data-kpi="pagesOf"></dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Clicked something</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="events"></dd><dd class="mt-0.5 text-xs text-zinc-500">CV, email or links out</dd></div>
+      </dl>
+
+      <section class="card mt-6 p-5 sm:p-6" aria-labelledby="trend-title">
+        <div class="flex items-baseline justify-between gap-3">
+          <h2 id="trend-title" class="font-semibold">Visitors over time</h2>
+          <p class="text-xs text-zinc-500" data-trend-note></p>
+        </div>
+        <div class="relative mt-4" data-trend></div>
+        <details class="mt-3 text-sm">
+          <summary class="cursor-pointer text-zinc-500">Show as a table</summary>
+          <div class="mt-2 max-h-64 overflow-auto" data-trend-table></div>
+        </details>
+      </section>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <section class="card p-5 sm:p-6" aria-labelledby="pages-title">
+          <h2 id="pages-title" class="font-semibold">Top pages</h2>
+          <div class="mt-3" data-list="pages"></div>
+        </section>
+        <section class="card p-5 sm:p-6" aria-labelledby="sections-title">
+          <h2 id="sections-title" class="font-semibold">By section</h2>
+          <div class="mt-3" data-list="sections"></div>
+          <h2 class="mt-8 font-semibold">Clicks</h2>
+          <div class="mt-3" data-list="events"></div>
+        </section>
+        <section class="card p-5 sm:p-6" aria-labelledby="refs-title">
+          <h2 id="refs-title" class="font-semibold">Where visitors come from</h2>
+          <div class="mt-3" data-list="referrers"></div>
+          <h2 class="mt-8 font-semibold">Campaigns</h2>
+          <p class="mt-1 text-xs text-zinc-500">Links you share with <code>?utm_campaign=name</code> (or <code>?ref=name</code>) show up here.</p>
+          <div class="mt-3" data-list="campaigns"></div>
+        </section>
+        <section class="card p-5 sm:p-6" aria-labelledby="geo-title">
+          <h2 id="geo-title" class="font-semibold">Countries</h2>
+          <div class="mt-3" data-list="locations"></div>
+          <h2 class="mt-8 font-semibold">Languages</h2>
+          <div class="mt-3" data-list="languages"></div>
+        </section>
+        <section class="card p-5 sm:p-6" aria-labelledby="tech-title">
+          <h2 id="tech-title" class="font-semibold">Devices (screen size)</h2>
+          <div class="mt-3" data-list="sizes"></div>
+          <h2 class="mt-8 font-semibold">Operating systems</h2>
+          <div class="mt-3" data-list="systems"></div>
+        </section>
+        <section class="card p-5 sm:p-6" aria-labelledby="browsers-title">
+          <h2 id="browsers-title" class="font-semibold">Browsers</h2>
+          <div class="mt-3" data-list="browsers"></div>
+          <h2 class="mt-8 font-semibold">When people visit</h2>
+          <p class="mt-1 text-xs text-zinc-500">Visitors by weekday and hour, in your GoatCounter time zone.</p>
+          <div class="mt-3 overflow-x-auto" data-heatmap></div>
+        </section>
+      </div>
+
+      <section class="card mt-6 p-5 sm:p-6" aria-labelledby="quiet-title">
+        <h2 id="quiet-title" class="font-semibold">Content with no visitors in this period</h2>
+        <p class="mt-1 text-sm text-zinc-500">Worth sharing again, linking from another page, or improving its title.</p>
+        <ul class="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2" data-quiet></ul>
+      </section>
+
+      <p class="mt-6 text-xs text-zinc-500">
+        <span data-updated></span> · Numbers are unique visitors counted by GoatCounter, without cookies. Your own visits in admin mode are not counted.
+        <span aria-hidden="true">·</span>
+        <a class="underline" data-provider-link target="_blank" rel="noopener">Open the full GoatCounter dashboard</a>
+      </p>
+    </div>
+
+    <!-- Always useful, built with the site -->
+    <section class="mt-12 border-t border-zinc-200 pt-10 dark:border-zinc-800" aria-labelledby="content-title" data-inventory hidden>
+      <h2 id="content-title" class="font-semibold">Site content</h2>
+      <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-800">
+        {
+          inventory.map((i) => (
+            <a href={url(i.href)} class={`${tile} block transition hover:bg-zinc-50 dark:hover:bg-zinc-900`}>
+              <dt class="text-xs text-zinc-500">{i.label}</dt>
+              <dd class="mt-1 text-2xl font-semibold tabular-nums">{i.value}</dd>
+            </a>
+          ))
+        }
+      </dl>
+      {
+        inProgress.length > 0 && (
+          <div class="mt-6">
+            <h3 class="text-sm font-medium text-zinc-500">Books in progress</h3>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+              {inProgress.map((b) => (
+                <li>
+                  <a href={b.href} class="flex items-center gap-3 text-sm">
+                    <span class="min-w-0 flex-1 truncate">{b.title}</span>
+                    <span class="h-1.5 w-24 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
+                      <span class="block h-full rounded-full bg-accent-500" style={`width:${b.progress.percent}%`} />
+                    </span>
+                    <span class="w-10 text-right font-mono text-xs text-zinc-500">{b.progress.percent}%</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </section>
+    <noscript><p class="mt-10 text-zinc-500">The dashboard needs JavaScript.</p></noscript>
+  </section>
+</BaseLayout>
+
+<script>
+  import { bucket, bySection, change, dayCount, getProvider, lastDays, peakDay, presets, toCsv, weekHourGrid, type Breakdown, type PresetKey, type Report } from '@/lib/analytics';
+
+  const ADMIN = 'portfolio:admin';
+  const KEY = 'portfolio:analytics';
+  const CACHE_MINUTES = 5;
+
+  interface Config {
+    provider: string;
+    endpoint: string | null;
+    base: string;
+    content: { path: string; title: string; kind: string }[];
+  }
+
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const num = new Intl.NumberFormat('en-US');
+  const dayFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const monthFmt = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const read = (k: string) => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null');
+    } catch {
+      return null;
+    }
+  };
+  const sectionNames: Record<string, string> = { home: 'Home page', guides: 'Guides (EGX)' };
+  const sectionName = (s: string) => sectionNames[s] ?? s.charAt(0).toUpperCase() + s.slice(1);
+
+  /** A ranked list as a small table: name, a bar for its share, the count. */
+  function list(rows: Breakdown[], opts: { empty?: string; max?: number; link?: (r: Breakdown) => string | null; sub?: (r: Breakdown) => string } = {}) {
+    if (!rows.length) return `<p class="text-sm text-zinc-500">${esc(opts.empty ?? 'Nothing yet.')}</p>`;
+    const top = rows.slice(0, opts.max ?? 10);
+    const total = rows.reduce((s, r) => s + r.count, 0) || 1;
+    const max = Math.max(...top.map((r) => r.count), 1);
+    return `<table class="w-full text-sm"><thead class="sr-only"><tr><th>Name</th><th>Visitors</th><th>Share</th></tr></thead><tbody>${top
+      .map((r) => {
+        const href = opts.link?.(r);
+        const name = href ? `<a href="${esc(href)}" class="hover:underline" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name);
+        const sub = opts.sub ? `<span class="block truncate text-xs text-zinc-500">${esc(opts.sub(r))}</span>` : '';
+        return `<tr class="group"><td class="relative py-1.5 pr-3"><span class="absolute inset-y-0.5 left-0 -z-0 rounded-md bg-accent-500/12 dark:bg-accent-500/15" style="width:${(r.count / max) * 100}%"></span><span class="relative block truncate px-2">${name}${sub}</span></td><td class="w-16 py-1.5 text-right font-mono tabular-nums">${num.format(r.count)}</td><td class="w-12 py-1.5 text-right text-xs text-zinc-500">${Math.round((r.count / total) * 100)}%</td></tr>`;
+      })
+      .join('')}</tbody></table>${rows.length > top.length ? `<p class="mt-2 text-xs text-zinc-500">+ ${rows.length - top.length} more</p>` : ''}`;
+  }
+
+  /** Bars per day (or week/month for long ranges) with a hover tooltip. */
+  function trend(el: HTMLElement, report: Report) {
+    const points = bucket(report.daily);
+    const W = 800, H = 220, pad = { l: 36, r: 8, t: 10, b: 24 };
+    const max = Math.max(...points.map((p) => p.visitors), 1);
+    const step = niceStep(max);
+    const top = Math.ceil(max / step) * step;
+    const bw = (W - pad.l - pad.r) / points.length;
+    const y = (v: number) => pad.t + (H - pad.t - pad.b) * (1 - v / top);
+    const fmt = (p: (typeof points)[number]) => (p.label === 'month' ? monthFmt.format(new Date(p.start)) : p.label === 'week' ? `Week of ${dayFmt.format(new Date(p.start))}` : dayFmt.format(new Date(p.start)));
+    const grid = Array.from({ length: Math.round(top / step) + 1 }, (_, i) => i * step)
+      .map((v) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(v)}" y2="${y(v)}" class="stroke-zinc-200 dark:stroke-zinc-800" stroke-width="1"/><text x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end" class="fill-zinc-400 text-[11px]">${num.format(v)}</text>`)
+      .join('');
+    const every = Math.ceil(points.length / 8);
+    const bars = points
+      .map((p, i) => {
+        const x = pad.l + i * bw;
+        const h = Math.max(y(0) - y(p.visitors), p.visitors ? 2 : 0);
+        const label = i % every === 0 ? `<text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" class="fill-zinc-400 text-[11px]">${esc(fmt(p).replace('Week of ', ''))}</text>` : '';
+        return `<g data-i="${i}"><rect x="${x}" y="${pad.t}" width="${bw}" height="${H - pad.t - pad.b}" fill="transparent"/><rect x="${x + Math.min(2, bw * 0.15)}" y="${y(0) - h}" width="${Math.max(bw - Math.min(4, bw * 0.3), 1)}" height="${h}" rx="${Math.min(4, bw / 3)}" class="fill-accent-500 transition-opacity" data-bar/>${label}</g>`;
+      })
+      .join('');
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="h-auto w-full overflow-visible" role="img" aria-label="Visitors over time">${grid}${bars}</svg><div class="pointer-events-none absolute hidden rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs shadow-lg dark:border-zinc-800 dark:bg-zinc-900" data-tip></div>`;
+    const tip = el.querySelector<HTMLElement>('[data-tip]')!;
+    el.querySelectorAll<SVGGElement>('g[data-i]').forEach((g) => {
+      const p = points[Number(g.dataset.i)]!;
+      const show = () => {
+        el.querySelectorAll('[data-bar]').forEach((b) => b.classList.toggle('opacity-40', b.parentNode !== g));
+        tip.innerHTML = `<b class="font-semibold">${num.format(p.visitors)}</b> visitors<br><span class="text-zinc-500">${esc(fmt(p))}</span>`;
+        tip.classList.remove('hidden');
+        const box = g.getBoundingClientRect(), host = el.getBoundingClientRect();
+        tip.style.left = `${Math.min(Math.max(box.left - host.left + box.width / 2 - tip.offsetWidth / 2, 0), host.width - tip.offsetWidth)}px`;
+        tip.style.top = `-8px`;
+      };
+      g.addEventListener('pointerenter', show);
+      g.addEventListener('pointerleave', () => {
+        tip.classList.add('hidden');
+        el.querySelectorAll('[data-bar]').forEach((b) => b.classList.remove('opacity-40'));
+      });
+    });
+    const unit = points[0]?.label ?? 'day';
+    return unit === 'day' ? 'Per day' : unit === 'week' ? 'Per week' : 'Per month';
+  }
+
+  function niceStep(max: number) {
+    const raw = max / 4;
+    const mag = 10 ** Math.floor(Math.log10(raw || 1));
+    return ([1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? mag * 10) || 1;
+  }
+
+  /** 7 × 24 grid, one hue from light to dark. */
+  function heatmap(el: HTMLElement, report: Report) {
+    const grid = weekHourGrid(report.daily);
+    const max = Math.max(...grid.flat(), 1);
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const cells = grid
+      .map(
+        (row, d) =>
+          `<tr><th scope="row" class="pr-2 text-right text-[11px] font-normal text-zinc-400">${days[d]}</th>${row
+            .map((v, h) => `<td title="${days[d]} ${String(h).padStart(2, '0')}:00 · ${v} visitors" class="p-[1px]"><span class="block size-3.5 rounded-[3px] ${v ? 'bg-accent-500' : 'bg-zinc-100 dark:bg-zinc-800/70'}" style="${v ? `opacity:${0.18 + 0.82 * (v / max)}` : ''}"></span><span class="sr-only">${v}</span></td>`)
+            .join('')}</tr>`,
+      )
+      .join('');
+    const hours = `<tr><td></td>${Array.from({ length: 24 }, (_, h) => `<td class="text-center text-[10px] text-zinc-400">${h % 6 === 0 ? h : ''}</td>`).join('')}</tr>`;
+    el.innerHTML = `<table class="border-separate border-spacing-0"><caption class="sr-only">Visitors by weekday and hour</caption><tbody>${cells}${hours}</tbody></table>`;
+  }
+
+  function render(root: HTMLElement, cfg: Config, report: Report) {
+    const set = (sel: string, html: string) => {
+      const el = root.querySelector<HTMLElement>(sel);
+      if (el) el.innerHTML = html;
+    };
+    const days = dayCount(report.range);
+    const delta = change(report.visitors, report.previousVisitors);
+    const peak = peakDay(report.daily);
+    set('[data-kpi="visitors"]', num.format(report.visitors));
+    set(
+      '[data-kpi="change"]',
+      delta === null
+        ? '<span class="text-zinc-500">no earlier data to compare</span>'
+        : `<span class="${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta)}%</span> <span class="text-zinc-500">vs previous ${days} days</span>`,
+    );
+    set('[data-kpi="perDay"]', num.format(Math.round((report.visitors / days) * 10) / 10));
+    set('[data-kpi="peak"]', peak ? num.format(peak.visitors) : '0');
+    set('[data-kpi="peakDay"]', peak && peak.visitors ? dayFmt.format(new Date(peak.day)) : '–');
+    set('[data-kpi="pagesSeen"]', num.format(report.pages.length) + (report.morePages ? '+' : ''));
+    set('[data-kpi="pagesOf"]', 'different pages visited');
+    set('[data-kpi="events"]', num.format(report.eventVisitors));
+
+    const note = trend(root.querySelector<HTMLElement>('[data-trend]')!, report);
+    set('[data-trend-note]', `${note} · ${dayFmt.format(report.range.start)} to ${dayFmt.format(report.range.end)}`);
+    set(
+      '[data-trend-table]',
+      `<table class="w-full text-sm"><thead><tr class="text-left text-zinc-500"><th class="py-1 font-normal">Day</th><th class="py-1 text-right font-normal">Visitors</th></tr></thead><tbody>${[...report.daily]
+        .reverse()
+        .map((d) => `<tr class="border-t border-zinc-100 dark:border-zinc-800"><td class="py-1">${d.day}</td><td class="py-1 text-right font-mono">${d.visitors}</td></tr>`)
+        .join('')}</tbody></table>`,
+    );
+
+    const origin = location.origin;
+    set(
+      '[data-list="pages"]',
+      list(
+        report.pages.map((p) => ({ name: p.path, count: p.count, id: p.title })),
+        { max: 12, empty: 'No page views in this period yet.', link: (r) => origin + r.name, sub: (r) => r.id ?? '' },
+      ),
+    );
+    set('[data-list="sections"]', list(bySection(report.pages, cfg.base).map((s) => ({ ...s, name: sectionName(s.name) })), { empty: 'No page views yet.' }));
+    set('[data-list="events"]', list(report.events.map((e) => ({ name: e.path, count: e.count })), { empty: 'No clicks counted yet.' }));
+    set('[data-list="referrers"]', list(report.referrers, { empty: 'No referrers yet. Direct visits and apps that hide the referrer are not listed.' }));
+    set('[data-list="campaigns"]', list(report.campaigns, { empty: 'No campaigns yet.' }));
+    set('[data-list="locations"]', list(report.locations));
+    set('[data-list="languages"]', list(report.languages));
+    set('[data-list="sizes"]', list(report.sizes));
+    set('[data-list="systems"]', list(report.systems));
+    set('[data-list="browsers"]', list(report.browsers));
+    heatmap(root.querySelector<HTMLElement>('[data-heatmap]')!, report);
+
+    const seen = new Set(report.pages.map((p) => p.path.replace(/\/$/, '')));
+    const quiet = cfg.content.filter((c) => !seen.has(c.path.replace(/\/$/, '')));
+    const item = (c: Config['content'][number]) =>
+      `<li class="flex gap-2"><span class="w-14 shrink-0 text-xs text-zinc-500">${esc(c.kind)}</span><a class="truncate hover:underline" href="${esc(c.path)}">${esc(c.title)}</a></li>`;
+    set(
+      '[data-quiet]',
+      report.morePages
+        ? '<li class="text-zinc-500">More than 100 pages had visitors in this period, so this list is skipped.</li>'
+        : quiet.length
+          ? quiet.map(item).join('')
+          : '<li class="text-zinc-500">Every page had at least one visitor. 🎉</li>',
+    );
+    set('[data-updated]', `Updated ${new Date(report.fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-dash]');
+    if (!root) return;
+    const cfg: Config = JSON.parse(root.querySelector('[data-config]')!.textContent!);
+    const show = (state: string) => root.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== state));
+    const controls = root.querySelector<HTMLElement>('[data-controls]')!;
+    const inventory = root.querySelector<HTMLElement>('[data-inventory]')!;
+
+    const admin = read(ADMIN);
+    if (!admin || Date.now() - admin.since > 14 * 86_400_000) return show('signin');
+    inventory.hidden = false;
+    const provider = getProvider(cfg.provider);
+    if (!provider || !cfg.endpoint) return show('setup');
+    const endpoint = cfg.endpoint;
+    root.querySelector<HTMLAnchorElement>('[data-provider-link]')!.href = provider.dashboardUrl(endpoint);
+    root.querySelector<HTMLAnchorElement>('[data-key-help]')!.href = provider.keyHelpUrl(endpoint);
+
+    let preset: PresetKey = '30d';
+    let current: Report | null = null;
+
+    const load = async (fresh = false) => {
+      const token: string | undefined = read(KEY)?.token;
+      if (!token) {
+        controls.hidden = true;
+        return show('key');
+      }
+      controls.hidden = false;
+      const cacheKey = `${KEY}:${preset}`;
+      const cached = !fresh && JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+      if (cached && Date.now() - new Date(cached.fetchedAt).getTime() < CACHE_MINUTES * 60_000) {
+        cached.range = { start: new Date(cached.range.start), end: new Date(cached.range.end) };
+        current = cached;
+        show('ready');
+        return render(root, cfg, cached);
+      }
+      show('loading');
+      try {
+        current = await provider.report(lastDays(presets[preset].days), { endpoint, token });
+        sessionStorage.setItem(cacheKey, JSON.stringify(current));
+        show('ready');
+        render(root, cfg, current);
+      } catch (e) {
+        root.querySelector<HTMLElement>('[data-error-text]')!.textContent = (e as Error).message;
+        show('error');
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-range]').forEach((b) =>
+      b.addEventListener('click', () => {
+        preset = b.dataset.range as PresetKey;
+        root.querySelectorAll('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        load();
+      }),
+    );
+    root.querySelector('[data-refresh]')!.addEventListener('click', () => load(true));
+    root.querySelector('[data-csv]')!.addEventListener('click', () => {
+      if (!current) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([toCsv(current)], { type: 'text/csv' }));
+      a.download = `analytics-${preset}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    root.querySelector('[data-forget]')!.addEventListener('click', () => {
+      localStorage.removeItem(KEY);
+      load();
+    });
+    root.querySelector<HTMLFormElement>('[data-state="key"]')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget as HTMLFormElement;
+      const token = (form.elements.namedItem('key') as HTMLInputElement).value.trim();
+      const err = form.querySelector<HTMLElement>('[data-key-error]')!;
+      err.classList.add('hidden');
+      try {
+        await provider.check({ endpoint, token });
+        localStorage.setItem(KEY, JSON.stringify({ token }));
+        form.reset();
+        load(true);
+      } catch (x) {
+        err.textContent = (x as Error).message;
+        err.classList.remove('hidden');
+      }
+    });
+    load();
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

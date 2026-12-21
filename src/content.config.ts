@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { bookStatuses, bookTopics, projectCategories, type BookStatus, type BookTopic, type ProjectCategory } from './config/site';
 import { normalizePartialDate } from './utils/dates';
+import { chapterProblem } from './lib/books/progress';
 
 const categoryKeys = Object.keys(projectCategories) as [ProjectCategory, ...ProjectCategory[]];
 
@@ -138,8 +139,21 @@ const books = defineCollection({
       status: z.enum(statusKeys),
       started: partialDate.optional(),
       finished: partialDate.optional(),
-      /** Percent read, for books in progress. */
+      /** Percent read. Only used when the book has no chapter data below. */
       progress: z.number().min(0).max(100).optional(),
+      /** How many chapters the book has (or items, patterns… see `unit`). */
+      chapters: z.number().int().positive().optional(),
+      /** Optional chapter names, shown on the book's chapter map. Their count sets `chapters` when that is empty. */
+      chapterTitles: z.array(z.string()).default([]),
+      /**
+       * What I've read: a count (10), a range ("1-10") or a list ([1-3, 7, 9-11]) for books read out of order.
+       * The progress bar and percent are worked out from this. See src/lib/books/progress.ts.
+       */
+      chaptersRead: z.union([z.number().int().min(0), z.string(), z.array(z.union([z.number().int(), z.string()]))]).optional(),
+      /** How many are read when it doesn't matter which. The /admin editor uses this; same as a number in chaptersRead. */
+      chaptersReadCount: z.number().int().min(0).optional(),
+      /** What is counted, singular: chapter (default), item, pattern, lesson… */
+      unit: z.string().default('chapter'),
       /** 1 to 5. Leave empty until you have an opinion. */
       rating: z.number().int().min(1).max(5).optional(),
       /** A photo of your copy or the cover (./cover.webp). A designed cover is drawn when empty. */
@@ -172,6 +186,10 @@ const books = defineCollection({
     .refine((b) => b.status !== 'finished' || !b.progress || b.progress === 100, {
       message: 'A finished book should not have a progress below 100',
       path: ['progress'],
+    })
+    .superRefine((b, ctx) => {
+      const problem = chapterProblem(b);
+      if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['chaptersRead'] });
     }),
 });
 

@@ -1,0 +1,34 @@
+{
+  "projects": {
+    "title": "Projects",
+    "description": "Projects by {name} across AI, computer vision, robotics, simulation and embedded systems.",
+    "eyebrow": "Projects",
+    "heading": "Things I've built",
+    "intro": "From sensor fusion on autonomous platforms to real-time C++ simulators and competition robots. Each project has its own page with the details, stack and demos."
+  },
+  "labs": {
+    "title": "Labs & Tutorials",
+    "description": "Hands-on labs, workshops and from-scratch implementations by {name}, for learning video streaming, machine learning and robotics.",
+    "eyebrow": "Labs & Tutorials",
+    "heading": "Learn by building",
+    "intro": "Workshops, hands-on labs and from-scratch implementations I made to teach others (and myself). Each one is open, practical and ready to run."
+  },
+  "articles": {
+    "title": "Articles",
+    "description": "Articles by {name} on robotics, computer vision, sensor fusion and engineering practice.",
+    "eyebrow": "Articles",
+    "heading": "Notes & write-ups",
+    "intro": "What I learn while building robots and AI systems. Every article has its own page, so you can share it on its own."
+  },
+  "articleTag": {
+    "title": "#{tag}",
+    "description": "Articles about {tag} by {name}."
+  },
+  "books": {
+    "title": "Books",
+    "description": "The books {name} has read and is reading, across software, AI, robotics and the stock market, with a short brief and reading progress for each.",
+    "eyebrow": "Books",
+    "heading": "My bookshelf",
+    "intro": "Books I've read, am reading or keep as a reference, sorted onto shelves. Open a book for my notes and the chapters I've covered."
+  }
+}

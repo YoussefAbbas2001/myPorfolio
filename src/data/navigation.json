@@ -1,0 +1,19 @@
+{
+  "items": [
+    { "label": "About", "href": "/about" },
+    { "label": "Projects", "href": "/projects" },
+    { "label": "Labs", "href": "/labs" },
+    { "label": "Articles", "href": "/articles" },
+    { "label": "Books", "href": "/books" },
+    {
+      "label": "Documents",
+      "children": [
+        {
+          "label": "EGX Guide",
+          "href": "/learn/egx",
+          "description": "The Egyptian stock market explained from zero, in English and Arabic"
+        }
+      ]
+    }
+  ]
+}

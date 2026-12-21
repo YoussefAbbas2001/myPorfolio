@@ -1,0 +1,174 @@
+# Architecture
+
+How the portfolio is put together, which qualities it is designed for, and the rules that keep it that way.
+New here? Read [onboarding.md](onboarding.md) first.
+
+## 1. In one paragraph
+
+The portfolio is a **static site** built by Astro. At build time, Astro reads **data** (JSON in `src/data/`) and
+**content** (MDX folders in `src/content/`), checks them against schemas, and renders every page to HTML.
+The result is a folder of files served by GitHub Pages or Netlify, with no server and no database.
+Two optional, browser-only features sit on top: an **admin editor** that commits changes through the GitHub API,
+and an **analytics dashboard** that reads visitor stats from GoatCounter's API. Both are unlocked by the same
+encrypted credentials file.
+
+## 2. Architecture characteristics
+
+These are the qualities the design is optimised for, in priority order. When two of them conflict, the higher one wins.
+Each has a concrete measure, so "is this still true?" can be checked rather than argued.
+
+| # | Characteristic | What it means here | How it is protected |
+| --- | --- | --- | --- |
+| 1 | **Modularity** | Features (books, analytics, EGX guide, projects) are separate folders that don't reach into each other's internals. Pure logic is separate from rendering. | Feature folders in `components/`, `lib/`, `tests/`; `src/lib` may not import Astro or UI code (fitness test). |
+| 2 | **Data/logic separation** (configurability) | Everything owner-specific is data: profile, navigation, categories, shelves, page text, analytics settings. Code holds no names or labels. | `src/data/*.json` + typed loader `src/config/site.ts`; fitness test fails if the owner's name appears in code. |
+| 3 | **Readability / maintainability** | A new developer can find where something lives in minutes and change it safely. | Thin pages, one concept per file, doc comments at the top of every module, this documentation. |
+| 4 | **Correctness of content** (testability) | Bad content can't reach the live site. | Zod schemas in `content.config.ts` fail the build; unit tests on all pure logic; `astro check` on types. |
+| 5 | **Performance** | Pages load fast on a phone on a slow network. | Static HTML, images optimised at build, no UI framework, scripts only where needed. |
+| 6 | **Cost & operability** | Free to host, nothing to patch or keep running. | No server; GitHub Pages / Netlify; GoatCounter's free tier. |
+| 7 | **Privacy & security** | Visitors aren't tracked across sites; editing needs a password. | Cookie-free analytics, admin visits excluded; tokens encrypted with PBKDF2 (600k rounds) + AES-256-GCM. |
+| 8 | **Scalability (of content)** | Hundreds of books or projects shouldn't need code changes. | Collections are folder globs; filters, counts and shelves are computed from data. |
+
+Deliberately **not** optimised: real-time features, user accounts for visitors, server-side search. Each would need a
+server and trade away #5 to #7. If that changes, record it as a new ADR.
+
+## 3. The big picture
+
+```mermaid
+flowchart LR
+  subgraph Repo["Git repository"]
+    D["src/data/*.json<br/>profile, navigation, taxonomy,<br/>page text, analytics"]
+    C["src/content/**/index.mdx<br/>projects, labs, articles, books"]
+    S["content.config.ts<br/>schemas"]
+    L["src/lib<br/>pure logic"]
+    U["components, layouts, pages"]
+  end
+  D --> CFG["config/site.ts<br/>typed settings"]
+  C --> S
+  CFG --> U
+  S --> U
+  L --> U
+  U -->|astro build| H["dist/ static HTML"]
+  H --> GH["GitHub Pages / Netlify"]
+  GH --> V(("Visitor"))
+  V -. page views, clicks .-> GC["GoatCounter"]
+  O(("Owner")) -->|/admin sign-in| ED["Sveltia CMS"]
+  ED -->|commits via GitHub API| Repo
+  O -->|/admin/analytics| DB["Dashboard"]
+  DB -->|read-only API key| GC
+```
+
+## 4. Layers and dependency rules
+
+```
+ data (src/data, src/content)          ← values only, no code
+        ↓
+ config/site.ts, data/*.ts, content.config.ts   ← give the data types and schemas
+        ↓
+ lib/  (pure: books, analytics, egx)   ← no Astro, no DOM assumptions; unit-tested
+        ↓
+ utils/ (reads collections)            ← getBooks(), progressOf(), url()…
+        ↓
+ components/ → layouts/ → pages/       ← rendering only
+```
+
+Rules (an arrow may only point down):
+
+1. **`src/lib` is pure.** No `astro:*` imports, no imports from `components/`, `pages/` or `layouts/`. It can be
+   used by the schema, by pages at build time, by browser scripts and by Node tests. *Checked by a fitness test.*
+2. **Pages are thin.** A page fetches entries, calls helpers, and passes plain values to components. Business rules
+   (how progress is computed, how a report is summarised) never live in a page.
+3. **Data has one home.** A label or category is defined once, in `src/data/`. The admin editor's dropdowns are
+   *generated* from it (`npm run admin:sync`), and a test fails if they drift.
+4. **Features don't reach sideways.** `components/books/*` is used by book pages and the home page; the analytics
+   dashboard uses `lib/analytics` and the content list, nothing from `components/books` internals.
+
+## 5. Data and logic
+
+| File | Holds | Edited in |
+| --- | --- | --- |
+| `src/data/profile.json` | Name, role, bio, email, socials, CV path, photo | /admin → Profile & Site |
+| `src/data/navigation.json` | The main menu and the Documents dropdown | code editor |
+| `src/data/taxonomy.json` | Project categories, book shelves (with groups and cover palettes), book topics, statuses | code editor, then `npm run admin:sync` |
+| `src/data/pages.json` | Titles, intros and SEO descriptions of the section pages (`{name}` is filled in) | /admin → Page text |
+| `src/data/analytics.json` | Analytics provider, GoatCounter code, counting options | /admin → Analytics |
+| `src/data/experience.json`, `skills.json`, `interests.json`, `certificates.json` | The About page | /admin |
+| `src/content/<collection>/<slug>/index.mdx` | One entry each, with its images beside it | /admin or code editor |
+
+`src/config/site.ts` is the only file that imports the settings JSON. It derives TypeScript types from the keys
+(`BookTopic`, `ProjectCategory`…), so the content schema's enums, the filters and the admin dropdowns all come
+from one list.
+
+Some text is still in code on purpose: the home and About page section headings, and the EGX guide (a separate
+product with its own bilingual string tables in `src/i18n/egx`). Moving more copy into `pages.json` follows the
+same pattern: add the key, read it with `pageCopy()`.
+
+## 6. Features
+
+### Books
+
+- **Taxonomy:** a book names its `topic`; the topic belongs to a **shelf** (Software engineering, AI & data,
+  Robotics & embedded, Math & science, Stock market & investing, Beyond tech), and every shelf sits in a group
+  (Tech / Beyond tech). Covers take their colour from the shelf's palette. See ADR 0005.
+- **Progress:** `src/lib/books/progress.ts` turns `chapters`, `chapterTitles`, `chaptersRead` (a count, a range or
+  a list) and `unit` into a percent, a label ("16 of 23 patterns") and, when known, which chapters were read.
+  The schema calls the same module to reject impossible values.
+- **Library page:** filters (shelf, topic, status, search), sorts (recent, progress, rating, title, author, length)
+  and grouping run in the browser on `data-*` attributes rendered by `BookCard.astro`, and are mirrored in the URL.
+
+### Analytics
+
+- `components/Analytics.astro` loads GoatCounter's script when a site code is set, counts page views on every
+  client-side navigation and counts clicks (email, PDF downloads, outbound links, `data-track`) as events.
+  It skips admin visitors and localhost.
+- `/admin/analytics` (`pages/admin/analytics.astro`) is static. In the browser it reads the read-only API key,
+  calls `getProvider(…).report(range)` from `src/lib/analytics`, and draws KPIs, a trend chart, ranked lists,
+  a weekday × hour heatmap and the content that had no visitors.
+- Providers implement one interface (`AnalyticsProvider` in `lib/analytics/types.ts`). Adding Plausible or Umami
+  means one new file and one line in `lib/analytics/index.ts`; the dashboard doesn't change. See ADR 0003.
+
+### Admin
+
+- `/admin` (`public/admin/index.html`) asks for a username and password, decrypts `credentials.json` with
+  `vault.js`, checks the GitHub token, then starts Sveltia CMS. The decrypted payload can also carry the analytics
+  key, which is stored for the dashboard. See ADR 0004.
+- `AdminBar.astro` shows "Edit this page", "+ New", "Analytics", "Editor" and "Exit" to signed-in browsers only.
+
+### EGX guide
+
+A self-contained bilingual product under `/learn/egx` with its own layout, styles, strings, maths (`lib/egx`) and
+tests. It shares `BaseHead` and a few helpers with the portfolio, nothing else.
+
+## 7. Guarding the design (fitness functions)
+
+`tests/architecture/fitness.test.ts` runs with `npm test` and in CI:
+
+| Check | Protects |
+| --- | --- |
+| Admin dropdowns match `taxonomy.json` | Data has one home |
+| Every topic points to a real shelf; shelves have a group and hex colours | Data integrity |
+| No owner name in components, layouts, pages, lib or utils | Data/logic separation, white-labelling |
+| `src/lib` imports neither Astro nor UI code | Modularity, testability |
+
+Add a check here whenever you introduce a rule you'd otherwise have to remember.
+
+## 8. Quality gates
+
+| Gate | Command | Runs in |
+| --- | --- | --- |
+| Unit + architecture tests | `npm test` | local, CI |
+| Types (Astro + TS strict) | `npm run check` (part of build) | local, CI |
+| Content schemas | `npm run build` | local, CI, deploy |
+| Visual preview | Netlify deploy preview | every pull request |
+
+## 9. Decisions
+
+Recorded in [`docs/adr/`](adr/). Read the relevant one before reversing a decision; write a new one when you make a
+significant change.
+
+| ADR | Decision |
+| --- | --- |
+| [0001](adr/0001-static-site-with-astro.md) | Static site with Astro, no server |
+| [0002](adr/0002-separate-data-from-code.md) | Owner data in JSON, typed by one config module |
+| [0003](adr/0003-analytics-with-goatcounter.md) | GoatCounter for analytics behind a provider interface |
+| [0004](adr/0004-encrypted-admin-credentials.md) | Admin sign-in with an encrypted credentials file |
+| [0005](adr/0005-book-shelves-and-chapter-progress.md) | Book shelves → topics, and progress measured in chapters |

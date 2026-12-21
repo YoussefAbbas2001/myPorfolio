@@ -1,14 +1,22 @@
-import profile from '@/data/profile.json';
-
 /**
- * Personal info comes from src/data/profile.json (editable in the admin at /admin).
- * Navigation and project categories stay here because they shape the site's structure.
+ * The typed entry point to the site's settings.
+ *
+ * Nothing here is specific to one person: every value comes from a JSON file in src/data/
+ * (editable in /admin). This file only gives that data types, so the rest of the code can rely on it
+ * and a typo in a category key fails the build. See docs/architecture.md, "Data and logic".
  */
+import profile from '@/data/profile.json';
+import navigation from '@/data/navigation.json';
+import taxonomy from '@/data/taxonomy.json';
+import analyticsSettings from '@/data/analytics.json';
+
 export const site = {
   ...profile,
   shortName: profile.name.split(' ').at(-1) ?? profile.name,
   locale: 'en-US',
 };
+
+// ------------------------------------------------------------------ Navigation
 
 export interface NavLink {
   label: string;
@@ -22,57 +30,70 @@ export interface NavGroup {
 }
 export type NavItem = NavLink | NavGroup;
 
-export const nav: NavItem[] = [
-  { label: 'About', href: '/about' },
-  { label: 'Projects', href: '/projects' },
-  { label: 'Labs', href: '/labs' },
-  { label: 'Articles', href: '/articles' },
-  { label: 'Books', href: '/books' },
-  {
-    label: 'Documents',
-    children: [
-      {
-        label: 'EGX Guide',
-        href: '/learn/egx',
-        description: 'The Egyptian stock market explained from zero, in English and Arabic',
-      },
-    ],
-  },
-];
+/** Main menu, from src/data/navigation.json. */
+export const nav: NavItem[] = navigation.items;
 
-/** Project categories, used for filters and badges. Add a new one here and use it in a project's frontmatter. */
-export const projectCategories = {
-  ai: 'AI & Vision',
-  robotics: 'Robotics',
-  video: 'Video & Streaming',
-  simulation: 'Simulation & C++',
-  embedded: 'Embedded',
-  networking: 'Networking & Linux',
-  tools: 'Tools & Learning',
-} as const;
+// ------------------------------------------------------------------ Projects
 
+/** Project categories, used for filters and badges (src/data/taxonomy.json). */
+export const projectCategories = taxonomy.projectCategories;
 export type ProjectCategory = keyof typeof projectCategories;
 
-/** Book topics, used for filters and designed covers. Add one here and use it in a book's frontmatter (also add it to public/admin/config.yml). */
-export const bookTopics = {
-  architecture: 'Software architecture',
-  ai: 'AI & machine learning',
-  programming: 'Programming & C++',
-  robotics: 'Robotics & vision',
-  finance: 'Finance & investing',
-  math: 'Math & statistics',
-  growth: 'Career & growth',
-  other: 'Other',
-} as const;
+// ------------------------------------------------------------------ Books
 
-export type BookTopic = keyof typeof bookTopics;
+/**
+ * Books sit on a shelf (a broad category such as "Software engineering" or "Stock market & investing")
+ * and have a topic inside it ("Design patterns & clean code", "Technical analysis"). A book only names
+ * its topic; the shelf comes from the topic. Both live in src/data/taxonomy.json.
+ */
+export type BookShelf = keyof typeof taxonomy.bookShelves;
+export type BookTopic = keyof typeof taxonomy.bookTopics;
+export type BookShelfGroup = keyof typeof taxonomy.bookShelfGroups;
+export type BookStatus = keyof typeof taxonomy.bookStatuses;
 
+export interface ShelfInfo {
+  label: string;
+  group: BookShelfGroup;
+  description: string;
+  /** Background colours for designed covers on this shelf. */
+  palette: string[];
+}
+export interface TopicInfo {
+  label: string;
+  shelf: BookShelf;
+}
+
+export const bookShelves = taxonomy.bookShelves as Record<BookShelf, ShelfInfo>;
+export const bookShelfGroups = taxonomy.bookShelfGroups as Record<BookShelfGroup, string>;
+export const bookTopicInfo = taxonomy.bookTopics as Record<BookTopic, TopicInfo>;
+/** Topic key → label, e.g. { craft: 'Design patterns & clean code' }. */
+export const bookTopics = Object.fromEntries(Object.entries(bookTopicInfo).map(([k, v]) => [k, v.label])) as Record<BookTopic, string>;
 /** Where a book is on my shelf. */
-export const bookStatuses = {
-  reading: 'Reading now',
-  finished: 'Read',
-  paused: 'Paused',
-  want: 'Want to read',
-} as const;
+export const bookStatuses = taxonomy.bookStatuses as Record<BookStatus, string>;
 
-export type BookStatus = keyof typeof bookStatuses;
+// ------------------------------------------------------------------ Analytics
+
+export interface AnalyticsSettings {
+  /** Which service counts visits. Only "goatcounter" is built in; see src/lib/analytics to add another. */
+  provider: 'goatcounter' | 'none';
+  goatcounter: {
+    /** Your GoatCounter site code: "abc" for https://abc.goatcounter.com. Empty turns analytics off. */
+    code: string;
+    /** Only for a self-hosted GoatCounter, e.g. https://stats.example.com. */
+    endpoint: string;
+  };
+  /** Count your own visits while signed in to admin mode. Off by default so your numbers stay honest. */
+  countAdminVisits: boolean;
+  /** Count clicks on the CV, email, social and outbound links as events. */
+  trackEvents: boolean;
+}
+
+export const analytics = analyticsSettings as AnalyticsSettings;
+
+/** The GoatCounter address (no trailing slash), or null when analytics is off. */
+export function analyticsEndpoint(settings: AnalyticsSettings = analytics): string | null {
+  if (settings.provider !== 'goatcounter') return null;
+  const { code, endpoint } = settings.goatcounter;
+  if (endpoint) return endpoint.replace(/\/$/, '');
+  return code ? `https://${code}.goatcounter.com` : null;
+}

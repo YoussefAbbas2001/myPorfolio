@@ -1,4 +1,5 @@
 ---
+import { pageCopy } from '@/data/pages';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ArticleCard from '@/components/ArticleCard.astro';
@@ -18,9 +19,10 @@ interface Props {
   articles: CollectionEntry<'articles'>[];
 }
 const { tag, articles } = Astro.props;
+const copy = pageCopy('articleTag', { tag });
 ---
 
-<BaseLayout title={`#${tag}`} description={`Articles about ${tag} by Youssef Abbas.`}>
+<BaseLayout title={copy.title} description={copy.description}>
   <section class="container-page pt-16 pb-8 sm:pt-24">
     <a href={url('/articles')} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
       <Icon name="arrowLeft" size={16} /> All articles

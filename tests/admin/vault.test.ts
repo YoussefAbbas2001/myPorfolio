@@ -33,3 +33,11 @@ test('the saved file never contains the token or the password', async () => {
   const again = await seal(TOKEN, 'youssef', 'right password', ROUNDS);
   assert.notEqual(again.data, vault.data, 'random salt and IV make every file different');
 });
+
+test('extra secrets, such as the analytics key, travel inside the encrypted payload', async () => {
+  const vault = await seal(TOKEN, 'youssef', 'right password', ROUNDS, { analytics: { token: 'gc_read_only' } });
+  assert.ok(!JSON.stringify(vault).includes('gc_read_only'));
+  const out = await open(vault, 'youssef', 'right password');
+  assert.equal(out.analytics.token, 'gc_read_only');
+  assert.equal(out.token, TOKEN);
+});

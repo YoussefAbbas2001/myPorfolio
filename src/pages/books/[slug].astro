@@ -6,10 +6,11 @@ import RatingStars from '@/components/books/RatingStars.astro';
 import Prose from '@/components/Prose.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import Icon from '@/components/Icon.astro';
-import { bookStatuses } from '@/config/site';
-import { site } from '@/config/site';
+import ChapterMap from '@/components/books/ChapterMap.astro';
+import ReadingProgress from '@/components/books/ReadingProgress.astro';
+import { bookStatuses, site } from '@/config/site';
 import { imageSrc, url } from '@/utils';
-import { coverColor, getBooks, readingSummary, resolveRelated, topicLabel, type Book } from '@/utils/books';
+import { coverColor, getBooks, progressOf, readingSummary, resolveRelated, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
 import { formatPartialDate } from '@/utils/dates';
 
 export async function getStaticPaths() {
@@ -32,6 +33,7 @@ const hasNotes = !!book.body?.trim();
 const related = await resolveRelated(book);
 const summary = readingSummary(book);
 const color = coverColor(book);
+const progress = progressOf(book);
 const pageUrl = new URL(url(`/books/${book.id}`), Astro.site).href;
 
 const formats = { print: 'Print', ebook: 'E-book', audiobook: 'Audiobook', online: 'Free online book' } as const;
@@ -39,6 +41,7 @@ const facts = [
   d.status === 'finished' && d.finished && { label: 'Finished', value: formatPartialDate(d.finished) },
   d.started && { label: 'Started', value: formatPartialDate(d.started) },
   summary.days && { label: 'Time to read', value: `${summary.days} days` },
+  progress.source === 'chapters' && { label: progress.unitPlural.replace(/^./, (c) => c.toUpperCase()), value: `${progress.read} of ${progress.total} read` },
   d.pages && { label: 'Pages', value: new Intl.NumberFormat('en-US').format(d.pages) },
   (d.edition || d.published) && { label: 'Edition', value: [d.edition, d.published].filter(Boolean).join(', ') },
   d.publisher && { label: 'Publisher', value: d.publisher },
@@ -90,6 +93,7 @@ const jsonLd = {
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <a href={url(`/books?shelf=${shelfOf(book)}`)} class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white">{shelfLabel(book)}</a>
             <span class="rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800">{topicLabel(book)}</span>
             <span class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
               {bookStatuses[d.status]}{summary.when && d.status !== 'finished' ? ` ${summary.when}` : ''}
@@ -108,15 +112,9 @@ const jsonLd = {
           }
           <p class="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-700 dark:text-zinc-300">{d.brief}</p>
           {
-            d.status === 'reading' && d.progress !== undefined && (
+            showsProgress(book) && (
               <div class="mt-6 max-w-md">
-                <div class="flex justify-between text-sm text-zinc-500">
-                  <span>Progress</span>
-                  <span class="font-mono">{d.progress}%</span>
-                </div>
-                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                  <div class="h-full rounded-full bg-accent-500" style={`width:${d.progress}%`} />
-                </div>
+                <ReadingProgress book={book} size="lg" caption="Progress" />
               </div>
             )
           }
@@ -152,9 +150,10 @@ const jsonLd = {
 
   <div class="container-wide mt-16 grid gap-16 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div class="min-w-0">
+      <ChapterMap book={book} />
       {
         d.takeaways.length > 0 && (
-          <section aria-labelledby="learned">
+          <section aria-labelledby="learned" class="mt-16 first:mt-0">
             <h2 id="learned" class="text-2xl font-semibold tracking-tight">What I learned</h2>
             <ul class="mt-6 grid gap-4 sm:grid-cols-2">
               {d.takeaways.map((t) => (

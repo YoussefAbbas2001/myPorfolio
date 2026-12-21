@@ -164,7 +164,7 @@
         </svg>
       </div>
       <h1>Portfolio admin</h1>
-      <p>Sign in to edit articles, books and projects. Visitors never see this page.</p>
+      <p>Sign in to edit articles, books and projects, and to see your visitor analytics. Visitors never see this page.</p>
 
       <form id="form" hidden>
         <label>
@@ -199,6 +199,8 @@
       const CMS_USER = 'sveltia-cms.user';
       // Marks this browser as being in admin mode, so the site shows "Edit this page".
       const ADMIN = 'portfolio:admin';
+      // Read-only analytics key for /admin/analytics, when the credentials file holds one.
+      const ANALYTICS = 'portfolio:analytics';
       const SESSION_DAYS = 14;
       const CMS_SCRIPT = 'https://unpkg.com/@sveltia/cms@5/dist/sveltia-cms.js';
 
@@ -212,6 +214,7 @@
       };
       const signOut = () => {
         localStorage.removeItem(ADMIN);
+        localStorage.removeItem(ANALYTICS);
         localStorage.setItem(CMS_USER, '{}');
       };
 
@@ -220,6 +223,7 @@
         const admin = read(ADMIN);
         if (!user?.token) {
           localStorage.removeItem(ADMIN);
+          localStorage.removeItem(ANALYTICS);
           return false;
         }
         if (admin && Date.now() - admin.since > SESSION_DAYS * 86_400_000) {
@@ -293,11 +297,12 @@
           $('submit').disabled = true;
           $('submit').textContent = 'Checking…';
           try {
-            const { token, username } = await open(vault, form.username.value, form.password.value);
+            const { token, username, analytics } = await open(vault, form.username.value, form.password.value);
             const problem = await checkToken(token);
             if (problem) throw new Error(problem);
             localStorage.setItem(CMS_USER, JSON.stringify({ backendName: 'github', token }));
             localStorage.setItem(ADMIN, JSON.stringify({ username, since: Date.now() }));
+            if (analytics?.token) localStorage.setItem(ANALYTICS, JSON.stringify({ token: analytics.token }));
             startCms();
           } catch (e) {
             error.textContent = e.message === 'Wrong username or password' ? 'Wrong username or password.' : e.message;

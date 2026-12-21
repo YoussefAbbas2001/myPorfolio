@@ -1,0 +1,69 @@
+---
+/**
+ * Visitor counting. Loads GoatCounter's small script (no cookies, no personal data) when a site code is set in
+ * src/data/analytics.json, and renders nothing otherwise.
+ *
+ * - Counts a page view on every navigation, including the client-side page transitions.
+ * - Counts clicks as events: email links, PDF downloads (the CV), links to other sites, and anything with
+ *   data-track="name". Turn this off with "trackEvents": false.
+ * - Skips your own visits while you are signed in to admin mode, unless "countAdminVisits" is true.
+ * - Never counts localhost, so `npm run dev` doesn't pollute the numbers.
+ */
+import { analytics, analyticsEndpoint } from '@/config/site';
+
+const endpoint = analyticsEndpoint();
+const cfg = endpoint ? { endpoint: `${endpoint}/count`, countAdmin: analytics.countAdminVisits, events: analytics.trackEvents } : null;
+---
+
+{
+  cfg && (
+    <script is:inline define:vars={{ cfg }}>
+      (function () {
+        if (window.__portfolioAnalytics) return;
+        window.__portfolioAnalytics = true;
+        var admin = false;
+        try {
+          admin = !!localStorage.getItem('portfolio:admin');
+        } catch (e) {}
+        if (admin && !cfg.countAdmin) return;
+
+        var queue = [];
+        var count = function (vars) {
+          if (window.goatcounter && window.goatcounter.count) window.goatcounter.count(vars);
+          else queue.push(vars);
+        };
+        window.goatcounter = { no_onload: true, no_events: true };
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://gc.zgo.at/count.js';
+        s.setAttribute('data-goatcounter', cfg.endpoint);
+        s.onload = function () {
+          queue.splice(0).forEach(count);
+        };
+        document.head.appendChild(s);
+
+        document.addEventListener('astro:page-load', function () {
+          count({ path: location.pathname + location.search, title: document.title });
+        });
+
+        if (!cfg.events) return;
+        document.addEventListener(
+          'click',
+          function (e) {
+            var el = e.target && e.target.closest ? e.target.closest('a[href], [data-track]') : null;
+            if (!el) return;
+            var name = el.getAttribute('data-track');
+            var href = el.getAttribute('href') || '';
+            if (!name) {
+              if (/^mailto:/i.test(href)) name = 'click-email';
+              else if (/\.pdf($|[?#])/i.test(href)) name = 'download-' + href.split('/').pop().replace(/\.pdf.*$/i, '');
+              else if (el.host && el.host !== location.host) name = 'outbound-' + el.host.replace(/^www\./, '');
+            }
+            if (name) count({ path: name, title: (el.textContent || '').trim().slice(0, 80) || name, event: true });
+          },
+          true,
+        );
+      })();
+    </script>
+  )
+}

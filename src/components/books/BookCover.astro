@@ -1,7 +1,7 @@
 ---
 /**
  * A book cover. Uses the book's own image when there is one (cover: ./cover.webp),
- * otherwise draws an original typographic cover coloured and patterned by topic.
+ * otherwise draws an original typographic cover, coloured by shelf and patterned by topic.
  */
 import { Image } from 'astro:assets';
 import { url } from '@/utils';
@@ -17,6 +17,32 @@ const { book, size = 'card', eager = false, class: className = '' } = Astro.prop
 const { cover, coverAlt, title, subtitle, authors, topic } = book.data;
 
 const bg = coverColor(book);
+
+// Each topic borrows one of a few drawn patterns; unknown topics get the dotted one.
+const patterns: Record<string, string> = {
+  architecture: 'architecture',
+  craft: 'architecture',
+  programming: 'programming',
+  ai: 'ai',
+  vision: 'ai',
+  robotics: 'robotics',
+  embedded: 'robotics',
+  math: 'math',
+  finance: 'finance',
+  fundamental: 'finance',
+  economics: 'finance',
+  technical: 'technical',
+};
+const pattern = patterns[topic] ?? 'dots';
+// Candlesticks for technical analysis books: [x, open, close, low, high].
+const candles = [
+  [34, 250, 232, 258, 222],
+  [58, 236, 248, 256, 228],
+  [82, 244, 220, 250, 212],
+  [106, 222, 206, 230, 196],
+  [130, 210, 224, 232, 200],
+  [154, 220, 192, 226, 184],
+] as const;
 const author = authors.join(' & ');
 const alt = coverAlt ?? `Cover of ${title}`;
 
@@ -42,7 +68,7 @@ const edges = layers.slice(0, -1).flatMap(([x, ys], i) => {
     ) : (
       <div class="bc__design" role="img" aria-label={alt}>
         <svg class="bc__pattern" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          {topic === 'architecture' && (
+          {pattern === 'architecture' && (
             <g fill="none" stroke="white">
               <g opacity="0.12" stroke-width="0.6">
                 {Array.from({ length: 16 }, (_, i) => <path d={`M${i * 14} 0V300`} />)}
@@ -56,29 +82,39 @@ const edges = layers.slice(0, -1).flatMap(([x, ys], i) => {
               </g>
             </g>
           )}
-          {topic === 'ai' && (
+          {pattern === 'ai' && (
             <g stroke="white" fill="white">
               {edges.map(([x1, y1, x2, y2]) => <path d={`M${x1} ${y1}L${x2} ${y2}`} stroke-width="0.7" opacity="0.28" />)}
               {nodes.map(([x, y]) => <circle cx={x} cy={y} r="4.5" opacity="0.7" />)}
             </g>
           )}
-          {topic === 'programming' && (
+          {pattern === 'programming' && (
             <g fill="none" stroke="white" stroke-linecap="round" opacity="0.45" stroke-width="3">
               <path d="M40 190h70M40 206h110M56 222h60M56 238h84M40 254h50" />
             </g>
           )}
-          {topic === 'finance' && (
+          {pattern === 'finance' && (
             <g fill="white" opacity="0.35">
               {[30, 52, 44, 70, 62, 92].map((h, i) => <rect x={30 + i * 25} y={270 - h} width="14" height={h} rx="2" />)}
             </g>
           )}
-          {topic === 'math' && <path d="M0 230 C 33 180, 66 180, 100 230 S 166 280, 200 230" fill="none" stroke="white" stroke-width="2" opacity="0.5" />}
-          {topic === 'robotics' && (
+          {pattern === 'math' && <path d="M0 230 C 33 180, 66 180, 100 230 S 166 280, 200 230" fill="none" stroke="white" stroke-width="2" opacity="0.5" />}
+          {pattern === 'robotics' && (
             <g fill="none" stroke="white" opacity="0.35">
               {[20, 40, 60, 80].map((r) => <circle cx="100" cy="240" r={r} stroke-width="1.2" />)}
             </g>
           )}
-          {(topic === 'growth' || topic === 'other') && (
+          {pattern === 'technical' && (
+            <g stroke="white" fill="white">
+              {candles.map(([x, o, c, lo, hi]) => (
+                <g opacity="0.5">
+                  <path d={`M${x} ${hi}V${lo}`} stroke-width="1.2" />
+                  <rect x={x - 6} y={Math.min(o, c)} width="12" height={Math.abs(o - c)} rx="1.5" fill-opacity={c < o ? 0.9 : 0} stroke-width="1.2" />
+                </g>
+              ))}
+            </g>
+          )}
+          {pattern === 'dots' && (
             <g fill="white" opacity="0.3">
               {Array.from({ length: 40 }, (_, i) => <circle cx={20 + (i % 8) * 23} cy={175 + Math.floor(i / 8) * 22} r="2" />)}
             </g>

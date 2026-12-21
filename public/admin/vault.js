@@ -3,7 +3,9 @@
  * public repo (public/admin/credentials.json) and still be useless to anyone without both.
  *
  *   key  = PBKDF2-SHA256(username + password, random salt, 600,000 rounds)
- *   data = AES-256-GCM(key, { token, username })
+ *   data = AES-256-GCM(key, { token, username, analytics? })
+ *
+ * `analytics` is optional: { token } holds a read-only GoatCounter API key for /admin/analytics.
  *
  * The same file runs in the browser (admin login page) and in Node (npm run admin:setup, tests).
  * Its safety rests on the password: use a long one you don't use anywhere else.
@@ -32,13 +34,16 @@ async function deriveKey(username, password, salt, iterations) {
   );
 }
 
-/** Encrypt a token. Returns the JSON object to save as credentials.json. */
-export async function seal(token, username, password, iterations = ITERATIONS) {
+/**
+ * Encrypt a token. Returns the JSON object to save as credentials.json.
+ * `extra` is merged into the encrypted payload, e.g. { analytics: { token: '...' } }.
+ */
+export async function seal(token, username, password, iterations = ITERATIONS, extra = {}) {
   if (!token || !username?.trim() || !password) throw new Error('Token, username and password are all required');
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(username, password, salt, iterations);
-  const plain = encoder.encode(JSON.stringify({ token, username: username.trim() }));
+  const plain = encoder.encode(JSON.stringify({ ...extra, token, username: username.trim() }));
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
   return {
     version: 1,
