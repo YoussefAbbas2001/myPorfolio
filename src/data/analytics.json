@@ -1,7 +1,7 @@
 {
   "provider": "goatcounter",
   "goatcounter": {
-    "code": "",
+    "code": "youssefabbas",
     "endpoint": ""
   },
   "countAdminVisits": false,

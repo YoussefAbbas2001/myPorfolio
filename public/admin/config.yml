@@ -462,7 +462,7 @@ collections:
             label: GoatCounter
             widget: object
             fields:
-              - { name: code, label: Site code, widget: string, required: false, hint: 'The "abc" in https://abc.goatcounter.com. Empty turns counting off.' }
+              - { name: code, label: Site code, widget: string, required: false, hint: 'Just the name: "abc" for https://abc.goatcounter.com (pasting the whole GoatCounter script also works). Empty turns counting off.' }
               - { name: endpoint, label: Self-hosted address, widget: string, required: false, hint: 'Only if you run your own GoatCounter, e.g. https://stats.example.com' }
           - { name: countAdminVisits, label: Count my own visits in admin mode, widget: boolean, default: false }
           - { name: trackEvents, label: Count clicks on CV, email and outbound links, widget: boolean, default: true }
