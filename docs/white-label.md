@@ -29,7 +29,7 @@ Remove `/learn/egx` if the client doesn't want the EGX guide: delete `src/conten
 
 - Accent colour: the `--color-accent-*` variables at the top of `src/styles/global.css`.
 - Fonts: imported in `src/layouts/BaseLayout.astro` (`@fontsource-variable/inter`).
-- Favicon and default share image: `public/favicon.svg`, `public/images/og-default.png`.
+- Favicon and app icons: `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png` and `public/site.webmanifest`. Default share image: `public/images/og-default.png`.
 - Book cover colours: each shelf's `palette` in `taxonomy.json`.
 
 ### 4. Deployment and admin (these hold the repository and address)
