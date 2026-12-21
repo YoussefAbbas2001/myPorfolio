@@ -78,6 +78,7 @@ collections:
       - name: category
         label: Category
         widget: select
+        # @generated projectCategories (from src/data/taxonomy.json, run npm run admin:sync)
         options:
           - { label: AI & Vision, value: ai }
           - { label: Robotics, value: robotics }
@@ -86,6 +87,7 @@ collections:
           - { label: Embedded, value: embedded }
           - { label: Networking & Linux, value: networking }
           - { label: Tools & Learning, value: tools }
+        # @end generated
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
       - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
@@ -149,6 +151,7 @@ collections:
       - name: category
         label: Category
         widget: select
+        # @generated projectCategories (from src/data/taxonomy.json, run npm run admin:sync)
         options:
           - { label: AI & Vision, value: ai }
           - { label: Robotics, value: robotics }
@@ -157,6 +160,7 @@ collections:
           - { label: Embedded, value: embedded }
           - { label: Networking & Linux, value: networking }
           - { label: Tools & Learning, value: tools }
+        # @end generated
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
       - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
@@ -212,7 +216,7 @@ collections:
     slug: '{{slug}}'
     identifier_field: title
     summary: '{{title}} · {{status}}'
-    sortable_fields: [title, finished, status]
+    sortable_fields: [title, finished, status, topic]
     fields:
       - { name: title, label: Title, widget: string }
       - { name: subtitle, label: Subtitle, widget: string, required: false }
@@ -221,23 +225,37 @@ collections:
         label: Status
         widget: select
         default: finished
+        # @generated bookStatuses (from src/data/taxonomy.json, run npm run admin:sync)
         options:
           - { label: Reading now, value: reading }
           - { label: Read, value: finished }
+          - { label: Reference, value: reference }
           - { label: Paused, value: paused }
           - { label: Want to read, value: want }
+        # @end generated
       - name: topic
-        label: Topic
+        label: Topic (its shelf follows from the topic)
         widget: select
+        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
         options:
-          - { label: Software architecture, value: architecture }
-          - { label: AI & machine learning, value: ai }
-          - { label: Programming & C++, value: programming }
-          - { label: Robotics & vision, value: robotics }
-          - { label: Finance & investing, value: finance }
-          - { label: Math & statistics, value: math }
-          - { label: Career & growth, value: growth }
-          - { label: Other, value: other }
+          - { label: "Software engineering › Software architecture", value: architecture }
+          - { label: "Software engineering › Design patterns & clean code", value: craft }
+          - { label: "Software engineering › Languages & C++", value: programming }
+          - { label: "AI & data › AI & machine learning", value: ai }
+          - { label: "AI & data › Computer vision", value: vision }
+          - { label: "Robotics & embedded › Robotics & control", value: robotics }
+          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
+          - { label: "Math & science › Math & statistics", value: math }
+          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
+          - { label: "Stock market & investing › Technical analysis", value: technical }
+          - { label: "Stock market & investing › Investing & personal finance", value: finance }
+          - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Career & personal growth", value: growth }
+          - { label: "Beyond tech › Business & management", value: business }
+          - { label: "Beyond tech › History & biography", value: history }
+          - { label: "Beyond tech › Fiction", value: fiction }
+          - { label: "Beyond tech › Other", value: other }
+        # @end generated
       - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the book (max 360 characters). Shown on the card and at the top of the page.' }
       - name: takeaways
         label: What I learned
@@ -249,7 +267,12 @@ collections:
           - { name: text, label: Why it matters, widget: text }
       - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
       - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'For books you are reading.' }
+      - { name: chapters, label: Number of chapters, widget: number, value_type: int, min: 1, required: false, hint: 'How many chapters the book has (or patterns, items… see "Counted in").' }
+      - { name: chaptersRead, label: Chapters read (which ones), widget: string, required: false, hint: 'A range like 1-10, or a list like 1-3, 7, 9-11 for a book you use as a reference. Drives the progress bar.' }
+      - { name: chaptersReadCount, label: Chapters read (just the count), widget: number, value_type: int, min: 0, required: false, hint: 'Use this instead when it does not matter which chapters, e.g. 16.' }
+      - { name: unit, label: Counted in, widget: string, default: chapter, required: false, hint: 'Singular: chapter, item, pattern, lesson…' }
+      - { name: chapterTitles, label: Chapter titles, widget: list, required: false, hint: 'Optional. Shown on the book page as a chapter map.' }
+      - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'Only for books without chapter numbers above.' }
       - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'A photo of the cover (saved in the book folder). Leave empty for a designed cover.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false }
@@ -402,3 +425,44 @@ collections:
                   - { name: title, label: Title, widget: string }
                   - { name: issuer, label: Issuer, widget: string }
                   - { name: image, label: Certificate image, widget: image, media_folder: /public/certificates, public_folder: /certificates }
+      - name: pages
+        label: Page text
+        file: src/data/pages.json
+        fields:
+          - name: projects
+            label: Projects page
+            widget: object
+            fields: &pagecopy
+              - { name: title, label: Browser tab title, widget: string }
+              - { name: description, label: SEO description, widget: text, hint: '{name} becomes your name.' }
+              - { name: eyebrow, label: Small label above the heading, widget: string, required: false }
+              - { name: heading, label: Heading, widget: string, required: false }
+              - { name: intro, label: Intro, widget: text, required: false }
+          - { name: labs, label: Labs page, widget: object, fields: *pagecopy }
+          - { name: articles, label: Articles page, widget: object, fields: *pagecopy }
+          - { name: books, label: Books page, widget: object, fields: *pagecopy }
+          - name: articleTag
+            label: Article tag pages
+            widget: object
+            fields:
+              - { name: title, label: Browser tab title, widget: string, hint: '{tag} becomes the tag.' }
+              - { name: description, label: SEO description, widget: text, hint: '{tag} and {name} are filled in.' }
+      - name: analytics
+        label: Analytics
+        file: src/data/analytics.json
+        fields:
+          - name: provider
+            label: Service
+            widget: select
+            default: goatcounter
+            options:
+              - { label: GoatCounter, value: goatcounter }
+              - { label: Off, value: none }
+          - name: goatcounter
+            label: GoatCounter
+            widget: object
+            fields:
+              - { name: code, label: Site code, widget: string, required: false, hint: 'The "abc" in https://abc.goatcounter.com. Empty turns counting off.' }
+              - { name: endpoint, label: Self-hosted address, widget: string, required: false, hint: 'Only if you run your own GoatCounter, e.g. https://stats.example.com' }
+          - { name: countAdminVisits, label: Count my own visits in admin mode, widget: boolean, default: false }
+          - { name: trackEvents, label: Count clicks on CV, email and outbound links, widget: boolean, default: true }

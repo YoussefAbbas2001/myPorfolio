@@ -3,8 +3,10 @@
 //
 //   npm run admin:setup
 //
-// It asks for a GitHub token that can edit this repo, a username and a password, then writes
-// public/admin/credentials.json: the token encrypted with your username and password.
+// It asks for a GitHub token that can edit this repo, a username and a password (and, optionally, a
+// read-only GoatCounter API key for /admin/analytics), then writes public/admin/credentials.json:
+// the tokens encrypted with your username and password.
+// To add or change only the analytics key later, run: npm run admin:analytics
 // Commit that file. Run this again any time to change the password or replace the token.
 import { writeFileSync } from 'node:fs';
 import { stdin, stdout } from 'node:process';
@@ -60,8 +62,10 @@ if (again !== password) {
   process.exit(1);
 }
 
+const analyticsKey = await ask('GoatCounter API key for /admin/analytics (optional, press Enter to skip): ', { hidden: true });
+
 console.log('Encrypting (takes a second)...');
-const vault = await seal(token, username, password);
+const vault = await seal(token, username, password, undefined, analyticsKey ? { analytics: { token: analyticsKey } } : {});
 writeFileSync(OUT, `${JSON.stringify(vault, null, 2)}\n`);
 console.log(`
 Saved ${OUT}. It holds only the encrypted token, never your password.

@@ -1,0 +1,79 @@
+{
+  "projectCategories": {
+    "ai": "AI & Vision",
+    "robotics": "Robotics",
+    "video": "Video & Streaming",
+    "simulation": "Simulation & C++",
+    "embedded": "Embedded",
+    "networking": "Networking & Linux",
+    "tools": "Tools & Learning"
+  },
+  "bookShelves": {
+    "software": {
+      "label": "Software engineering",
+      "group": "tech",
+      "description": "Architecture, design, languages and the craft of writing code",
+      "palette": ["#1d3a5c", "#24466e", "#3a2d63"]
+    },
+    "ai": {
+      "label": "AI & data",
+      "group": "tech",
+      "description": "Machine learning, deep learning and computer vision",
+      "palette": ["#0f4f44", "#134a52", "#173f35"]
+    },
+    "robotics": {
+      "label": "Robotics & embedded",
+      "group": "tech",
+      "description": "Robots, control, sensors and the hardware they run on",
+      "palette": ["#5b2c12", "#4d2a18", "#622f0f"]
+    },
+    "science": {
+      "label": "Math & science",
+      "group": "tech",
+      "description": "The maths and science underneath engineering",
+      "palette": ["#4a1f33", "#3f2140", "#55203a"]
+    },
+    "markets": {
+      "label": "Stock market & investing",
+      "group": "beyond",
+      "description": "Fundamental and technical analysis, investing and economics",
+      "palette": ["#4c3b05", "#3f3510", "#57430a"]
+    },
+    "life": {
+      "label": "Beyond tech",
+      "group": "beyond",
+      "description": "Growth, business, history and stories",
+      "palette": ["#2c4a1f", "#33363d", "#29421d"]
+    }
+  },
+  "bookShelfGroups": {
+    "tech": "Tech",
+    "beyond": "Beyond tech"
+  },
+  "bookTopics": {
+    "architecture": { "label": "Software architecture", "shelf": "software" },
+    "craft": { "label": "Design patterns & clean code", "shelf": "software" },
+    "programming": { "label": "Languages & C++", "shelf": "software" },
+    "ai": { "label": "AI & machine learning", "shelf": "ai" },
+    "vision": { "label": "Computer vision", "shelf": "ai" },
+    "robotics": { "label": "Robotics & control", "shelf": "robotics" },
+    "embedded": { "label": "Embedded & electronics", "shelf": "robotics" },
+    "math": { "label": "Math & statistics", "shelf": "science" },
+    "fundamental": { "label": "Fundamental analysis", "shelf": "markets" },
+    "technical": { "label": "Technical analysis", "shelf": "markets" },
+    "finance": { "label": "Investing & personal finance", "shelf": "markets" },
+    "economics": { "label": "Economics", "shelf": "markets" },
+    "growth": { "label": "Career & personal growth", "shelf": "life" },
+    "business": { "label": "Business & management", "shelf": "life" },
+    "history": { "label": "History & biography", "shelf": "life" },
+    "fiction": { "label": "Fiction", "shelf": "life" },
+    "other": { "label": "Other", "shelf": "life" }
+  },
+  "bookStatuses": {
+    "reading": "Reading now",
+    "finished": "Read",
+    "reference": "Reference",
+    "paused": "Paused",
+    "want": "Want to read"
+  }
+}

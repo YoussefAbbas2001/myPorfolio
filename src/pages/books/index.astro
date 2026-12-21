@@ -2,42 +2,55 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookCard from '@/components/books/BookCard.astro';
 import BookCover from '@/components/books/BookCover.astro';
+import ReadingProgress from '@/components/books/ReadingProgress.astro';
 import Icon from '@/components/Icon.astro';
-import { bookTopics, type BookTopic } from '@/config/site';
+import { bookShelfGroups, bookShelves, bookStatuses, bookTopicInfo, bookTopics, type BookShelf, type BookShelfGroup, type BookStatus, type BookTopic } from '@/config/site';
+import { pageCopy } from '@/data/pages';
 import { url } from '@/utils';
-import { getBooks, readingSummary, shelfStats, topicLabel } from '@/utils/books';
+import { getBooks, progressOf, readingSummary, shelfOf, shelfStats, topicLabel } from '@/utils/books';
 
+const copy = pageCopy('books');
 const books = await getBooks();
 const stats = shelfStats(books);
 const reading = books.filter((b) => b.data.status === 'reading');
-const shelf = books.filter((b) => b.data.status === 'finished' || b.data.status === 'paused');
-const wishlist = books.filter((b) => b.data.status === 'want');
-const topics = [...new Set(shelf.map((b) => b.data.topic))] as BookTopic[];
 const fmt = new Intl.NumberFormat('en-US');
 
-// Pages are only counted when books list them, so the tile hides until there is something to show.
+// Only shelves, topics and statuses that have books get a filter.
+const count = <K extends string>(keys: K[]) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<K, number>());
+const shelfCounts = count(books.map(shelfOf));
+const shelves = (Object.keys(bookShelves) as BookShelf[]).filter((s) => shelfCounts.has(s));
+const groups = (Object.keys(bookShelfGroups) as BookShelfGroup[])
+  .map((g) => ({ key: g, label: bookShelfGroups[g], shelves: shelves.filter((s) => bookShelves[s].group === g) }))
+  .filter((g) => g.shelves.length > 0);
+const topicCounts = count(books.map((b) => b.data.topic));
+const topics = (Object.keys(bookTopics) as BookTopic[]).filter((t) => topicCounts.has(t));
+const statusCounts = count(books.map((b) => b.data.status));
+const statuses = (Object.keys(bookStatuses) as BookStatus[]).filter((s) => statusCounts.has(s));
+
+// Tiles only show when there is something to count.
 const tiles = [
   { value: stats.read, label: stats.read === 1 ? 'Book read' : 'Books read' },
-  stats.pages > 0 && { value: stats.pages, label: 'Pages read' },
   { value: stats.reading, label: 'Reading now' },
-  { value: stats.topics, label: stats.topics === 1 ? 'Topic' : 'Topics' },
+  stats.chapters > 0 && { value: stats.chapters, label: 'Chapters read' },
+  stats.pages > 0 && { value: stats.pages, label: 'Pages read' },
+  { value: stats.shelves, label: stats.shelves === 1 ? 'Shelf' : 'Shelves' },
 ].filter((t): t is { value: number; label: string } => !!t);
+const tileCols = { 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4', 5: 'grid-cols-2 sm:grid-cols-5' }[tiles.length] ?? 'grid-cols-3';
+
+const chip =
+  'chip cursor-pointer !px-3 !py-1 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
+const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300';
 ---
 
-<BaseLayout title="Books" description="The books Youssef Abbas has read and is reading, with a short brief and what he learned from each.">
+<BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-10 sm:pt-24">
     <div class="page-header">
-      <p class="eyebrow mb-2">Books</p>
-      <h1 class="page-title">My bookshelf</h1>
-      <p class="page-intro">Books I've read or am reading, each with a short brief and what I took away from it. Open a book for my notes.</p>
+      <p class="eyebrow mb-2">{copy.eyebrow}</p>
+      <h1 class="page-title">{copy.heading}</h1>
+      <p class="page-intro">{copy.intro}</p>
     </div>
 
-    <dl
-      class:list={[
-        'mx-auto mt-12 grid max-w-3xl gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800',
-        tiles.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3',
-      ]}
-    >
+    <dl class:list={['mx-auto mt-12 grid max-w-4xl gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800', tileCols]}>
       {
         tiles.map((t) => (
           <div class="bg-white px-4 py-5 text-center dark:bg-zinc-950">
@@ -58,17 +71,17 @@ const tiles = [
             <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
             <span class="relative inline-flex size-2 rounded-full bg-accent-500" />
           </span>
-          Reading now
+          Reading now <span class="font-normal text-zinc-400">({reading.length})</span>
         </h2>
         <div class:list={['grid gap-5', reading.length > 1 && 'lg:grid-cols-2']}>
           {reading.map((book) => {
             const s = readingSummary(book);
             return (
               <article class="card card-hover group relative flex gap-5 p-5 sm:gap-6 sm:p-6">
-                <div class:list={['w-28 shrink-0 sm:w-36', reading.length === 1 && 'lg:w-44']} transition:name={`book-cover-${book.id}`}>
+                <div class:list={['w-24 shrink-0 sm:w-32', reading.length === 1 && 'lg:w-44']} transition:name={`book-cover-${book.id}`}>
                   <BookCover book={book} eager />
                 </div>
-                <div class="flex min-w-0 flex-col">
+                <div class="flex min-w-0 flex-1 flex-col">
                   <p class="text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
                   <h3 class="mt-1 text-lg leading-snug font-semibold tracking-tight sm:text-xl">
                     <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
@@ -76,18 +89,10 @@ const tiles = [
                     </a>
                   </h3>
                   <p class="mt-0.5 text-sm text-zinc-500">{book.data.authors.join(', ')}</p>
-                  <p class:list={['mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400', reading.length > 1 ? 'line-clamp-3' : 'line-clamp-4 max-w-2xl sm:text-base']}>{book.data.brief}</p>
+                  <p class:list={['mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400', reading.length > 1 ? 'line-clamp-2' : 'line-clamp-4 max-w-2xl sm:text-base']}>{book.data.brief}</p>
                   <div class="mt-auto pt-4">
-                    {book.data.progress !== undefined ? (
-                      <div>
-                        <div class="flex justify-between text-xs text-zinc-500">
-                          <span>{s.when ? `Reading ${s.when}` : 'In progress'}</span>
-                          <span class="font-mono">{book.data.progress}%</span>
-                        </div>
-                        <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-                          <div class="h-full rounded-full bg-accent-500" style={`width:${book.data.progress}%`} />
-                        </div>
-                      </div>
+                    {progressOf(book).source !== 'none' ? (
+                      <ReadingProgress book={book} caption={s.when ? `Reading ${s.when}` : undefined} />
                     ) : (
                       <p class="inline-flex items-center gap-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
                         Open my notes <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-0.5" />
@@ -103,124 +108,214 @@ const tiles = [
     )
   }
 
-  {
-    shelf.length > 0 && (
-      <section class="container-wide mt-16" aria-labelledby="shelf-title" data-shelf>
-        <div class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <h2 id="shelf-title" class="text-lg font-semibold tracking-tight">
-            Read <span class="font-normal text-zinc-400">({shelf.length})</span>
-          </h2>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="relative w-full sm:w-auto">
-              <span class="sr-only">Search books</span>
-              <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400" />
-              <input
-                type="search"
-                placeholder="Search title, author, topic"
-                class="h-9 w-full rounded-full sm:w-56 border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-                data-search-input
-              />
-            </label>
-            <label>
-              <span class="sr-only">Sort books</span>
-              <select class="h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300" data-sort>
-                <option value="date">Recently read</option>
-                <option value="rating">Highest rated</option>
-                <option value="title">Title A–Z</option>
-              </select>
-            </label>
-          </div>
-        </div>
+  <section class="container-wide mt-16" aria-labelledby="library-title" data-shelf-root>
+    <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <h2 id="library-title" class="text-lg font-semibold tracking-tight">
+        Library <span class="font-normal text-zinc-400" data-count>({books.length})</span>
+      </h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="relative w-full sm:w-auto">
+          <span class="sr-only">Search books</span>
+          <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400" />
+          <input
+            type="search"
+            placeholder="Search title, author, topic"
+            class="h-9 w-full rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none sm:w-56 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+            data-search-input
+          />
+        </label>
+        <label>
+          <span class="sr-only">Filter by status</span>
+          <select class={select} data-status-select>
+            <option value="all">Any status</option>
+            {statuses.map((s) => <option value={s}>{bookStatuses[s]} ({statusCounts.get(s)})</option>)}
+          </select>
+        </label>
+        <label>
+          <span class="sr-only">Sort books</span>
+          <select class={select} data-sort>
+            <option value="date">Recently read</option>
+            <option value="progress">Most progress</option>
+            <option value="rating">Highest rated</option>
+            <option value="title">Title A–Z</option>
+            <option value="author">Author A–Z</option>
+            <option value="pages">Longest first</option>
+          </select>
+        </label>
+        <label class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          <input type="checkbox" class="accent-accent-500" data-group-toggle />
+          Group by shelf
+        </label>
+      </div>
+    </div>
 
-        {topics.length > 1 && (
-          <div class="-mt-3 mb-8 flex flex-wrap gap-2" role="group" aria-label="Filter by topic">
-            <button type="button" class="chip cursor-pointer !px-3 !py-1 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900" data-topic="all" aria-pressed="true">
-              All
-            </button>
-            {topics.map((t) => (
-              <button type="button" class="chip cursor-pointer !px-3 !py-1 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900" data-topic={t} aria-pressed="false">
-                {bookTopics[t]}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div class="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-grid>
-          {shelf.map((book, i) => (
-            <BookCard book={book} eager={i < 4} />
-          ))}
-        </div>
-        <div class="hidden py-16 text-center" data-empty>
-          <p class="text-zinc-500">No book matches that search.</p>
-          <button type="button" class="btn btn-ghost mt-4" data-clear>
-            Clear search and filters
+    {
+      shelves.length > 1 && (
+        <div class="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter by shelf">
+          <button type="button" class={chip} data-shelf-chip="all" aria-pressed="true">
+            All <span class="ml-1 opacity-60">{books.length}</span>
           </button>
-        </div>
-      </section>
-    )
-  }
-
-  {
-    wishlist.length > 0 && (
-      <section class="container-wide mt-20" aria-labelledby="want-title">
-        <h2 id="want-title" class="mb-8 text-lg font-semibold tracking-tight">
-          Want to read <span class="font-normal text-zinc-400">({wishlist.length})</span>
-        </h2>
-        <div class="grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {wishlist.map((book) => (
-            <BookCard book={book} />
+          {groups.map((g) => (
+            <>
+              <span class="ml-2 text-xs font-medium tracking-wide text-zinc-400 uppercase">{g.label}</span>
+              {g.shelves.map((s) => (
+                <button type="button" class={chip} data-shelf-chip={s} aria-pressed="false" title={bookShelves[s].description}>
+                  {bookShelves[s].label} <span class="ml-1 opacity-60">{shelfCounts.get(s)}</span>
+                </button>
+              ))}
+            </>
           ))}
         </div>
-      </section>
-    )
-  }
+      )
+    }
+    <div class="mb-8 flex flex-wrap gap-2" role="group" aria-label="Filter by topic" data-topic-row hidden>
+      {
+        topics.map((t) => (
+          <button type="button" class={`${chip} !text-xs`} data-topic-chip={t} data-of={bookTopicInfo[t].shelf} aria-pressed="false">
+            {bookTopics[t]} <span class="ml-1 opacity-60">{topicCounts.get(t)}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="mt-8 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-grid>
+      {
+        shelves.map((s) => (
+          <div class="col-span-full -mb-4 border-b border-zinc-200 pb-3 first:mt-0 dark:border-zinc-800" data-heading-for={s} hidden>
+            <h3 class="text-base font-semibold tracking-tight">{bookShelves[s].label}</h3>
+            <p class="text-sm text-zinc-500">{bookShelves[s].description}</p>
+          </div>
+        ))
+      }
+      {books.map((book, i) => <BookCard book={book} eager={i < 4} />)}
+    </div>
+    <div class="hidden py-16 text-center" data-empty>
+      <p class="text-zinc-500">No book matches those filters.</p>
+      <button type="button" class="btn btn-ghost mt-4" data-clear>Clear search and filters</button>
+    </div>
+  </section>
 </BaseLayout>
 
 <script>
+  // The library's filters and sorting run in the browser on the cards' data-* attributes,
+  // and are kept in the address (?shelf=markets&sort=progress) so a filtered view can be shared.
   function init() {
-    const root = document.querySelector<HTMLElement>('[data-shelf]');
+    const root = document.querySelector<HTMLElement>('[data-shelf-root]');
     if (!root) return;
     const grid = root.querySelector<HTMLElement>('[data-grid]')!;
     const cards = [...grid.querySelectorAll<HTMLElement>('[data-book]')];
+    const headings = [...grid.querySelectorAll<HTMLElement>('[data-heading-for]')];
     const search = root.querySelector<HTMLInputElement>('[data-search-input]')!;
     const sort = root.querySelector<HTMLSelectElement>('[data-sort]')!;
-    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-topic]')];
+    const status = root.querySelector<HTMLSelectElement>('[data-status-select]')!;
+    const groupToggle = root.querySelector<HTMLInputElement>('[data-group-toggle]')!;
+    const shelfChips = [...root.querySelectorAll<HTMLButtonElement>('[data-shelf-chip]')];
+    const topicRow = root.querySelector<HTMLElement>('[data-topic-row]')!;
+    const topicChips = [...root.querySelectorAll<HTMLButtonElement>('[data-topic-chip]')];
     const empty = root.querySelector<HTMLElement>('[data-empty]')!;
-    let topic = 'all';
+    const countEl = root.querySelector<HTMLElement>('[data-count]')!;
+    const shelfOrder = headings.map((h) => h.dataset.headingFor!);
+
+    const params = new URLSearchParams(location.search);
+    let shelf = params.get('shelf') ?? 'all';
+    let topic = params.get('topic') ?? 'all';
+    search.value = params.get('q') ?? '';
+    if (params.get('sort')) sort.value = params.get('sort')!;
+    if (params.get('status')) status.value = params.get('status')!;
+    groupToggle.checked = params.get('group') === 'shelf';
+
+    const num = (el: HTMLElement, key: string) => Number(el.dataset[key] ?? 0);
+    const compare = (a: HTMLElement, b: HTMLElement) => {
+      switch (sort.value) {
+        case 'title':
+          return (a.dataset.title ?? '').localeCompare(b.dataset.title ?? '');
+        case 'author':
+          return (a.dataset.author ?? '').localeCompare(b.dataset.author ?? '') || (a.dataset.title ?? '').localeCompare(b.dataset.title ?? '');
+        case 'rating':
+          return num(b, 'rating') - num(a, 'rating') || num(b, 'date') - num(a, 'date');
+        case 'progress':
+          return num(b, 'progress') - num(a, 'progress') || (a.dataset.title ?? '').localeCompare(b.dataset.title ?? '');
+        case 'pages':
+          return num(b, 'pages') - num(a, 'pages');
+        default:
+          // Keep the build's order (reading first, then newest) when dates tie.
+          return num(b, 'date') - num(a, 'date') || cards.indexOf(a) - cards.indexOf(b);
+      }
+    };
+
+    const syncUrl = () => {
+      const p = new URLSearchParams();
+      if (shelf !== 'all') p.set('shelf', shelf);
+      if (topic !== 'all') p.set('topic', topic);
+      if (status.value !== 'all') p.set('status', status.value);
+      if (sort.value !== 'date') p.set('sort', sort.value);
+      if (groupToggle.checked) p.set('group', 'shelf');
+      if (search.value.trim()) p.set('q', search.value.trim());
+      const qs = p.toString();
+      history.replaceState(history.state, '', `${location.pathname}${qs ? `?${qs}` : ''}`);
+    };
 
     const apply = () => {
       const q = search.value.trim().toLowerCase();
+      shelfChips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.shelfChip === shelf)));
+      const shelfTopics = topicChips.filter((c) => c.dataset.of === shelf);
+      topicRow.hidden = shelf === 'all' || shelfTopics.length < 2;
+      topicChips.forEach((c) => {
+        c.hidden = c.dataset.of !== shelf;
+        c.setAttribute('aria-pressed', String(c.dataset.topicChip === topic));
+      });
+
       let shown = 0;
       cards.forEach((card) => {
-        const match = (topic === 'all' || card.dataset.topic === topic) && (!q || (card.dataset.search ?? '').includes(q));
+        const match =
+          (shelf === 'all' || card.dataset.shelf === shelf) &&
+          (topic === 'all' || card.dataset.topic === topic) &&
+          (status.value === 'all' || card.dataset.status === status.value) &&
+          (!q || (card.dataset.search ?? '').includes(q));
         card.hidden = !match;
         if (match) shown++;
       });
-      const by = sort.value;
-      const sorted = [...cards].sort((a, b) => {
-        if (by === 'title') return (a.dataset.title ?? '').localeCompare(b.dataset.title ?? '');
-        if (by === 'rating') return Number(b.dataset.rating) - Number(a.dataset.rating) || Number(b.dataset.date) - Number(a.dataset.date);
-        return Number(b.dataset.date) - Number(a.dataset.date);
-      });
-      sorted.forEach((c) => grid.appendChild(c));
+
+      const sorted = [...cards].sort(compare);
+      if (groupToggle.checked) {
+        for (const s of shelfOrder) {
+          const heading = headings.find((h) => h.dataset.headingFor === s)!;
+          const inShelf = sorted.filter((c) => c.dataset.shelf === s);
+          heading.hidden = !inShelf.some((c) => !c.hidden);
+          grid.append(heading, ...inShelf);
+        }
+      } else {
+        headings.forEach((h) => (h.hidden = true));
+        grid.append(...sorted);
+      }
+      countEl.textContent = shown === cards.length ? `(${cards.length})` : `(${shown} of ${cards.length})`;
       empty.classList.toggle('hidden', shown > 0);
+      syncUrl();
     };
 
-    chips.forEach((chip) =>
+    shelfChips.forEach((chip) =>
       chip.addEventListener('click', () => {
-        topic = chip.dataset.topic!;
-        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        shelf = chip.dataset.shelfChip!;
+        topic = 'all';
+        apply();
+      }),
+    );
+    topicChips.forEach((chip) =>
+      chip.addEventListener('click', () => {
+        topic = topic === chip.dataset.topicChip ? 'all' : chip.dataset.topicChip!;
         apply();
       }),
     );
     search.addEventListener('input', apply);
-    sort.addEventListener('change', apply);
+    [sort, status, groupToggle].forEach((el) => el.addEventListener('change', apply));
     root.querySelector('[data-clear]')?.addEventListener('click', () => {
       search.value = '';
+      shelf = 'all';
       topic = 'all';
-      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.topic === 'all')));
+      status.value = 'all';
       apply();
     });
+    apply();
   }
   document.addEventListener('astro:page-load', init);
 </script>

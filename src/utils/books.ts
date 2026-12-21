@@ -1,10 +1,22 @@
 import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
-import { bookTopics, type BookStatus } from '@/config/site';
+import { bookShelves, bookTopicInfo, bookTopics, type BookShelf, type BookStatus } from '@/config/site';
+import { readingProgress, type ReadingProgress } from '@/lib/books/progress';
 import { daysBetween, formatPartialDate, partialDateStart } from './dates';
 
 export type Book = CollectionEntry<'books'>;
 
-const statusOrder: Record<BookStatus, number> = { reading: 0, paused: 1, finished: 2, want: 3 };
+const statusOrder: Record<BookStatus, number> = { reading: 0, reference: 1, paused: 2, finished: 3, want: 4 };
+
+/** The shelf (broad category) a book sits on, from its topic. */
+export const shelfOf = (book: Book): BookShelf => bookTopicInfo[book.data.topic].shelf;
+export const shelfLabel = (book: Book) => bookShelves[shelfOf(book)].label;
+
+/** Chapter-based progress (or the percent, for books without chapters). */
+export const progressOf = (book: Book): ReadingProgress => readingProgress(book.data);
+
+/** Books whose progress is worth showing: started but not finished. */
+export const showsProgress = (book: Book) =>
+  ['reading', 'reference', 'paused'].includes(book.data.status) && progressOf(book).source !== 'none';
 
 /** The date a book is sorted and grouped by: when I finished it, else when I started it. */
 export function bookDate(book: Book): string | undefined {
@@ -30,6 +42,8 @@ export interface ShelfStats {
   pages: number;
   reading: number;
   topics: number;
+  shelves: number;
+  chapters: number;
   thisYear: number;
 }
 
@@ -41,14 +55,15 @@ export function shelfStats(books: Book[], now = new Date()): ShelfStats {
     // Pages of finished books, plus the part read of books in progress.
     pages: Math.round(
       books.reduce((sum, b) => {
-        const pages = b.data.pages ?? 0;
-        if (b.data.status === 'finished') return sum + pages;
-        if (b.data.status === 'reading' && b.data.progress) return sum + (pages * b.data.progress) / 100;
-        return sum;
+        if (b.data.status === 'want') return sum;
+        return sum + ((b.data.pages ?? 0) * progressOf(b).percent) / 100;
       }, 0),
     ),
     reading: books.filter((b) => b.data.status === 'reading').length,
     topics: new Set(books.map((b) => b.data.topic)).size,
+    shelves: new Set(books.filter((b) => b.data.status !== 'want').map(shelfOf)).size,
+    // Chapters read in books that count them.
+    chapters: books.reduce((sum, b) => sum + (progressOf(b).source === 'chapters' ? progressOf(b).read : 0), 0),
     thisYear: finished.filter((b) => b.data.finished?.startsWith(year)).length,
   };
 }
@@ -64,6 +79,8 @@ export function readingSummary(book: Book): { label: string; when?: string; days
       return { label: 'Reading now', when: started ? `since ${formatPartialDate(started)}` : undefined };
     case 'paused':
       return { label: 'Paused', when: started ? `started ${formatPartialDate(started)}` : undefined };
+    case 'reference':
+      return { label: 'Reference', when: started ? `since ${formatPartialDate(started)}` : undefined };
     default:
       return { label: 'Want to read' };
   }
@@ -71,23 +88,12 @@ export function readingSummary(book: Book): { label: string; when?: string; days
 
 export const topicLabel = (book: Book) => bookTopics[book.data.topic];
 
-/** Deep, readable colours per topic for designed covers; each book picks one from its slug, or sets `color`. */
-const coverPalettes: Record<keyof typeof bookTopics, string[]> = {
-  architecture: ['#1d3a5c', '#24466e', '#1b3550'],
-  ai: ['#0f4f44', '#134a52', '#173f35'],
-  programming: ['#3a2d63', '#45285a', '#2f2a55'],
-  robotics: ['#5b2c12', '#4d2a18', '#622f0f'],
-  finance: ['#4c3b05', '#3f3510', '#57430a'],
-  math: ['#4a1f33', '#3f2140', '#55203a'],
-  growth: ['#2c4a1f', '#29421d', '#35511f'],
-  other: ['#33363d', '#2e3238', '#3a3d44'],
-};
-
+/** Designed covers take a colour from their shelf's palette (src/data/taxonomy.json), picked by slug, unless the book sets `color`. */
 export function coverColor(book: Book): string {
   if (book.data.color) return book.data.color;
-  const palette = coverPalettes[book.data.topic];
+  const palette = bookShelves[shelfOf(book)].palette;
   const hash = [...book.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11);
-  return palette[hash % palette.length]!;
+  return palette[hash % palette.length] ?? '#33363d';
 }
 
 export interface RelatedLink {

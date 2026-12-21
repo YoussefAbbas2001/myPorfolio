@@ -1,4 +1,5 @@
 ---
+import { pageCopy } from '@/data/pages';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import { projectCategories, type ProjectCategory } from '@/config/site';
@@ -9,16 +10,15 @@ const counts = projects.reduce<Record<string, number>>((acc, p) => ((acc[p.data.
 const categories = (Object.keys(projectCategories) as ProjectCategory[]).filter((c) => counts[c]);
 const filterBtn =
   'rounded-full border px-3 py-1.5 text-sm transition border-zinc-200 text-zinc-600 hover:border-zinc-400 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
+const copy = pageCopy('projects');
 ---
 
-<BaseLayout title="Projects" description="Projects by Youssef Abbas across AI, computer vision, robotics, simulation and embedded systems.">
+<BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
-    <p class="eyebrow mb-2">Projects</p>
-    <h1 class="page-title">Things I've built</h1>
-    <p class="page-intro">
-      From sensor fusion on autonomous platforms to real-time C++ simulators and competition robots. Each project has its own page with the details, stack and demos.
-    </p>
+    <p class="eyebrow mb-2">{copy.eyebrow}</p>
+    <h1 class="page-title">{copy.heading}</h1>
+    <p class="page-intro">{copy.intro}</p>
     </div>
 
     <div class="mt-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter projects by category" data-filters>

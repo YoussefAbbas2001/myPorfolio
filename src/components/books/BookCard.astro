@@ -2,8 +2,10 @@
 /** A book on the shelf: its cover (which tilts open on hover) and the essentials. Click opens the book's page. */
 import BookCover from './BookCover.astro';
 import RatingStars from './RatingStars.astro';
+import ReadingProgress from './ReadingProgress.astro';
 import { url } from '@/utils';
-import { bookDate, readingSummary, topicLabel, type Book } from '@/utils/books';
+import { bookShelves } from '@/config/site';
+import { bookDate, progressOf, readingSummary, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
 import { partialDateStart } from '@/utils/dates';
 
 interface Props {
@@ -11,8 +13,10 @@ interface Props {
   eager?: boolean;
 }
 const { book, eager = false } = Astro.props;
-const { title, authors, rating, status, topic, tags, progress } = book.data;
+const { title, authors, rating, status, topic, tags, pages } = book.data;
 const summary = readingSummary(book);
+const progress = progressOf(book);
+const shelf = shelfOf(book);
 const date = bookDate(book);
 const year = date?.slice(0, 4);
 ---
@@ -21,11 +25,16 @@ const year = date?.slice(0, 4);
   class="bk-card group relative flex flex-col"
   data-book
   data-topic={topic}
+  data-shelf={shelf}
+  data-group={bookShelves[shelf].group}
   data-status={status}
   data-title={title.toLowerCase()}
+  data-author={(authors[0]?.split(' ').at(-1) ?? '').toLowerCase()}
   data-rating={rating ?? 0}
+  data-progress={progress.percent}
+  data-pages={pages ?? 0}
   data-date={date ? partialDateStart(date).getTime() : 0}
-  data-search={[title, authors.join(' '), tags.join(' '), topicLabel(book)].join(' ').toLowerCase()}
+  data-search={[title, authors.join(' '), tags.join(' '), topicLabel(book), shelfLabel(book)].join(' ').toLowerCase()}
 >
   <div class="bk-stage">
     <div class="bk-tilt" transition:name={`book-cover-${book.id}`}>
@@ -49,7 +58,7 @@ const year = date?.slice(0, 4);
               <span class="relative inline-flex size-1.5 rounded-full bg-accent-500" />
             </span>
             {summary.label}
-            {progress !== undefined && <span class="font-mono">{progress}%</span>}
+            {progress.source !== 'none' && <span class="font-mono">{progress.percent}%</span>}
           </span>
         ) : status === 'finished' ? (
           <span>{year ? `Read ${year}` : 'Read'}</span>
@@ -59,6 +68,14 @@ const year = date?.slice(0, 4);
       }
       {rating && <RatingStars rating={rating} size={13} />}
     </div>
+    {
+      showsProgress(book) && (
+        <div class="mt-2">
+          <ReadingProgress book={book} size="sm" />
+          {progress.label && <p class="mt-1 text-[11px] text-zinc-500">{progress.label}</p>}
+        </div>
+      )
+    }
   </div>
 </article>
 

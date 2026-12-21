@@ -1,0 +1,76 @@
+---
+/**
+ * "Chapters" section on a book's page: every chapter as a row (with its title when the book lists them),
+ * marked read or not. For a plain count ("10 chapters read") it shows the count without guessing which ones.
+ */
+import Icon from '@/components/Icon.astro';
+import { formatChapterList } from '@/lib/books/progress';
+import { progressOf, type Book } from '@/utils/books';
+
+interface Props {
+  book: Book;
+}
+const { book } = Astro.props;
+const p = progressOf(book);
+const titles = book.data.chapterTitles;
+const read = new Set(p.positions ?? []);
+const Unit = p.unitPlural.charAt(0).toUpperCase() + p.unitPlural.slice(1);
+const known = p.positions !== null;
+const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: i + 1, title: titles[i], done: read.has(i + 1) })) : [];
+---
+
+{
+  p.source === 'chapters' && p.total && (
+    <section aria-labelledby="chapters" class="mt-16 first:mt-0">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="chapters" class="text-2xl font-semibold tracking-tight">{Unit}</h2>
+        <p class="text-sm text-zinc-500">
+          {p.label} read
+          {known && p.positions!.length > 0 && <span> ({formatChapterList(p.positions!)})</span>} · <span class="font-mono">{p.percent}%</span>
+        </p>
+      </div>
+      {
+        rows.length > 0 ? (
+          <ol class:list={['mt-6 grid gap-2', titles.length ? 'sm:grid-cols-2' : 'grid-cols-[repeat(auto-fill,minmax(3rem,1fr))]']}>
+            {rows.map((r) =>
+              titles.length ? (
+                <li
+                  class:list={[
+                    'flex items-start gap-3 rounded-xl border px-3.5 py-2.5 text-sm',
+                    r.done
+                      ? 'border-accent-500/30 bg-accent-50 text-zinc-900 dark:bg-accent-500/10 dark:text-zinc-100'
+                      : 'border-zinc-200 text-zinc-500 dark:border-zinc-800',
+                  ]}
+                >
+                  <span class="w-6 shrink-0 font-mono text-xs leading-5 opacity-70">{r.n}</span>
+                  <span class="flex-1 leading-5">{r.title ?? `${p.unit} ${r.n}`}</span>
+                  {r.done && <Icon name="check" size={16} class="mt-0.5 shrink-0 text-accent-600 dark:text-accent-400" />}
+                  <span class="sr-only">{r.done ? '(read)' : '(not read yet)'}</span>
+                </li>
+              ) : (
+                <li
+                  class:list={[
+                    'grid h-11 place-items-center rounded-lg font-mono text-sm',
+                    r.done ? 'bg-accent-500 text-white dark:text-zinc-950' : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-900',
+                  ]}
+                  title={`${p.unit} ${r.n}: ${r.done ? 'read' : 'not read yet'}`}
+                >
+                  {r.n}
+                  <span class="sr-only">{r.done ? '(read)' : '(not read yet)'}</span>
+                </li>
+              ),
+            )}
+          </ol>
+        ) : (
+          <div class="mt-6 max-w-xl">
+            <div class="flex h-2 gap-[2px]" aria-hidden="true">
+              {Array.from({ length: Math.min(p.total, 60) }, (_, i) => (
+                <span class:list={['h-full flex-1 first:rounded-l-full last:rounded-r-full', i < Math.round((p.read / p.total!) * Math.min(p.total!, 60)) ? 'bg-accent-500' : 'bg-zinc-200 dark:bg-zinc-800']} />
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </section>
+  )
+}

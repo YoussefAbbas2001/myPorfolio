@@ -1,7 +1,7 @@
 ---
 /**
  * Admin mode. After signing in at /admin, this browser shows a small bar with "Edit this page"
- * on articles, projects, labs and books. For everyone else it stays hidden and the site is read-only:
+ * on articles, projects, labs and books, plus links to the analytics dashboard and the editor. For everyone else it stays hidden and the site is read-only:
  * nothing is rendered visibly and no data is loaded.
  */
 import { url } from '@/utils';
@@ -55,7 +55,8 @@ const newLinks = [
       }
     </div>
   </details>
-  <a href={admin} class="btn btn-ghost !border-transparent !py-1.5" data-astro-reload>Dashboard</a>
+  <a href={url('/admin/analytics')} class="btn btn-ghost !border-transparent !py-1.5">Analytics</a>
+  <a href={admin} class="btn btn-ghost !border-transparent !py-1.5" data-astro-reload>Editor</a>
   <button type="button" class="btn btn-ghost !border-transparent !py-1.5 text-zinc-500" data-admin-exit title="Sign out of admin mode on this browser">Exit</button>
 </div>
 
@@ -81,6 +82,7 @@ const newLinks = [
     bar.classList.toggle('flex', signedIn);
     bar.querySelector<HTMLButtonElement>('[data-admin-exit]')!.onclick = () => {
       localStorage.removeItem(ADMIN);
+      localStorage.removeItem('portfolio:analytics');
       localStorage.setItem(CMS_USER, '{}');
       bar.classList.add('hidden');
       bar.classList.remove('flex');

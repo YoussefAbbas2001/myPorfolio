@@ -6,6 +6,7 @@
  */
 import { ClientRouter } from 'astro:transitions';
 import SEO, { type SEOProps } from '@/components/SEO.astro';
+import Analytics from '@/components/Analytics.astro';
 import { site } from '@/config/site';
 import { url } from '@/utils';
 
@@ -23,6 +24,7 @@ const props = Astro.props;
 <link rel="sitemap" href={url('/sitemap-index.xml')} />
 <link rel="alternate" type="application/rss+xml" title={`${site.name} · Articles`} href={url('/rss.xml')} />
 <SEO {...props} />
+{!props.noindex && <Analytics />}
 <slot />
 <script is:inline>
   // Apply the theme before paint to avoid a flash. Dark by default, unless the visitor chose light.

@@ -90,12 +90,16 @@ authors: [Author Name]
 # publisher: Publisher
 # pages: 300
 # format: print            # print | ebook | audiobook | online
-topic: architecture        # architecture | ai | programming | robotics | finance | math | growth | other
+topic: architecture        # a key from bookTopics in src/data/taxonomy.json (it decides the shelf)
 tags: []
-status: reading            # reading | finished | paused | want
+status: reading            # reading | finished | reference | paused | want
 started: ${today.slice(0, 7)}          # YYYY, YYYY-MM or YYYY-MM-DD
 # finished: ${today}
-# progress: 10             # percent read (for books you're reading)
+# chapters: 12             # how many chapters the book has
+# chaptersRead: 1-4        # which ones you've read: 1-4, or [1-3, 7, 9-11] for a reference book; or a count: 4
+# unit: chapter            # what is counted: chapter, item, pattern, lesson…
+# chapterTitles: []        # optional chapter names, shown as a chapter map on the book's page
+# progress: 10             # percent read, only for books without chapter numbers
 # rating: 4                # 1 to 5
 # cover: ./cover.webp      # a photo of the cover in this folder; leave out for a designed cover
 # color: "#1d3a5c"         # background of the designed cover

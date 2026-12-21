@@ -1,0 +1,9 @@
+{
+  "provider": "goatcounter",
+  "goatcounter": {
+    "code": "",
+    "endpoint": ""
+  },
+  "countAdminVisits": false,
+  "trackEvents": true
+}
