@@ -9,6 +9,7 @@ import profile from '@/data/profile.json';
 import navigation from '@/data/navigation.json';
 import taxonomy from '@/data/taxonomy.json';
 import analyticsSettings from '@/data/analytics.json';
+import { goatcounterEndpoint } from '@/lib/analytics/settings';
 
 export const site = {
   ...profile,
@@ -77,7 +78,7 @@ export interface AnalyticsSettings {
   /** Which service counts visits. Only "goatcounter" is built in; see src/lib/analytics to add another. */
   provider: 'goatcounter' | 'none';
   goatcounter: {
-    /** Your GoatCounter site code: "abc" for https://abc.goatcounter.com. Empty turns analytics off. */
+    /** Your GoatCounter site code: "abc" for https://abc.goatcounter.com (a pasted address or snippet works too). Empty turns analytics off. */
     code: string;
     /** Only for a self-hosted GoatCounter, e.g. https://stats.example.com. */
     endpoint: string;
@@ -93,7 +94,5 @@ export const analytics = analyticsSettings as AnalyticsSettings;
 /** The GoatCounter address (no trailing slash), or null when analytics is off. */
 export function analyticsEndpoint(settings: AnalyticsSettings = analytics): string | null {
   if (settings.provider !== 'goatcounter') return null;
-  const { code, endpoint } = settings.goatcounter;
-  if (endpoint) return endpoint.replace(/\/$/, '');
-  return code ? `https://${code}.goatcounter.com` : null;
+  return goatcounterEndpoint(settings.goatcounter.code, settings.goatcounter.endpoint);
 }
