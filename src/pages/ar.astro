@@ -1,0 +1,47 @@
+---
+/**
+ * /ar: a short profile in Arabic, for people who search for the owner's name in Arabic.
+ * The text is in src/data/profile.json under "arabic". The rest of the site stays in English.
+ */
+import '@fontsource-variable/readex-pro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { site } from '@/config/site';
+import { url } from '@/utils';
+
+const ar = site.arabic;
+// In right-to-left text a trailing "+" jumps to the wrong side ("++C"). A left-to-right mark keeps it in place.
+const paragraphs = ar.bio.split(/\n\s*\n/).map((p) => p.replaceAll('C++', 'C++\u200e'));
+---
+
+<BaseLayout
+  title={ar.name}
+  fullTitle={`${ar.name} | ${site.name} · ${ar.role}`}
+  type="profile"
+  locale="ar_EG"
+  description={ar.description}
+  alternates={[
+    { lang: 'en', path: '/about/' },
+    { lang: 'ar', path: '/ar/' },
+  ]}
+>
+  <section lang="ar" dir="rtl" class="container-page pt-16 text-center sm:pt-24" style="font-family: 'Readex Pro Variable', sans-serif">
+    <img
+      src={url(site.avatar)}
+      alt={ar.name}
+      width="128"
+      height="128"
+      class="mx-auto mb-6 size-28 rounded-full object-cover ring-1 ring-zinc-200 sm:size-32 dark:ring-zinc-800"
+    />
+    <h1 class="page-title">{ar.heading}</h1>
+    <p class="mt-3 text-lg font-medium text-zinc-500">{ar.role}</p>
+    <div class="mx-auto mt-8 max-w-3xl space-y-5 text-base leading-loose text-zinc-600 sm:text-lg sm:leading-loose dark:text-zinc-400">
+      {paragraphs.map((para) => <p>{para}</p>)}
+    </div>
+    <div class="mt-10 flex flex-wrap justify-center gap-3">
+      <a href={url('/projects')} class="btn btn-primary">{ar.projectsLabel}</a>
+      <a href={url('/articles')} class="btn btn-ghost">{ar.articlesLabel}</a>
+      <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-ghost">{ar.cvLabel}</a>
+      <a href={url('/about')} hreflang="en" class="btn btn-ghost">{ar.englishLabel}</a>
+    </div>
+  </section>
+</BaseLayout>

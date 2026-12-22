@@ -126,6 +126,13 @@ same pattern: add the key, read it with `pageCopy()`.
 - Providers implement one interface (`AnalyticsProvider` in `lib/analytics/types.ts`). Adding Plausible or Umami
   means one new file and one line in `lib/analytics/index.ts`; the dashboard doesn't change. See ADR 0003.
 
+### Search engines
+
+- `components/SEO.astro` writes the title, description, canonical address, language alternates and schema.org data
+  of every page. The data comes from `lib/seo/schema.ts`; all pages describe one `Person`, built from `src/data/`.
+- `/ar` is a short Arabic profile (text in `profile.json`, under `arabic`). It is paired with `/about` as its translation.
+- The Netlify mirror is built with the real domain as `SITE_URL`, so its pages point to the original.
+
 ### Admin
 
 - `/admin` (`public/admin/index.html`) asks for a username and password, decrypts `credentials.json` with
