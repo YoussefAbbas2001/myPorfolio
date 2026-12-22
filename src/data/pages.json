@@ -40,9 +40,16 @@
   },
   "papers": {
     "title": "Papers",
-    "description": "Research papers read and reviewed by {name}: what each paper does, what works and what doesn't.",
+    "description": "Research papers {name} has read, with a short summary and notes for each.",
     "eyebrow": "Papers",
     "heading": "Papers I've read",
-    "intro": "Research papers with my own review of each: the idea, what convinced me and what didn't."
+    "intro": "Research papers I've studied, kept like my books. Open one for what it's about and my notes."
+  },
+  "publications": {
+    "title": "Publications",
+    "description": "Research papers {name} is working on and has published.",
+    "eyebrow": "Publications",
+    "heading": "My research",
+    "intro": "Papers I'm taking part in, from work in progress to published."
   }
 }

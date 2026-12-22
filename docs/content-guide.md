@@ -133,8 +133,19 @@ npm run new:paper "Paper title"
   so text under the frontmatter isn't shown.
 - **Papers** (`src/content/papers/<slug>/index.mdx`) each get a page at `/papers/<slug>`. `verdict`, `strengths`,
   `weaknesses` and `rating` summarise your opinion, and the text under the frontmatter is the full review.
+  `cover: ./cover.webp` is a picture of the paper's first page; a drawn page is shown without it.
 - Both use the same `topic` values as books. A menu link with a `collection` in `navigation.json` stays hidden until
-  that collection has a published entry, so **Papers appears in the menu with your first review**.
+  that collection has a published entry, so an empty shelf never shows up in the menu.
+
+## Add one of your own papers
+
+```bash
+npm run new:publication "Title of your paper"
+```
+
+It's listed on `/publications`. Move `status` along as the paper does: `progress`, `submitted` (shown as "Under review"),
+`accepted`, `published`. A published paper needs a `venue` and a `published` date. Add `authors` once your co-authors agree
+to be named, then `abstract`, `bibtex` and `links` when it's out.
 
 ## EGX guide (bilingual, English / Arabic)
 
@@ -171,7 +182,7 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation (including the Teaching and Knowledge menus: icons, descriptions, section headings) | `src/data/navigation.json` |
 | Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
-| Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses or Papers page | `src/data/pages.json` (or /admin → Page text) |
+| Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses, Papers or Publications page | `src/data/pages.json` (or /admin → Page text) |
 | Turn analytics on or off | `src/data/analytics.json` (or /admin → Analytics), see [analytics.md](analytics.md) |
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
 | Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |

@@ -1,0 +1,47 @@
+---
+/** A paper on the shelf, next to the books: its first page, what it is, and when I read it. */
+import Icon from '@/components/Icon.astro';
+import ShelfStage from '@/components/ShelfStage.astro';
+import RatingStars from '@/components/books/RatingStars.astro';
+import { bookTopics, paperStatuses } from '@/config/site';
+import { url } from '@/utils';
+import { formatPartialDate } from '@/utils/dates';
+import type { Paper } from '@/utils/learning';
+import PaperCover from './PaperCover.astro';
+
+interface Props {
+  paper: Paper;
+}
+const { paper } = Astro.props;
+const d = paper.data;
+const authors = d.authors.length > 2 ? `${d.authors[0]} et al.` : d.authors.join(', ');
+---
+
+<article class="paper group relative flex flex-col">
+  <ShelfStage name={`paper-cover-${paper.id}`}>
+    <PaperCover paper={paper} />
+  </ShelfStage>
+  <div class="mt-4 flex flex-1 flex-col">
+    <p class="truncate text-xs font-medium text-accent-600 dark:text-accent-400">{bookTopics[d.topic]}</p>
+    <h2 class="mt-1 text-base leading-snug font-semibold tracking-tight">
+      <a href={url(`/papers/${paper.id}`)} class="after:absolute after:inset-0 focus-visible:outline-none">{d.title}</a>
+    </h2>
+    <p class="mt-0.5 text-sm text-zinc-500">{authors} · {[d.venue, d.year].filter(Boolean).join(' ')}</p>
+    {d.verdict && <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{d.verdict}</p>}
+    <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3 text-xs text-zinc-500">
+      <span class="inline-flex items-center gap-1.5">
+        {d.status === 'read' && <Icon name="check" size={14} class="text-accent-600 dark:text-accent-400" />}
+        {paperStatuses[d.status]}{d.status === 'read' && d.read && ` ${formatPartialDate(d.read)}`}
+      </span>
+      {d.rating && <RatingStars rating={d.rating} size={13} />}
+    </div>
+  </div>
+</article>
+
+<style>
+  .paper:focus-within {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 8px;
+    border-radius: 0.5rem;
+  }
+</style>

@@ -419,7 +419,7 @@ collections:
         # @generated paperStatuses (from src/data/taxonomy.json, run npm run admin:sync)
         options:
           - { label: Reading now, value: reading }
-          - { label: Reviewed, value: read }
+          - { label: Read, value: read }
           - { label: Want to read, value: want }
         # @end generated
       - name: topic
@@ -452,6 +452,7 @@ collections:
       - { name: strengths, label: What works, widget: list, required: false, field: { name: point, label: Point, widget: text } }
       - { name: weaknesses, label: "What doesn't", widget: list, required: false, field: { name: point, label: Point, widget: text } }
       - { name: rating, label: My rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - { name: cover, label: First page, widget: image, required: false, hint: 'A picture of the first page, shown like a book cover. A drawn page is used when empty.' }
       - { name: read, label: Read on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
       - name: links
         label: Links
@@ -464,6 +465,81 @@ collections:
       - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
       - { name: body, label: My review, widget: richtext, required: false }
+
+  # ---------------------------------------------------------------- Publications
+  - name: publications
+    label: Publications
+    label_singular: Publication
+    description: Your own papers, from work in progress to published, listed at /publications.
+    folder: src/content/publications
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{status}}'
+    sortable_fields: [title, status, published]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - name: status
+        label: Status
+        widget: select
+        default: progress
+        # @generated publicationStatuses (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: In progress, value: progress }
+          - { label: Under review, value: submitted }
+          - { label: Accepted, value: accepted }
+          - { label: Published, value: published }
+        # @end generated
+      - { name: authors, label: Authors, widget: list, required: false, hint: 'In order, once your co-authors agree to be named.' }
+      - { name: affiliation, label: Departments or labs, widget: string, required: false }
+      - { name: venue, label: Conference or journal, widget: string, required: false, hint: 'Needed once the paper is published.' }
+      - { name: published, label: Published on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD. Needed once the paper is published.' }
+      - name: topic
+        label: Topic
+        widget: select
+        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: "Software engineering › Software architecture", value: architecture }
+          - { label: "Software engineering › Design patterns & clean code", value: craft }
+          - { label: "Software engineering › Languages & C++", value: programming }
+          - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "AI & data › AI & machine learning", value: ai }
+          - { label: "AI & data › Computer vision", value: vision }
+          - { label: "Robotics & embedded › Robotics & control", value: robotics }
+          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
+          - { label: "Math & science › Signals & systems", value: signals }
+          - { label: "Math & science › Math & statistics", value: math }
+          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
+          - { label: "Stock market & investing › Technical analysis", value: technical }
+          - { label: "Stock market & investing › Investing & personal finance", value: finance }
+          - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Career & personal growth", value: growth }
+          - { label: "Beyond tech › Business & management", value: business }
+          - { label: "Beyond tech › History & biography", value: history }
+          - { label: "Beyond tech › Fiction", value: fiction }
+          - { label: "Beyond tech › Other", value: other }
+        # @end generated
+      - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 400 characters).' }
+      - { name: abstract, label: Abstract, widget: text, required: false }
+      - { name: bibtex, label: BibTeX citation, widget: text, required: false }
+      - name: links
+        label: Links
+        widget: object
+        required: false
+        fields:
+          - { name: paper, label: Paper (DOI or publisher), widget: string, required: false }
+          - { name: preprint, label: Preprint, widget: string, required: false }
+          - { name: code, label: Code, widget: string, required: false }
+          - { name: data, label: Data, widget: string, required: false }
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
 
   # ---------------------------------------------------------------- Site data
   - name: site
@@ -601,6 +677,7 @@ collections:
           - { name: books, label: Books page, widget: object, fields: *pagecopy }
           - { name: courses, label: Courses page, widget: object, fields: *pagecopy }
           - { name: papers, label: Papers page, widget: object, fields: *pagecopy }
+          - { name: publications, label: Publications page, widget: object, fields: *pagecopy }
           - name: articleTag
             label: Article tag pages
             widget: object

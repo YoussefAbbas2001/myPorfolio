@@ -1,0 +1,47 @@
+---
+/**
+ * One place on a shelf: a 2:3 slot where the cover stands on the shelf line, whatever its own shape.
+ * Put it in a `.group` card, inside a grid with a 1.5rem column gap so neighbouring shelves join up.
+ */
+interface Props {
+  /** View transition name, so the cover glides to its own page. */
+  name: string;
+}
+const { name } = Astro.props;
+---
+
+<div class="stage">
+  <div class="lift" transition:name={name}><slot /></div>
+</div>
+
+<style>
+  .stage {
+    display: flex;
+    aspect-ratio: 2 / 3;
+    align-items: flex-end;
+    /* Reaches half-way into the grid gap. */
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-bottom: 5px solid var(--color-zinc-200);
+    box-shadow: 0 6px 8px -6px rgb(0 0 0 / 0.18);
+  }
+  :global(html.dark) .stage {
+    border-color: var(--color-zinc-800);
+  }
+  .lift {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  :global(.group:hover) .lift,
+  :global(.group:focus-within) .lift {
+    transform: translateY(-6px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.group:hover) .lift,
+    :global(.group:focus-within) .lift {
+      transform: none;
+    }
+  }
+</style>

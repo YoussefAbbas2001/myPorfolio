@@ -9,8 +9,38 @@
       "href": "/projects"
     },
     {
+      "label": "Publications",
+      "href": "/publications"
+    },
+    {
+      "label": "Knowledge",
+      "description": "My archive: what I've read and studied",
+      "children": [
+        {
+          "label": "Books",
+          "href": "/books",
+          "icon": "book",
+          "description": "Books I'm reading and technical references"
+        },
+        {
+          "label": "Papers",
+          "href": "/papers",
+          "icon": "paper",
+          "description": "Research papers I've read, with my notes",
+          "collection": "papers"
+        },
+        {
+          "label": "Courses taken",
+          "href": "/courses",
+          "icon": "play",
+          "description": "Courses and lectures I've completed or am following",
+          "collection": "courses"
+        }
+      ]
+    },
+    {
       "label": "Teaching",
-      "description": "Courses and articles I make for you",
+      "description": "Courses, labs and articles I make for you",
       "children": [
         {
           "label": "EGX Guide",
@@ -20,43 +50,18 @@
           "section": "Courses"
         },
         {
+          "label": "Labs",
+          "href": "/labs",
+          "icon": "flask",
+          "description": "Practical engineering experiments and technical explorations",
+          "section": "Hands-on"
+        },
+        {
           "label": "Articles",
           "href": "/articles",
           "icon": "doc",
           "description": "Technical writing, explanations, and engineering insights",
           "section": "Writing"
-        }
-      ]
-    },
-    {
-      "label": "Knowledge",
-      "description": "My archive: what I've built, read and studied",
-      "children": [
-        {
-          "label": "Labs",
-          "href": "/labs",
-          "icon": "flask",
-          "description": "Practical engineering experiments and technical explorations"
-        },
-        {
-          "label": "Books",
-          "href": "/books",
-          "icon": "book",
-          "description": "Books I'm reading and technical references"
-        },
-        {
-          "label": "Courses taken",
-          "href": "/courses",
-          "icon": "play",
-          "description": "Courses and lectures I've completed or am following",
-          "collection": "courses"
-        },
-        {
-          "label": "Papers",
-          "href": "/papers",
-          "icon": "paper",
-          "description": "Research papers I've read, with my reviews",
-          "collection": "papers"
         }
       ]
     }

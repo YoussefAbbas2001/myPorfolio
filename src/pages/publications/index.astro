@@ -1,0 +1,25 @@
+---
+import PublicationCard from '@/components/PublicationCard.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { pageCopy } from '@/data/pages';
+import { getPublications } from '@/utils/publications';
+
+const copy = pageCopy('publications');
+const publications = await getPublications();
+---
+
+<BaseLayout title={copy.title} description={copy.description} noindex={publications.length === 0}>
+  <section class="container-wide pt-16 pb-12 sm:pt-24">
+    <div class="page-header">
+      <p class="eyebrow mb-2">{copy.eyebrow}</p>
+      <h1 class="page-title">{copy.heading}</h1>
+      <p class="page-intro">{copy.intro}</p>
+    </div>
+  </section>
+  <section class="container-wide">
+    <div class="mx-auto grid max-w-4xl gap-5">
+      {publications.map((publication) => <PublicationCard publication={publication} />)}
+    </div>
+    {publications.length === 0 && <p class="text-center text-zinc-500">No publications added yet.</p>}
+  </section>
+</BaseLayout>

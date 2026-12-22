@@ -7,11 +7,13 @@ import {
   courseStatuses,
   paperStatuses,
   projectCategories,
+  publicationStatuses,
   type BookStatus,
   type BookTopic,
   type CourseStatus,
   type PaperStatus,
   type ProjectCategory,
+  type PublicationStatus,
 } from './config/site';
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
@@ -254,7 +256,7 @@ const courses = defineCollection({
 /** Papers I read, with my review: papers/<slug>/index.mdx. The review is the text under the frontmatter. /papers/<slug> */
 const papers = defineCollection({
   loader: folderEntries('./src/content/papers'),
-  schema: z.object({
+  schema: ({ image }) => z.object({
     title: z.string(),
     authors: z.array(z.string()).min(1),
     year: z.number().int(),
@@ -267,6 +269,8 @@ const papers = defineCollection({
     read: partialDate.optional(),
     /** My rating, 1 to 5. */
     rating: z.number().int().min(1).max(5).optional(),
+    /** The paper's first page (./cover.webp), shown like a book cover. A drawn page is used when empty. */
+    cover: imageField(image).optional(),
     /** What the paper is about, in two or three sentences. */
     brief: z.string().max(360),
     /** My opinion in one sentence, shown on the card. */
@@ -279,4 +283,36 @@ const papers = defineCollection({
   }),
 });
 
-export const collections = { projects, labs, articles, egxGuide, books, courses, papers };
+/** My own papers: publications/<slug>/index.mdx. All shown on /publications. */
+const publications = defineCollection({
+  loader: folderEntries('./src/content/publications'),
+  schema: z
+    .object({
+      title: z.string(),
+      status: z.enum(Object.keys(publicationStatuses) as [PublicationStatus, ...PublicationStatus[]]),
+      /** Everyone on the paper, in order. Leave empty until the co-authors agree to be named. */
+      authors: z.array(z.string()).default([]),
+      /** The departments or labs behind it. */
+      affiliation: z.string().optional(),
+      /** Conference or journal, once it's known. */
+      venue: z.string().optional(),
+      /** When it came out. */
+      published: partialDate.optional(),
+      topic: z.enum(topicKeys),
+      tags: z.array(z.string()).default([]),
+      /** What the research is about, in two or three sentences. */
+      brief: z.string().max(400),
+      abstract: z.string().optional(),
+      /** Citation text, shown with the paper once it's out. */
+      bibtex: z.string().optional(),
+      links: z.object({ paper: z.url().optional(), preprint: z.url().optional(), code: z.url().optional(), data: z.url().optional() }).default({}),
+      related: relatedPaths,
+      draft: z.boolean().default(false),
+    })
+    .refine((p) => p.status !== 'published' || (p.venue && p.published), {
+      message: 'A published paper needs a venue and a published date',
+      path: ['status'],
+    }),
+});
+
+export const collections = { projects, labs, articles, egxGuide, books, courses, papers, publications };

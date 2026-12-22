@@ -88,6 +88,12 @@ export type PaperStatus = keyof typeof taxonomy.paperStatuses;
 export const courseStatuses = taxonomy.courseStatuses as Record<CourseStatus, string>;
 export const paperStatuses = taxonomy.paperStatuses as Record<PaperStatus, string>;
 
+// ------------------------------------------------------------------ Publications
+
+/** Where one of my own papers stands, from work in progress to published. */
+export type PublicationStatus = keyof typeof taxonomy.publicationStatuses;
+export const publicationStatuses = taxonomy.publicationStatuses as Record<PublicationStatus, string>;
+
 // ------------------------------------------------------------------ Analytics
 
 export interface AnalyticsSettings {
