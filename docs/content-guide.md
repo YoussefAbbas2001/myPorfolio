@@ -126,6 +126,8 @@ npm run new:course "Course title"
 npm run new:paper "Paper title"
 ```
 
+- These are courses you **took**, shown as "Courses taken" under Knowledge. A course you **give**, like the EGX guide, is a link in the
+  Teaching menu in `navigation.json` with `"section": "Courses"`.
 - **Courses** (`src/content/courses/<slug>/index.mdx`) are cards on `/courses`: status, `lessons` and `lessonsWatched`
   for the progress bar, `takeaways`, and links to the course, your certificate and notes. They have no page of their own,
   so text under the frontmatter isn't shown.
@@ -167,7 +169,7 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Update skills | `src/data/skills.json` |
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
-| Change navigation (including the Knowledge menu: icons, descriptions) | `src/data/navigation.json` |
+| Change navigation (including the Teaching and Knowledge menus: icons, descriptions, section headings) | `src/data/navigation.json` |
 | Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
 | Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses or Papers page | `src/data/pages.json` (or /admin → Page text) |
 | Turn analytics on or off | `src/data/analytics.json` (or /admin → Analytics), see [analytics.md](analytics.md) |

@@ -1,20 +1,36 @@
 {
   "items": [
     {
-      "label": "Home",
-      "href": "/"
+      "label": "About",
+      "href": "/about"
     },
     {
       "label": "Projects",
       "href": "/projects"
     },
     {
-      "label": "About",
-      "href": "/about"
+      "label": "Teaching",
+      "description": "Courses and articles I make for you",
+      "children": [
+        {
+          "label": "EGX Guide",
+          "href": "/learn/egx",
+          "icon": "chart",
+          "description": "Educational material about the Egyptian Exchange and financial markets",
+          "section": "Courses"
+        },
+        {
+          "label": "Articles",
+          "href": "/articles",
+          "icon": "doc",
+          "description": "Technical writing, explanations, and engineering insights",
+          "section": "Writing"
+        }
+      ]
     },
     {
       "label": "Knowledge",
-      "description": "What I build, write, read and study",
+      "description": "My archive: what I've built, read and studied",
       "children": [
         {
           "label": "Labs",
@@ -23,22 +39,16 @@
           "description": "Practical engineering experiments and technical explorations"
         },
         {
-          "label": "Articles",
-          "href": "/articles",
-          "icon": "doc",
-          "description": "Technical writing, explanations, and engineering insights"
-        },
-        {
           "label": "Books",
           "href": "/books",
           "icon": "book",
           "description": "Books I'm reading and technical references"
         },
         {
-          "label": "Courses",
+          "label": "Courses taken",
           "href": "/courses",
           "icon": "play",
-          "description": "Courses and lectures I've watched or am following",
+          "description": "Courses and lectures I've completed or am following",
           "collection": "courses"
         },
         {
@@ -47,12 +57,6 @@
           "icon": "paper",
           "description": "Research papers I've read, with my reviews",
           "collection": "papers"
-        },
-        {
-          "label": "EGX Guide",
-          "href": "/learn/egx",
-          "icon": "chart",
-          "description": "Educational material about the Egyptian Exchange and financial markets"
         }
       ]
     }

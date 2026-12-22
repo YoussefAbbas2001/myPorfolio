@@ -26,6 +26,8 @@ export interface NavLink {
   description?: string;
   /** Icon shown in dropdown menus (a name from components/Icon.astro). */
   icon?: string;
+  /** Small heading above the link in dropdown menus, e.g. "Courses". Links next to each other share one. */
+  section?: string;
   /** Only show the link once this content collection has a published entry, so the menu never leads to an empty page. */
   collection?: string;
 }

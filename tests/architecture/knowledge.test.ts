@@ -1,4 +1,4 @@
-/** Checks on the Knowledge menu and the book covers, so a rename or a bad image fails before it's published. */
+/** Checks on the menus and the book covers, so a rename or a bad image fails before it's published. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -24,12 +24,14 @@ test('every menu link leads to a page that exists', () => {
   }
 });
 
-test('Knowledge holds labs, articles, books and the EGX guide, each with an icon and a description', () => {
-  const group = items.find((i) => i.label === 'Knowledge');
-  assert.ok(group && 'children' in group);
-  for (const href of ['/labs', '/articles', '/books', '/learn/egx']) assert.ok(group.children.some((c) => c.href === href), `${href} is missing`);
+test('every section is reachable from the menu', () => {
+  for (const href of ['/about', '/projects', '/labs', '/articles', '/books', '/courses', '/papers', '/learn/egx']) assert.equal(links.filter((l) => l.href === href).length, 1, `${href} should be in the menu once`);
+});
+
+test('every dropdown link has a description, a known icon and a real collection', () => {
+  const dropdownLinks = items.flatMap((i) => ('children' in i ? i.children : []));
   const icons = read('src/components/Icon.astro');
-  for (const c of group.children) {
+  for (const c of dropdownLinks) {
     assert.ok(c.description, `${c.label} has no description`);
     assert.ok(c.icon && new RegExp(`^  ${c.icon}:`, 'm').test(icons), `${c.label} has an unknown icon "${c.icon}"`);
     if (c.collection) assert.match(read('src/content.config.ts'), new RegExp(`export const collections = .*\\b${c.collection}\\b`));
