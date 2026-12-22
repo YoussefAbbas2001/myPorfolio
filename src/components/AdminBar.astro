@@ -7,7 +7,7 @@
 import { url } from '@/utils';
 
 export interface EditTarget {
-  collection: 'articles' | 'projects' | 'labs' | 'books';
+  collection: 'articles' | 'projects' | 'labs' | 'books' | 'courses' | 'papers';
   id: string;
 }
 interface Props {
@@ -19,6 +19,8 @@ const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${edit
 const newLinks = [
   { label: 'Article', href: `${admin}#/collections/articles/new` },
   { label: 'Book', href: `${admin}#/collections/books/new` },
+  { label: 'Course', href: `${admin}#/collections/courses/new` },
+  { label: 'Paper', href: `${admin}#/collections/papers/new` },
   { label: 'Project', href: `${admin}#/collections/projects/new` },
 ];
 ---

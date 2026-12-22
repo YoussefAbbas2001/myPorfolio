@@ -1,17 +1,58 @@
 {
   "items": [
-    { "label": "About", "href": "/about" },
-    { "label": "Projects", "href": "/projects" },
-    { "label": "Labs", "href": "/labs" },
-    { "label": "Articles", "href": "/articles" },
-    { "label": "Books", "href": "/books" },
     {
-      "label": "Documents",
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "Projects",
+      "href": "/projects"
+    },
+    {
+      "label": "About",
+      "href": "/about"
+    },
+    {
+      "label": "Knowledge",
+      "description": "What I build, write, read and study",
       "children": [
+        {
+          "label": "Labs",
+          "href": "/labs",
+          "icon": "flask",
+          "description": "Practical engineering experiments and technical explorations"
+        },
+        {
+          "label": "Articles",
+          "href": "/articles",
+          "icon": "doc",
+          "description": "Technical writing, explanations, and engineering insights"
+        },
+        {
+          "label": "Books",
+          "href": "/books",
+          "icon": "book",
+          "description": "Books I'm reading and technical references"
+        },
+        {
+          "label": "Courses",
+          "href": "/courses",
+          "icon": "play",
+          "description": "Courses and lectures I've watched or am following",
+          "collection": "courses"
+        },
+        {
+          "label": "Papers",
+          "href": "/papers",
+          "icon": "paper",
+          "description": "Research papers I've read, with my reviews",
+          "collection": "papers"
+        },
         {
           "label": "EGX Guide",
           "href": "/learn/egx",
-          "description": "The Egyptian stock market explained from zero, in English and Arabic"
+          "icon": "chart",
+          "description": "Educational material about the Egyptian Exchange and financial markets"
         }
       ]
     }

@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import CourseCard from '@/components/learning/CourseCard.astro';
+import { pageCopy } from '@/data/pages';
+import { getCourses } from '@/utils/learning';
+
+const copy = pageCopy('courses');
+const courses = await getCourses();
+const sections = [
+  { title: 'Watching now', items: courses.filter((c) => c.data.status === 'watching') },
+  { title: 'Paused', items: courses.filter((c) => c.data.status === 'paused') },
+  { title: 'Completed', items: courses.filter((c) => c.data.status === 'finished') },
+  { title: 'Want to watch', items: courses.filter((c) => c.data.status === 'want') },
+].filter((s) => s.items.length > 0);
+---
+
+<BaseLayout title={copy.title} description={copy.description} noindex={courses.length === 0}>
+  <section class="container-wide pt-16 pb-12 sm:pt-24">
+    <div class="page-header">
+      <p class="eyebrow mb-2">{copy.eyebrow}</p>
+      <h1 class="page-title">{copy.heading}</h1>
+      <p class="page-intro">{copy.intro}</p>
+    </div>
+  </section>
+  {
+    sections.map((s) => (
+      <section class="container-wide mb-14">
+        <h2 class="mb-5 text-lg font-semibold tracking-tight">
+          {s.title} <span class="font-normal text-zinc-400">({s.items.length})</span>
+        </h2>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {s.items.map((course) => (
+            <CourseCard course={course} />
+          ))}
+        </div>
+      </section>
+    ))
+  }
+  {courses.length === 0 && <p class="container-wide text-center text-zinc-500">No courses added yet.</p>}
+</BaseLayout>

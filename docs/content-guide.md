@@ -59,10 +59,10 @@ The library page filters by shelf (and by topic inside a shelf), can group by sh
 
 | Shelf | Group | Topics (`topic:` value) |
 | --- | --- | --- |
-| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++) |
+| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++), `networking` |
 | AI & data | Tech | `ai`, `vision` |
 | Robotics & embedded | Tech | `robotics`, `embedded` |
-| Math & science | Tech | `math` |
+| Math & science | Tech | `signals`, `math` |
 | Stock market & investing | Beyond tech | `fundamental`, `technical`, `finance` (investing & personal finance), `economics` |
 | Beyond tech | Beyond tech | `growth`, `business`, `history`, `fiction`, `other` |
 
@@ -100,9 +100,39 @@ Books without chapter data can still use `progress: 40` (percent). A chapter pas
 
 - `started` / `finished`: a year (`2022`), a month (`2022-05`) or a day (`2022-05-14`). With two full dates the page shows how long it took.
 - `brief` (shown on the card and at the top of the page, max 360 characters), `takeaways` (the "What I learned" cards), `audience`, `rating` (1 to 5), `tags`.
-- `cover: ./cover.webp` for a photo of the cover in the same folder. Leave it out and an original cover is drawn from the title, author and topic (`color` overrides its colour).
+- `why`: why you picked the book, shown on its page.
+- `cover`: the real published cover, see below.
+
+### Book covers
+
+Covers are files in the book's folder, so Astro resizes them and they work under the GitHub Pages base path.
+With an `isbn` in the entry, this checks on Open Library that the ISBN matches the title, takes the cover from
+Open Library or Amazon, and saves it as `cover.webp` with its `coverSource`:
+
+```bash
+npm run book:cover effective-cpp
+```
+
+Open the saved image and check it's the right cover and edition. If neither has a good one, save the
+publisher's image as `cover.webp` and set `cover: ./cover.webp` and `coverSource: <page it came from>` yourself.
+A book without a cover gets a drawn one labelled "Placeholder cover".
 - `related: [/labs/ml-from-scratch]` links your own projects, labs or articles. A wrong path stops the build.
 - Anything under the frontmatter becomes the "My notes" section.
+
+## Add a course or a paper
+
+```bash
+npm run new:course "Course title"
+npm run new:paper "Paper title"
+```
+
+- **Courses** (`src/content/courses/<slug>/index.mdx`) are cards on `/courses`: status, `lessons` and `lessonsWatched`
+  for the progress bar, `takeaways`, and links to the course, your certificate and notes. They have no page of their own,
+  so text under the frontmatter isn't shown.
+- **Papers** (`src/content/papers/<slug>/index.mdx`) each get a page at `/papers/<slug>`. `verdict`, `strengths`,
+  `weaknesses` and `rating` summarise your opinion, and the text under the frontmatter is the full review.
+- Both use the same `topic` values as books. A menu link with a `collection` in `navigation.json` stays hidden until
+  that collection has a published entry, so **Papers appears in the menu with your first review**.
 
 ## EGX guide (bilingual, English / Arabic)
 
@@ -137,9 +167,9 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Update skills | `src/data/skills.json` |
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
-| Change navigation (including the Documents menu) | `src/data/navigation.json` |
+| Change navigation (including the Knowledge menu: icons, descriptions) | `src/data/navigation.json` |
 | Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
-| Change the title, intro or SEO text of the Projects, Labs, Articles or Books page | `src/data/pages.json` (or /admin → Page text) |
+| Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses or Papers page | `src/data/pages.json` (or /admin → Page text) |
 | Turn analytics on or off | `src/data/analytics.json` (or /admin → Analytics), see [analytics.md](analytics.md) |
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
 | Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |

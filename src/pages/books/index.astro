@@ -7,7 +7,7 @@ import Icon from '@/components/Icon.astro';
 import { bookShelfGroups, bookShelves, bookStatuses, bookTopicInfo, bookTopics, type BookShelf, type BookShelfGroup, type BookStatus, type BookTopic } from '@/config/site';
 import { pageCopy } from '@/data/pages';
 import { url } from '@/utils';
-import { getBooks, progressOf, readingSummary, shelfOf, shelfStats, topicLabel } from '@/utils/books';
+import { getBooks, progressOf, readingSummary, shelfOf, shelfStats } from '@/utils/books';
 
 const copy = pageCopy('books');
 const books = await getBooks();
@@ -53,7 +53,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
     <dl class:list={['mx-auto mt-12 grid max-w-4xl gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-800', tileCols]}>
       {
         tiles.map((t) => (
-          <div class="bg-white px-4 py-5 text-center dark:bg-zinc-950">
+          <div class:list={['bg-white px-4 py-5 text-center dark:bg-zinc-950', tiles.length === 5 && 'max-sm:last:col-span-2']}>
             <dt class="sr-only">{t.label}</dt>
             <dd class="text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">{fmt.format(t.value)}</dd>
             <dd class="mt-1 text-xs text-zinc-500">{t.label}</dd>
@@ -73,32 +73,26 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
           </span>
           Reading now <span class="font-normal text-zinc-400">({reading.length})</span>
         </h2>
-        <div class:list={['grid gap-5', reading.length > 1 && 'lg:grid-cols-2']}>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {reading.map((book) => {
             const s = readingSummary(book);
             return (
-              <article class="card card-hover group relative flex gap-5 p-5 sm:gap-6 sm:p-6">
-                <div class:list={['w-24 shrink-0 sm:w-32', reading.length === 1 && 'lg:w-44']} transition:name={`book-cover-${book.id}`}>
+              <article class="card card-hover relative flex items-center gap-4 p-4">
+                <div class="w-16 shrink-0">
                   <BookCover book={book} eager />
                 </div>
-                <div class="flex min-w-0 flex-1 flex-col">
-                  <p class="text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
-                  <h3 class="mt-1 text-lg leading-snug font-semibold tracking-tight sm:text-xl">
+                <div class="min-w-0 flex-1">
+                  <h3 class="line-clamp-2 leading-snug font-semibold tracking-tight">
                     <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
                       {book.data.title}
                     </a>
                   </h3>
-                  <p class="mt-0.5 text-sm text-zinc-500">{book.data.authors.join(', ')}</p>
-                  <p class:list={['mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400', reading.length > 1 ? 'line-clamp-2' : 'line-clamp-4 max-w-2xl sm:text-base']}>{book.data.brief}</p>
-                  <div class="mt-auto pt-4">
-                    {progressOf(book).source !== 'none' ? (
-                      <ReadingProgress book={book} caption={s.when ? `Reading ${s.when}` : undefined} />
-                    ) : (
-                      <p class="inline-flex items-center gap-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                        Open my notes <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-0.5" />
-                      </p>
-                    )}
-                  </div>
+                  <p class="mt-0.5 truncate text-sm text-zinc-500">{s.when ? `Reading ${s.when}` : book.data.authors.join(', ')}</p>
+                  {progressOf(book).source !== 'none' && (
+                    <div class="mt-2.5">
+                      <ReadingProgress book={book} />
+                    </div>
+                  )}
                 </div>
               </article>
             );

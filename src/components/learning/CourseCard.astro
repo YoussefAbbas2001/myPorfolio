@@ -1,0 +1,76 @@
+---
+/** A course I watch: who teaches it, how far I am, and what I took from it. */
+import Icon from '@/components/Icon.astro';
+import ProgressBar from '@/components/ProgressBar.astro';
+import RatingStars from '@/components/books/RatingStars.astro';
+import { bookTopics, courseStatuses } from '@/config/site';
+import { url } from '@/utils';
+import { resolveRelated } from '@/utils/books';
+import { courseProgress, courseWhen, type Course } from '@/utils/learning';
+
+interface Props {
+  course: Course;
+}
+const { course } = Astro.props;
+const d = course.data;
+const progress = courseProgress(course);
+const when = courseWhen(course);
+const related = await resolveRelated(course);
+const links = [
+  d.url && { label: 'Course page', href: d.url, icon: 'arrowUpRight' },
+  d.certificate && { label: 'Certificate', href: url(d.certificate), icon: 'check' },
+  d.notes && { label: 'My notes', href: d.notes, icon: 'doc' },
+].filter((l): l is { label: string; href: string; icon: string } => !!l);
+const active = d.status === 'watching';
+---
+
+<article class="card flex h-full flex-col p-6">
+  <div class="flex items-center justify-between gap-3 text-xs">
+    <span class="font-medium text-accent-600 dark:text-accent-400">{bookTopics[d.topic]}</span>
+    <span class:list={['rounded-full px-2 py-0.5', active ? 'bg-accent-50 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-400' : 'border border-zinc-200 text-zinc-500 dark:border-zinc-800']}>
+      {courseStatuses[d.status]}
+    </span>
+  </div>
+  <h3 class="mt-3 text-lg leading-snug font-semibold tracking-tight">{d.title}</h3>
+  <p class="mt-1 text-sm text-zinc-500">{[d.instructors.join(', '), d.provider].filter(Boolean).join(' · ')}</p>
+  <p class="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{d.brief}</p>
+  {
+    d.takeaways.length > 0 && (
+      <details class="mt-4 text-sm">
+        <summary class="cursor-pointer font-medium text-zinc-900 dark:text-zinc-100">What I learned</summary>
+        <ul class="mt-2 space-y-2 text-zinc-600 dark:text-zinc-400">
+          {d.takeaways.map((t) => (
+            <li>
+              <span class="font-medium text-zinc-800 dark:text-zinc-200">{t.title}.</span> {t.text}
+            </li>
+          ))}
+        </ul>
+      </details>
+    )
+  }
+  <div class="mt-auto space-y-4 pt-5">
+    {progress.source === 'chapters' && <ProgressBar percent={progress.percent} label={progress.label} />}
+    {(when || d.rating) && (
+      <p class="flex items-center gap-3 text-xs text-zinc-500">
+        {when}
+        {d.rating && <RatingStars rating={d.rating} size={13} />}
+      </p>
+    )}
+    {
+      links.length + related.length > 0 && (
+        <p class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          {links.map((l) => (
+            <a href={l.href} target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 font-medium text-zinc-700 transition hover:text-accent-600 dark:text-zinc-300 dark:hover:text-accent-400">
+              <Icon name={l.icon} size={15} /> {l.label}
+            </a>
+          ))}
+          {related.map((r) => (
+            <a href={url(r.href)} class="inline-flex items-center gap-1.5 font-medium text-zinc-700 transition hover:text-accent-600 dark:text-zinc-300 dark:hover:text-accent-400">
+              <Icon name="link" size={15} /> {r.title}
+            </a>
+          ))}
+        </p>
+      )
+    }
+  </div>
+</article>

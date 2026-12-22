@@ -11,20 +11,24 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { analytics, analyticsEndpoint, site } from '@/config/site';
 import { getArticles, getLabs, getProjects, url } from '@/utils';
 import { getBooks, progressOf } from '@/utils/books';
+import { getCourses, getPapers } from '@/utils/learning';
 import { presets } from '@/lib/analytics/range';
 
-const [projects, labs, articles, books] = await Promise.all([getProjects(), getLabs(), getArticles(), getBooks()]);
+const [projects, labs, articles, books, courses, papers] = await Promise.all([getProjects(), getLabs(), getArticles(), getBooks(), getCourses(), getPapers()]);
 const content = [
   ...projects.map((e) => ({ path: url(`/projects/${e.id}`), title: e.data.title, kind: 'Project' })),
   ...labs.map((e) => ({ path: url(`/labs/${e.id}`), title: e.data.title, kind: 'Lab' })),
   ...articles.map((e) => ({ path: url(`/articles/${e.id}`), title: e.data.title, kind: 'Article' })),
   ...books.map((e) => ({ path: url(`/books/${e.id}`), title: e.data.title, kind: 'Book' })),
+  ...papers.map((e) => ({ path: url(`/papers/${e.id}`), title: e.data.title, kind: 'Paper' })),
 ];
 const inventory = [
   { label: 'Projects', value: projects.length, href: '/projects' },
   { label: 'Labs', value: labs.length, href: '/labs' },
   { label: 'Articles', value: articles.length, href: '/articles' },
   { label: 'Books', value: books.length, href: '/books' },
+  { label: 'Courses', value: courses.length, href: '/courses' },
+  { label: 'Papers', value: papers.length, href: '/papers' },
 ];
 const inProgress = books
   .filter((b) => ['reading', 'reference', 'paused'].includes(b.data.status) && progressOf(b).source !== 'none')
@@ -181,7 +185,7 @@ const tile = 'bg-white px-5 py-4 dark:bg-zinc-950';
     <!-- Always useful, built with the site -->
     <section class="mt-12 border-t border-zinc-200 pt-10 dark:border-zinc-800" aria-labelledby="content-title" data-inventory hidden>
       <h2 id="content-title" class="font-semibold">Site content</h2>
-      <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-4 dark:border-zinc-800 dark:bg-zinc-800">
+      <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-3 dark:border-zinc-800 dark:bg-zinc-800">
         {
           inventory.map((i) => (
             <a href={url(i.href)} class={`${tile} block transition hover:bg-zinc-50 dark:hover:bg-zinc-900`}>

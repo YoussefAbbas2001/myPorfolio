@@ -90,6 +90,13 @@ const jsonLd = {
           <div class="bk-3d__book" transition:name={`book-cover-${book.id}`}>
             <BookCover book={book} size="hero" eager />
           </div>
+          {
+            d.cover && d.coverSource && (
+              <p class="mt-5 text-center text-xs text-zinc-500">
+                Cover from <a href={d.coverSource} target="_blank" rel="noopener" class="underline underline-offset-2">{new URL(d.coverSource).hostname.split('.').slice(-2).join('.')}</a>
+              </p>
+            )
+          }
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -150,6 +157,14 @@ const jsonLd = {
 
   <div class="container-wide mt-16 grid gap-16 lg:grid-cols-[minmax(0,1fr)_300px]">
     <div class="min-w-0">
+      {
+        d.why && (
+          <section aria-labelledby="why" class="mb-16">
+            <h2 id="why" class="text-2xl font-semibold tracking-tight">Why I picked it</h2>
+            <p class="mt-4 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">{d.why}</p>
+          </section>
+        )
+      }
       <ChapterMap book={book} />
       {
         d.takeaways.length > 0 && (

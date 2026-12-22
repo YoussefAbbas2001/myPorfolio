@@ -15,6 +15,8 @@ const yamlString = (s) => (/^[\w &+().-]+$/.test(s) && !/^\s|\s$/.test(s) ? s : 
 const sources = {
   projectCategories: Object.entries(taxonomy.projectCategories).map(([value, label]) => ({ value, label })),
   bookStatuses: Object.entries(taxonomy.bookStatuses).map(([value, label]) => ({ value, label })),
+  courseStatuses: Object.entries(taxonomy.courseStatuses).map(([value, label]) => ({ value, label })),
+  paperStatuses: Object.entries(taxonomy.paperStatuses).map(([value, label]) => ({ value, label })),
   bookTopics: Object.entries(taxonomy.bookTopics).map(([value, t]) => ({
     value,
     label: `${taxonomy.bookShelves[t.shelf]?.label ?? t.shelf} › ${t.label}`,

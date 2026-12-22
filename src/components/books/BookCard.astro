@@ -1,6 +1,7 @@
 ---
-/** A book on the shelf: its cover (which tilts open on hover) and the essentials. Click opens the book's page. */
+/** A book on the shelf: its cover and the essentials. Click opens the book's page. */
 import BookCover from './BookCover.astro';
+import Icon from '@/components/Icon.astro';
 import RatingStars from './RatingStars.astro';
 import ReadingProgress from './ReadingProgress.astro';
 import { url } from '@/utils';
@@ -37,72 +38,72 @@ const year = date?.slice(0, 4);
   data-search={[title, authors.join(' '), tags.join(' '), topicLabel(book), shelfLabel(book)].join(' ').toLowerCase()}
 >
   <div class="bk-stage">
-    <div class="bk-tilt" transition:name={`book-cover-${book.id}`}>
-      <BookCover book={book} eager={eager} />
+    <div class="bk-lift" transition:name={`book-cover-${book.id}`}>
+      <BookCover book={book} eager={eager} shelved />
     </div>
   </div>
   <div class="mt-4 flex flex-1 flex-col">
-    <p class="text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
+    <p class="truncate text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
     <h3 class="mt-1 text-base leading-snug font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
       <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">
         {title}
       </a>
     </h3>
-    <p class="mt-0.5 text-sm text-zinc-500">{authors.join(', ')}</p>
-    <div class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-xs text-zinc-500">
+    <p class="mt-0.5 line-clamp-2 text-sm text-zinc-500">{authors.join(', ')}</p>
+    <div class="mt-auto pt-3">
+      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-zinc-500">
+        <span class:list={['inline-flex items-center gap-1.5', status === 'reading' && 'font-medium text-accent-700 dark:text-accent-400']}>
+          {status === 'reading' && <span class="size-1.5 rounded-full bg-accent-500" aria-hidden="true" />}
+          {status === 'finished' && <Icon name="check" size={14} class="text-accent-600 dark:text-accent-400" />}
+          {status === 'finished' && year ? `Read ${year}` : summary.label}
+        </span>
+        {rating && <RatingStars rating={rating} size={13} />}
+      </div>
       {
-        status === 'reading' ? (
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-2 py-0.5 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
-            <span class="relative flex size-1.5">
-              <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
-              <span class="relative inline-flex size-1.5 rounded-full bg-accent-500" />
-            </span>
-            {summary.label}
-            {progress.source !== 'none' && <span class="font-mono">{progress.percent}%</span>}
-          </span>
-        ) : status === 'finished' ? (
-          <span>{year ? `Read ${year}` : 'Read'}</span>
-        ) : (
-          <span class="rounded-full border border-zinc-200 px-2 py-0.5 dark:border-zinc-800">{summary.label}</span>
+        showsProgress(book) && (
+          <div class="mt-1.5">
+            <ReadingProgress book={book} size="sm" />
+            <p class="mt-1 text-[11px] text-zinc-500">{progress.label || `${progress.percent}%`}</p>
+          </div>
         )
       }
-      {rating && <RatingStars rating={rating} size={13} />}
     </div>
-    {
-      showsProgress(book) && (
-        <div class="mt-2">
-          <ReadingProgress book={book} size="sm" />
-          {progress.label && <p class="mt-1 text-[11px] text-zinc-500">{progress.label}</p>}
-        </div>
-      )
-    }
   </div>
 </article>
 
 <style>
+  /* Every cover stands on the same shelf line in a 2:3 slot, whatever its own shape. */
   .bk-stage {
-    perspective: 900px;
-    padding: 0 8% 0 4%;
+    display: flex;
+    aspect-ratio: 2 / 3;
+    align-items: flex-end;
+    /* Reaches half-way into the grid gap (1.5rem) so neighbouring shelves join up. */
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+    border-bottom: 5px solid var(--color-zinc-200);
+    box-shadow: 0 6px 8px -6px rgb(0 0 0 / 0.18);
   }
-  .bk-tilt {
-    transform-origin: left center;
-    transition:
-      transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1),
-      filter 0.45s;
+  :global(html.dark) .bk-stage {
+    border-color: var(--color-zinc-800);
   }
-  .bk-card:hover .bk-tilt,
-  .bk-card:focus-within .bk-tilt {
-    transform: rotateY(-16deg) translateY(-6px);
-    filter: drop-shadow(10px 14px 18px rgb(0 0 0 / 0.18));
+  .bk-lift {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .bk-card:hover .bk-lift,
+  .bk-card:focus-within .bk-lift {
+    transform: translateY(-6px);
   }
   .bk-card:focus-within {
     outline: 2px solid var(--color-accent-500);
-    outline-offset: 6px;
-    border-radius: 1rem;
+    outline-offset: 8px;
+    border-radius: 0.5rem;
   }
   @media (prefers-reduced-motion: reduce) {
-    .bk-card:hover .bk-tilt,
-    .bk-card:focus-within .bk-tilt {
+    .bk-card:hover .bk-lift,
+    .bk-card:focus-within .bk-lift {
       transform: none;
     }
   }

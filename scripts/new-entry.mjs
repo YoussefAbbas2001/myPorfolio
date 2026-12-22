@@ -1,17 +1,19 @@
 #!/usr/bin/env node
-// Creates a new project, lab, article or book folder with a ready-to-edit index.mdx.
+// Creates a new project, lab, article, book, course or paper folder with a ready-to-edit index.mdx.
 // Usage:
 //   npm run new:project "My project title"
 //   npm run new:lab "My lab or tutorial title"
 //   npm run new:article "My article title"
 //   npm run new:book "Book title"
+//   npm run new:course "Course title"
+//   npm run new:paper "Paper title"
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [kind, ...words] = process.argv.slice(2);
 const title = words.join(' ').trim();
-if (!['project', 'lab', 'article', 'book'].includes(kind) || !title) {
-  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"  |  npm run new:book "Title"');
+if (!['project', 'lab', 'article', 'book', 'course', 'paper'].includes(kind) || !title) {
+  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"  |  npm run new:book "Title"  |  npm run new:course "Title"  |  npm run new:paper "Title"');
   process.exit(1);
 }
 
@@ -101,12 +103,14 @@ started: ${today.slice(0, 7)}          # YYYY, YYYY-MM or YYYY-MM-DD
 # chapterTitles: []        # optional chapter names, shown as a chapter map on the book's page
 # progress: 10             # percent read, only for books without chapter numbers
 # rating: 4                # 1 to 5
-# cover: ./cover.webp      # a photo of the cover in this folder; leave out for a designed cover
+# isbn: '9780000000000'     # then run: npm run book:cover <folder-name>
+# cover: ./cover.webp      # the published cover; a drawn "Placeholder cover" is shown until then
 # color: "#1d3a5c"         # background of the designed cover
 brief: Two or three sentences about what the book covers (shown on the card and at the top of the page).
 takeaways:
   - title: A lesson
     text: One or two sentences on what you learned and why it matters.
+# why: Why you picked this book.
 # audience: Who you'd recommend it to.
 # related: [/projects/some-project]   # your projects, labs or articles connected to the book
 links: {}
@@ -119,6 +123,49 @@ draft: true
 ## My notes
 
 Anything longer: chapter notes, quotes you wrote down, what you'd do differently.
+`,
+  course: `---
+title: ${JSON.stringify(title)}
+provider: Coursera         # platform, university or channel
+instructors: []
+# url: https://...
+topic: ai                  # a key from bookTopics in src/data/taxonomy.json
+status: watching           # watching | finished | paused | want
+started: ${today.slice(0, 7)}          # YYYY, YYYY-MM or YYYY-MM-DD
+# finished: ${today}
+# lessons: 24              # how many lessons there are…
+# lessonsWatched: 6        # …and how many you've watched
+# unit: lesson             # lesson, lecture, week, module…
+# rating: 4                # 1 to 5
+brief: Two or three sentences about what the course covers.
+takeaways: []              # - { title: A lesson, text: Why it matters. }
+# certificate: /certificates/...
+# notes: https://github.com/...
+draft: true
+---
+`,
+  paper: `---
+title: ${JSON.stringify(title)}
+authors: [Author Name]
+year: ${new Date().getFullYear()}
+# venue: NeurIPS
+topic: ai                  # a key from bookTopics in src/data/taxonomy.json
+status: read               # reading | read | want
+read: ${today.slice(0, 7)}             # when you read it
+# rating: 4                # 1 to 5
+brief: Two or three sentences about what the paper does.
+# verdict: Your opinion in one sentence, shown on the card.
+strengths: []
+weaknesses: []
+links: {}
+#   paper: https://arxiv.org/abs/...
+#   code: https://github.com/...
+draft: true
+---
+
+## My review
+
+What the idea is, what convinced you, what didn't, and where you would use it.
 `,
 };
 

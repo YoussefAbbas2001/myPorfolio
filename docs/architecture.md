@@ -87,7 +87,7 @@ Rules (an arrow may only point down):
 | File | Holds | Edited in |
 | --- | --- | --- |
 | `src/data/profile.json` | Name, role, bio, email, socials, CV path, photo | /admin → Profile & Site |
-| `src/data/navigation.json` | The main menu and the Documents dropdown | code editor |
+| `src/data/navigation.json` | The main menu and the Knowledge dropdown | code editor |
 | `src/data/taxonomy.json` | Project categories, book shelves (with groups and cover palettes), book topics, statuses | code editor, then `npm run admin:sync` |
 | `src/data/pages.json` | Titles, intros and SEO descriptions of the section pages (`{name}` is filled in) | /admin → Page text |
 | `src/data/analytics.json` | Analytics provider, GoatCounter code, counting options | /admin → Analytics |
@@ -172,3 +172,4 @@ significant change.
 | [0003](adr/0003-analytics-with-goatcounter.md) | GoatCounter for analytics behind a provider interface |
 | [0004](adr/0004-encrypted-admin-credentials.md) | Admin sign-in with an encrypted credentials file |
 | [0005](adr/0005-book-shelves-and-chapter-progress.md) | Book shelves → topics, and progress measured in chapters |
+| [0006](adr/0006-knowledge-section-and-real-covers.md) | Knowledge menu, courses and papers, and real book covers |
