@@ -32,10 +32,10 @@
     "intro": "Books I've read, am reading or keep as a reference, sorted onto shelves. Open a book for my notes and the chapters I've covered."
   },
   "courses": {
-    "title": "Courses",
+    "title": "Courses taken",
     "description": "Courses and lecture series {name} has completed or is following, with progress and lessons learned.",
-    "eyebrow": "Courses",
-    "heading": "Courses I follow",
+    "eyebrow": "Courses taken",
+    "heading": "Courses I've taken",
     "intro": "Courses and lecture series I've completed or am still working through, and how far I've got."
   },
   "papers": {
