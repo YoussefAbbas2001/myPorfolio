@@ -174,3 +174,4 @@ significant change.
 | [0005](adr/0005-book-shelves-and-chapter-progress.md) | Book shelves → topics, and progress measured in chapters |
 | [0006](adr/0006-knowledge-section-and-real-covers.md) | Knowledge menu, courses and papers, and real book covers |
 | [0007](adr/0007-teaching-and-knowledge-menus.md) | Teaching for what the owner gives, Knowledge for what they studied |
+| [0008](adr/0008-publications.md) | Publications for the owner's own papers, and papers on a shelf |

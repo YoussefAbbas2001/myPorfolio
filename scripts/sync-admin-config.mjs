@@ -17,6 +17,7 @@ const sources = {
   bookStatuses: Object.entries(taxonomy.bookStatuses).map(([value, label]) => ({ value, label })),
   courseStatuses: Object.entries(taxonomy.courseStatuses).map(([value, label]) => ({ value, label })),
   paperStatuses: Object.entries(taxonomy.paperStatuses).map(([value, label]) => ({ value, label })),
+  publicationStatuses: Object.entries(taxonomy.publicationStatuses).map(([value, label]) => ({ value, label })),
   bookTopics: Object.entries(taxonomy.bookTopics).map(([value, t]) => ({
     value,
     label: `${taxonomy.bookShelves[t.shelf]?.label ?? t.shelf} › ${t.label}`,

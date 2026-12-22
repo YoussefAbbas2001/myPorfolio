@@ -86,7 +86,13 @@
   },
   "paperStatuses": {
     "reading": "Reading now",
-    "read": "Reviewed",
+    "read": "Read",
     "want": "Want to read"
+  },
+  "publicationStatuses": {
+    "progress": "In progress",
+    "submitted": "Under review",
+    "accepted": "Accepted",
+    "published": "Published"
   }
 }

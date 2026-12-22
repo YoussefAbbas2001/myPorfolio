@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import PaperRow from '@/components/learning/PaperRow.astro';
+import PaperCard from '@/components/learning/PaperCard.astro';
 import { pageCopy } from '@/data/pages';
 import { getPapers } from '@/utils/learning';
 
@@ -17,9 +17,16 @@ const papers = await getPapers();
     </div>
   </section>
   <section class="container-wide">
-    <div class="grid gap-5">
-      {papers.map((paper) => <PaperRow paper={paper} />)}
+    <!-- Centered, so a short shelf still looks intentional. -->
+    <div class="flex flex-wrap justify-center gap-x-6 gap-y-12">
+      {
+        papers.map((paper) => (
+          <div class="flex w-[calc(50%-0.75rem)] max-w-56 *:w-full">
+            <PaperCard paper={paper} />
+          </div>
+        ))
+      }
     </div>
-    {papers.length === 0 && <p class="text-center text-zinc-500">No reviews published yet.</p>}
+    {papers.length === 0 && <p class="text-center text-zinc-500">No papers added yet.</p>}
   </section>
 </BaseLayout>

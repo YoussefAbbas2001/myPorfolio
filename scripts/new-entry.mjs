@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Creates a new project, lab, article, book, course or paper folder with a ready-to-edit index.mdx.
+// Creates a new project, lab, article, book, course, paper or publication folder with a ready-to-edit index.mdx.
 // Usage:
 //   npm run new:project "My project title"
 //   npm run new:lab "My lab or tutorial title"
@@ -7,13 +7,14 @@
 //   npm run new:book "Book title"
 //   npm run new:course "Course title"
 //   npm run new:paper "Paper title"
+//   npm run new:publication "Title of your own paper"
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [kind, ...words] = process.argv.slice(2);
 const title = words.join(' ').trim();
-if (!['project', 'lab', 'article', 'book', 'course', 'paper'].includes(kind) || !title) {
-  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"  |  npm run new:book "Title"  |  npm run new:course "Title"  |  npm run new:paper "Title"');
+if (!['project', 'lab', 'article', 'book', 'course', 'paper', 'publication'].includes(kind) || !title) {
+  console.error('Usage: npm run new:project "Title"  |  npm run new:lab "Title"  |  npm run new:article "Title"  |  npm run new:book "Title"  |  npm run new:course "Title"  |  npm run new:paper "Title"  |  npm run new:publication "Title"');
   process.exit(1);
 }
 
@@ -153,6 +154,7 @@ topic: ai                  # a key from bookTopics in src/data/taxonomy.json
 status: read               # reading | read | want
 read: ${today.slice(0, 7)}             # when you read it
 # rating: 4                # 1 to 5
+# cover: ./cover.webp      # a picture of the first page
 brief: Two or three sentences about what the paper does.
 # verdict: Your opinion in one sentence, shown on the card.
 strengths: []
@@ -166,6 +168,23 @@ draft: true
 ## My review
 
 What the idea is, what convinced you, what didn't, and where you would use it.
+`,
+  publication: `---
+title: ${JSON.stringify(title)}
+status: progress           # progress | submitted | accepted | published
+authors: []                # in order, once your co-authors agree to be named
+# affiliation: Department, University
+# venue: Conference or journal      # needed once published
+# published: ${today.slice(0, 7)}                # needed once published
+topic: ai                  # a key from bookTopics in src/data/taxonomy.json
+tags: []
+brief: Two or three sentences about the research.
+# abstract: The full abstract.
+links: {}
+#   paper: https://doi.org/...
+#   preprint: https://arxiv.org/abs/...
+draft: true
+---
 `,
 };
 

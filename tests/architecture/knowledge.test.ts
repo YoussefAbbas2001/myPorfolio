@@ -25,7 +25,7 @@ test('every menu link leads to a page that exists', () => {
 });
 
 test('every section is reachable from the menu', () => {
-  for (const href of ['/about', '/projects', '/labs', '/articles', '/books', '/courses', '/papers', '/learn/egx']) assert.equal(links.filter((l) => l.href === href).length, 1, `${href} should be in the menu once`);
+  for (const href of ['/about', '/projects', '/publications', '/labs', '/articles', '/books', '/courses', '/papers', '/learn/egx']) assert.equal(links.filter((l) => l.href === href).length, 1, `${href} should be in the menu once`);
 });
 
 test('every dropdown link has a description, a known icon and a real collection', () => {

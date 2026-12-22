@@ -8,7 +8,8 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 
 - **Projects** with filters by area and a detailed page per project (video demo, highlights, gallery, stack, links), plus a separate **Labs & Tutorials** section
 - **Books**: a bookshelf sorted onto shelves (Software, AI, Robotics, Stock market, Beyond tech…) with filters, sorting, grouping, chapter-based reading progress and a page per book (brief, chapter map, what I learned, notes, related work)
-- **Courses** and **Papers**: courses with progress, and paper reviews with a verdict, strengths and weaknesses
+- **Publications**: your own papers, from work in progress to published
+- **Courses** and **Papers**: courses with progress, and papers you've read on a shelf with your notes and review
 - **Articles** written in Markdown/MDX. Each one has its own shareable page with reading time, table of contents, reading progress, share buttons (LinkedIn, X, email, copy link, native share) and tag pages
 - **RSS feed**, **sitemap**, Open Graph / Twitter cards and JSON-LD for SEO and nice link previews
 - **Dark / light mode** that follows the system and remembers the visitor's choice
@@ -84,7 +85,8 @@ npm run new:article "My article"
 npm run new:book "Book title"       # set topic, chapters and chaptersRead for the progress bar
 npm run book:cover book-folder      # save the real cover, looked up by ISBN
 npm run new:course "Course title"
-npm run new:paper "Paper title"     # your review goes under the frontmatter
+npm run new:paper "Paper title"     # a paper you read; your review goes under the frontmatter
+npm run new:publication "Title"     # a paper you are writing or have published
 ```
 
 The full guide, including book shelves and chapter progress, is in [docs/content-guide.md](docs/content-guide.md).

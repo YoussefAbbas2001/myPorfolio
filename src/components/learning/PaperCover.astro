@@ -1,0 +1,90 @@
+---
+/**
+ * A paper's front page, shown like a book cover. Uses the real first page when there is one (cover: ./cover.webp),
+ * otherwise draws a plain page with the title and authors.
+ */
+import { Image } from 'astro:assets';
+import { url } from '@/utils';
+import type { Paper } from '@/utils/learning';
+
+interface Props {
+  paper: Paper;
+}
+const { paper } = Astro.props;
+const { cover, title, authors, venue, year } = paper.data;
+// Letter paper, unless the real page says otherwise.
+const ratio = cover && typeof cover !== 'string' ? cover.width / cover.height : 8.5 / 11;
+const alt = `First page of ${title}`;
+const names = authors.length > 4 ? `${authors.slice(0, 3).join(', ')} and ${authors.length - 3} more` : authors.join(', ');
+---
+
+<div class="pc" style={`aspect-ratio:${ratio.toFixed(4)}`}>
+  {
+    cover && typeof cover !== 'string' ? (
+      <Image src={cover} alt={alt} widths={[240, 480, 720]} sizes="(min-width: 768px) 280px, 200px" class="pc__img" />
+    ) : cover ? (
+      <img src={url(cover)} alt={alt} loading="lazy" class="pc__img" />
+    ) : (
+      <div class="pc__page" role="img" aria-label={`${title}, ${names}`}>
+        <span class="pc__venue">{[venue, year].filter(Boolean).join(' ')}</span>
+        <span class="pc__title">{title}</span>
+        <span class="pc__authors">{names}</span>
+        <span class="pc__lines" />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .pc {
+    width: 100%;
+    overflow: hidden;
+    border-radius: 2px;
+    background: white;
+    outline: 1px solid rgb(0 0 0 / 0.1);
+    outline-offset: -1px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.12),
+      0 10px 24px -8px rgb(0 0 0 / 0.3);
+    container-type: inline-size;
+  }
+  .pc__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .pc__page {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 4cqw;
+    padding: 10cqw;
+    color: #18181b;
+    font-family: ui-serif, Georgia, 'Times New Roman', serif;
+    text-align: center;
+  }
+  .pc__venue {
+    font-size: 4.4cqw;
+    color: #52525b;
+  }
+  .pc__title {
+    padding-block: 4cqw;
+    border-block: 1px solid #18181b;
+    font-size: 9.5cqw;
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  .pc__authors {
+    font-size: 4.6cqw;
+    line-height: 1.4;
+  }
+  /* Suggests body text without pretending to be it. */
+  .pc__lines {
+    width: 100%;
+    flex: 1;
+    background: repeating-linear-gradient(to bottom, #d4d4d8 0 1.2cqw, transparent 1.2cqw 4cqw);
+  }
+</style>

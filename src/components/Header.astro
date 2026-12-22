@@ -12,7 +12,7 @@ const isGroup = (item: NavItem): item is NavGroup => 'children' in item;
 /** The heading to print above a link: its section, unless the link before it has the same one. */
 const heading = (links: NavLink[], i: number) => (links[i]?.section !== links[i - 1]?.section ? links[i]?.section : undefined);
 // Longer menus get two columns. Menus with headings stay in one, so each heading sits above its links.
-const twoColumns = (group: NavGroup) => group.children.length > 2 && !group.children.some((c) => c.section);
+const twoColumns = (group: NavGroup) => group.children.length > 3 && !group.children.some((c) => c.section);
 const groupActive = (group: NavGroup) => group.children.some((c) => isActive(c.href));
 ---
 
