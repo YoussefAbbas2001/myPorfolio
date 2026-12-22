@@ -203,7 +203,7 @@ collections:
   - name: books
     label: Books
     label_singular: Book
-    description: Books you read or are reading. Each gets a page at /books/<slug>. Leave the cover empty for a designed one.
+    description: Books you read or are reading. Each gets a page at /books/<slug>. Add the real cover, or a placeholder is drawn.
     folder: src/content/books
     # One folder per book: src/content/books/<slug>/index.mdx, with its cover image next to it.
     path: '{{slug}}/index'
@@ -241,10 +241,12 @@ collections:
           - { label: "Software engineering › Software architecture", value: architecture }
           - { label: "Software engineering › Design patterns & clean code", value: craft }
           - { label: "Software engineering › Languages & C++", value: programming }
+          - { label: "Software engineering › Computer networks", value: networking }
           - { label: "AI & data › AI & machine learning", value: ai }
           - { label: "AI & data › Computer vision", value: vision }
           - { label: "Robotics & embedded › Robotics & control", value: robotics }
           - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
+          - { label: "Math & science › Signals & systems", value: signals }
           - { label: "Math & science › Math & statistics", value: math }
           - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
           - { label: "Stock market & investing › Technical analysis", value: technical }
@@ -274,9 +276,11 @@ collections:
       - { name: chapterTitles, label: Chapter titles, widget: list, required: false, hint: 'Optional. Shown on the book page as a chapter map.' }
       - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'Only for books without chapter numbers above.' }
       - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'A photo of the cover (saved in the book folder). Leave empty for a designed cover.' }
+      - { name: cover, label: Cover image, widget: image, required: false, hint: 'The real published cover (saved in the book folder). When empty, a drawn cover marked "Placeholder cover" is shown.' }
+      - { name: coverSource, label: Cover image source, widget: string, required: false, hint: 'Web page the cover came from, credited on the book page.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false }
       - { name: color, label: Designed cover colour, widget: string, required: false, hint: 'Hex colour, e.g. #1d3a5c' }
+      - { name: why, label: Why I picked it, widget: text, required: false }
       - { name: audience, label: Who should read it, widget: text, required: false }
       - { name: tags, label: Tags, widget: list, required: false }
       - { name: published, label: Edition year, widget: number, value_type: int, required: false }
@@ -306,6 +310,160 @@ collections:
           - { name: notes, label: My code or notes, widget: string, required: false }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
       - { name: body, label: My notes, widget: richtext, required: false }
+
+  # ---------------------------------------------------------------- Courses
+  - name: courses
+    label: Courses
+    label_singular: Course
+    description: Courses and lecture series you watch, listed at /courses.
+    folder: src/content/courses
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{status}}'
+    sortable_fields: [title, status, finished]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: provider, label: Provider, widget: string, hint: 'Platform, university or channel, e.g. Coursera, MIT OpenCourseWare, YouTube' }
+      - { name: instructors, label: Instructors, widget: list, required: false }
+      - { name: url, label: Course link, widget: string, required: false }
+      - name: status
+        label: Status
+        widget: select
+        default: watching
+        # @generated courseStatuses (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: Watching now, value: watching }
+          - { label: Completed, value: finished }
+          - { label: Paused, value: paused }
+          - { label: Want to watch, value: want }
+        # @end generated
+      - name: topic
+        label: Topic
+        widget: select
+        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: "Software engineering › Software architecture", value: architecture }
+          - { label: "Software engineering › Design patterns & clean code", value: craft }
+          - { label: "Software engineering › Languages & C++", value: programming }
+          - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "AI & data › AI & machine learning", value: ai }
+          - { label: "AI & data › Computer vision", value: vision }
+          - { label: "Robotics & embedded › Robotics & control", value: robotics }
+          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
+          - { label: "Math & science › Signals & systems", value: signals }
+          - { label: "Math & science › Math & statistics", value: math }
+          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
+          - { label: "Stock market & investing › Technical analysis", value: technical }
+          - { label: "Stock market & investing › Investing & personal finance", value: finance }
+          - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Career & personal growth", value: growth }
+          - { label: "Beyond tech › Business & management", value: business }
+          - { label: "Beyond tech › History & biography", value: history }
+          - { label: "Beyond tech › Fiction", value: fiction }
+          - { label: "Beyond tech › Other", value: other }
+        # @end generated
+      - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the course (max 360 characters).' }
+      - { name: lessons, label: Number of lessons, widget: number, value_type: int, min: 1, required: false }
+      - { name: lessonsWatched, label: Lessons watched, widget: number, value_type: int, min: 0, required: false, hint: 'Drives the progress bar. Needs the number of lessons.' }
+      - { name: unit, label: Counted in, widget: string, default: lesson, required: false, hint: 'Singular: lesson, lecture, week, module…' }
+      - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+      - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+      - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - name: takeaways
+        label: What I learned
+        widget: list
+        required: false
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Lesson, widget: string }
+          - { name: text, label: Why it matters, widget: text }
+      - { name: certificate, label: Certificate, widget: file, required: false, media_folder: /public/certificates, public_folder: /certificates }
+      - { name: notes, label: Link to my notes or code, widget: string, required: false }
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles, e.g. /labs/ml-from-scratch' }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+
+  # ---------------------------------------------------------------- Papers
+  - name: papers
+    label: Papers
+    label_singular: Paper
+    description: Research papers you read, with your review. Each gets a page at /papers/<slug>.
+    folder: src/content/papers
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: true
+    delete: true
+    slug: '{{slug}}'
+    identifier_field: title
+    summary: '{{title}} · {{year}}'
+    sortable_fields: [title, year, read]
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: authors, label: Authors, widget: list }
+      - { name: year, label: Year published, widget: number, value_type: int }
+      - { name: venue, label: Conference or journal, widget: string, required: false }
+      - name: status
+        label: Status
+        widget: select
+        default: read
+        # @generated paperStatuses (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: Reading now, value: reading }
+          - { label: Reviewed, value: read }
+          - { label: Want to read, value: want }
+        # @end generated
+      - name: topic
+        label: Topic
+        widget: select
+        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
+        options:
+          - { label: "Software engineering › Software architecture", value: architecture }
+          - { label: "Software engineering › Design patterns & clean code", value: craft }
+          - { label: "Software engineering › Languages & C++", value: programming }
+          - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "AI & data › AI & machine learning", value: ai }
+          - { label: "AI & data › Computer vision", value: vision }
+          - { label: "Robotics & embedded › Robotics & control", value: robotics }
+          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
+          - { label: "Math & science › Signals & systems", value: signals }
+          - { label: "Math & science › Math & statistics", value: math }
+          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
+          - { label: "Stock market & investing › Technical analysis", value: technical }
+          - { label: "Stock market & investing › Investing & personal finance", value: finance }
+          - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Career & personal growth", value: growth }
+          - { label: "Beyond tech › Business & management", value: business }
+          - { label: "Beyond tech › History & biography", value: history }
+          - { label: "Beyond tech › Fiction", value: fiction }
+          - { label: "Beyond tech › Other", value: other }
+        # @end generated
+      - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 360 characters).' }
+      - { name: verdict, label: My verdict in one sentence, widget: text, required: false, hint: 'Shown on the card (max 240 characters).' }
+      - { name: strengths, label: What works, widget: list, required: false, field: { name: point, label: Point, widget: text } }
+      - { name: weaknesses, label: "What doesn't", widget: list, required: false, field: { name: point, label: Point, widget: text } }
+      - { name: rating, label: My rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - { name: read, label: Read on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+      - name: links
+        label: Links
+        widget: object
+        required: false
+        fields:
+          - { name: paper, label: Paper (arXiv or DOI link), widget: string, required: false }
+          - { name: code, label: Code, widget: string, required: false }
+      - { name: tags, label: Tags, widget: list, required: false }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+      - { name: body, label: My review, widget: richtext, required: false }
 
   # ---------------------------------------------------------------- Site data
   - name: site
@@ -441,6 +599,8 @@ collections:
           - { name: labs, label: Labs page, widget: object, fields: *pagecopy }
           - { name: articles, label: Articles page, widget: object, fields: *pagecopy }
           - { name: books, label: Books page, widget: object, fields: *pagecopy }
+          - { name: courses, label: Courses page, widget: object, fields: *pagecopy }
+          - { name: papers, label: Papers page, widget: object, fields: *pagecopy }
           - name: articleTag
             label: Article tag pages
             widget: object

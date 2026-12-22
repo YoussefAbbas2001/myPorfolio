@@ -54,10 +54,12 @@
     "architecture": { "label": "Software architecture", "shelf": "software" },
     "craft": { "label": "Design patterns & clean code", "shelf": "software" },
     "programming": { "label": "Languages & C++", "shelf": "software" },
+    "networking": { "label": "Computer networks", "shelf": "software" },
     "ai": { "label": "AI & machine learning", "shelf": "ai" },
     "vision": { "label": "Computer vision", "shelf": "ai" },
     "robotics": { "label": "Robotics & control", "shelf": "robotics" },
     "embedded": { "label": "Embedded & electronics", "shelf": "robotics" },
+    "signals": { "label": "Signals & systems", "shelf": "science" },
     "math": { "label": "Math & statistics", "shelf": "science" },
     "fundamental": { "label": "Fundamental analysis", "shelf": "markets" },
     "technical": { "label": "Technical analysis", "shelf": "markets" },
@@ -74,6 +76,17 @@
     "finished": "Read",
     "reference": "Reference",
     "paused": "Paused",
+    "want": "Want to read"
+  },
+  "courseStatuses": {
+    "watching": "Watching now",
+    "finished": "Completed",
+    "paused": "Paused",
+    "want": "Want to watch"
+  },
+  "paperStatuses": {
+    "reading": "Reading now",
+    "read": "Reviewed",
     "want": "Want to read"
   }
 }

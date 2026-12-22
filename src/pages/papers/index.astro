@@ -1,0 +1,25 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PaperRow from '@/components/learning/PaperRow.astro';
+import { pageCopy } from '@/data/pages';
+import { getPapers } from '@/utils/learning';
+
+const copy = pageCopy('papers');
+const papers = await getPapers();
+---
+
+<BaseLayout title={copy.title} description={copy.description} noindex={papers.length === 0}>
+  <section class="container-wide pt-16 pb-12 sm:pt-24">
+    <div class="page-header">
+      <p class="eyebrow mb-2">{copy.eyebrow}</p>
+      <h1 class="page-title">{copy.heading}</h1>
+      <p class="page-intro">{copy.intro}</p>
+    </div>
+  </section>
+  <section class="container-wide">
+    <div class="grid gap-5">
+      {papers.map((paper) => <PaperRow paper={paper} />)}
+    </div>
+    {papers.length === 0 && <p class="text-center text-zinc-500">No reviews published yet.</p>}
+  </section>
+</BaseLayout>

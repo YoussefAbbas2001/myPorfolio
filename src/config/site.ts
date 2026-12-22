@@ -24,9 +24,15 @@ export interface NavLink {
   href: string;
   /** One line shown under the label in dropdown menus. */
   description?: string;
+  /** Icon shown in dropdown menus (a name from components/Icon.astro). */
+  icon?: string;
+  /** Only show the link once this content collection has a published entry, so the menu never leads to an empty page. */
+  collection?: string;
 }
 export interface NavGroup {
   label: string;
+  /** One line shown at the top of the dropdown. */
+  description?: string;
   children: NavLink[];
 }
 export type NavItem = NavLink | NavGroup;
@@ -71,6 +77,14 @@ export const bookTopicInfo = taxonomy.bookTopics as Record<BookTopic, TopicInfo>
 export const bookTopics = Object.fromEntries(Object.entries(bookTopicInfo).map(([k, v]) => [k, v.label])) as Record<BookTopic, string>;
 /** Where a book is on my shelf. */
 export const bookStatuses = taxonomy.bookStatuses as Record<BookStatus, string>;
+
+// ------------------------------------------------------------------ Courses and papers
+
+/** Courses and papers use the same topics as books (bookTopics) and have their own statuses. */
+export type CourseStatus = keyof typeof taxonomy.courseStatuses;
+export type PaperStatus = keyof typeof taxonomy.paperStatuses;
+export const courseStatuses = taxonomy.courseStatuses as Record<CourseStatus, string>;
+export const paperStatuses = taxonomy.paperStatuses as Record<PaperStatus, string>;
 
 // ------------------------------------------------------------------ Analytics
 

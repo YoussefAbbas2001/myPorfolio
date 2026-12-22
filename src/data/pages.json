@@ -30,5 +30,19 @@
     "eyebrow": "Books",
     "heading": "My bookshelf",
     "intro": "Books I've read, am reading or keep as a reference, sorted onto shelves. Open a book for my notes and the chapters I've covered."
+  },
+  "courses": {
+    "title": "Courses",
+    "description": "Courses and lecture series {name} has completed or is following, with progress and lessons learned.",
+    "eyebrow": "Courses",
+    "heading": "Courses I follow",
+    "intro": "Courses and lecture series I've completed or am still working through, and how far I've got."
+  },
+  "papers": {
+    "title": "Papers",
+    "description": "Research papers read and reviewed by {name}: what each paper does, what works and what doesn't.",
+    "eyebrow": "Papers",
+    "heading": "Papers I've read",
+    "intro": "Research papers with my own review of each: the idea, what convinced me and what didn't."
   }
 }

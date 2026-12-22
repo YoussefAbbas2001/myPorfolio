@@ -13,6 +13,9 @@
     "new:article": "node scripts/new-entry.mjs article",
     "new:lab": "node scripts/new-entry.mjs lab",
     "new:book": "node scripts/new-entry.mjs book",
+    "new:course": "node scripts/new-entry.mjs course",
+    "new:paper": "node scripts/new-entry.mjs paper",
+    "book:cover": "node scripts/book-cover.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
     "admin:analytics": "node scripts/admin-analytics.mjs",
     "admin:sync": "node scripts/sync-admin-config.mjs"
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "sharp": "^0.35.6",
     "typescript": "^6.0.3"
   }
 }

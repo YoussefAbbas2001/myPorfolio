@@ -1,7 +1,18 @@
 import { defineCollection, type SchemaContext } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { bookStatuses, bookTopics, projectCategories, type BookStatus, type BookTopic, type ProjectCategory } from './config/site';
+import {
+  bookStatuses,
+  bookTopics,
+  courseStatuses,
+  paperStatuses,
+  projectCategories,
+  type BookStatus,
+  type BookTopic,
+  type CourseStatus,
+  type PaperStatus,
+  type ProjectCategory,
+} from './config/site';
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
 
@@ -156,8 +167,13 @@ const books = defineCollection({
       unit: z.string().default('chapter'),
       /** 1 to 5. Leave empty until you have an opinion. */
       rating: z.number().int().min(1).max(5).optional(),
-      /** A photo of your copy or the cover (./cover.webp). A designed cover is drawn when empty. */
+      /**
+       * The published cover (./cover.webp), saved by `npm run book:cover <slug>` or added by hand.
+       * When empty, a drawn cover marked "Placeholder cover" is shown.
+       */
       cover: imageField(image).optional(),
+      /** Where the cover image came from, credited on the book's page. */
+      coverSource: z.url().optional(),
       coverAlt: z.string().optional(),
       /** Background colour of the designed cover, e.g. "#1f4e79". */
       color: z
@@ -168,6 +184,8 @@ const books = defineCollection({
       brief: z.string().max(360),
       /** What I learned: short title + one or two sentences each. */
       takeaways: z.array(z.object({ title: z.string(), text: z.string() })).default([]),
+      /** Why I picked this book. */
+      why: z.string().optional(),
       /** Who I'd recommend it to. */
       audience: z.string().optional(),
       /** My projects, labs or articles connected to the book, e.g. /labs/ml-from-scratch */
@@ -193,4 +211,72 @@ const books = defineCollection({
     }),
 });
 
-export const collections = { projects, labs, articles, egxGuide, books };
+/** Paths of my projects, labs or articles connected to an entry, e.g. /labs/ml-from-scratch */
+const relatedPaths = z.array(z.string().regex(/^\/(projects|labs|articles)\/[a-z0-9-]+$/)).default([]);
+const takeaways = z.array(z.object({ title: z.string(), text: z.string() })).default([]);
+
+/** Courses I watch: one folder per course, courses/<slug>/index.mdx. All shown on /courses. */
+const courses = defineCollection({
+  loader: folderEntries('./src/content/courses'),
+  schema: z
+    .object({
+      title: z.string(),
+      /** Who runs it: a platform, university or channel. */
+      provider: z.string(),
+      instructors: z.array(z.string()).default([]),
+      url: z.url().optional(),
+      topic: z.enum(topicKeys),
+      tags: z.array(z.string()).default([]),
+      status: z.enum(Object.keys(courseStatuses) as [CourseStatus, ...CourseStatus[]]),
+      started: partialDate.optional(),
+      finished: partialDate.optional(),
+      /** How many lessons (or lectures, weeks… see `unit`) the course has, and how many I've watched. */
+      lessons: z.number().int().positive().optional(),
+      lessonsWatched: z.number().int().min(0).optional(),
+      unit: z.string().default('lesson'),
+      /** 1 to 5. */
+      rating: z.number().int().min(1).max(5).optional(),
+      brief: z.string().max(360),
+      takeaways,
+      /** Certificate image or PDF under /public. */
+      certificate: z.string().startsWith('/').optional(),
+      /** My code or notes from the course. */
+      notes: z.url().optional(),
+      related: relatedPaths,
+      draft: z.boolean().default(false),
+    })
+    .refine((c) => c.lessonsWatched === undefined || (c.lessons !== undefined && c.lessonsWatched <= c.lessons), {
+      message: 'Set "lessons" to the total, and "lessonsWatched" to that number or fewer',
+      path: ['lessonsWatched'],
+    }),
+});
+
+/** Papers I read, with my review: papers/<slug>/index.mdx. The review is the text under the frontmatter. /papers/<slug> */
+const papers = defineCollection({
+  loader: folderEntries('./src/content/papers'),
+  schema: z.object({
+    title: z.string(),
+    authors: z.array(z.string()).min(1),
+    year: z.number().int(),
+    /** Conference or journal, e.g. NeurIPS. */
+    venue: z.string().optional(),
+    topic: z.enum(topicKeys),
+    tags: z.array(z.string()).default([]),
+    status: z.enum(Object.keys(paperStatuses) as [PaperStatus, ...PaperStatus[]]),
+    /** When I read it. */
+    read: partialDate.optional(),
+    /** My rating, 1 to 5. */
+    rating: z.number().int().min(1).max(5).optional(),
+    /** What the paper is about, in two or three sentences. */
+    brief: z.string().max(360),
+    /** My opinion in one sentence, shown on the card. */
+    verdict: z.string().max(240).optional(),
+    strengths: z.array(z.string()).default([]),
+    weaknesses: z.array(z.string()).default([]),
+    links: z.object({ paper: z.url().optional(), code: z.url().optional() }).default({}),
+    related: relatedPaths,
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { projects, labs, articles, egxGuide, books, courses, papers };
