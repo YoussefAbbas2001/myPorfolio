@@ -1,8 +1,17 @@
 import { getCollection, type CollectionKey } from 'astro:content';
 import { nav, type NavItem, type NavLink } from '@/config/site';
 
-const hasEntries = async (collection: string) =>
+/** Looked up once per collection, because the header asks on every page. */
+const lookups = new Map<string, Promise<boolean>>();
+const lookUp = async (collection: string) =>
   (await getCollection(collection as CollectionKey, ({ data }) => import.meta.env.DEV || !data.draft)).length > 0;
+
+function hasEntries(collection: string): Promise<boolean> {
+  // The dev server keeps running while entries are added, so only a build remembers the answer.
+  if (import.meta.env.DEV) return lookUp(collection);
+  if (!lookups.has(collection)) lookups.set(collection, lookUp(collection));
+  return lookups.get(collection)!;
+}
 
 const isVisible = async (link: NavLink) => !link.collection || hasEntries(link.collection);
 
