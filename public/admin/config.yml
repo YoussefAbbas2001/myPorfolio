@@ -551,6 +551,7 @@ collections:
         file: src/data/profile.json
         fields:
           - { name: name, label: Name, widget: string }
+          - { name: alternateNames, label: Other spellings of your name, widget: list, required: false, hint: 'For search engines, e.g. your name in Arabic.' }
           - { name: role, label: Role / headline, widget: string }
           - { name: location, label: Location, widget: string }
           - { name: tagline, label: Tagline (home page), widget: text }
@@ -571,6 +572,20 @@ collections:
           - { name: aboutBio, label: About page bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
           - { name: contactTitle, label: Contact box title, widget: string }
           - { name: contactText, label: Contact box text, widget: text }
+          - name: arabic
+            label: Arabic page (/ar)
+            widget: object
+            collapsed: true
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: role, label: Role / headline, widget: string }
+              - { name: description, label: SEO description, widget: text }
+              - { name: heading, label: Page title, widget: string }
+              - { name: bio, label: Bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
+              - { name: projectsLabel, label: Projects button, widget: string }
+              - { name: articlesLabel, label: Articles button, widget: string }
+              - { name: cvLabel, label: CV button, widget: string }
+              - { name: englishLabel, label: Link to the English page, widget: string }
 
       - name: experience
         label: Experience & Education

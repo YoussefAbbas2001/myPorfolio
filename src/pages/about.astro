@@ -11,10 +11,19 @@ import { skills } from '@/data/skills';
 import { url } from '@/utils';
 ---
 
-<BaseLayout title="About" description={`About ${site.name}: experience, education, skills and certificates.`}>
+<BaseLayout
+  title={`About ${site.name}`}
+  fullTitle={`About ${site.name} · ${site.role}`}
+  type="profile"
+  description={`Who is ${site.name}? ${site.role} from ${site.location}. Experience, education, skills and certificates.`}
+  alternates={[
+    { lang: 'en', path: '/about/' },
+    { lang: 'ar', path: '/ar/' },
+  ]}
+>
   <section class="container-page pt-16 sm:pt-24">
     <div class="page-header">
-      <img src={url(site.avatar)} alt="" width="128" height="128" class="mx-auto mb-6 size-28 rounded-full object-cover sm:size-32 ring-1 ring-zinc-200 dark:ring-zinc-800" />
+      <img src={url(site.avatar)} alt={`Portrait of ${site.name}`} width="128" height="128" class="mx-auto mb-6 size-28 rounded-full object-cover sm:size-32 ring-1 ring-zinc-200 dark:ring-zinc-800" />
       <p class="eyebrow mb-2">About</p>
       <h1 class="page-title">{site.aboutTitle}</h1>
     </div>

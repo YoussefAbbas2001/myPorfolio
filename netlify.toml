@@ -7,6 +7,9 @@
   NODE_VERSION = "24"
   # Netlify serves the site from the domain root.
   BASE_PATH = "/"
+  # Netlify is a mirror. Its pages must name the real domain as the original,
+  # or search engines see two competing copies of the site.
+  SITE_URL = "https://youssefabbas.com"
 
 # Long-lived caching for fingerprinted assets.
 [[headers]]

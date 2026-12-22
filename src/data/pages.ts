@@ -20,3 +20,8 @@ export function pageCopy(key: PageKey, vars: Record<string, string> = {}): PageC
   const copy = data[key] as PageCopy;
   return Object.fromEntries(Object.entries(copy).map(([k, v]) => [k, fill(v as string)])) as unknown as PageCopy;
 }
+
+/** The title of a section page by its URL segment ("projects" → "Projects"), or undefined if there is no such section. */
+export function pageTitle(segment: string): string | undefined {
+  return Object.hasOwn(data, segment) ? pageCopy(segment as PageKey).title : undefined;
+}

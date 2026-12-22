@@ -1,21 +1,35 @@
 {
   "name": "Youssef Abbas",
+  "alternateNames": [
+    "يوسف عباس"
+  ],
   "role": "AI & Robotics Engineer",
   "location": "Alexandria, Egypt",
   "tagline": "I build perception, autonomy and real-time video systems: from sensor fusion on real robots to GPU video pipelines in modern C++.",
-  "description": "Youssef Abbas, AI & Robotics Engineer. Computer vision, real-time video systems, sensor fusion, ROS and simulation. Projects, articles and CV.",
+  "description": "Youssef Abbas (يوسف عباس) is an AI & Robotics Engineer from Alexandria, Egypt. Computer vision, real-time video systems, sensor fusion and ROS. Projects, articles and CV.",
   "availableForWork": true,
   "availability": "Open to AI, Robotics and Software roles",
   "email": "youssefabbas.2001.1911@gmail.com",
   "cv": "/cv/Youssef_Abbas_CV.pdf",
-  "avatar": "/images/profile.webp",
+  "avatar": "/images/youssef-abbas.webp",
   "ogImage": "/images/og-default.png",
   "socials": {
     "github": "https://github.com/YoussefAbbas2001",
     "linkedin": "https://www.linkedin.com/in/youssefabbas2001"
   },
-  "aboutTitle": "Hi, I'm Youssef 👋",
+  "aboutTitle": "Hi, I'm Youssef Abbas 👋",
   "aboutBio": "I'm an AI and Robotics Engineer from Alexandria, Egypt. I like the part of engineering where models meet the real world: cameras, LiDARs and radars that disagree, robots that have to decide in milliseconds, video that has to arrive instantly, and simulators that have to feel real.\n\nToday I'm a C++ & Computer Vision Engineer at MCS Oil & Gas, building a GPU-accelerated video streaming and recording platform with sub-20 ms latency.\n\nMy work spans computer vision and NLP, sensor fusion and SLAM, and deploying models on embedded and resource-constrained hardware with ROS, C++ and Python. I've also built high-performance Qt/C++ back-ends for Unreal Engine simulators, and I spent three years at M.I.A Robotics building competition robots, leading the computer vision team and running the training program.",
   "contactTitle": "Let's build something together",
-  "contactText": "Working on perception, autonomy, simulation or an AI product? I'm happy to talk about roles, freelance work or collaborations."
+  "contactText": "Working on perception, autonomy, simulation or an AI product? I'm happy to talk about roles, freelance work or collaborations.",
+  "arabic": {
+    "name": "يوسف عباس",
+    "role": "مهندس ذكاء اصطناعي وروبوتات",
+    "description": "الموقع الشخصي ليوسف عباس (Youssef Abbas)، مهندس ذكاء اصطناعي وروبوتات من الإسكندرية، مصر. رؤية حاسوبية، أنظمة فيديو لحظية، ودمج المستشعرات. المشاريع والمقالات والسيرة الذاتية.",
+    "heading": "أهلًا، أنا يوسف عباس 👋",
+    "bio": "أنا مهندس ذكاء اصطناعي وروبوتات من الإسكندرية، مصر. أحب الجزء من الهندسة الذي تلتقي فيه النماذج بالعالم الحقيقي: كاميرات وليدار ورادارات لا تتفق دائمًا، وروبوتات عليها أن تقرر خلال أجزاء من الثانية، وفيديو يجب أن يصل في لحظته.\n\nأعمل حاليًا مهندس C++ ورؤية حاسوبية في MCS Oil & Gas، وأبني منصة لبث الفيديو وتسجيله تعتمد على معالج الرسوميات (GPU) بزمن تأخير أقل من 20 مللي ثانية.\n\nيشمل عملي الرؤية الحاسوبية ومعالجة اللغة الطبيعية، ودمج المستشعرات وSLAM، وتشغيل النماذج على الأجهزة المدمجة باستخدام ROS وC++ وPython. كما قضيت ثلاث سنوات في فريق M.I.A Robotics بجامعة الإسكندرية، حيث شاركت في بناء روبوتات المسابقات وقدت فريق الرؤية الحاسوبية وبرنامج التدريب.",
+    "projectsLabel": "المشاريع",
+    "articlesLabel": "المقالات",
+    "cvLabel": "تحميل السيرة الذاتية (PDF)",
+    "englishLabel": "الصفحة الكاملة بالإنجليزية"
+  }
 }

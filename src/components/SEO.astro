@@ -1,12 +1,17 @@
 ---
 import { site } from '@/config/site';
+import { education, experience } from '@/data/experience';
+import { pageTitle } from '@/data/pages';
+import { skills } from '@/data/skills';
+import { articleSchema, breadcrumbSchema, graph, personSchema, profilePageSchema, webSiteSchema } from '@/lib/seo/schema';
 import { imageSrc, url, type ImageRef } from '@/utils';
 
 export interface SEOProps {
   title?: string;
   description?: string;
   image?: ImageRef;
-  type?: 'website' | 'article';
+  /** "profile" marks a page that is about the site's owner. */
+  type?: 'website' | 'article' | 'profile';
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
@@ -15,6 +20,8 @@ export interface SEOProps {
   locale?: string;
   /** Full title to use as-is, instead of "<title> · <site name>". */
   fullTitle?: string;
+  /** The same page in other languages (include this one), as paths without the base. */
+  alternates?: { lang: string; path: string }[];
 }
 
 const {
@@ -28,42 +35,67 @@ const {
   noindex = false,
   locale = site.locale.replace('-', '_'),
   fullTitle: fullTitleOverride,
+  alternates = [],
 } = Astro.props as SEOProps;
 
 const fullTitle = fullTitleOverride ?? (title ? `${title} · ${site.name}` : `${site.name} · ${site.role}`);
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(imageSrc(image), Astro.site);
 
-const jsonLd =
-  type === 'article'
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        headline: title,
-        description,
-        image: imageUrl.href,
-        datePublished: publishedTime?.toISOString(),
-        dateModified: (modifiedTime ?? publishedTime)?.toISOString(),
-        author: { '@type': 'Person', name: site.name, url: new URL(url('/'), Astro.site).href },
-        mainEntityOfPage: canonical.href,
-        keywords: tags.join(', '),
-      }
-    : {
-        '@context': 'https://schema.org',
-        '@type': 'Person',
-        name: site.name,
-        jobTitle: site.role,
-        url: new URL(url('/'), Astro.site).href,
-        image: new URL(imageSrc(site.avatar), Astro.site).href,
-        sameAs: Object.values(site.socials),
-        address: { '@type': 'PostalAddress', addressLocality: site.location },
-      };
+const abs = (path: string) => new URL(url(path), Astro.site).href;
+const home = abs('/');
+const job = experience.find((e) => e.end === 'Present');
+
+// "/projects/foo/" → Home › Projects › Foo. Only for sections listed in pages.json.
+const path = canonical.pathname.slice(new URL(home).pathname.length);
+const [section = '', ...rest] = path.split('/').filter(Boolean);
+const sectionTitle = pageTitle(section);
+const crumbs =
+  sectionTitle && rest.length < 2
+    ? [
+        { name: site.name, url: home },
+        { name: sectionTitle, url: abs(`/${section}/`) },
+        ...(rest.length ? [{ name: title ?? fullTitle, url: canonical.href }] : []),
+      ]
+    : [];
+
+const jsonLd = graph([
+  webSiteSchema({ home, name: site.name, alternateNames: site.alternateNames, description: site.description }),
+  personSchema({
+    home,
+    name: site.name,
+    alternateNames: site.alternateNames,
+    role: site.role,
+    description: site.description,
+    image: abs(site.avatar),
+    sameAs: Object.values(site.socials),
+    location: site.location,
+    worksFor: job?.org,
+    alumniOf: education.school,
+    knowsAbout: skills.flatMap((g) => g.items.slice(0, 5)),
+  }),
+  type === 'profile' && profilePageSchema({ home, url: canonical.href, name: fullTitle, lang: locale.split('_')[0]! }),
+  type === 'article' &&
+    articleSchema({
+      home,
+      url: canonical.href,
+      author: site.name,
+      headline: title ?? fullTitle,
+      description,
+      image: imageUrl.href,
+      published: publishedTime,
+      modified: modifiedTime,
+      tags,
+    }),
+  crumbs.length > 0 && breadcrumbSchema(crumbs),
+]);
 ---
 
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
-{noindex && <meta name="robots" content="noindex" />}
+{noindex ? <meta name="robots" content="noindex" /> : <meta name="robots" content="max-image-preview:large" />}
+{alternates.map((a) => <link rel="alternate" hreflang={a.lang} href={abs(a.path)} />)}
 
 <meta property="og:type" content={type} />
 <meta property="og:site_name" content={site.name} />
