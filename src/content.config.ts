@@ -17,6 +17,10 @@ import {
 } from './config/site';
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
+import { withoutBlankFields } from './lib/content/blank-fields';
+
+/** Lets entries saved in /admin pass: its empty optional fields are treated as missing. */
+const entry = <T extends z.ZodType>(schema: T) => z.preprocess(withoutBlankFields, schema);
 
 const categoryKeys = Object.keys(projectCategories) as [ProjectCategory, ...ProjectCategory[]];
 
@@ -35,7 +39,7 @@ const imageField = (image: SchemaContext['image']) => z.union([z.url(), z.string
 
 /** Shared by projects and labs, so both use the same page layout and cards. */
 const workSchema = ({ image }: SchemaContext) =>
-  z.object({
+  entry(z.object({
     title: z.string(),
     summary: z.string().max(220),
     category: z.enum(categoryKeys),
@@ -65,7 +69,7 @@ const workSchema = ({ image }: SchemaContext) =>
     /** Photos shown in a gallery under the write-up, usually files in the project's folder. */
     gallery: z.array(z.object({ src: imageField(image), caption: z.string().optional() })).default([]),
     highlights: z.array(z.string()).default([]),
-  });
+  }));
 
 /** Projects: things I built. /projects/<folder-name> */
 const projects = defineCollection({ loader: folderEntries('./src/content/projects'), schema: workSchema });
@@ -76,7 +80,7 @@ const labs = defineCollection({ loader: folderEntries('./src/content/labs'), sch
 /** Articles: each gets its own shareable page at /articles/<folder-name>. */
 const articles = defineCollection({
   loader: folderEntries('./src/content/articles'),
-  schema: ({ image }) => z.object({
+  schema: ({ image }) => entry(z.object({
     title: z.string(),
     description: z.string().max(200),
     date: z.coerce.date(),
@@ -85,7 +89,7 @@ const articles = defineCollection({
     draft: z.boolean().default(false),
     /** Optional cover image (e.g. ./cover.webp), also used as the social preview image. */
     cover: imageField(image).optional(),
-  }),
+  })),
 });
 
 /**
@@ -135,7 +139,7 @@ const statusKeys = Object.keys(bookStatuses) as [BookStatus, ...BookStatus[]];
 const books = defineCollection({
   loader: folderEntries('./src/content/books'),
   schema: ({ image }) =>
-    z.object({
+    entry(z.object({
       title: z.string(),
       subtitle: z.string().optional(),
       authors: z.array(z.string()).min(1),
@@ -210,7 +214,7 @@ const books = defineCollection({
     .superRefine((b, ctx) => {
       const problem = chapterProblem(b);
       if (problem) ctx.addIssue({ code: 'custom', message: problem, path: ['chaptersRead'] });
-    }),
+    })),
 });
 
 /** Paths of my projects, labs or articles connected to an entry, e.g. /labs/ml-from-scratch */
@@ -220,7 +224,7 @@ const takeaways = z.array(z.object({ title: z.string(), text: z.string() })).def
 /** Courses I watch: one folder per course, courses/<slug>/index.mdx. All shown on /courses. */
 const courses = defineCollection({
   loader: folderEntries('./src/content/courses'),
-  schema: z
+  schema: entry(z
     .object({
       title: z.string(),
       /** Who runs it: a platform, university or channel. */
@@ -250,13 +254,13 @@ const courses = defineCollection({
     .refine((c) => c.lessonsWatched === undefined || (c.lessons !== undefined && c.lessonsWatched <= c.lessons), {
       message: 'Set "lessons" to the total, and "lessonsWatched" to that number or fewer',
       path: ['lessonsWatched'],
-    }),
+    })),
 });
 
 /** Papers I read, with my review: papers/<slug>/index.mdx. The review is the text under the frontmatter. /papers/<slug> */
 const papers = defineCollection({
   loader: folderEntries('./src/content/papers'),
-  schema: ({ image }) => z.object({
+  schema: ({ image }) => entry(z.object({
     title: z.string(),
     authors: z.array(z.string()).min(1),
     year: z.number().int(),
@@ -280,13 +284,13 @@ const papers = defineCollection({
     links: z.object({ paper: z.url().optional(), code: z.url().optional() }).default({}),
     related: relatedPaths,
     draft: z.boolean().default(false),
-  }),
+  })),
 });
 
 /** My own papers: publications/<slug>/index.mdx. All shown on /publications. */
 const publications = defineCollection({
   loader: folderEntries('./src/content/publications'),
-  schema: z
+  schema: entry(z
     .object({
       title: z.string(),
       status: z.enum(Object.keys(publicationStatuses) as [PublicationStatus, ...PublicationStatus[]]),
@@ -312,7 +316,7 @@ const publications = defineCollection({
     .refine((p) => p.status !== 'published' || (p.venue && p.published), {
       message: 'A published paper needs a venue and a published date',
       path: ['status'],
-    }),
+    })),
 });
 
 export const collections = { projects, labs, articles, egxGuide, books, courses, papers, publications };
