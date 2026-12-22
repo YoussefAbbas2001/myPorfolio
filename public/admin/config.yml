@@ -13,8 +13,8 @@ backend:
     uploadMedia: 'Admin: upload “{{path}}”'
     deleteMedia: 'Admin: delete “{{path}}”'
 
-site_url: https://youssefabbas2001.github.io/myPorfolio
-display_url: https://youssefabbas2001.github.io/myPorfolio
+site_url: https://youssefabbas.com
+display_url: https://youssefabbas.com
 
 # Images for profile, certificates etc. go to public/images/uploads (/images/uploads/<file>).
 # Projects and articles keep their own images inside their folder (see the collections below).

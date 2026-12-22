@@ -43,7 +43,7 @@ npm test           # unit tests + architecture checks
 
 ## Admin mode (edit without code)
 
-Go to **`/admin`** (e.g. `https://youssefabbas2001.github.io/myPorfolio/admin/`) and sign in with your **username and password** to:
+Go to **`/admin`** (e.g. `https://youssefabbas.com/admin/`) and sign in with your **username and password** to:
 
 - write, edit, publish or unpublish **articles** (drafts stay hidden)
 - add or edit **books** (status, dates, rating, brief, what you learned, cover)
@@ -115,6 +115,6 @@ See [docs/architecture.md](docs/architecture.md) for how they fit together.
 
 ## Deployment
 
-**GitHub Pages (main):** every push to `master` publishes to `https://youssefabbas2001.github.io/myPorfolio` via `.github/workflows/deploy.yml`. One-time setup: *Settings → Pages → Build and deployment → Source: GitHub Actions*. For a custom domain, add it there and change `SITE_URL` / `BASE_PATH` (to `/`) in the workflow.
+**GitHub Pages (main):** every push to `master` publishes to `https://youssefabbas.com` via `.github/workflows/deploy.yml`. One-time setup: *Settings → Pages → Build and deployment → Source: GitHub Actions*. The custom domain is set on the same page. If it changes, update `SITE_URL` in the workflow (and `BASE_PATH` to `/<repo>` if you go back to a `github.io` address).
 
 **Netlify (mirror):** `netlify.toml` holds the build settings (`npm run build`, publish `dist`, Node 24), so Netlify also deploys `master` and posts a preview link on every pull request.

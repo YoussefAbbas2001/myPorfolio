@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 // SITE_URL and BASE_PATH let the same code deploy to GitHub Pages
 // (https://<user>.github.io/<repo>) or a custom domain / Vercel / Netlify (base "/").
 // On Netlify, URL is set automatically to the site's main address.
-const site = process.env.SITE_URL ?? process.env.URL ?? 'https://youssefabbas2001.github.io';
+const site = process.env.SITE_URL ?? process.env.URL ?? 'https://youssefabbas.com';
 const base = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({

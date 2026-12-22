@@ -25,10 +25,10 @@ jobs:
       - name: Build with Astro
         uses: withastro/action@v6
         env:
-          # Served at https://youssefabbas2001.github.io/myPorfolio
-          # With a custom domain, set SITE_URL to it and BASE_PATH to "/".
-          SITE_URL: https://youssefabbas2001.github.io
-          BASE_PATH: /myPorfolio
+          # Served from the root of the custom domain set in Settings -> Pages.
+          # Without a custom domain, use https://<user>.github.io and /<repo>.
+          SITE_URL: https://youssefabbas.com
+          BASE_PATH: /
 
   deploy:
     needs: build
