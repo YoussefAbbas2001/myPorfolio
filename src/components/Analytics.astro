@@ -7,12 +7,16 @@
  * - Counts clicks as events: email links, PDF downloads (the CV), links to other sites, and anything with
  *   data-track="name". Turn this off with "trackEvents": false.
  * - Skips your own visits while you are signed in to admin mode, unless "countAdminVisits" is true.
+ * - Counts learning events (quiz answers and scores, reading depth, figures, chapters done) from the courses,
+ *   through src/lib/learning/bridge.ts. Turn this off with "trackLearning": false.
  * - Never counts localhost, so `npm run dev` doesn't pollute the numbers.
  */
 import { analytics, analyticsEndpoint } from '@/config/site';
 
 const endpoint = analyticsEndpoint();
-const cfg = endpoint ? { endpoint: `${endpoint}/count`, countAdmin: analytics.countAdminVisits, events: analytics.trackEvents } : null;
+const cfg = endpoint
+  ? { endpoint: `${endpoint}/count`, countAdmin: analytics.countAdminVisits, events: analytics.trackEvents, learning: analytics.trackLearning !== false }
+  : null;
 ---
 
 {
@@ -46,6 +50,13 @@ const cfg = endpoint ? { endpoint: `${endpoint}/count`, countAdmin: analytics.co
           count({ path: location.pathname + location.search, title: document.title });
         });
 
+        // Learning events from the courses (see src/lib/learning). The bridge below turns them into paths.
+        if (cfg.learning) {
+          document.addEventListener('portfolio:track', function (e) {
+            if (e.detail && e.detail.path) count({ path: e.detail.path, title: e.detail.title || e.detail.path, event: true });
+          });
+        }
+
         if (!cfg.events) return;
         document.addEventListener(
           'click',
@@ -67,3 +78,9 @@ const cfg = endpoint ? { endpoint: `${endpoint}/count`, countAdmin: analytics.co
     </script>
   )
 }
+
+<script>
+  // Course events → analytics paths. Harmless when analytics is off: nothing listens for its output.
+  import { startBridge } from '@/lib/learning/bridge';
+  startBridge();
+</script>

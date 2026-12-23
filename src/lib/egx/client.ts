@@ -5,6 +5,7 @@
  * (re)initialise on `astro:page-load` and stop their timers on `astro:before-swap`.
  */
 import { formatUnit, isLang, type Lang, type Unit } from '@/i18n/egx';
+import { emit } from '@/lib/learning/contract';
 
 export function onPageLoad(init: () => void): void {
   document.addEventListener('astro:page-load', init);
@@ -66,6 +67,7 @@ export function markChapterDone(slug: string): void {
   const done = new Set(doneChapters());
   done.add(slug);
   store.set(DONE_KEY, [...done]);
+  emit('learn:done', { course: 'egx', topic: slug });
 }
 
 /** A shuffled copy of a list. */
@@ -85,10 +87,15 @@ export function chapterAnswers(slug: string): Record<string, boolean> {
   return store.get<Record<string, boolean>>(scoreKey(slug), {});
 }
 
-/** Remember a first answer and tell the score panel. Later tries don't change it. */
-export function recordAnswer(slug: string, id: string, right: boolean): void {
+/**
+ * Remember a first answer and tell the score panel. Later tries don't change it.
+ * Also reports it to learning analytics (only the reader's first try counts there too).
+ */
+export function recordAnswer(slug: string, id: string, right: boolean, kind: 'check' | 'game' = 'check'): void {
   const answers = chapterAnswers(slug);
-  if (!(id in answers)) store.set(scoreKey(slug), { ...answers, [id]: right });
+  const first = !(id in answers);
+  if (first) store.set(scoreKey(slug), { ...answers, [id]: right });
+  emit('learn:answer', { course: 'egx', topic: slug, kind, id, right, first });
   document.dispatchEvent(new CustomEvent('egx:answer'));
 }
 

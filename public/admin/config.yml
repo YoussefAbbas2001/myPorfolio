@@ -983,3 +983,4 @@ collections:
               - { name: endpoint, label: Self-hosted address, widget: string, required: false, hint: 'Only if you run your own GoatCounter, e.g. https://stats.example.com' }
           - { name: countAdminVisits, label: Count my own visits in admin mode, widget: boolean, default: false }
           - { name: trackEvents, label: Count clicks on CV, email and outbound links, widget: boolean, default: true }
+          - { name: trackLearning, label: Count course activity (quiz answers and scores, reading, chapters done), widget: boolean, default: true }

@@ -61,6 +61,44 @@ Time ranges: 7 days, 30 days, 90 days, 12 months. **Download CSV** exports every
 - Lost key or leaving a device? Delete the key in GoatCounter, or press **Use a different API key** on the dashboard.
   **Exit** in the admin bar also forgets it on that browser.
 
+## Course and quiz analytics (`/admin/learning`)
+
+The same sign-in and API key open a second page, **Learning** in the admin bar. For each course it shows:
+
+- **Totals**: course home visitors, chapter visits, readers who reached the end of a chapter, quizzes finished,
+  average first-try score, and the share of questions answered right the first time.
+- **Chapter by chapter**: a funnel per chapter (visitors → read half → read all → quiz started → quiz finished →
+  marked done), with the average score. Where the numbers fall sharply is where readers leave.
+- **One chapter in detail** (click a row): the score spread, every quiz question with how many got it right and wrong,
+  the checks and games in the text, and the figures people played with.
+- **Hardest questions** across the course, **English vs Arabic** readers, and the **final quiz** with its right
+  answers grouped by the chapter each question comes from.
+
+Numbers are unique visitors, and answers count the first try only; retakes are shown separately. Nothing about the
+reader is sent, only which chapter, which question and right or wrong.
+
+Turn it off with `"trackLearning": false` in `src/data/analytics.json` (or the **Analytics** settings in the editor).
+Each answer is one GoatCounter event, which counts toward the monthly allowance of your GoatCounter plan.
+
+### For course authors
+
+A course reports to analytics by dispatching DOM events; it never imports the analytics code.
+
+```ts
+import { emit, watchFigures } from '@/lib/learning/contract';
+
+emit('learn:start',  { course: 'robotics', topic: 'choosing-a-camera' });                 // quiz started
+emit('learn:answer', { course: 'robotics', topic: 'choosing-a-camera', kind: 'quiz',     // kind: quiz | check | game
+                       id: 'q2', right: false, first: true });                              // first: first try?
+emit('learn:quiz',   { course: 'robotics', topic: 'choosing-a-camera', score: 4, total: 6, first: true });
+emit('learn:done',   { course: 'robotics', topic: 'choosing-a-camera' });                  // reader marked it done
+watchFigures('robotics', 'choosing-a-camera', 'figure[data-interactive]');                 // first touch of a figure
+```
+
+Set `<html data-course="…" data-topic="…">` on chapter pages to get reading depth (25/50/75/100% of the `article`).
+Ids must be stable and path-safe (`a-z 0-9 . -`); a final quiz uses `<chapter>.<question>` so answers map back to
+their chapter. Then add an adapter for the course in `src/utils/learning-catalog.ts`. See ADR 0011.
+
 ## For developers
 
 ```
@@ -70,7 +108,11 @@ src/lib/analytics/types.ts          Report, AnalyticsProvider: the provider-neut
 src/lib/analytics/goatcounter.ts    GoatCounter client: requests (rate-limited to 4/s), mapping to a Report
 src/lib/analytics/range.ts          date ranges and the previous period
 src/lib/analytics/summary.ts        derived numbers: change %, sections, weekly buckets, heatmap, CSV
-tests/analytics/                    tests with a fake fetch, no network
+src/lib/analytics/session.ts        admin session, API key and a 5-minute cache, shared by both dashboards
+src/pages/admin/learning.astro      course and quiz dashboard
+src/lib/learning/                   contract (DOM events), events (path grammar), bridge, report (pure)
+src/utils/learning-catalog.ts       chapters and questions of each course, read from content at build time
+tests/analytics/, tests/learning/   tests with a fake fetch, no network
 ```
 
 **Adding a provider** (Plausible, Umami…): implement `AnalyticsProvider` in `src/lib/analytics/<name>.ts`, register

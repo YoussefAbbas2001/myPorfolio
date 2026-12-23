@@ -29,7 +29,7 @@ const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, slug)])) as R
 const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 ---
 
-<GuideLayout lang={lang} title={data.title} description={data.description} paths={paths} type="article" modifiedTime={data.updated} progress>
+<GuideLayout lang={lang} title={data.title} description={data.description} paths={paths} type="article" modifiedTime={data.updated} progress topic={slug}>
   <article data-g-article>
     <header class="chh g-wrap">
       <div>
@@ -214,3 +214,13 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     min-width: 0;
   }
 </style>
+
+<script>
+  // Learning analytics: the first touch of each interactive figure (those with a "Try it" badge).
+  import { watchFigures } from '@/lib/learning/contract';
+  document.addEventListener('astro:page-load', () => {
+    const { course, topic } = document.documentElement.dataset;
+    if (course === 'egx' && topic) watchFigures(course, topic, 'figure.g-figure:has(.g-figure__badge)');
+  });
+</script>
+

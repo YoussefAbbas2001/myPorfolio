@@ -73,3 +73,23 @@ test('a rejected key gives a clear message', async () => {
   const fake: FetchLike = async () => ({ ok: false, status: 401, headers: { get: () => null }, json: async () => ({}) });
   await assert.rejects(goatcounter.check({ endpoint: 'https://x.goatcounter.com', token: 'bad', fetch: fake, spacing: 0 }), /rejected the API key/);
 });
+
+test('pathCounts pages through every path and counts only the matching ones', async () => {
+  const calls: string[] = [];
+  const fake: FetchLike = async (input) => {
+    calls.push(input);
+    const url = new URL(input);
+    if (url.pathname.endsWith('/paths')) {
+      const after = Number(url.searchParams.get('after') ?? 0);
+      const all = Array.from({ length: 450 }, (_, i) => ({ id: i + 1, path: i % 3 === 0 ? `learn/egx/u/quiz/q${i}/right` : `/page-${i}` }));
+      const page = all.filter((p) => p.id > after).slice(0, 200);
+      return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ paths: page, more: page.at(-1)!.id < 450 }) };
+    }
+    const ids = url.searchParams.get('include_paths')!.split(',');
+    return { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ hits: ids.map((id) => ({ path: `p${id}`, count: 1 })) }) };
+  };
+  const out = await goatcounter.pathCounts(lastDays(7, now), { endpoint: 'https://x.goatcounter.com', token: 'k', fetch: fake, spacing: 0 }, (p) => p.startsWith('learn/'));
+  assert.equal(out.length, 150);
+  assert.equal(calls.filter((c) => c.includes('/paths')).length, 3);
+  assert.equal(calls.filter((c) => c.includes('/stats/hits')).length, 2); // 100 + 50
+});

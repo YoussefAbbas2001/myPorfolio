@@ -23,6 +23,10 @@ export interface GcHits {
   total?: number;
   more?: boolean;
 }
+export interface GcPaths {
+  paths: { id: number; path: string; title?: string; event?: boolean }[];
+  more?: boolean;
+}
 export interface GcStats {
   stats: { id?: string; name: string; count: number }[];
   more?: boolean;
@@ -90,6 +94,28 @@ export const goatcounter: AnalyticsProvider = {
   async check(options) {
     const today = new Date();
     await client(options)<GcTotal>('/stats/total', { start: isoSeconds(new Date(today.getTime() - 3_600_000)), end: isoSeconds(today) });
+  },
+
+  async pathCounts(range, options, match) {
+    const get = client(options);
+    // 1. Every path the site has (GoatCounter lists them 200 at a time, sorted by id), keeping the ones we want.
+    const wanted: GcPaths['paths'] = [];
+    let after = 0;
+    for (let page = 0; page < 100; page++) {
+      const res = await get<GcPaths>('/paths', { limit: 200, ...(after && { after }) });
+      wanted.push(...res.paths.filter((p) => match(p.path)));
+      if (!res.more || !res.paths.length) break;
+      after = res.paths[res.paths.length - 1]!.id;
+    }
+    // 2. Their visitor counts in the range, 100 paths per request.
+    const span = { start: isoSeconds(range.start), end: isoSeconds(range.end) };
+    const out: { path: string; count: number }[] = [];
+    for (let i = 0; i < wanted.length; i += 100) {
+      const chunk = wanted.slice(i, i + 100);
+      const res = await get<GcHits>('/stats/hits', { ...span, limit: 100, include_paths: chunk.map((p) => p.id).join(',') });
+      out.push(...res.hits.map((h) => ({ path: h.path, count: h.count })));
+    }
+    return out;
   },
 
   async report(range, options, withPrevious = true) {

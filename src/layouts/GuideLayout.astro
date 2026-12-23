@@ -29,9 +29,11 @@ interface Props {
   modifiedTime?: Date;
   /** Show the reading-progress line under the top bar. */
   progress?: boolean;
+  /** The chapter (or other unit) this page teaches, for learning analytics: <html data-course="egx" data-topic="…">. */
+  topic?: string;
 }
 
-const { lang, title, description, paths, image, type = 'website', publishedTime, modifiedTime, progress = false } = Astro.props;
+const { lang, title, description, paths, image, type = 'website', publishedTime, modifiedTime, progress = false, topic } = Astro.props;
 const meta = langMeta[lang];
 const t = ui[lang];
 const fullTitle = `${title} · ${t.guideName}`;
@@ -39,7 +41,7 @@ const abs = (p: string) => new URL(url(p), Astro.site).href;
 ---
 
 <!doctype html>
-<html lang={meta.tag} dir={meta.dir} data-guide data-lang={lang}>
+<html lang={meta.tag} dir={meta.dir} data-guide data-lang={lang} data-course="egx" data-topic={topic}>
   <head>
     <BaseHead
       title={title}

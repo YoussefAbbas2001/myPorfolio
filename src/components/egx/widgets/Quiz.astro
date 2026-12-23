@@ -13,14 +13,18 @@ import { ui } from '@/i18n/egx/ui';
 
 interface Props {
   id?: string;
-  questions?: Question[];
+  /** Questions can carry a stable id for analytics; without one they are q1, q2… in order. */
+  questions?: (Question & { id?: string })[];
   /** How many questions to ask. Default: all of them, in order. */
   pick?: number;
 }
 const lang = langFromPath(Astro.url.pathname);
 const inChapter = !Astro.props.questions;
 const chapter = Astro.props.id ?? (await chapterOfPage(Astro.url.pathname)).slug;
-const questions = Astro.props.questions ?? (await chapterOfPage(Astro.url.pathname)).practice[lang].quiz;
+const questions = (Astro.props.questions ?? (await chapterOfPage(Astro.url.pathname)).practice[lang].quiz).map((q, i) => ({
+  ...q,
+  id: 'id' in q && q.id ? q.id : `q${i + 1}`,
+}));
 const count = Astro.props.pick ?? questions.length;
 
 interface Copy {
@@ -203,8 +207,9 @@ const c = copy[lang];
 <script>
   import { formatNumber } from '@/i18n/egx';
   import { markChapterDone, doneChapters, onPageLoad, pageLang, readData, shuffle, store } from '@/lib/egx/client';
+  import { emit } from '@/lib/learning/contract';
 
-  type Q = { q: string; options: string[]; correct: number; why: string };
+  type Q = { id: string; q: string; options: string[]; correct: number; why: string };
   type Copy = Record<'count' | 'right' | 'wrong' | 'next' | 'finish' | 'score' | 'great' | 'good' | 'again' | 'best' | 'markDone' | 'markedDone', string>;
 
   function init() {
@@ -225,6 +230,8 @@ const c = copy[lang];
       const n = (x: number) => formatNumber(lang, x);
       let index = 0;
       let score = 0;
+      // Analytics counts the first attempt on a page view; later attempts count as retries.
+      let attempt = 1;
 
       const renderQuestion = () => {
         const q = qs[index]!;
@@ -254,6 +261,8 @@ const c = copy[lang];
         const q = qs[index]!;
         const right = choice === q.correct - 1;
         if (right) score++;
+        if (index === 0 && attempt === 1) emit('learn:start', { course: 'egx', topic: chapter });
+        emit('learn:answer', { course: 'egx', topic: chapter, kind: 'quiz', id: q.id, right, choice: choice + 1, first: attempt === 1, text: q.q });
         const buttons = [...root.querySelectorAll<HTMLButtonElement>('.qz__opt')];
         buttons.forEach((b, i) => {
           b.disabled = true;
@@ -277,6 +286,7 @@ const c = copy[lang];
         $('stage').hidden = true;
         $('result').hidden = false;
         $('count').textContent = '';
+        emit('learn:quiz', { course: 'egx', topic: chapter, score, total: qs.length, first: attempt === 1 });
         const best = Math.max(score, store.get<number>(key, 0));
         store.set(key, best);
         $('score').textContent = c.score.replace('{n}', n(score)).replace('{total}', n(qs.length));
@@ -301,6 +311,7 @@ const c = copy[lang];
       $('retry').addEventListener('click', () => {
         index = 0;
         score = 0;
+        attempt++;
         qs = draw();
         pips.forEach((p) => p.classList.remove('is-right', 'is-wrong'));
         renderQuestion();

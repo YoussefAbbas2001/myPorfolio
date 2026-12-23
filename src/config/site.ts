@@ -109,6 +109,8 @@ export interface AnalyticsSettings {
   countAdminVisits: boolean;
   /** Count clicks on the CV, email, social and outbound links as events. */
   trackEvents: boolean;
+  /** Count what readers do in the courses: quiz answers and scores, reading depth, figures, chapters done. */
+  trackLearning?: boolean;
 }
 
 export const analytics = analyticsSettings as AnalyticsSettings;

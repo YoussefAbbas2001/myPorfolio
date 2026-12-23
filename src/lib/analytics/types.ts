@@ -86,6 +86,11 @@ export interface AnalyticsProvider {
   /** Throws an AnalyticsError with a clear message when the key or endpoint doesn't work. */
   check(options: ProviderOptions): Promise<void>;
   report(range: DateRange, options: ProviderOptions, withPrevious?: boolean): Promise<Report>;
+  /**
+   * Unique visitors in the range for every path (page or event) that `match` accepts, however many there are.
+   * Used by the learning dashboard, which needs hundreds of quiz event paths, not just the top 100.
+   */
+  pathCounts(range: DateRange, options: ProviderOptions, match: (path: string) => boolean): Promise<{ path: string; count: number }[]>;
 }
 
 export class AnalyticsError extends Error {

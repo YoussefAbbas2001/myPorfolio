@@ -17,6 +17,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **Certificates gallery** with a lightbox
 - **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx`: 12 chapters, one folder each
 - **Analytics** in admin mode at `/admin/analytics`: visitors over time, top pages, referrers, countries, devices, clicks on the CV and links, busiest hours, and pages nobody opened (cookie-free, via GoatCounter)
+- **Course analytics** in admin mode at `/admin/learning`: for each course chapter, how many readers opened it, read to the end, started and finished the quiz, their score spread, which questions they get wrong, and which chapters stick in the final quiz
 - **Data separate from code**: profile, menus, categories, shelves and page text live in `src/data/*.json`, so the site can be re-used for someone else
 - **Auto-deploy** to GitHub Pages on every push to `master`, plus a CI build on every pull request
 
@@ -49,7 +50,7 @@ Go to **`/admin`** (e.g. `https://youssefabbas.com/admin/`) and sign in with you
 - add or edit **books** (status, dates, rating, brief, what you learned, cover)
 - add or edit **projects** and labs (cover, videos, photo gallery, stack, links, write-up, featured on home)
 - edit your profile, experience, skills, certificates, page text and analytics settings
-- see your **visitor analytics** at `/admin/analytics` (see [docs/analytics.md](docs/analytics.md))
+- see your **visitor analytics** at `/admin/analytics` and **course and quiz results** at `/admin/learning` (see [docs/analytics.md](docs/analytics.md))
 
 Each save is a commit to `master`, so GitHub Actions republishes the site in about a minute. The editor is [Sveltia CMS](https://github.com/sveltia/sveltia-cms).
 
