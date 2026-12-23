@@ -1,0 +1,182 @@
+---
+/** The balance sheet as a scale that never tips: what the shop has = what it owes + what belongs to the owners. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+// In thousands of pounds. Each action changes both sides by the same total.
+const start = { cash: 200, things: 800, debt: 300, equity: 700 };
+const actions = {
+  borrow: { cash: 0, things: 400, debt: 400, equity: 0 },
+  earn: { cash: 200, things: 0, debt: 0, equity: 200 },
+  repay: { cash: -200, things: 0, debt: -200, equity: 0 },
+  payout: { cash: -100, things: 0, debt: 0, equity: -100 },
+  lose: { cash: -200, things: 0, debt: 0, equity: -200 },
+};
+type Action = keyof typeof actions;
+const copy: Record<Lang, { title: string; has: string; owes: string; cash: string; things: string; debt: string; equity: string; start: string; blocked: string; reset: string; act: Record<Action, [string, string]>; note: string }> = {
+  en: {
+    title: 'The scale that never tips',
+    has: 'What the company has', owes: 'Who it belongs to', cash: 'Cash', things: 'Shops and equipment', debt: 'Debts: belongs to the bank', equity: 'Equity: belongs to the owners',
+    start: 'The koshary company has EGP 1 million of cash and shops. EGP 300,000 of that is owed to the bank. The rest belongs to the owners. Now do something:',
+    blocked: 'It can’t: there isn’t enough cash or debt for that. Try another button.',
+    reset: 'Start over',
+    act: {
+      borrow: ['Borrow 400,000 for a new branch', 'A new branch on one side, a new debt on the other. The company looks bigger, but the owners’ part didn’t grow at all.'],
+      earn: ['Make a profit of 200,000', 'Cash went up, and it belongs to the owners. This is healthy growth: nobody has to be paid back.'],
+      repay: ['Pay back 200,000 to the bank', 'Cash went down and the debt went down with it. The owners’ part stayed the same, but the company is safer.'],
+      payout: ['Pay a 100,000 dividend', 'Cash left the company and went into the owners’ pockets, so their part inside the company shrank.'],
+      lose: ['Lose 200,000 this year', 'The loss eats the owners’ part first. The bank still wants every pound. That’s why a lot of debt is dangerous in a bad year.'],
+    },
+    note: 'Press “Borrow” three times, then “Lose” a few times. See how the owners’ green part disappears while the debt stays where it is.',
+  },
+  ar: {
+    title: 'الميزان اللي عمره ما بيميل',
+    has: 'الشركة عندها إيه', owes: 'بتاع مين', cash: 'كاش', things: 'محلات ومعدات', debt: 'ديون: بتاعة البنك', equity: 'حقوق المساهمين: بتاعة أصحابها',
+    start: 'شركة الكشري عندها كاش ومحلات بمليون جنيه. منهم 300,000 دين للبنك، والباقي بتاع أصحابها. اعمل إنت حاجة:',
+    blocked: 'مينفعش: مفيش كاش أو دين يكفّي ده. جرّب زرار تاني.',
+    reset: 'من الأول',
+    act: {
+      borrow: ['استلف 400,000 لفرع جديد', 'فرع جديد في ناحية، ودين جديد في الناحية التانية. الشركة شكلها كبر، بس نصيب أصحابها مزادش ولا جنيه.'],
+      earn: ['اكسب 200,000', 'الكاش زاد، وده بتاع أصحاب الشركة. دي كبرة صحية: مفيش حد هييجي يطلب فلوسه.'],
+      repay: ['سدّد 200,000 للبنك', 'الكاش قل والدين قل معاه. نصيب أصحاب الشركة زي ما هو، بس الشركة بقت في أمان أكتر.'],
+      payout: ['وزّع كوبون 100,000', 'الكاش خرج من الشركة وراح جيب أصحابها، فنصيبهم اللي جوه الشركة قل.'],
+      lose: ['اخسر 200,000 السنة دي', 'الخسارة بتاكل من نصيب أصحاب الشركة الأول. والبنك لسه عايز كل جنيه ليه. عشان كده الديون الكتير خطر في السنة الوحشة.'],
+    },
+    note: 'دوس “استلف” تلات مرات، وبعدين “اخسر” كام مرة. شوف الجزء الأخضر بتاع أصحاب الشركة بيختفي إزاي، والدين واقف مكانه.',
+  },
+};
+const c = copy[lang];
+const acts = Object.keys(actions) as Action[];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-scale data-start={JSON.stringify(start)} data-actions={JSON.stringify(actions)} data-copy={JSON.stringify({ start: c.start, blocked: c.blocked, act: c.act })}>
+    <div class="bs" aria-hidden="true">
+      <div class="bs__side">
+        <div class="bs__pile"><span class="is-cash" data-block="cash">{c.cash}<b></b></span><span class="is-things" data-block="things">{c.things}<b></b></span></div>
+        <p>{c.has}</p>
+      </div>
+      <div class="bs__side">
+        <div class="bs__pile"><span class="is-equity" data-block="equity">{c.equity}<b></b></span><span class="is-debt" data-block="debt">{c.debt}<b></b></span></div>
+        <p>{c.owes}</p>
+      </div>
+      <i class="bs__beam"></i>
+    </div>
+    <div class="w-stack">
+      <p class="w-say" data-say aria-live="polite">{c.start}</p>
+      <div class="w-stack bs__acts">
+        {acts.map((a) => <button type="button" class="m-btn m-btn--tonal" data-act={a}>{c.act[a][0]}</button>)}
+        <button type="button" class="m-btn m-btn--text" data-reset>{c.reset}</button>
+      </div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .bs {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: end;
+    min-height: 380px;
+    padding-bottom: 2.2rem;
+  }
+  .bs__pile {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .bs__pile span {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: calc(var(--k, 0) * 0.145px);
+    padding-inline: 0.7rem;
+    overflow: hidden;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.25;
+    transition: height 0.55s var(--g-ease-emph);
+  }
+  .is-cash {
+    background: var(--g-gold);
+    color: #241600;
+  }
+  .is-things {
+    background: var(--g-primary);
+    color: var(--g-on-primary);
+  }
+  .is-equity {
+    background: var(--g-up);
+    color: var(--g-surface);
+  }
+  .is-debt {
+    background: var(--g-surface-3);
+    color: var(--g-text);
+  }
+  :global(.g-figure) .bs__side p {
+    position: absolute;
+    bottom: 0;
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  .bs__beam {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 1.8rem;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--g-text);
+  }
+  .bs__acts {
+    gap: 0.45rem;
+  }
+</style>
+
+<script>
+  import { formatEGP } from '@/i18n/egx';
+  import { onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  type Sheet = Record<'cash' | 'things' | 'debt' | 'equity', number>;
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-scale]').forEach((root) => {
+      const c = readData<{ start: string; blocked: string; act: Record<string, [string, string]> }>(root);
+      const actions = readData<Record<string, Sheet>>(root, 'actions');
+      const say = root.querySelector<HTMLElement>('[data-say]')!;
+      let now: Sheet;
+      const draw = () => {
+        root.querySelectorAll<HTMLElement>('[data-block]').forEach((b) => {
+          const amount = now[b.dataset.block as keyof Sheet];
+          b.style.setProperty('--k', String(amount));
+          b.querySelector('b')!.textContent = formatEGP(pageLang(), amount * 1000);
+        });
+      };
+      const reset = () => {
+        now = readData<Sheet>(root, 'start');
+        say.textContent = c.start;
+        draw();
+      };
+      root.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const change = actions[b.dataset.act!]!;
+          const next = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, v + change[k as keyof Sheet]])) as Sheet;
+          if (Object.values(next).some((v) => v < 0) || next.cash + next.things > 2400) {
+            say.textContent = c.blocked;
+            return;
+          }
+          now = next;
+          say.textContent = c.act[b.dataset.act!]![1];
+          draw();
+        }),
+      );
+      root.querySelector('[data-reset]')!.addEventListener('click', reset);
+      reset();
+    });
+  });
+</script>

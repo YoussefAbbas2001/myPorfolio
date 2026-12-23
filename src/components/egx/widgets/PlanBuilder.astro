@@ -1,0 +1,167 @@
+---
+/** Four questions that turn into a one-page plan the reader can copy. It never names a share or a percentage to buy. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+type Q = { q: string; options: { label: string; plan: string }[] };
+const copy: Record<Lang, { title: string; plan: string; wait: string; copy: string; copied: string; questions: Q[]; note: string }> = {
+  en: {
+    title: 'Write your plan: four questions, one page',
+    plan: 'My plan', wait: 'Your plan shows up here as you answer.', copy: 'Copy my plan', copied: 'Copied',
+    questions: [
+      { q: 'When will you need this money?', options: [
+        { label: 'Within a year', plan: 'I need this money soon, so shares aren’t the place for it. I’ll keep it somewhere steady, and come back when I have money I can leave alone.' },
+        { label: 'In 2 to 4 years', plan: 'I need this money in a few years. That’s short for shares, so only a small part of it can take a fall. The rest stays somewhere steady.' },
+        { label: 'After 5 years or more', plan: 'I won’t touch this money for at least five years, so I have time to wait out bad years.' },
+      ] },
+      { q: 'If your income stopped tomorrow, how long would your savings last?', options: [
+        { label: 'Less than a month', plan: 'First job: an emergency fund. I’ll save a few months of expenses before I buy any share.' },
+        { label: 'One to three months', plan: 'I’ll keep building my emergency fund and invest only what’s left over after that.' },
+        { label: 'More than three months', plan: 'My emergency fund is ready. I’ll keep it apart and never invest it.' },
+      ] },
+      { q: 'You open the app and you’re down 30%. What do you do?', options: [
+        { label: 'Sell at once, I can’t take it', plan: 'A big fall would make me sell at the worst time. So I’ll put in less than I think I can handle, and start small.' },
+        { label: 'Worry, but wait', plan: 'A fall will worry me, so I’m writing this now: before I sell, I’ll read the company’s news and wait two days.' },
+        { label: 'Carry on as usual', plan: 'I think I can stay calm. I’ll still start small, because nobody knows until it really happens.' },
+      ] },
+      { q: 'How much time do you want to give this?', options: [
+        { label: 'As little as possible', plan: 'I don’t have time to study companies, so I’ll look at funds that hold many companies, and compare their fees.' },
+        { label: 'An hour a week', plan: 'I have an hour a week. I’ll read the results of the companies I own and ignore the daily noise.' },
+        { label: 'I enjoy it, a lot of time', plan: 'I enjoy this. I’ll study before I buy, write down why I bought, and spread my money over different kinds of companies.' },
+      ] },
+    ],
+    note: 'This helps you think. It doesn’t know your debts, your family or your dreams. For big decisions, talk to a licensed adviser.',
+  },
+  ar: {
+    title: 'اكتب خطتك: أربع أسئلة وورقة واحدة',
+    plan: 'خطتي', wait: 'خطتك هتظهر هنا وإنت بتجاوب.', copy: 'انسخ خطتي', copied: 'اتنسخت',
+    questions: [
+      { q: 'هتحتاج الفلوس دي إمتى؟', options: [
+        { label: 'في خلال سنة', plan: 'هحتاج الفلوس دي قريب، يعني الأسهم مش مكانها. هحطها في حتة ثابتة، وهرجع لما يبقى معايا فلوس أقدر أسيبها.' },
+        { label: 'بعد سنتين لأربعة', plan: 'هحتاج الفلوس دي بعد كام سنة، ودي مدة قصيرة على الأسهم. فجزء صغير بس اللي ممكن يستحمل ينزل، والباقي في حتة ثابتة.' },
+        { label: 'بعد 5 سنين أو أكتر', plan: 'مش هلمس الفلوس دي خمس سنين على الأقل، فعندي وقت أستنى السنين الوحشة تعدّي.' },
+      ] },
+      { q: 'لو دخلك وقف بكرة، اللي محوّشه يكفّيك قد إيه؟', options: [
+        { label: 'أقل من شهر', plan: 'أول حاجة: فلوس الطوارئ. هحوّش مصاريف كام شهر قبل ما أشتري أي سهم.' },
+        { label: 'من شهر لتلاتة', plan: 'هكمّل فلوس الطوارئ، ومش هستثمر غير اللي يفيض بعدها.' },
+        { label: 'أكتر من تلات شهور', plan: 'فلوس الطوارئ جاهزة. هسيبها لوحدها وعمري ما هستثمرها.' },
+      ] },
+      { q: 'فتحت الأبليكيشن ولقيت نفسك خسران 30%. هتعمل إيه؟', options: [
+        { label: 'هبيع فورًا، مش هستحمل', plan: 'لو السوق نزل جامد هبيع في أوحش وقت. فهحط أقل من اللي فاكر إني هستحمله، وهبدأ بمبلغ صغير.' },
+        { label: 'هقلق، بس هستنى', plan: 'النزول هيقلقني، فبكتبها من دلوقتي: قبل ما أبيع، هقرا أخبار الشركة وهستنى يومين.' },
+        { label: 'هكمّل عادي', plan: 'أعتقد إني هفضل هادي. بس برضه هبدأ بمبلغ صغير، عشان محدش يعرف نفسه غير لما تحصل بجد.' },
+      ] },
+      { q: 'عايز تدّي الموضوع ده وقت قد إيه؟', options: [
+        { label: 'أقل وقت ممكن', plan: 'معنديش وقت أذاكر شركات، فهبص على صناديق فيها شركات كتير، وهقارن مصاريفها ببعض.' },
+        { label: 'ساعة في الأسبوع', plan: 'عندي ساعة في الأسبوع. هقرا نتايج الشركات اللي معايا، ومش هاخد في بالي دوشة كل يوم.' },
+        { label: 'بحب الموضوع، وقت كتير', plan: 'بحب الموضوع. هذاكر قبل ما أشتري، وهكتب اشتريت ليه، وهفرّق فلوسي على أنواع شركات مختلفة.' },
+      ] },
+    ],
+    note: 'دي حاجة تساعدك تفكر. هي متعرفش ديونك ولا بيتك ولا أحلامك. في القرارات الكبيرة، اتكلم مع حد متخصص ومرخّص.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-plan data-copied={c.copied}>
+    <div class="w-stack">
+      {
+        c.questions.map((q, i) => (
+          <div role="group" aria-labelledby={`pb-${i}`}>
+            <p class="pb__q" id={`pb-${i}`}>{q.q}</p>
+            <div class="w-btns">
+              {q.options.map((o) => <button type="button" class="m-chip" data-q={i} data-plan-text={o.plan} aria-pressed="false">{o.label}</button>)}
+            </div>
+          </div>
+        ))
+      }
+    </div>
+    <div class="pb__page">
+      <p class="pb__title">{c.plan}</p>
+      <p class="w-hint" data-wait>{c.wait}</p>
+      <ol data-lines aria-live="polite">{c.questions.map(() => <li hidden />)}</ol>
+      <button type="button" class="m-btn m-btn--gold m-btn--small" data-copy-plan hidden><GIcon name="check" size={16} /><span>{c.copy}</span></button>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  :global(.g-figure) .pb__q {
+    margin: 0.4rem 0 0.5rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .pb__page {
+    padding: 1.3rem 1.4rem;
+    border-radius: 6px 26px 6px 6px;
+    background: var(--g-raised);
+    box-shadow: var(--g-shadow-2);
+  }
+  :global(.g-figure) .pb__title {
+    margin: 0 0 0.6rem;
+    font-size: 1.3rem;
+    font-weight: 640;
+  }
+  .pb__page li {
+    line-height: 1.65;
+  }
+  .pb__page li:not([hidden]) {
+    animation: pb-in 0.4s var(--g-ease-emph);
+  }
+  @keyframes pb-in {
+    from {
+      transform: translateX(-10px);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { onPageLoad, store } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-plan]').forEach((root) => {
+      const lines = [...root.querySelectorAll<HTMLElement>('[data-lines] li')];
+      const copy = root.querySelector<HTMLElement>('[data-copy-plan]')!;
+      const chips = [...root.querySelectorAll<HTMLElement>('[data-q]')];
+      const group = (q: string) => chips.filter((c) => c.dataset.q === q);
+      // The choices are remembered on this device only.
+      const saved = store.get<Record<string, number>>('egx:plan', {});
+      const pick = (chip: HTMLElement) => {
+        const all = group(chip.dataset.q!);
+        all.forEach((x) => x.setAttribute('aria-pressed', String(x === chip)));
+        saved[chip.dataset.q!] = all.indexOf(chip);
+        const line = lines[Number(chip.dataset.q)]!;
+        line.textContent = chip.dataset.planText!;
+        line.hidden = false;
+        root.querySelector<HTMLElement>('[data-wait]')!.hidden = true;
+        copy.hidden = lines.some((l) => l.hidden);
+      };
+      chips.forEach((chip) =>
+        chip.addEventListener('click', () => {
+          pick(chip);
+          store.set('egx:plan', saved);
+        }),
+      );
+      Object.entries(saved).forEach(([q, i]) => {
+        const chip = group(q)[i];
+        if (chip) pick(chip);
+      });
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(lines.map((l, i) => `${i + 1}. ${l.textContent}`).join('\n'));
+          const label = copy.querySelector('span')!;
+          const before = label.textContent;
+          label.textContent = root.dataset.copied!;
+          setTimeout(() => (label.textContent = before), 2000);
+        } catch {
+          /* clipboard blocked */
+        }
+      });
+    });
+  });
+</script>

@@ -1,0 +1,173 @@
+---
+/** Tap the steps in the right order: <OrderGame id="..." />, from the "orders" list of the practice file. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { chapterOfPage } from '@/utils/egx';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const { slug, practice } = await chapterOfPage(Astro.url.pathname);
+const game = practice[lang].orders.find((o) => o.id === id);
+if (!game) throw new Error(`EGX course: <OrderGame id="${id}"> is not in the "orders" list of "${slug}"`);
+
+const copy: Record<Lang, { hint: string; no: string; yes: string; end: string; clean: string; again: string }> = {
+  en: { hint: 'Tap what happens first, then what comes next.', no: 'Not yet. Something comes before that.', yes: 'Right. What’s next?', end: 'Done, with {n} wrong taps.', clean: 'Perfect, no mistakes.', again: 'Play again' },
+  ar: { hint: 'دوس على اللي بيحصل الأول، وبعدين اللي بعده.', no: 'لسه. فيه حاجة قبلها.', yes: 'صح. وبعدها إيه؟', end: 'خلصت، وغلطت {n} مرة.', clean: 'مظبوط، من غير ولا غلطة.', again: 'العب تاني' },
+};
+const c = copy[lang];
+---
+
+<Figure title={game.title}>
+  <div class="og" data-order={id} data-slug={slug} data-copy={JSON.stringify(c)}>
+    <p class="og__say" data-say aria-live="polite">{c.hint}</p>
+    <ol class="og__list" data-list>
+      {
+        game.steps.map((s, i) => (
+          <li>
+            <button type="button" class="og__step" data-step={i}>
+              <span class="og__num g-num" />
+              <span>{s}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <button type="button" class="m-btn m-btn--outline m-btn--small" data-again hidden>{c.again}</button>
+  </div>
+</Figure>
+
+<style>
+  .og__say {
+    margin: 0 0 0.8rem;
+    color: var(--g-text-2);
+    font-size: 0.97rem;
+  }
+  .og__list {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 0.9rem !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  .og__list li {
+    margin: 0;
+    padding: 0;
+  }
+  .og__step {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    width: 100%;
+    min-height: 52px;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--g-outline);
+    border-radius: var(--g-r-m);
+    background: var(--g-raised);
+    color: var(--g-text);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      border-color 0.25s;
+  }
+  .og__step:hover:not([disabled]) {
+    border-color: var(--g-primary);
+  }
+  .og__num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2px dashed var(--g-outline-strong);
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+  .og__step.is-placed {
+    border-color: var(--g-up);
+    background: var(--g-up-soft);
+    cursor: default;
+  }
+  .og__step.is-placed .og__num {
+    border: 0;
+    background: var(--g-up);
+    color: var(--g-surface);
+  }
+  .og__step.is-no {
+    animation: og-no 0.35s;
+    border-color: var(--g-down);
+  }
+  @keyframes og-no {
+    25% {
+      transform: translateX(-6px);
+    }
+    75% {
+      transform: translateX(6px);
+    }
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { onPageLoad, pageLang, readData, recordAnswer, shuffle } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-order]').forEach((root) => {
+      const c = readData<Record<'hint' | 'no' | 'yes' | 'end' | 'clean', string>>(root);
+      const n = (x: number) => formatNumber(pageLang(), x);
+      const list = root.querySelector<HTMLElement>('[data-list]')!;
+      const say = root.querySelector<HTMLElement>('[data-say]')!;
+      const again = root.querySelector<HTMLElement>('[data-again]')!;
+      const items = [...list.querySelectorAll<HTMLLIElement>('li')];
+      let next = 0;
+      let wrong = 0;
+
+      const start = () => {
+        next = 0;
+        wrong = 0;
+        again.hidden = true;
+        say.textContent = c.hint;
+        shuffle(items).forEach((li) => {
+          const b = li.querySelector('button')!;
+          b.classList.remove('is-placed');
+          b.disabled = false;
+          b.querySelector('.og__num')!.textContent = '';
+          list.append(li);
+        });
+      };
+      items.forEach((li) => {
+        const b = li.querySelector('button')!;
+        b.addEventListener('animationend', () => b.classList.remove('is-no'));
+        b.addEventListener('click', () => {
+          if (Number(b.dataset.step) !== next) {
+            wrong++;
+            b.classList.add('is-no');
+            say.textContent = c.no;
+            return;
+          }
+          b.classList.add('is-placed');
+          b.disabled = true;
+          b.querySelector('.og__num')!.textContent = n(next + 1);
+          // Placed steps collect at the top, in order.
+          list.insertBefore(li, list.children[next] ?? null);
+          next++;
+          say.textContent = c.yes;
+          if (next === items.length) {
+            say.textContent = wrong ? c.end.replace('{n}', n(wrong)) : c.clean;
+            again.hidden = false;
+            recordAnswer(root.dataset.slug!, root.dataset.order!, wrong <= 1);
+          }
+        });
+      });
+      again.addEventListener('click', start);
+      start();
+    });
+  });
+</script>

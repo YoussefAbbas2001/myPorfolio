@@ -1,0 +1,54 @@
+{
+  "en": {
+    "guideName": "EGX, simply",
+    "guideTagline": "The Egyptian stock market, explained from zero",
+    "heroTitle": "You already understand the stock market.",
+    "heroTitle2": "You just don’t know it yet.",
+    "heroLead": "A free, visual guide to investing on the Egyptian Exchange, written for people who have never bought a share. Plain words, Egyptian examples, and things you can play with.",
+    "curriculumTitle": "The path",
+    "curriculumLead": "Twelve short chapters in four parts. Read them in order: each one builds on the last.",
+    "audienceTitle": "Who is this for?",
+    "audienceText": "Anyone in Egypt who is curious about the stock market but finds it confusing: students, employees, parents, retirees. No finance background needed.",
+    "notAdviceTitle": "Education, not advice",
+    "notAdviceText": "This guide explains how things work. It does not recommend buying or selling any stock. Examples use a made-up company and made-up prices. Before investing, think about your own situation and consider talking to a licensed professional.",
+    "writtenBy": "Written by Youssef Abbas, an engineer learning and building tools for the Egyptian market.",
+    "howItems": [
+      "Short chapters, in order",
+      "Every idea comes with an everyday analogy",
+      "Try the ideas with interactive figures",
+      "A quick quiz at the end of each chapter"
+    ],
+    "parts": [
+      "The basics",
+      "Your first steps",
+      "Understanding companies",
+      "Investing wisely"
+    ]
+  },
+  "ar": {
+    "guideName": "البورصة ببساطة",
+    "guideTagline": "البورصة المصرية من الأول خالص",
+    "heroTitle": "إنت فاهم البورصة أصلًا.",
+    "heroTitle2": "بس لسه متعرفش.",
+    "heroLead": "دليل ببلاش، بالصور والأمثلة، عن الاستثمار في البورصة المصرية. معمول لأي حد عمره ما اشترى سهم. كلام بسيط، وأمثلة من حياتنا، وحاجات تلعب فيها بإيدك.",
+    "curriculumTitle": "الطريق",
+    "curriculumLead": "اتناشر فصل قصيرين في أربع أجزاء. اقراهم بالترتيب، لأن كل فصل بيبني على اللي قبله.",
+    "audienceTitle": "الدليل ده لمين؟",
+    "audienceText": "لأي حد في مصر عنده فضول يفهم البورصة بس شايفها معقدة: طلبة، وموظفين، وآباء وأمهات، وناس على المعاش. مش محتاج أي خلفية في الاقتصاد ولا في الفلوس.",
+    "notAdviceTitle": "ده تعليم، مش نصيحة استثمار",
+    "notAdviceText": "الدليل ده بيشرحلك الحاجات ماشية إزاي، ومش بيقولك تشتري أو تبيع أي سهم. الشركة والأسعار اللي في الأمثلة متألفة. وقبل ما تستثمر، فكّر في ظروفك إنت، والأحسن تسأل حد متخصص ومرخّص.",
+    "writtenBy": "كتبه يوسف عباس، مهندس بيتعلم وبيعمل أدوات للسوق المصري.",
+    "howItems": [
+      "فصول قصيرة ورا بعض",
+      "كل فكرة معاها تشبيه من حياتنا",
+      "تجرّب الفكرة بنفسك في أشكال تفاعلية",
+      "اختبار صغير في آخر كل فصل"
+    ],
+    "parts": [
+      "الأساسيات",
+      "أول خطواتك",
+      "افهم الشركات",
+      "استثمر بعقل"
+    ]
+  }
+}

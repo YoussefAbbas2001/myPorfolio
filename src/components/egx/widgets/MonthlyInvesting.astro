@@ -1,0 +1,129 @@
+---
+/** The real EGX30, September 2021 on: all the money at once, or the same money month by month. */
+import Figure from '../Figure.astro';
+import data from '@/data/egx30-monthly.json';
+import { langFromPath, langMeta, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const MONTHS = 24;
+const copy: Record<Lang, Record<'title' | 'start' | 'lump' | 'steps' | 'paid' | 'say' | 'lumpWon' | 'stepsWon' | 'chart' | 'note', string>> = {
+  en: {
+    title: 'All at once, or a little every month? Two years of the real EGX30',
+    start: 'Drag to choose when you begin', lump: 'All at once', steps: 'Every month', paid: 'Money put in so far',
+    say: 'You start in {from} with EGP 24,000 and look again in {to}. All at once: {lump}. EGP 1,000 a month: {steps}.',
+    lumpWon: 'This time, all at once did better, because the market mostly went up and the money was in it longer.',
+    stepsWon: 'This time, every month did better, because some of the money bought at lower prices.',
+    chart: 'Two lines comparing the value of both ways over 24 months',
+    note: 'In a market that rises, putting everything in early usually wins. Going month by month has a different benefit: you never put it all in on the worst day, and it fits a salary. This is the past of one index (prices only, without dividends or fees), not a promise about the future. Source: TradingView.',
+  },
+  ar: {
+    title: 'كله مرة واحدة ولا حبة كل شهر؟ سنتين من EGX30 الحقيقي',
+    start: 'اسحب واختار هتبدأ إمتى', lump: 'كله مرة واحدة', steps: 'كل شهر', paid: 'اللي حطيته لحد دلوقتي',
+    say: 'هتبدأ في {from} بـ24,000 جنيه وتبص تاني في {to}. لو كله مرة واحدة: {lump}. لو 1,000 جنيه كل شهر: {steps}.',
+    lumpWon: 'المرة دي كله مرة واحدة كسب أكتر، عشان السوق كان طالع أغلب الوقت والفلوس قعدت فيه أطول.',
+    stepsWon: 'المرة دي كل شهر كسب أكتر، عشان جزء من الفلوس اشترى بأسعار أقل.',
+    chart: 'خطين بيقارنوا قيمة الطريقتين في 24 شهر',
+    note: 'في سوق طالع، اللي بيحط كله بدري غالبًا بيكسب أكتر. وميزة الشهري حاجة تانية: عمرك ما هتحط كل فلوسك في أوحش يوم، وكمان ماشي مع المرتب. وده ماضي مؤشر واحد (أسعار بس، من غير كوبونات ولا عمولات)، مش وعد بالمستقبل. المصدر: TradingView.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-monthly data-values={JSON.stringify(data.values)} data-first={data.firstMonth} data-months={MONTHS} data-tag={langMeta[lang].numberLocale} data-copy={JSON.stringify(c)}>
+    <label class="w-slider">
+      <span class="m-field-label"><span>{c.start}</span><output data-from></output></span>
+      <input class="m-slider" type="range" min="0" max={data.values.length - MONTHS} step="1" value="4" data-start autocomplete="off" />
+    </label>
+    <svg class="w-chart mi" viewBox="0 0 900 280" role="img" aria-label={c.chart}>
+      <polyline data-line="paidIn" class="mi__paid"></polyline>
+      <polyline data-line="steps" class="mi__steps"></polyline>
+      <polyline data-line="lump" class="mi__lump"></polyline>
+    </svg>
+    <p class="mi__legend"><span><i class="mi__k1"></i>{c.lump}</span><span><i class="mi__k2"></i>{c.steps}</span><span><i class="mi__k3"></i>{c.paid}</span></p>
+    <p class="w-say" data-say aria-live="polite"></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .mi {
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-2);
+  }
+  .mi polyline {
+    fill: none;
+    stroke-width: 4;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .mi__lump {
+    stroke: var(--g-primary);
+  }
+  .mi__steps {
+    stroke: var(--g-gold);
+  }
+  .mi .mi__paid {
+    stroke: var(--g-text-3);
+    stroke-width: 2.5;
+    stroke-dasharray: 5 7;
+  }
+  :global(.g-figure) .mi__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.3rem;
+    margin: 0;
+    font-size: 0.9rem;
+  }
+  .mi__legend i {
+    display: inline-block;
+    width: 22px;
+    height: 5px;
+    margin-inline-end: 0.45rem;
+    border-radius: 3px;
+    vertical-align: middle;
+  }
+  .mi__k1 {
+    background: var(--g-primary);
+  }
+  .mi__k2 {
+    background: var(--g-gold);
+  }
+  .mi__k3 {
+    background: var(--g-text-3);
+  }
+</style>
+
+<script>
+  import { formatEGP } from '@/i18n/egx';
+  import { lumpVsMonthly } from '@/lib/egx/finance';
+  import { fillText, onPageLoad, pageLang, paintSlider, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-monthly]').forEach((root) => {
+      const values = readData<number[]>(root, 'values');
+      const c = readData<Record<string, string>>(root);
+      const months = Number(root.dataset.months);
+      const [year, month] = root.dataset.first!.split('-').map(Number) as [number, number];
+      const label = (i: number) => new Date(Date.UTC(year, month - 1 + i, 1)).toLocaleDateString(root.dataset.tag, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const input = root.querySelector<HTMLInputElement>('[data-start]')!;
+      const draw = () => {
+        const from = Number(input.value);
+        const lines = lumpVsMonthly(values.slice(from, from + months), 1000);
+        const top = Math.max(...lines.lump, ...lines.steps, ...lines.paidIn);
+        for (const key of ['paidIn', 'steps', 'lump'] as const) {
+          root.querySelector(`[data-line="${key}"]`)!.setAttribute('points', lines[key].map((v, i) => `${15 + (i / (months - 1)) * 870},${265 - (v / top) * 245}`).join(' '));
+        }
+        const lump = lines.lump.at(-1)!;
+        const steps = lines.steps.at(-1)!;
+        paintSlider(input);
+        input.setAttribute('aria-valuetext', label(from));
+        root.querySelector('[data-from]')!.textContent = label(from);
+        const egp = (x: number) => formatEGP(pageLang(), x);
+        root.querySelector('[data-say]')!.textContent = `${fillText(c.say!, { from: label(from), to: label(from + months - 1), lump: egp(lump), steps: egp(steps) })} ${lump > steps ? c.lumpWon : c.stepsWon}`;
+      };
+      input.addEventListener('input', draw);
+      draw();
+    });
+  });
+</script>

@@ -1,0 +1,114 @@
+words:
+  - key: order
+    term: order
+    def: 'Your instruction to the broker: buy or sell, which share, how many and at what price.'
+  - key: marketOrder
+    term: market order
+    def: “Buy now, at whatever price is there.” Fast, but you don’t choose the price.
+  - key: limitOrder
+    term: limit order
+    def: “Buy, but not above this price.” You control the price, and you may have to wait.
+  - key: orderBook
+    term: order book
+    def: 'The two lines of people waiting: those who want to buy and those who want to sell, with their prices.'
+  - key: spread
+    term: spread
+    def: The gap between the highest price a buyer offers and the lowest price a seller accepts.
+  - key: settlement
+    term: settlement
+    def: The moment the shares officially become yours and the money officially becomes the seller’s. Usually two working days after the trade.
+checks:
+  - id: waiting
+    q: The share trades at EGP 20. You send “buy, but not above 18”. What happens?
+    options:
+      - You get it at 20
+      - Your order waits until someone agrees to sell at 18 or less
+      - You get it at 18 immediately
+    correct: 2
+    why: A limit is a promise to yourself. The market may never come down to 18, and then you simply keep your money.
+  - id: quiet-share
+    q: You want a small share that few people trade. Which order is safer?
+    options:
+      - A market order, to be quick
+      - A limit order, so nobody can sell it to you at a crazy price
+    correct: 2
+    why: With few sellers, the next price can be far away. The limit protects you.
+  - id: count-days
+    q: Mona buys on Wednesday. With the usual two working days, when do the shares become officially hers?
+    options:
+      - Friday
+      - Saturday
+      - Sunday
+    correct: 3
+    why: Thursday is day one. Friday and Saturday don’t count. Sunday is day two.
+sorts:
+  - id: order-type
+    title: Which order would you send?
+    boxes:
+      - Market order
+      - Limit order
+    items:
+      - text: “I don’t want to pay more than 15 for it.”
+        box: 2
+        why: You have a price in mind, so write it down in the order.
+      - text: “It’s a very busy share and a few piasters don’t matter to me. I want it now.”
+        box: 1
+        why: With busy shares the gap is tiny, so the price won’t surprise you much.
+      - text: “Only a few people trade this share every day.”
+        box: 2
+        why: An order at any price can climb a long way here.
+      - text: “I’ll be at work all day and can’t follow the price.”
+        box: 2
+        why: The limit watches the price for you.
+orders:
+  - id: order-life
+    title: The life of one order
+    steps:
+      - Mona writes the share, the number and her price
+      - The broker checks that she has the money
+      - The order joins the line at the exchange
+      - A seller agrees on the price, and the trade is done
+      - Two working days later, the shares are officially hers
+quiz:
+  - q: What does a market order say?
+    options:
+      - Buy now at the best price available
+      - Buy only at my price
+      - Buy after the market closes
+    correct: 1
+    why: It cares about speed. The price is whatever the sellers are asking.
+  - q: The highest buyer offers 19.90 and the lowest seller asks 20.10. How big is the spread?
+    options:
+      - EGP 0.10
+      - EGP 0.20
+      - EGP 20
+    correct: 2
+    why: 20.10 − 19.90 = 0.20. The busier the share, the smaller this gap usually is.
+  - q: You sent a limit order and got only half of the shares. Why?
+    options:
+      - The app has a problem
+      - There weren’t enough sellers at your price yet
+      - The broker kept the other half
+    correct: 2
+    why: The rest waits in line until more sellers come, or until you cancel.
+  - q: What does “T+2” mean?
+    options:
+      - Two trades a day
+      - A 2% fee
+      - The deal becomes official two working days after the trade
+    correct: 3
+    why: T is the trade day. Count two working days after it.
+  - q: Which of these belongs in an order?
+    options:
+      - The company’s phone number
+      - The share, the number, and buy or sell
+      - Your opinion about the economy
+    correct: 2
+    why: Check all of them twice before you press the button.
+  - q: You typed 1,000 shares instead of 100. The order hasn’t been carried out yet. What now?
+    options:
+      - Cancel it right away and send a correct one
+      - Nothing can be done
+      - Send a second order for 1,000
+    correct: 1
+    why: As long as it’s waiting, you can cancel. After it’s carried out, you own the shares.

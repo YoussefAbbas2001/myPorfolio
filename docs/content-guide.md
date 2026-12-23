@@ -149,29 +149,96 @@ It's listed on `/publications`. Move `status` along as the paper does: `progress
 `accepted`, `published`. A published paper needs a `venue` and a `published` date. Add `authors` once your co-authors agree
 to be named, then `abstract`, `bibtex` and `links` when it's out.
 
-## EGX guide (bilingual, English / Arabic)
+## EGX course (bilingual, English / Arabic)
 
-`/learn/egx` is **EGX, simply / البورصة ببساطة**, a free, interactive beginner's guide to the Egyptian stock market. Every page exists in English (`/learn/egx/en/...`) and Arabic (`/learn/egx/ar/...`, right-to-left), with a language switch in the top bar.
+`/learn/egx` is **EGX, simply / البورصة ببساطة**, a free course about the Egyptian stock market. Every page exists in
+English (`/learn/egx/en/...`) and in everyday Egyptian Arabic (`/learn/egx/ar/...`, right-to-left).
+
+### Where things are
+
+| I want to change… | In the code | In /admin |
+| --- | --- | --- |
+| The text of a chapter | `src/content/egx-guide/<chapter>/index.en.mdx` and `index.ar.mdx` | EGX course: chapter text |
+| Its words, myths, games and quiz | `practice.en.yaml` and `practice.ar.yaml` in the same folder | EGX course: quizzes and games |
+| A number that changes (inflation, fees, taxes) | `src/data/egx-facts.json` | EGX course: front page and numbers |
+| The front page and the names of the four parts | `src/data/egx-course.json` | EGX course: front page and numbers |
+| Buttons and small labels | `src/i18n/egx/ui.ts` | code only |
+| An animated figure and the words inside it | `src/components/egx/widgets/<Figure>.astro`, `copy` at the top | code only |
+
+When you're signed in to /admin, the end of every chapter also shows **Edit the text** and **Edit the quizzes**.
+
+### A chapter is one folder
 
 ```
-src/
-├── content/egx-guide/{en,ar}/<slug>.mdx   # one file per chapter per language (same slug in both)
-├── i18n/egx/
-│   ├── curriculum.ts                       # the 12-chapter plan; a chapter goes live when it gets a slug + MDX files
-│   ├── ui.ts, glossary.ts                  # interface strings and the glossary (typed: a missing translation fails the build)
-│   └── chapters/<slug>.ts                  # quiz and myths for a chapter, both languages side by side
-├── components/egx/                         # layout pieces, <Term>, <Callout>, <Figure> and the interactive figures (widgets/)
-├── lib/egx/                                # pure maths behind the figures (tested in tests/egx)
-└── layouts/GuideLayout.astro               # sets lang/dir, fonts and the guide's design system (src/styles/egx.css)
+src/content/egx-guide/
+└── risk-and-diversification/   # the folder name is the address
+    ├── index.en.mdx            # title, goals and text
+    ├── index.ar.mdx
+    ├── practice.en.yaml        # words, myths, checks, sorts, orders, quiz
+    └── practice.ar.yaml
 ```
 
-To add a chapter:
+Nothing else needs to change when you add, move or remove a chapter. The list, the chart on the front page, the glossary,
+the progress and the final quiz all read these folders.
 
-1. Give it a `slug` in `src/i18n/egx/curriculum.ts`.
-2. Write `src/content/egx-guide/en/<slug>.mdx` and `src/content/egx-guide/ar/<slug>.mdx`. Components such as `<Term k="share">`, `<Callout type="analogy">` and the figures are available without importing them (see `src/components/egx/mdx.ts`).
-3. Add its quiz and myths in `src/i18n/egx/chapters/<slug>.ts` and register it in `chapters/index.ts`.
+- **Add one:** `npm run new:chapter "Chapter title"`. It starts as a draft and shows as "coming soon". Remove `draft: true` to publish it.
+- **Move one:** change `chapter` (its number) and `part` in both `index` files.
+- **Remove one:** delete the folder. If another chapter uses one of its words with `<Term>`, the build tells you.
 
-The build stops if a chapter exists in only one language or doesn't match the curriculum. Run `npm test` for the maths and `npm run build` for everything else.
+### Hand a chapter to a friend
+
+1. Send them the chapter's folder, or its four files. They don't need the rest of the project.
+2. They write normal text, with `##` for headings. The lines in angle brackets place a figure or a game, so they move them whole or leave them.
+3. Put their name in both `index` files, and any videos they recommend. The page then says who explains the chapter:
+
+```yaml
+presenter:
+  name: Their name
+  link: https://their-page.example
+  about: One line about them
+videos:
+  - title: What is inflation?
+    url: https://www.youtube.com/watch?v=...
+```
+
+### What you can put in the text
+
+| Write | What it shows |
+| --- | --- |
+| `<Term k="share">shares</Term>` | A word with its meaning in a bubble. `k` is the word's key in any chapter's practice file. |
+| `<Fact k="inflation" />`, `<Fact k="inflation" date />` | A number from `egx-facts.json`, with its month if you add `date`. |
+| `<Callout type="analogy">…</Callout>` | A box. Types: `analogy`, `note`, `fact`, `warning`. |
+| `<Check id="…" />` | One question, from `checks`. |
+| `<SortGame id="…" />` | Put each thing in the right box, from `sorts`. |
+| `<OrderGame id="…" />` | Put the steps in order, from `orders`. |
+| `<MythCards />`, `<Quiz />`, `<GlossaryList />` | The chapter's myths, quiz and words. |
+| `<Takeaways>…</Takeaways>` | What to remember. |
+| `<Snowball />`, `<OrderBook />`, … | The figures. The full list is in `src/components/egx/mdx.ts`. |
+
+### Quizzes and games
+
+```yaml
+quiz:
+  - q: What is an index?
+    options: # two to four, the site shuffles them
+      - A company
+      - One number that sums up a group of shares
+    correct: 2 # counting from 1
+    why: Shown after answering, right or wrong.
+```
+
+`box` in a sorting game also counts from 1, and the `steps` of an order game are written in the right order. Avoid answers
+like "all of the above", because the order changes on every visit.
+
+Both languages must have the same keys, ids, right answers and number of questions. If they don't, the build stops and says
+which chapter and what is different, and the live site stays as it was.
+
+### Keep it true
+
+- Check `src/data/egx-facts.json` every few months. Each number has its month and its source.
+- `src/data/egx30-monthly.json` holds the real EGX30 closing values behind `MonthlyInvesting`. Add a month by adding a value.
+- The trading hours are in `src/lib/egx/market-hours.ts` and in the `TradingDay` figure.
+- The course explains and never recommends a share. Keep example companies and prices made up.
 
 ## Everything else
 
@@ -190,6 +257,6 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
 | Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |
 | Add the analytics key to the admin sign-in | `npm run admin:analytics`, then commit `public/admin/credentials.json` |
-| Edit or add EGX guide chapters | `src/content/egx-guide/` and `src/i18n/egx/` (see above) |
+| Edit or add EGX course chapters | `src/content/egx-guide/`, `npm run new:chapter "Title"`, or /admin (see above) |
 
 Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.

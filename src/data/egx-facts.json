@@ -1,0 +1,17 @@
+{
+  "facts": [
+    { "key": "inflation", "label": "Yearly inflation (cities)", "value": 14.3, "unit": "percent", "asOf": "2026-11", "source": "CAPMAS" },
+    { "key": "depositRate", "label": "Central Bank deposit rate", "value": 20, "unit": "percent", "asOf": "2026-12", "source": "Central Bank of Egypt" },
+    { "key": "stampDuty", "label": "Stamp duty on each buy and each sell", "value": 0.05, "unit": "percent", "asOf": "2026-07", "source": "Law 153 of 2026" },
+    { "key": "stampDutySameDay", "label": "Stamp duty when you buy and sell on the same day", "value": 0.025, "unit": "percent", "asOf": "2026-07", "source": "Law 153 of 2026" },
+    { "key": "dividendTax", "label": "Tax on dividends of listed companies", "value": 5, "unit": "percent", "asOf": "2026-07", "source": "PwC tax alert, 2026" },
+    { "key": "brokerRate", "label": "Example broker commission per order", "value": 0.1, "unit": "percent", "asOf": "2026-12", "source": "Published price list of an online broker" },
+    { "key": "brokerFixed", "label": "Example fixed broker fee per order", "value": 2, "unit": "egp", "asOf": "2026-12", "source": "Published price list of an online broker" },
+    { "key": "marketFees", "label": "EGX, clearing, regulator and insurance fees together", "value": 0.03, "unit": "percent", "asOf": "2026-12", "source": "Published price list of an online broker" },
+    { "key": "haltAt", "label": "Move that pauses a share for 10 minutes", "value": 10, "unit": "percent", "asOf": "2026-12", "source": "EGX trading rules" },
+    { "key": "dailyLimit", "label": "Furthest a share can move in one day", "value": 20, "unit": "percent", "asOf": "2026-12", "source": "EGX trading rules" },
+    { "key": "youthAge", "label": "Youngest age to invest", "value": 15, "unit": "number", "asOf": "2025-01", "source": "FRA decree 286 of 2024" },
+    { "key": "youthCap", "label": "Largest portfolio for ages 15 to 21", "value": 40000, "unit": "egp", "asOf": "2025-01", "source": "FRA decree 286 of 2024" },
+    { "key": "newInvestors", "label": "New investors in 2026, by October", "value": 600000, "unit": "number", "asOf": "2026-10", "source": "EGX chairman, Al-Shorouk" }
+  ]
+}

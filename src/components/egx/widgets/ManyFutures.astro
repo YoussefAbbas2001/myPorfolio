@@ -1,0 +1,132 @@
+---
+/** One company or thirty: 100 possible years, one dot each. The model is in src/lib/egx/basket-sim.ts. */
+import Figure from '../Figure.astro';
+import { formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const sizes = [1, 3, 10, 30];
+const copy: Record<Lang, { title: string; how: string; one: string; many: string; again: string; lose: string; gain: string; say: string; label: string; note: string }> = {
+  en: {
+    title: 'One year, a hundred possible endings',
+    how: 'Split EGP 10,000 over how many companies?', one: '1 company', many: '{n} companies', again: 'Another 100 years',
+    lose: 'Loss', gain: 'Gain',
+    say: 'Each dot is a year that could have happened. In the worst one, your 10,000 became {worst}. In the best one, {best}. You lost more than a third in {bad} of the 100.',
+    label: 'Dots spread along a line from big loss to big gain',
+    note: 'With more companies the dots huddle together: fewer disasters and fewer jackpots. But they never squeeze into one point. When the whole market falls, everything falls with it, and no number of companies protects you from that. The numbers here are invented to show the idea.',
+  },
+  ar: {
+    title: 'سنة واحدة وميت نهاية ممكنة',
+    how: 'هتقسم 10,000 جنيه على كام شركة؟', one: 'شركة واحدة', many: '{n} شركات', again: '100 سنة كمان',
+    lose: 'خسارة', gain: 'مكسب',
+    say: 'كل نقطة سنة كان ممكن تحصل. في أوحش سنة، الـ10,000 بقوا {worst}. وفي أحسن سنة بقوا {best}. وخسرت أكتر من التلت في {bad} من الـ100.',
+    label: 'نقط متوزعة على خط من خسارة كبيرة لمكسب كبير',
+    note: 'كل ما الشركات تزيد، النقط بتلمّ على بعضها: مصايب أقل، وضربات حظ أقل. بس عمرها ما هتبقى نقطة واحدة. لما السوق كله ينزل، كله بينزل معاه، ومفيش عدد شركات هيحميك من ده. والأرقام هنا متألفة عشان توضّح الفكرة.',
+  },
+};
+const c = copy[lang];
+const name = (n: number) => (n === 1 ? c.one : lang === 'ar' && n > 10 ? `${formatNumber(lang, n)} شركة` : c.many.replace('{n}', formatNumber(lang, n)));
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-futures data-copy={JSON.stringify({ say: c.say })}>
+    <p class="w-hint">{c.how}</p>
+    <div class="w-btns" role="group" aria-label={c.how}>
+      {sizes.map((n, i) => <button type="button" class="m-chip" data-size={n} aria-pressed={i === 0 ? 'true' : 'false'}>{name(n)}</button>)}
+      <button type="button" class="m-btn m-btn--text m-btn--small" data-again>{c.again}</button>
+    </div>
+    <div class="mf" role="img" aria-label={c.label}>
+      <div class="mf__dots" data-dots>{Array.from({ length: 100 }, () => <i />)}</div>
+      <span class="mf__zero"></span>
+      <span class="mf__end">{c.lose}</span><span class="mf__end mf__end--gain">{c.gain}</span>
+    </div>
+    <p class="w-say" data-say aria-live="polite"></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .mf {
+    position: relative;
+    height: 270px;
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-2);
+    overflow: hidden;
+  }
+  .mf__dots {
+    position: absolute;
+    inset: 16px 16px 40px;
+  }
+  .mf__dots i {
+    position: absolute;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 13px;
+    height: 13px;
+    margin-inline-start: -6px;
+    border-radius: 50%;
+    background: var(--g-up);
+    transition:
+      inset-inline-start 0.7s var(--g-ease-emph),
+      bottom 0.7s var(--g-ease-emph),
+      background-color 0.3s;
+  }
+  .mf__dots i:global([data-loss]) {
+    background: var(--g-down);
+  }
+  .mf__zero {
+    position: absolute;
+    inset-block: 16px 34px;
+    inset-inline-start: calc(16px + (100% - 32px) * 0.4);
+    border-inline-start: 2px dashed var(--g-outline-strong);
+  }
+  .mf__end {
+    position: absolute;
+    bottom: 6px;
+    inset-inline-start: 16px;
+    color: var(--g-text-2);
+    font-size: 0.88rem;
+  }
+  .mf__end--gain {
+    inset-inline: auto 16px;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber } from '@/i18n/egx';
+  import { possibleYears } from '@/lib/egx/basket-sim';
+  import { choices, fillText, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-futures]').forEach((root) => {
+      const c = readData<{ say: string }>(root);
+      const lang = pageLang();
+      const dots = [...root.querySelectorAll<HTMLElement>('[data-dots] i')];
+      let size = 1;
+      const run = () => {
+        const years = possibleYears(size, dots.length, Math.random);
+        const height = new Map<number, number>();
+        years.forEach((r, i) => {
+          // The strip runs from -80% to +120%. Dots in the same slot stack up.
+          const slot = Math.round(Math.min(1, Math.max(0, (r + 0.8) / 2)) * 50);
+          const up = height.get(slot) ?? 0;
+          height.set(slot, up + 1);
+          const dot = dots[i]!;
+          dot.style.insetInlineStart = `${slot * 2}%`;
+          dot.style.bottom = `${up * 13}px`;
+          dot.toggleAttribute('data-loss', r < 0);
+        });
+        root.querySelector('[data-say]')!.textContent = fillText(c.say, {
+          worst: formatEGP(lang, 10000 * (1 + years[0]!)),
+          best: formatEGP(lang, 10000 * (1 + years.at(-1)!)),
+          bad: formatNumber(lang, years.filter((r) => r < -1 / 3).length),
+        });
+      };
+      choices(root, 'size', (n) => {
+        size = Number(n);
+        run();
+      });
+      root.querySelector('[data-again]')!.addEventListener('click', run);
+      run();
+    });
+  });
+</script>

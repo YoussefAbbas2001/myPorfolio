@@ -1,0 +1,110 @@
+words:
+  - key: entitlement
+    term: cut-off day
+    def: Whoever owns the share at the end of this day gets the dividend. Whoever buys later doesn’t.
+  - key: dividendYield
+    term: dividend yield
+    def: The yearly dividend divided by the share price. A EGP 1 dividend on a EGP 20 share is 5%.
+  - key: bonusShares
+    term: bonus shares
+    def: Extra shares given to owners for free. Each share is worth less, so together they’re worth the same.
+  - key: split
+    term: split
+    def: One share becomes several cheaper ones. Like changing a 200 note into four fifties.
+  - key: rightsIssue
+    term: rights issue
+    def: The company needs money and offers its current owners new shares first, usually at a lower price and with a deadline.
+  - key: disclosure
+    term: disclosure
+    def: An official announcement a listed company must publish, for example about results or dividends.
+checks:
+  - id: last-minute
+    q: 'A friend says: “Buy it today, tomorrow’s the last day for the dividend. Free money!” What’s missing?'
+    options:
+      - Nothing, it really is free
+      - The price usually drops by about the dividend right after that day
+      - Dividends are only for old customers
+    correct: 2
+    why: You get the cash and your shares become cheaper by about the same amount. And you pay tax and fees on the way.
+  - id: price-third
+    q: You wake up and your share went from 60 to 20. You have three times as many shares. What happened?
+    options:
+      - A crash
+      - A split
+      - A mistake by the broker
+    correct: 2
+    why: 60 × 1 = 20 × 3. The same cake in more slices.
+sorts:
+  - id: do-something
+    title: Do you have to do something, or does it happen by itself?
+    boxes:
+      - By itself
+      - You must decide
+    items:
+      - text: A cash dividend
+        box: 1
+        why: It arrives in your account. Just make sure your details are up to date with your broker.
+      - text: Bonus shares
+        box: 1
+        why: They’re added to your account.
+      - text: A split
+        box: 1
+        why: The number and the price change overnight.
+      - text: A rights issue
+        box: 2
+        why: Pay for the new shares or sell your right, before the deadline. Ignoring it usually costs you.
+      - text: A vote at the general assembly
+        box: 2
+        why: It’s your right. Nobody will force you, but it’s your company too.
+orders:
+  - id: dividend-path
+    title: How a dividend reaches Mona
+    steps:
+      - The company closes its year with a profit
+      - The board suggests a dividend
+      - Shareholders approve it at the general assembly
+      - The cut-off day passes, and Mona still owns the share
+      - The money arrives in her account
+quiz:
+  - q: Who gets the dividend?
+    options:
+      - Whoever owns the share at the end of the cut-off day
+      - Whoever buys on payment day
+      - Only the founders
+    correct: 1
+    why: 'The announcement gives two dates: the cut-off and the payment. The first one decides who gets it.'
+  - q: A share costs EGP 40 and pays EGP 2 a year. What’s the dividend yield?
+    options:
+      - 2%
+      - 5%
+      - 20%
+    correct: 2
+    why: 2 ÷ 40 = 0.05, so 5%.
+  - q: A share has a very high yield, 25%. What should you ask first?
+    options:
+      - How much can I buy?
+      - Can the company keep paying this, or did the price crash for a reason?
+      - Nothing, it’s a gift
+    correct: 2
+    why: The yield also jumps when the price collapses. Sometimes the market expects that the dividend won’t be repeated.
+  - q: You had 10 shares at EGP 30. After one bonus share for every two, about how much is it all worth?
+    options:
+      - EGP 200
+      - EGP 300
+      - EGP 450
+    correct: 2
+    why: 15 shares at about EGP 20. Still 300.
+  - q: Your company announces a rights issue and you do nothing. What usually happens?
+    options:
+      - Nothing changes
+      - You lose part of the value of what you own
+      - You get the new shares for free
+    correct: 2
+    why: The cheap new shares push the price down, and you didn’t get any of them. Decide before the deadline.
+  - q: Where do you find the reliable news about a dividend?
+    options:
+      - A WhatsApp group
+      - A video with a big red arrow
+      - The company’s official disclosure on the exchange
+    correct: 3
+    why: Listed companies must publish it there.

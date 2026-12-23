@@ -17,6 +17,7 @@ import {
 } from './config/site';
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
+import course from './data/egx-course.json';
 import { withoutBlankFields } from './lib/content/blank-fields';
 
 /** Lets entries saved in /admin pass: its empty optional fields are treated as missing. */
@@ -93,28 +94,55 @@ const articles = defineCollection({
 });
 
 /**
- * EGX guide chapters, one MDX file per language: egx-guide/<lang>/<slug>.mdx -> /learn/egx/<lang>/<slug>
- * The slug is shared between languages so the language switch can jump to the same chapter.
- * The chapter list (including planned chapters) lives in src/i18n/egx/curriculum.ts.
+ * The EGX course. A chapter is one folder that holds everything about it, in both languages:
+ *   egx-guide/<slug>/index.en.mdx, index.ar.mdx         the text        -> /learn/egx/<lang>/<slug>
+ *   egx-guide/<slug>/practice.en.yaml, practice.ar.yaml words, myths, games and quizzes
+ * src/utils/egx.ts reads them and checks that the two languages match.
  */
+const chapterId = ({ entry }: { entry: string }) => entry.replace(/\/(?:index|practice)\.(\w+)\.\w+$/, '/$1');
+
 const egxGuide = defineCollection({
-  loader: glob({
-    pattern: '*/*.{md,mdx}',
-    base: './src/content/egx-guide',
-    generateId: ({ entry }) => entry.replace(/\.mdx?$/, ''),
-  }),
-  schema: z.object({
+  loader: glob({ pattern: '*/index.*.mdx', base: './src/content/egx-guide', generateId: chapterId }),
+  schema: entry(z.object({
     title: z.string(),
+    /** One line for the list of chapters. */
+    summary: z.string().max(200),
+    /** The intro under the title, also used in link previews. */
     description: z.string().max(200),
+    part: z.number().int().min(1).max(course.en.parts.length),
     chapter: z.number().int().positive(),
     minutes: z.number().int().positive(),
     /** "By the end, you'll be able to…" bullets shown in the chapter header. */
     objectives: z.array(z.string()).min(1),
+    /** Who wrote or explains this chapter. Leave empty for the course's author. */
+    presenter: z.object({ name: z.string(), link: z.url().optional(), about: z.string().optional() }).optional(),
+    /** Videos that explain the same ideas, shown as links under the intro. */
+    videos: z.array(z.object({ title: z.string(), url: z.url() })).default([]),
     updated: z.coerce.date(),
     /** Show the pretend everyday-goods ticker under the chapter title. */
     ticker: z.boolean().default(false),
+    /** Drafts are listed as "coming soon". */
     draft: z.boolean().default(false),
-  }),
+  })),
+});
+
+const question = { q: z.string(), options: z.array(z.string()).min(2).max(4), correct: z.number().int().min(1), why: z.string() };
+const gameId = z.string().regex(/^[a-z0-9-]+$/, 'Use small letters, numbers and dashes');
+const egxPractice = defineCollection({
+  loader: glob({ pattern: '*/practice.*.yaml', base: './src/content/egx-guide', generateId: chapterId }),
+  schema: entry(z.object({
+    words: z.array(z.object({ key: z.string(), term: z.string(), def: z.string() })).default([]),
+    myths: z.array(z.object({ myth: z.string(), truth: z.string() })).default([]),
+    checks: z.array(z.object({ id: gameId, ...question })).default([]),
+    sorts: z.array(z.object({
+      id: gameId,
+      title: z.string(),
+      boxes: z.array(z.string()).min(2).max(4),
+      items: z.array(z.object({ text: z.string(), box: z.number().int().min(1), why: z.string() })).min(2),
+    })).default([]),
+    orders: z.array(z.object({ id: gameId, title: z.string(), steps: z.array(z.string()).min(3) })).default([]),
+    quiz: z.array(z.object(question)).default([]),
+  })),
 });
 
 /**
@@ -322,4 +350,4 @@ const publications = defineCollection({
     })),
 });
 
-export const collections = { projects, labs, articles, egxGuide, books, courses, papers, publications };
+export const collections = { projects, labs, articles, egxGuide, egxPractice, books, courses, papers, publications };

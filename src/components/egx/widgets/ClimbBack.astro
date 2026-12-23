@@ -1,0 +1,56 @@
+---
+/** Losing half needs a double to get back: the hole and the climb. */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, Record<'title' | 'loss' | 'start' | 'after' | 'say' | 'note', string>> = {
+  en: {
+    title: 'The hole is easy to fall into and hard to climb out of',
+    loss: 'The share fell by', start: 'You had', after: 'You have now',
+    say: 'EGP 10,000 became {left}. To get back to where you started, it now has to rise {gain}.',
+    note: 'Small losses are easy to make up. Big ones are not. That’s why careful investors think first about how much they could lose, and only then about how much they could make.',
+  },
+  ar: {
+    title: 'الوقوع في الحفرة سهل، والطلوع منها صعب',
+    loss: 'السهم نزل', start: 'كان معاك', after: 'معاك دلوقتي',
+    say: 'الـ10,000 جنيه بقوا {left}. عشان ترجع زي ما كنت، لازم يطلع {gain}.',
+    note: 'الخسارة الصغيرة بتتعوض بسهولة، والكبيرة لأ. عشان كده المستثمر الحريص بيفكر الأول ممكن يخسر قد إيه، وبعدين ممكن يكسب قد إيه.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-climb data-copy={JSON.stringify({ say: c.say })}>
+    <div class="w-stack">
+      <Slider name="loss" label={c.loss} min={5} max={90} step={5} value={50} unit="percent" />
+      <p class="w-say" data-say aria-live="polite"></p>
+    </div>
+    <div class="w-stack">
+      <div class="w-bar" style="--v:1;--c:var(--g-primary)"><span class="w-bar__top"><span>{c.start}</span></span><span class="w-bar__track"><span class="w-bar__fill" /></span></div>
+      <div class="w-bar" data-after style="--c:var(--g-down)"><span class="w-bar__top"><span>{c.after}</span></span><span class="w-bar__track"><span class="w-bar__fill" /></span></div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<script>
+  import { formatEGP, formatPercent } from '@/i18n/egx';
+  import { recoveryGain } from '@/lib/egx/finance';
+  import { fillText, onPageLoad, pageLang, readData, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-climb]').forEach((root) => {
+      const c = readData<{ say: string }>(root);
+      sliders(root, ({ loss = 0 }) => {
+        root.querySelector<HTMLElement>('[data-after]')!.style.setProperty('--v', String(1 - loss / 100));
+        root.querySelector('[data-say]')!.textContent = fillText(c.say, {
+          left: formatEGP(pageLang(), 10000 * (1 - loss / 100)),
+          gain: formatPercent(pageLang(), recoveryGain(loss / 100) * 100, 0),
+        });
+      });
+    });
+  });
+</script>

@@ -1,0 +1,75 @@
+---
+/** What one order costs, piece by piece. The rates come from src/data/egx-facts.json. */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { fact } from '@/lib/egx/facts';
+
+const lang = langFromPath(Astro.url.pathname);
+const rates = { fixed: fact('brokerFixed').value, broker: fact('brokerRate').value / 100, market: fact('marketFees').value / 100, stamp: fact('stampDuty').value / 100 };
+const copy: Record<Lang, { title: string; value: string; broker: string; market: string; stamp: string; say: string; small: string; note: string }> = {
+  en: {
+    title: 'Where the fees go',
+    value: 'Size of your order',
+    broker: 'Your broker', market: 'Exchange, clearing house, regulator and insurance', stamp: 'Stamp duty (a tax)',
+    say: 'You pay {total} when you buy. You pay about the same again when you sell, so the share has to rise {even} before you make your first pound.',
+    small: 'The order is small, so the fixed fee takes a big bite. Saving up for fewer, larger orders is often cheaper.',
+    note: 'These are the published prices of one online broker in December 2026. Yours may be different, and tiny orders may hit a minimum fee, so check the price list. The lesson stays the same: someone who buys and sells every day pays these fees every day.',
+  },
+  ar: {
+    title: 'العمولات بتروح فين؟',
+    value: 'قيمة الأمر بتاعك',
+    broker: 'شركة السمسرة', market: 'البورصة والمقاصة والرقابة والتأمين', stamp: 'ضريبة الدمغة',
+    say: 'هتدفع {total} وإنت بتشتري. وهتدفع زيهم تقريبًا وإنت بتبيع، يعني السهم لازم يطلع {even} قبل ما تكسب أول جنيه.',
+    small: 'الأمر صغير، فالمبلغ الثابت بياكل منه حتة كبيرة. لو حوّشت وعملت أوامر أقل وأكبر، غالبًا هتوفّر.',
+    note: 'دي أسعار معلنة لشركة سمسرة أونلاين في ديسمبر 2026. شركتك ممكن تختلف، والأوامر الصغيرة أوي ممكن يبقى ليها حد أدنى، فبص على قائمة الأسعار. الدرس واحد: اللي بيبيع ويشتري كل يوم، بيدفع العمولات دي كل يوم.',
+  },
+};
+const c = copy[lang];
+const parts = [
+  { key: 'broker', name: c.broker, color: 'var(--g-primary)' },
+  { key: 'market', name: c.market, color: 'var(--g-text-3)' },
+  { key: 'stamp', name: c.stamp, color: 'var(--g-gold)' },
+];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-fees data-rates={JSON.stringify(rates)} data-copy={JSON.stringify({ say: c.say, small: c.small })}>
+    <Slider name="value" label={c.value} min={200} max={50000} step={100} value={5000} unit="egp" />
+    {
+      parts.map((p) => (
+        <div class="w-bar" data-part={p.key} style={`--c:${p.color}`}>
+          <span class="w-bar__top"><span>{p.name}</span><b data-amount /></span>
+          <span class="w-bar__track"><span class="w-bar__fill" /></span>
+        </div>
+      ))
+    }
+    <p class="w-say" data-say aria-live="polite"></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<script>
+  import { formatEGP, formatPercent } from '@/i18n/egx';
+  import { orderFees, type FeeRates } from '@/lib/egx/finance';
+  import { fillText, onPageLoad, pageLang, readData, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-fees]').forEach((root) => {
+      const rates = readData<FeeRates>(root, 'rates');
+      const c = readData<{ say: string; small: string }>(root);
+      const lang = pageLang();
+      sliders(root, ({ value = 0 }) => {
+        const fees = orderFees(value, rates);
+        root.querySelectorAll<HTMLElement>('[data-part]').forEach((bar) => {
+          const amount = fees[bar.dataset.part as 'broker' | 'market' | 'stamp'];
+          bar.style.setProperty('--v', String(amount / fees.total));
+          bar.querySelector('[data-amount]')!.textContent = formatEGP(lang, amount, 2);
+        });
+        const even = ((fees.total * 2) / value) * 100;
+        const say = fillText(c.say, { total: formatEGP(lang, fees.total, 2), even: formatPercent(lang, even, 2) });
+        root.querySelector('[data-say]')!.textContent = value < 1500 ? `${say} ${c.small}` : say;
+      });
+    });
+  });
+</script>

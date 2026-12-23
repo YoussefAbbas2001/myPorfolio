@@ -3,7 +3,7 @@
  * One popover per page that explains any tapped glossary word (<Term k="...">).
  * The definitions for the page's language are embedded once as JSON.
  */
-import { glossary } from '@/i18n/egx/glossary';
+import { getGlossary } from '@/utils/egx';
 import { otherLang, type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
 
@@ -13,7 +13,7 @@ interface Props {
 const { lang } = Astro.props;
 const other = otherLang(lang);
 const data = Object.fromEntries(
-  Object.entries(glossary).map(([k, v]) => [k, { term: v.term[lang], alt: v.term[other], def: v.def[lang] }]),
+  Object.entries(await getGlossary()).map(([k, v]) => [k, { term: v.term[lang], alt: v.term[other], def: v.def[lang] }]),
 );
 ---
 

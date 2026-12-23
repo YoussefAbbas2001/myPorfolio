@@ -1,0 +1,113 @@
+words:
+  - key: risk
+    term: risk
+    def: The chance that things turn out worse than you hoped, and how much that would hurt you.
+  - key: volatility
+    term: volatility
+    def: How wildly a price jumps up and down along the way.
+  - key: marketRisk
+    term: market risk
+    def: The danger that hits every share together, like a war or a jump in interest rates.
+  - key: sector
+    term: sector
+    def: 'A group of companies in the same kind of business: banks, food, property…'
+  - key: fund
+    term: investment fund
+    def: Many people put their money in one pot, and a licensed company buys a collection of investments with it.
+myths:
+  - myth: “If I’m sure about a company, I should put everything in it.”
+    truth: People who worked inside great companies were sure too, and some of those companies are gone. Being sure isn’t the same as being right.
+  - myth: “More shares always means less risk.”
+    truth: Going from one company to ten helps a lot. From thirty to sixty it helps very little, and nobody can follow sixty companies.
+  - myth: “A fund can’t lose.”
+    truth: A share fund falls when the market falls. It protects you from the bad luck of one company and that’s all. And it charges fees, so compare them.
+checks:
+  - id: same-basket
+    q: You own five shares, and all five are property developers. Are you well spread?
+    options:
+      - Yes, five is plenty
+      - Not really, one piece of bad news hits all five
+      - Yes, because they have different names
+    correct: 2
+    why: Five baskets on the same shaky table. Look for companies that don’t suffer from the same thing.
+  - id: half-lost
+    q: Your share fell by 50%. How much must it rise to get back?
+    options:
+      - 50%
+      - 75%
+      - 100%
+    correct: 3
+    why: From 100 to 50. To get from 50 back to 100, it has to double.
+  - id: remaining-risk
+    q: You spread your money over 30 good companies. What can still hurt you?
+    options:
+      - Nothing
+      - A fall of the whole market
+      - One company closing down
+    correct: 2
+    why: Spreading protects you from one company’s bad luck. Everyone gets wet when it rains on the whole city.
+sorts:
+  - id: who-gets-hurt
+    title: One company, or the whole market?
+    boxes:
+      - One company
+      - The whole market
+    items:
+      - text: A fire in a factory
+        box: 1
+        why: Sad for its owners. The others keep working.
+      - text: Interest rates jump
+        box: 2
+        why: Loans get dearer for every company, and certificates start to tempt investors.
+      - text: The manager was caught cheating
+        box: 1
+        why: Terrible for that company. If it’s a tenth of your money, you’ll survive.
+      - text: A war in the region
+        box: 2
+        why: Fear hits everything at once.
+      - text: A competitor opened across the street
+        box: 1
+        why: Bad for one shop, maybe good for the other.
+quiz:
+  - q: Why spread your money over several companies?
+    options:
+      - So that one disaster doesn’t take everything
+      - To guarantee a profit
+      - To pay more fees
+    correct: 1
+    why: You give up the dream of the one jackpot, and in return no single company can ruin you.
+  - q: Which group is spread best?
+    options:
+      - Three banks
+      - A bank, a food maker and a phone company
+      - Three building companies
+    correct: 2
+    why: Three different kinds of business, with three different kinds of trouble.
+  - q: A share fell by 20%. What rise brings it back?
+    options:
+      - 20%
+      - 25%
+      - 80%
+    correct: 2
+    why: From 100 to 80. From 80 to 100 is 20 ÷ 80 = 25%.
+  - q: What does an equity fund give a beginner with little money?
+    options:
+      - A guaranteed return
+      - A piece of many companies at once, for a fee
+      - A vote in every company
+    correct: 2
+    why: Read its fees and what it invests in before you join.
+  - q: A share swings a lot but the company is healthy, and you don’t need the money for ten years. The swings are…
+    options:
+      - uncomfortable, but you have time to wait
+      - proof that the company is bad
+      - a reason to check every hour
+    correct: 1
+    why: Swings really hurt someone who’s forced to sell. That’s why the emergency fund comes first.
+  - q: What’s the sensible question before buying?
+    options:
+      - How rich will I be?
+      - If this goes to zero, will I be okay?
+      - What did my neighbour buy?
+    correct: 2
+    why: If the answer is no, the amount is too big.

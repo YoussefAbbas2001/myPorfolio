@@ -1,0 +1,106 @@
+---
+/** Things to check before every buy. The light turns green only when everything is ticked. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, { title: string; items: string[]; left: string; done: string; note: string }> = {
+  en: {
+    title: 'Before every buy: seven ticks',
+    items: [
+      'I can say in one sentence how this company makes money.',
+      'I read its latest results myself, not a post about them.',
+      'I know why I’m buying, and I wrote it down.',
+      'I know what would make me sell.',
+      'I won’t need this money for years.',
+      'If this share dropped by half, my life would stay the same.',
+      'Nobody is rushing me.',
+    ],
+    left: '{n} to go. If you can’t tick one, that’s your homework before you buy.',
+    done: 'All seven. Now it’s your own decision, not someone else’s tip.',
+    note: 'Try it now with a share you’ve heard people talk about. Most tips don’t get past the first three.',
+  },
+  ar: {
+    title: 'قبل أي شرا: سبع علامات صح',
+    items: [
+      'أقدر أقول في جملة واحدة الشركة دي بتكسب منين.',
+      'قريت آخر نتايج ليها بنفسي، مش بوست عنها.',
+      'عارف بشتري ليه، وكتبت السبب.',
+      'عارف إيه اللي يخلّيني أبيع.',
+      'مش هحتاج الفلوس دي لسنين.',
+      'لو السهم نزل للنص، حياتي مش هتتغير.',
+      'محدش مستعجلني.',
+    ],
+    left: 'فاضل {n}. لو فيه واحدة مش عارف تعلّم عليها، يبقى دي الواجب بتاعك قبل ما تشتري.',
+    done: 'السبعة كلهم. كده ده قرارك إنت، مش توصية من حد.',
+    note: 'جرّبها دلوقتي على سهم سمعت الناس بتتكلم عنه. معظم التوصيات مش بتعدّي أول تلاتة.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-buylist data-copy={JSON.stringify({ left: c.left, done: c.done })}>
+    <ul class="bl">
+      {c.items.map((item) => <li><label><input type="checkbox" autocomplete="off" /><span>{item}</span></label></li>)}
+    </ul>
+    <div class="w-bar" style="--c:var(--g-up)"><span class="w-bar__track"><span class="w-bar__fill" /></span></div>
+    <p class="w-say" data-say aria-live="polite"></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .bl {
+    display: grid;
+    gap: 0.5rem 1rem;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  }
+  .bl li {
+    margin: 0;
+    padding: 0;
+  }
+  .bl label {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    height: 100%;
+    padding: 0.7rem 1rem;
+    border-radius: var(--g-r-m);
+    background: var(--g-raised);
+    line-height: 1.5;
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .bl label:has(:checked) {
+    background: var(--g-up-soft);
+  }
+  .bl input {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    accent-color: var(--g-up);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { fillText, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-buylist]').forEach((root) => {
+      const c = readData<{ left: string; done: string }>(root);
+      const boxes = [...root.querySelectorAll<HTMLInputElement>('input')];
+      const draw = () => {
+        const left = boxes.filter((b) => !b.checked).length;
+        root.querySelector<HTMLElement>('.w-bar')!.style.setProperty('--v', String(1 - left / boxes.length));
+        root.querySelector('[data-say]')!.textContent = left ? fillText(c.left, { n: formatNumber(pageLang(), left) }) : c.done;
+      };
+      boxes.forEach((b) => b.addEventListener('change', draw));
+      draw();
+    });
+  });
+</script>

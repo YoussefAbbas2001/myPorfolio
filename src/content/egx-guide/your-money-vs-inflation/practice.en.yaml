@@ -1,0 +1,108 @@
+words:
+  - key: realReturn
+    term: real return
+    def: How much more your money can buy after a year. It’s your growth after taking away the rise in prices.
+  - key: compounding
+    term: compounding
+    def: When your profits stay in and start making profits too. Slow at first, huge later.
+  - key: certificate
+    term: savings certificate
+    def: You leave money with a bank for a set period and it pays you a known rate.
+  - key: emergencyFund
+    term: emergency fund
+    def: A few months of expenses kept somewhere easy to reach, for when life surprises you.
+  - key: centralBank
+    term: central bank
+    def: The bank of the banks. It sets the main interest rate, and savings and loan rates move with it.
+myths:
+  - myth: “The bank gives 20%, so I gain 20% a year.”
+    truth: You get 20% more pounds. If prices rose 14% in the same year, your money really buys about 5% more.
+  - myth: “I need a lot of money before I start saving.”
+    truth: The habit and the years matter more than the first amount. Play with the snowball above.
+  - myth: “Shares always beat inflation.”
+    truth: Over long periods they often have, because companies raise their prices too. But there have been years when shares fell and prices rose at the same time.
+checks:
+  - id: raise
+    q: Your salary rose 10% and prices rose 15%. Are you richer?
+    options:
+      - Yes, I get more pounds
+      - No, my salary buys less than before
+      - Nothing changed
+    correct: 2
+    why: You have more pounds, but each one buys less. What counts is what lands in the shopping bag.
+  - id: early-start
+    q: Two sisters save the same amount every month. Nour starts at 25, Heba at 35. At 60, why does Nour have so much more?
+    options:
+      - She was luckier
+      - She put in ten more years, and her early profits had longer to grow
+      - Banks prefer young people
+    correct: 2
+    why: The first pounds work the longest. That’s why starting small and early often beats starting big and late.
+sorts:
+  - id: where-money
+    title: Where should this money live?
+    boxes:
+      - Easy to reach
+      - Could be invested for years
+    items:
+      - text: Next month’s rent
+        box: 1
+        why: You need it in days. It can’t take any risk.
+      - text: A few months of expenses in case you lose your job
+        box: 1
+        why: That’s your emergency fund. Its job is to be there.
+      - text: Money for when you retire in 25 years
+        box: 2
+        why: Plenty of time to wait out bad years.
+      - text: Your sister’s wedding in the summer
+        box: 1
+        why: The wedding won’t wait for the market to recover.
+      - text: Money for a child who is two years old now, for university
+        box: 2
+        why: There are about sixteen years. Move it somewhere steadier as the date gets closer.
+quiz:
+  - q: Inflation of 14% a year means…
+    options:
+      - Things that cost EGP 100 last year cost about EGP 114 now
+      - Your money grows by 14%
+      - Prices fall by 14%
+      - The bank pays you 14%
+    correct: 1
+    why: Inflation is the rise in prices, seen over a whole basket of goods.
+  - q: Your savings grew by 12% and prices rose by 15%. What happened to your real wealth?
+    options:
+      - It grew
+      - It stayed the same
+      - It shrank a little
+    correct: 3
+    why: You climbed 12 steps while the stairs went down 15.
+  - q: What is compounding?
+    options:
+      - Your profits stay in and earn profits of their own
+      - Buying many companies at once
+      - A tax on savings
+      - Borrowing to invest
+    correct: 1
+    why: 'It’s the snowball: the bigger it gets, the more snow it picks up with every turn.'
+  - q: What should come first, before buying shares?
+    options:
+      - A tip from someone you trust
+      - An emergency fund
+      - A new phone for trading
+      - A loan
+    correct: 2
+    why: Without it, any surprise forces you to sell, maybe on a bad day.
+  - q: Which money should stay out of shares?
+    options:
+      - Money for ten years from now
+      - School fees due in three months
+      - Money you forgot you had
+    correct: 2
+    why: Shares can be down for years. School won’t wait.
+  - q: A certificate pays 20% and prices rise 14%. Roughly how much better off are you?
+    options:
+      - 34%
+      - 20%
+      - 5%
+    correct: 3
+    why: 1.20 ÷ 1.14 ≈ 1.05. Your money buys about 5% more than a year ago.

@@ -1,0 +1,191 @@
+---
+/** Put each card in the right box: <SortGame id="..." />, from the "sorts" list of the practice file. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { chapterOfPage } from '@/utils/egx';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const { slug, practice } = await chapterOfPage(Astro.url.pathname);
+const game = practice[lang].sorts.find((s) => s.id === id);
+if (!game) throw new Error(`EGX course: <SortGame id="${id}"> is not in the "sorts" list of "${slug}"`);
+
+const copy: Record<Lang, { right: string; wrong: string; end: string; again: string; where: string }> = {
+  en: { right: 'Yes.', wrong: 'It goes in “{box}”.', end: 'All sorted: {n} of {total} right the first time.', again: 'Play again', where: 'Where does it go?' },
+  ar: { right: 'صح.', wrong: 'مكانها “{box}”.', end: 'خلصت: {n} من {total} صح من أول مرة.', again: 'العب تاني', where: 'دي مكانها فين؟' },
+};
+const c = copy[lang];
+---
+
+<Figure title={game.title}>
+  <div class="sg" data-sort={id} data-slug={slug} data-game={JSON.stringify(game)} data-copy={JSON.stringify(c)}>
+    <div class="sg__card" data-card>
+      <span class="sg__where">{c.where}</span>
+      <strong data-text></strong>
+    </div>
+    <div class="sg__boxes">
+      {
+        game.boxes.map((b, i) => (
+          <button type="button" class="sg__box" data-box={i + 1}>
+            <span class="sg__name">{b}</span>
+            <span class="sg__in" data-in />
+          </button>
+        ))
+      }
+    </div>
+    <p class="sg__why" data-why aria-live="polite"></p>
+    <button type="button" class="m-btn m-btn--outline m-btn--small" data-again hidden>{c.again}</button>
+  </div>
+</Figure>
+
+<style>
+  .sg__card {
+    display: grid;
+    gap: 0.2rem;
+    padding: 1.1rem 1.2rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-primary);
+    color: var(--g-on-primary);
+    text-align: center;
+  }
+  .sg__card strong {
+    color: inherit;
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+  .sg__card.is-in {
+    animation: sg-in 0.35s var(--g-ease-emph);
+  }
+  @keyframes sg-in {
+    from {
+      transform: translateY(-14px) scale(0.96);
+      opacity: 0;
+    }
+  }
+  .sg__where {
+    font-size: 0.85rem;
+    opacity: 0.8;
+  }
+  .sg__boxes {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  }
+  .sg__box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 120px;
+    padding: 0.9rem;
+    border: 2px dashed var(--g-outline-strong);
+    border-radius: var(--g-r-l);
+    background: var(--g-surface);
+    color: var(--g-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+  }
+  .sg__box:hover:not([disabled]) {
+    border-color: var(--g-primary);
+    background: var(--g-surface-2);
+  }
+  .sg__box[disabled] {
+    cursor: default;
+  }
+  .sg__name {
+    font-weight: 620;
+  }
+  .sg__in {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .sg :global(.sg__chip) {
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--g-r-s);
+    background: var(--g-up-soft);
+    font-size: 0.82rem;
+    line-height: 1.4;
+    animation: sg-in 0.35s var(--g-ease-emph);
+  }
+  .sg :global(.sg__chip.is-wrong) {
+    background: var(--g-down-soft);
+  }
+  .sg__why {
+    min-height: 3.2em;
+    margin: 0.9rem 0 0;
+    font-size: 0.97rem;
+    line-height: 1.6;
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import type { SortGame } from '@/lib/egx/practice';
+  import { onPageLoad, pageLang, readData, recordAnswer, shuffle } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-sort]').forEach((root) => {
+      const game = readData<SortGame>(root, 'game');
+      const c = readData<{ right: string; wrong: string; end: string }>(root);
+      const n = (x: number) => formatNumber(pageLang(), x);
+      const card = root.querySelector<HTMLElement>('[data-card]')!;
+      const why = root.querySelector<HTMLElement>('[data-why]')!;
+      const again = root.querySelector<HTMLElement>('[data-again]')!;
+      const boxes = [...root.querySelectorAll<HTMLButtonElement>('[data-box]')];
+      let queue: SortGame['items'] = [];
+      let right = 0;
+
+      const show = () => {
+        const item = queue[0];
+        card.hidden = !item;
+        card.style.display = item ? '' : 'none';
+        if (item) {
+          card.querySelector('[data-text]')!.textContent = item.text;
+          card.classList.remove('is-in');
+          void card.offsetWidth; // restart the animation
+          card.classList.add('is-in');
+          return;
+        }
+        boxes.forEach((b) => (b.disabled = true));
+        why.textContent += ` ${c.end.replace('{n}', n(right)).replace('{total}', n(game.items.length))}`;
+        again.hidden = false;
+        recordAnswer(root.dataset.slug!, root.dataset.sort!, right >= game.items.length * 0.7);
+      };
+      const start = () => {
+        queue = shuffle(game.items);
+        right = 0;
+        why.textContent = '';
+        again.hidden = true;
+        boxes.forEach((b) => {
+          b.disabled = false;
+          b.querySelector('[data-in]')!.replaceChildren();
+        });
+        show();
+      };
+      boxes.forEach((b) =>
+        b.addEventListener('click', () => {
+          const item = queue.shift();
+          if (!item) return;
+          const ok = Number(b.dataset.box) === item.box;
+          if (ok) right++;
+          const chip = document.createElement('span');
+          chip.className = `sg__chip${ok ? '' : ' is-wrong'}`;
+          chip.textContent = item.text;
+          boxes[item.box - 1]!.querySelector('[data-in]')!.append(chip);
+          why.textContent = `${ok ? c.right : c.wrong.replace('{box}', game.boxes[item.box - 1]!)} ${item.why}`;
+          show();
+        }),
+      );
+      again.addEventListener('click', start);
+      start();
+    });
+  });
+</script>

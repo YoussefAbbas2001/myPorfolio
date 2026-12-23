@@ -1,0 +1,113 @@
+words:
+  - key: eps
+    term: earnings per share
+    def: The company’s profit divided by the number of shares. What your one share earned this year.
+  - key: pe
+    term: P/E ratio
+    def: The share price divided by what the share earns in a year. Roughly, the years it takes to earn its price back.
+  - key: bookValue
+    term: book value
+    def: What the owners’ part is worth on paper, divided over the shares.
+  - key: valueTrap
+    term: value trap
+    def: A share that looks cheap and deserves to be, because the company is getting worse.
+  - key: marginOfSafety
+    term: margin of safety
+    def: Paying clearly less than you think something is worth, in case you’re wrong.
+myths:
+  - myth: “It fell from 50 to 10, so it’s cheap now.”
+    truth: The old price means nothing if the company has changed. A share at 10 can still fall to 1.
+  - myth: “A EGP 1 share can easily double. A EGP 100 share can’t.”
+    truth: Doubling means the whole company becomes worth twice as much, and that’s just as hard at any price.
+  - myth: “There’s one correct number for what a share is worth.”
+    truth: Even professionals disagree. Aim for a rough idea and leave room for being wrong.
+checks:
+  - id: one-pound
+    q: Share A costs EGP 2. Share B costs EGP 200. Which is cheaper?
+    options:
+      - A, of course
+      - B
+      - You can’t tell from the price alone
+    correct: 3
+    why: 'You need to know what you get for the money: how much each share earns. A tiny slice can cost more per bite than a big one.'
+  - id: pe-math
+    q: A share costs EGP 30 and earns EGP 3 a year. What’s the P/E?
+    options:
+      - '3'
+      - '10'
+      - '90'
+    correct: 2
+    why: 30 ÷ 3 = 10. At today’s profit, ten years to earn its price back.
+  - id: low-pe
+    q: You find a share with a P/E of 3. What’s your next step?
+    options:
+      - Buy it, it’s a bargain
+      - Find out why nobody else wants it at this price
+      - Wait for it to reach 1
+    correct: 2
+    why: Sometimes it’s a real bargain. Often the profit is about to fall or came from something that won’t happen again.
+sorts:
+  - id: why-pe
+    title: What could be behind this P/E?
+    boxes:
+      - Makes the P/E high
+      - Makes the P/E low
+    items:
+      - text: People expect the profit to grow fast
+        box: 1
+        why: They pay more today for bigger profits tomorrow.
+      - text: People fear next year will be bad
+        box: 2
+        why: Few buyers, so the price is low compared with last year’s profit.
+      - text: The company sold land and had one huge year
+        box: 2
+        why: The profit is swollen, so the division gives a small number. It won’t last.
+      - text: Everyone on social media is talking about it
+        box: 1
+        why: Excitement lifts the price while the profit stays the same.
+      - text: The profit collapsed this year but people expect it to come back
+        box: 1
+        why: The profit you divide by is tiny, so the number is large.
+quiz:
+  - q: What do you compare to decide if a share is expensive?
+    options:
+      - Its price with last year’s price
+      - Its price with what the company earns
+      - Its price with your salary
+    correct: 2
+    why: You’re buying a piece of a business, so ask what the business brings in.
+  - q: The company earned EGP 50 million and has 10 million shares. What did each share earn?
+    options:
+      - EGP 0.20
+      - EGP 5
+      - EGP 500
+    correct: 2
+    why: 50 ÷ 10 = 5.
+  - q: With a bank certificate paying 20%, people usually accept to pay…
+    options:
+      - less for shares, because they have a steadier choice
+      - more for shares
+      - the same as always
+    correct: 1
+    why: A share has to look better than the certificate to be worth the risk. When interest falls, people usually accept higher prices.
+  - q: A P/E of 8 for a bank and 25 for a fast-growing tech company. What can you say?
+    options:
+      - The bank is the better buy
+      - Not much. Compare each one with companies like it
+      - The tech company is a fraud
+    correct: 2
+    why: Compare apples with apples, and guavas with guavas.
+  - q: What’s a value trap?
+    options:
+      - A share that looks cheap while the company gets worse
+      - A share with a high dividend
+      - A website that steals passwords
+    correct: 1
+    why: The low price was a warning.
+  - q: You think a share is worth about EGP 40. When does a careful person buy?
+    options:
+      - At 45, before it rises more
+      - At 40 exactly
+      - At 28, to leave room for mistakes
+    correct: 3
+    why: That gap is the margin of safety. Your estimate can be wrong, and the gap absorbs the mistake.

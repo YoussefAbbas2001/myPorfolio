@@ -1,0 +1,92 @@
+---
+/** The P/E ratio as a simple question: how many years of profit does it take to cover the price? */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const MAX = 30;
+const copy: Record<Lang, Record<'title' | 'price' | 'profit' | 'growth' | 'pe' | 'years' | 'same' | 'faster' | 'slower' | 'never' | 'note', string>> = {
+  en: {
+    title: 'How many years until the share pays for itself?',
+    price: 'Price of the share', profit: 'Its profit this year', growth: 'Profit changes every year by',
+    pe: 'P/E ratio', years: 'Each block is one year of profit',
+    same: 'Price divided by profit is {pe}. If the profit never changes, it takes {pe} years to cover the price.',
+    faster: 'The P/E is {pe}. But because the profit is growing, it takes only {years} years.',
+    slower: 'The P/E is {pe}, which looks fine. But the profit is shrinking, so it really takes {years} years.',
+    never: 'The P/E is {pe}, but the profit is shrinking so fast that it never covers the price.',
+    note: 'Set the price to 60 and the profit to 4, then slide the growth up and down. The same P/E can be a bargain or a trap. It depends on what happens to the profit next, and nobody knows that for sure.',
+  },
+  ar: {
+    title: 'السهم يجيب تمنه في كام سنة؟',
+    price: 'سعر السهم', profit: 'مكسب السهم السنة دي', growth: 'المكسب بيتغير كل سنة',
+    pe: 'مكرر الربحية', years: 'كل مربع مكسب سنة',
+    same: 'السعر على المكسب يساوي {pe}. لو المكسب فضل زي ما هو، هتجيب تمن السهم في {pe} سنة.',
+    faster: 'المكرر {pe}. بس عشان المكسب بيزيد، هتجيب تمنه في {years} سنة بس.',
+    slower: 'المكرر {pe} وشكله معقول. بس المكسب بيقل، فالحقيقة إنك محتاج {years} سنة.',
+    never: 'المكرر {pe}، بس المكسب بيقل بسرعة لدرجة إنه عمره ما هيغطي السعر.',
+    note: 'خلّي السعر 60 والمكسب 4، وبعدين حرّك نسبة التغيير فوق وتحت. نفس المكرر ممكن يبقى لقطة وممكن يبقى فخ. الموضوع متوقف على اللي هيحصل للمكسب بعد كده، ومحدش عارف ده أكيد.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-earn data-copy={JSON.stringify(c)}>
+    <div class="w-stack">
+      <Slider name="price" label={c.price} min={10} max={100} step={2} value={40} unit="egp" />
+      <Slider name="profit" label={c.profit} min={1} max={10} step={0.5} value={4} unit="price" />
+      <Slider name="growth" label={c.growth} min={-15} max={30} step={5} value={0} unit="percent" />
+    </div>
+    <div class="w-stack">
+      <div class="g-stat"><span class="g-stat__label">{c.pe}</span><span class="g-stat__value" data-pe></span></div>
+      <p class="w-hint">{c.years}</p>
+      <div class="eb__years" aria-hidden="true">{Array.from({ length: MAX }, (_, i) => <span style={`--i:${i}`}><i /></span>)}</div>
+      <p class="w-say" data-say aria-live="polite"></p>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .eb__years {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(10, 1fr);
+  }
+  .eb__years span {
+    height: 34px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--g-surface-3);
+  }
+  .eb__years i {
+    display: block;
+    height: 100%;
+    width: calc(var(--v, 0) * 100%);
+    background: var(--g-gold);
+    transition: width 0.25s calc(var(--i) * 0.02s) var(--g-ease);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { yearsToEarnBack } from '@/lib/egx/finance';
+  import { fillText, onPageLoad, pageLang, readData, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-earn]').forEach((root) => {
+      const c = readData<Record<string, string>>(root);
+      const n = (x: number) => formatNumber(pageLang(), x, { maximumFractionDigits: 1 });
+      const blocks = [...root.querySelectorAll<HTMLElement>('.eb__years i')];
+      sliders(root, (v) => {
+        const pe = v.price! / v.profit!;
+        const years = yearsToEarnBack(v.price!, v.profit!, v.growth! / 100);
+        root.querySelector('[data-pe]')!.textContent = n(pe);
+        blocks.forEach((b, i) => b.style.setProperty('--v', String(Math.min(1, Math.max(0, years - i)))));
+        const text = v.growth === 0 ? c.same! : years === Infinity ? c.never! : v.growth! > 0 ? c.faster! : c.slower!;
+        root.querySelector('[data-say]')!.textContent = fillText(text, { pe: n(pe), years: n(years) });
+      });
+    });
+  });
+</script>

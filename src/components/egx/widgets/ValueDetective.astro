@@ -1,0 +1,163 @@
+---
+/** Two made-up companies. One looks cheap, until you open the clues. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, { title: string; start: string; names: [string, string]; pe: string; ask: string; clue: string; clues: { who: 0 | 1; text: string; pe?: number }[]; end: string; again: string; which: string; note: string }> = {
+  en: {
+    title: 'Detective: which share is really cheaper?',
+    start: 'Both shares cost EGP 20. Look at the P/E and pick the one you think is cheaper. Then open the clues one by one.',
+    names: ['Delta Furniture', 'Nile Pharmacies'], pe: 'P/E', ask: 'This one is cheaper', clue: 'Open the next clue',
+    clues: [
+      { who: 0, text: 'Most of Delta’s profit this year came from selling a piece of land. That happens once. Without the land, its P/E is 25.', pe: 25 },
+      { who: 0, text: 'Delta’s sales have been falling for three years, and it borrowed to pay wages.' },
+      { who: 1, text: 'Nile’s profit comes from selling medicine every single day, and it has grown four years in a row.' },
+      { who: 1, text: 'Nile has almost no debt, and its cash grows along with its profit.' },
+    ],
+    end: 'The share with the low number turned out to be the expensive one. You chose {pick} at first. The P/E is a question to start with, never the answer.',
+    again: 'Close the case and start over', which: 'You haven’t picked yet. Choose one first, then open the clues.',
+    note: 'People call the first kind a “value trap”: it looks cheap because other investors already know something is wrong.',
+  },
+  ar: {
+    title: 'المحقق: أنهي سهم الأرخص بجد؟',
+    start: 'السهمين الاتنين بـ20 جنيه. بص على مكرر الربحية واختار اللي شايفه أرخص. وبعدها افتح الأدلة واحد واحد.',
+    names: ['دلتا للأثاث', 'صيدليات النيل'], pe: 'المكرر', ask: 'ده الأرخص', clue: 'افتح الدليل اللي بعده',
+    clues: [
+      { who: 0, text: 'معظم مكسب دلتا السنة دي جه من بيع حتة أرض، ودي حاجة بتحصل مرة واحدة. من غير الأرض، المكرر يبقى 25.', pe: 25 },
+      { who: 0, text: 'مبيعات دلتا بتقل بقالها تلات سنين، واستلفت عشان تدفع المرتبات.' },
+      { who: 1, text: 'مكسب النيل جاي من بيع الدوا كل يوم، وبيزيد أربع سنين ورا بعض.' },
+      { who: 1, text: 'النيل تقريبًا معليهاش ديون، والكاش بتاعها بيكبر مع المكسب.' },
+    ],
+    end: 'السهم اللي رقمه صغير طلع هو الغالي. إنت اخترت {pick} في الأول. المكرر سؤال تبدأ بيه، وعمره ما كان الإجابة.',
+    again: 'اقفل القضية وابدأ من الأول', which: 'لسه مخترتش. اختار واحد الأول، وبعدين افتح الأدلة.',
+    note: 'النوع الأول ده اسمه “فخ القيمة”: شكله رخيص عشان مستثمرين تانيين عارفين إن فيه حاجة غلط.',
+  },
+};
+const c = copy[lang];
+const pes = [5, 12];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-detective data-copy={JSON.stringify(c)} data-pes={JSON.stringify(pes)}>
+    <p class="w-hint">{c.start}</p>
+    <div class="vd__pair">
+      {
+        c.names.map((name, i) => (
+          <div class="g-panel vd__co" data-co={i}>
+            <p class="vd__name"><GIcon name={i ? 'shield' : 'home'} size={22} /> {name}</p>
+            <p class="vd__pe">{c.pe} <b data-pe>{pes[i]}</b></p>
+            <button type="button" class="m-chip" data-pick={i} aria-pressed="false">{c.ask}</button>
+            <ul data-clues />
+          </div>
+        ))
+      }
+    </div>
+    <div class="w-btns"><button type="button" class="m-btn" data-next>{c.clue}</button></div>
+    <p class="w-say" data-say aria-live="polite" hidden></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .vd__pair {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  :global(.g-figure) .vd__co p {
+    margin: 0 0 0.5rem;
+  }
+  .vd__name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 620;
+  }
+  .vd__pe b {
+    display: inline-block;
+    min-width: 1.6em;
+    font-size: 1.8rem;
+    transition: color 0.3s;
+  }
+  .vd__pe b:global(.is-new) {
+    color: var(--g-down);
+    animation: vd-bump 0.5s var(--g-ease-emph);
+  }
+  @keyframes vd-bump {
+    from {
+      transform: scale(2);
+    }
+  }
+  .vd__co ul {
+    margin: 0.8rem 0 0;
+    font-size: 0.95rem;
+  }
+  .vd__co :global(li) {
+    animation: vd-in 0.4s var(--g-ease-emph);
+  }
+  @keyframes vd-in {
+    from {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { choices, fillText, onPageLoad, readData } from '@/lib/egx/client';
+
+  type Copy = { names: string[]; clue: string; clues: { who: number; text: string; pe?: number }[]; end: string; again: string; which: string };
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-detective]').forEach((root) => {
+      const c = readData<Copy>(root);
+      const pes = readData<number[]>(root, 'pes');
+      const say = root.querySelector<HTMLElement>('[data-say]')!;
+      const next = root.querySelector<HTMLElement>('[data-next]')!;
+      const cos = [...root.querySelectorAll<HTMLElement>('[data-co]')];
+      let at = 0;
+      let pick = '';
+      const reset = () => {
+        at = 0;
+        pick = '';
+        say.hidden = true;
+        next.textContent = c.clue;
+        cos.forEach((co, i) => {
+          co.querySelector('[data-clues]')!.replaceChildren();
+          co.querySelector('[data-pick]')!.setAttribute('aria-pressed', 'false');
+          const pe = co.querySelector('[data-pe]')!;
+          pe.textContent = String(pes[i]);
+          pe.classList.remove('is-new');
+        });
+      };
+      choices(root, 'pick', (i) => {
+        if (!pick) pick = c.names[Number(i)]!;
+        say.hidden = true;
+      });
+      next.addEventListener('click', () => {
+        if (at >= c.clues.length) return reset();
+        if (!pick) {
+          say.textContent = c.which;
+          say.hidden = false;
+          return;
+        }
+        const clue = c.clues[at++]!;
+        const li = document.createElement('li');
+        li.textContent = clue.text;
+        cos[clue.who]!.querySelector('[data-clues]')!.append(li);
+        if (clue.pe) {
+          const pe = cos[clue.who]!.querySelector('[data-pe]')!;
+          pe.textContent = String(clue.pe);
+          pe.classList.add('is-new');
+        }
+        if (at === c.clues.length) {
+          say.textContent = fillText(c.end, { pick });
+          say.hidden = false;
+          next.textContent = c.again;
+        }
+      });
+    });
+  });
+</script>

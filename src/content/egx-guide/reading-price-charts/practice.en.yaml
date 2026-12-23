@@ -1,0 +1,115 @@
+words:
+  - key: candle
+    term: candle
+    def: 'A small drawing of one day’s price: where it opened, where it closed, and the highest and lowest it reached.'
+  - key: volume
+    term: volume
+    def: How many shares changed hands. It tells you how many people agreed on the move.
+  - key: trend
+    term: trend
+    def: The general direction of the price over a long stretch, ignoring the small wiggles.
+  - key: support
+    term: support and resistance
+    def: Price levels where the share stopped falling or rising before, because many people remember them.
+  - key: technicalAnalysis
+    term: technical analysis
+    def: Trying to guess the next move from the shape of past prices.
+checks:
+  - id: red-candle
+    q: A share opened at 20, climbed to 23 and closed at 19. What colour is its candle?
+    options:
+      - Green, because it reached 23
+      - Red, because it closed below its opening
+      - White
+    correct: 2
+    why: Only the opening and the closing decide the colour. The climb to 23 shows as a thin line on top.
+  - id: zoomed
+    q: An ad shows a chart shooting up like a rocket. What do you look at first?
+    options:
+      - The numbers and dates on the edges
+      - The colour of the line
+      - How many people liked it
+    correct: 1
+    why: A rise from 100 to 102 can fill the whole picture if you cut the rest off.
+  - id: coin-lesson
+    q: What did the coin game show?
+    options:
+      - Shares are only luck
+      - We see patterns even where there are none
+      - Charts are always wrong
+    correct: 2
+    why: A real company has real reasons behind its price. But a shape alone isn’t proof of anything.
+sorts:
+  - id: chart-can
+    title: Can a chart tell you this?
+    boxes:
+      - Yes, it can
+      - No, it can’t
+    items:
+      - text: How much the share fell in its worst month last year
+        box: 1
+        why: That’s in the past, and the chart remembers the past well.
+      - text: Whether the company pays its debts
+        box: 2
+        why: For that you need the balance sheet.
+      - text: What the price will be next month
+        box: 2
+        why: Nobody knows, whatever the arrows say.
+      - text: Whether many people trade it or only a few
+        box: 1
+        why: Look at the volume bars at the bottom.
+      - text: Whether its price usually jumps around or stays calm
+        box: 1
+        why: You can see that at a glance.
+orders:
+  - id: read-chart
+    title: Read a chart in this order
+    steps:
+      - Which share is it?
+      - How long does the chart cover?
+      - What numbers are on the side?
+      - What’s the general direction?
+      - Were many people trading during the big moves?
+quiz:
+  - q: What four things does a candle tell you?
+    options:
+      - Open, close, highest, lowest
+      - Sales, profit, debts, cash
+      - Today, tomorrow, next week, next month
+    correct: 1
+    why: Four numbers from one day, drawn in a clever way.
+  - q: A share jumps 6%, but only a handful of people traded it. What does that suggest?
+    options:
+      - Everyone has discovered it
+      - Don’t read too much into it, a few orders can move a quiet share
+      - It’ll rise 6% again tomorrow
+    correct: 2
+    why: When a price moves and many people take part, the move says more.
+  - q: Why should you look at five years and not only this week?
+    options:
+      - It looks nicer
+      - A scary week can be a tiny bump in a long story
+      - The app is faster that way
+    correct: 2
+    why: The longer you plan to stay, the further back you should stand.
+  - q: What’s “support”?
+    options:
+      - A price where the share stopped falling several times before
+      - Money from the government
+      - A promise that it won’t fall further
+    correct: 1
+    why: Many people remember that price and buy there. But it breaks too, and there’s no guarantee.
+  - q: 'Someone sells a course: “Learn this shape and win every time.” What do you think?'
+    options:
+      - It’s a bargain
+      - If it worked every time, they wouldn’t need to sell courses
+      - I’ll borrow money for it
+    correct: 2
+    why: Nothing works every time in the market.
+  - q: What’s the best use of a chart for a patient investor?
+    options:
+      - To understand what has happened and how bumpy the road was
+      - To trade every hour
+      - To replace reading about the company
+    correct: 1
+    why: The chart shows you how people felt. The statements show you what the company did.

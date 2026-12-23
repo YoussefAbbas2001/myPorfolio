@@ -15,7 +15,8 @@ interface Props {
 }
 const { edit } = Astro.props;
 const admin = url('/admin/');
-const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${edit.id}` : undefined;
+// Every entry is a folder with an index file, and the editor names it by both.
+const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${edit.id}/index` : undefined;
 const newLinks = [
   { label: 'Article', href: `${admin}#/collections/articles/new` },
   { label: 'Book', href: `${admin}#/collections/books/new` },

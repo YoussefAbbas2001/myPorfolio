@@ -16,6 +16,7 @@
     "new:course": "node scripts/new-entry.mjs course",
     "new:paper": "node scripts/new-entry.mjs paper",
     "new:publication": "node scripts/new-entry.mjs publication",
+    "new:chapter": "node scripts/new-egx-chapter.mjs",
     "book:cover": "node scripts/book-cover.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
     "admin:analytics": "node scripts/admin-analytics.mjs",

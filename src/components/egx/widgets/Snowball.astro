@@ -1,0 +1,125 @@
+---
+/** Growth on top of growth: the same amount every month, year after year. */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, Record<'title' | 'monthly' | 'years' | 'rate' | 'inflation' | 'paid' | 'grown' | 'say' | 'chart' | 'note', string>> = {
+  en: {
+    title: 'The snowball: small amounts, long time',
+    monthly: 'You put aside every month', years: 'For how long', rate: 'Growth every year (just an example)', inflation: 'Prices rise every year by',
+    paid: 'What you put in', grown: 'What it grew by itself',
+    say: 'After {years} you put in {paid} and you have {value}. But prices rose too, so it buys what {real} buys today.',
+    chart: 'Bars showing the money you put in and its growth, year by year',
+    note: 'Look at the gold part. It is tiny in the first years and huge in the last ones, because your profits start making profits of their own. Time does most of the work. Real life is bumpier: no investment grows by the same number every year, and some years go down.',
+  },
+  ar: {
+    title: 'كورة التلج: مبلغ صغير ووقت طويل',
+    monthly: 'هتشيل كل شهر', years: 'لمدة', rate: 'بتكبر كل سنة بنسبة (مجرد مثال)', inflation: 'والأسعار بتزيد كل سنة',
+    paid: 'اللي إنت حطيته', grown: 'اللي كبر لوحده',
+    say: 'بعد {years} هتكون حطيت {paid} وبقى معاك {value}. بس الأسعار كمان زادت، يعني هيجيبوا اللي {real} بيجيبوه النهارده.',
+    chart: 'أعمدة بتوضح الفلوس اللي حطيتها واللي كبرته سنة بسنة',
+    note: 'بص على الجزء الدهبي. في الأول صغنون، وفي السنين الأخيرة بيبقى ضخم، عشان مكسبك نفسه بدأ يكسب. الوقت هو اللي بيعمل معظم الشغل. بس الحقيقة مش ناعمة كده: مفيش استثمار بيكبر بنفس الرقم كل سنة، وفيه سنين بتنزل.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-snowball data-copy={JSON.stringify({ say: c.say })}>
+    <div class="w-stack">
+      <Slider name="monthly" label={c.monthly} min={100} max={5000} step={100} value={500} unit="egp" />
+      <Slider name="years" label={c.years} min={1} max={30} value={20} unit="years" />
+      <Slider name="rate" label={c.rate} min={0} max={25} value={15} unit="percent" />
+      <Slider name="inflation" label={c.inflation} min={0} max={25} value={10} unit="percent" />
+    </div>
+    <div class="w-stack">
+      <div class="sb__bars" data-bars role="img" aria-label={c.chart}></div>
+      <p class="sb__legend"><span><i></i>{c.paid}</span><span><i class="is-gold"></i>{c.grown}</span></p>
+      <p class="w-say" data-say aria-live="polite"></p>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .sb__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 230px;
+    border-bottom: 2px solid var(--g-outline-strong);
+  }
+  .sb__bars :global(span) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: calc(var(--h) * 100%);
+    min-height: 3px;
+    overflow: hidden;
+    border-radius: 4px 4px 0 0;
+    background: var(--g-gold);
+    transition: height 0.4s var(--g-ease);
+  }
+  .sb__bars :global(i) {
+    display: block;
+    height: calc(var(--p) * 100%);
+    background: var(--g-primary);
+    transition: height 0.4s var(--g-ease);
+  }
+  :global(.g-figure) .sb__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.2rem;
+    margin: 0;
+    font-size: 0.88rem;
+  }
+  .sb__legend i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    margin-inline-end: 0.4rem;
+    border-radius: 3px;
+    background: var(--g-primary);
+  }
+  .sb__legend .is-gold {
+    background: var(--g-gold);
+  }
+</style>
+
+<script>
+  import { formatEGP, formatUnit } from '@/i18n/egx';
+  import { growMonthly, purchasingPower } from '@/lib/egx/finance';
+  import { fillText, onPageLoad, pageLang, readData, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-snowball]').forEach((root) => {
+      const c = readData<{ say: string }>(root);
+      const lang = pageLang();
+      const bars = root.querySelector<HTMLElement>('[data-bars]')!;
+      sliders(root, (v) => {
+        const rows = growMonthly(v.monthly!, v.rate! / 100, v.years!);
+        const last = rows.at(-1)!;
+        while (bars.children.length > rows.length) bars.lastElementChild!.remove();
+        while (bars.children.length < rows.length) {
+          const bar = document.createElement('span');
+          bar.append(document.createElement('i'));
+          bars.append(bar);
+        }
+        rows.forEach((r, i) => {
+          const bar = bars.children[i] as HTMLElement;
+          bar.style.setProperty('--h', String(r.value / last.value));
+          bar.style.setProperty('--p', String(r.paidIn / r.value));
+        });
+        root.querySelector('[data-say]')!.textContent = fillText(c.say, {
+          years: formatUnit(lang, v.years!, 'years'),
+          paid: formatEGP(lang, last.paidIn),
+          value: formatEGP(lang, last.value),
+          real: formatEGP(lang, purchasingPower(last.value, v.inflation! / 100, v.years!)),
+        });
+      });
+    });
+  });
+</script>

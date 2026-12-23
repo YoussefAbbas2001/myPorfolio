@@ -1,0 +1,155 @@
+---
+/** Bonus shares, a split and a rights issue, before and after, for someone with 10 shares at EGP 30. */
+import Figure from '../Figure.astro';
+import { formatEGP, formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+import { priceAfterNewShares } from '@/lib/egx/finance';
+
+const lang = langFromPath(Astro.url.pathname);
+const OLD = 10;
+const PRICE = 30;
+const OFFER = 15;
+const rightsPrice = priceAfterNewShares(PRICE, 2, 1, OFFER);
+const events = {
+  bonus: { shares: 15, price: priceAfterNewShares(PRICE, 2, 1), paid: 0 },
+  split: { shares: 30, price: PRICE / 3, paid: 0 },
+  join: { shares: 15, price: rightsPrice, paid: 5 * OFFER },
+  skip: { shares: OLD, price: rightsPrice, paid: 0 },
+};
+type Key = keyof typeof events;
+const m = (n: number) => formatEGP(lang, n);
+const copy: Record<Lang, { title: string; before: string; after: string; shares: string; price: string; total: string; paid: string; tabs: Record<Key, string>; text: Record<Key, string>; note: string }> = {
+  en: {
+    title: 'New shares appeared in my account. Am I richer?',
+    before: 'Before', after: 'After', shares: 'Shares', price: 'Price of one', total: 'Worth together', paid: 'You paid extra',
+    tabs: { bonus: 'Bonus shares', split: 'Split', join: 'Rights issue: you join', skip: 'Rights issue: you ignore it' },
+    text: {
+      bonus: 'One free share for every two you own. You have more shares, each worth less. Together they’re worth the same. The cake was cut into more slices.',
+      split: 'Every share becomes three. The price is divided by three. Nothing else changed, the share is just easier to buy for people with less money.',
+      join: `The company needs money, so it offers you one new share for every two you own, at a low price of ${m(OFFER)}. You pay ${m(5 * OFFER)} and keep your part of the company. What you own is worth what you had plus what you paid.`,
+      skip: `Here’s the trap. New shares came in at a low price, so the price of every share dropped, yours too. If you do nothing, you lose about ${m(OLD * (PRICE - rightsPrice))}. If you don’t want to pay, you can usually sell your right to someone else before the deadline.`,
+    },
+    note: 'When you see the price suddenly drop by a third or more, check the company’s news before you panic. It may be a split or bonus shares.',
+  },
+  ar: {
+    title: 'لقيت أسهم زيادة في حسابي. أنا كده اغتنيت؟',
+    before: 'قبل', after: 'بعد', shares: 'عدد الأسهم', price: 'سعر السهم', total: 'كلهم على بعض', paid: 'دفعت زيادة',
+    tabs: { bonus: 'أسهم مجانية', split: 'تجزئة السهم', join: 'زيادة رأس مال: شاركت', skip: 'زيادة رأس مال: طنّشت' },
+    text: {
+      bonus: 'سهم هدية على كل سهمين معاك. بقى معاك أسهم أكتر، بس كل واحد بقى أرخص، وكلهم على بعض بنفس القيمة. التورتة اتقطعت حتت أكتر وبس.',
+      split: 'كل سهم بقى تلاتة، والسعر اتقسم على تلاتة. مفيش حاجة تانية اتغيرت، بس السهم بقى أسهل للي معاه فلوس أقل.',
+      join: `الشركة محتاجة فلوس، فبتعرض عليك سهم جديد على كل سهمين معاك، بسعر قليل ${m(OFFER)}. هتدفع ${m(5 * OFFER)} وهتحافظ على حصتك في الشركة. واللي معاك بقى يسوى اللي كان عندك زائد اللي دفعته.`,
+      skip: `هنا المطب. نزلت أسهم جديدة بسعر قليل، فسعر كل الأسهم نزل، وأسهمك كمان. لو معملتش حاجة، هتخسر حوالي ${m(OLD * (PRICE - rightsPrice))}. لو مش عايز تدفع، غالبًا تقدر تبيع حقك ده لحد تاني قبل آخر ميعاد.`,
+    },
+    note: 'لو لقيت السعر نزل فجأة التلت أو أكتر، بص على أخبار الشركة قبل ما تتخض. ممكن تكون تجزئة أو أسهم مجانية.',
+  },
+};
+const c = copy[lang];
+const keys = Object.keys(events) as Key[];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-events={JSON.stringify(events)}>
+    <div class="w-btns" role="group" aria-label={c.title}>
+      {keys.map((k, i) => <button type="button" class="m-chip" data-event={k} aria-pressed={i === 0 ? 'true' : 'false'}>{c.tabs[k]}</button>)}
+    </div>
+    <div class="w-cols">
+      <div class="g-panel">
+        <p class="se__when">{c.before}</p>
+        <div class="se__tiles" aria-hidden="true">{Array.from({ length: OLD }, () => <i />)}</div>
+        <p class="se__line"><span>{c.shares}</span><b>{formatNumber(lang, OLD)}</b></p>
+        <p class="se__line"><span>{c.price}</span><b>{formatEGP(lang, PRICE)}</b></p>
+        <p class="se__line"><span>{c.total}</span><b>{formatEGP(lang, OLD * PRICE)}</b></p>
+      </div>
+      <div class="g-panel" aria-live="polite">
+        <p class="se__when">{c.after}</p>
+        <div class="se__tiles" data-tiles data-old={OLD} aria-hidden="true"></div>
+        <p class="se__line"><span>{c.shares}</span><b data-shares></b></p>
+        <p class="se__line"><span>{c.price}</span><b data-price></b></p>
+        <p class="se__line"><span>{c.total}</span><b data-total></b></p>
+        <p class="se__line" data-paid-row><span>{c.paid}</span><b data-paid></b></p>
+      </div>
+    </div>
+    <div aria-live="polite">{keys.map((k) => <p class="w-say" data-text={k} hidden>{c.text[k]}</p>)}</div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  :global(.g-figure) .g-panel p {
+    margin: 0;
+  }
+  :global(.g-figure) .se__when {
+    margin-bottom: 0.6rem;
+    font-weight: 620;
+  }
+  .se__tiles {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    min-height: 98px;
+    margin-bottom: 0.8rem;
+  }
+  .se__tiles :global(i) {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--g-primary);
+  }
+  .se__tiles :global(i.is-new) {
+    background: var(--g-gold);
+    animation: se-pop 0.4s var(--g-ease-emph) both;
+  }
+  @keyframes se-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+  .se__line {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--g-outline);
+    font-size: 0.97rem;
+  }
+  .se__line[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber } from '@/i18n/egx';
+  import { choices, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-events]').forEach((root) => {
+      const events = readData<Record<string, { shares: number; price: number; paid: number }>>(root, 'events');
+      const lang = pageLang();
+      const tiles = root.querySelector<HTMLElement>('[data-tiles]')!;
+      const put = (key: string, text: string) => (root.querySelector(`[data-${key}]`)!.textContent = text);
+      const show = (key: string) => {
+        const e = events[key]!;
+        tiles.replaceChildren(
+          ...Array.from({ length: e.shares }, (_, i) => {
+            const tile = document.createElement('i');
+            const fresh = i - Number(tiles.dataset.old);
+            if (fresh >= 0) {
+              tile.className = 'is-new';
+              tile.style.animationDelay = `${fresh * 0.05}s`;
+            }
+            return tile;
+          }),
+        );
+        put('shares', formatNumber(lang, e.shares));
+        put('price', formatEGP(lang, e.price, Number.isInteger(e.price) ? 0 : 2));
+        put('total', formatEGP(lang, e.shares * e.price));
+        put('paid', formatEGP(lang, e.paid));
+        root.querySelector<HTMLElement>('[data-paid-row]')!.hidden = !e.paid;
+        root.querySelectorAll<HTMLElement>('[data-text]').forEach((p) => (p.hidden = p.dataset.text !== key));
+      };
+      choices(root, 'event', show);
+      show('bonus');
+    });
+  });
+</script>

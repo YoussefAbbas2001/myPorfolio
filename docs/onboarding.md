@@ -47,7 +47,7 @@ src/
 ├── components/      ← UI pieces (.astro). books/ and egx/ group feature-specific ones
 ├── layouts/         ← BaseLayout (portfolio) and GuideLayout (EGX guide)
 ├── pages/           ← routes. The file path is the URL: pages/books/[slug].astro → /books/<slug>
-├── i18n/egx/        ← the bilingual guide's strings, glossary and curriculum
+├── i18n/egx/        ← the EGX course's button labels, in both languages
 └── styles/          ← global.css (theme, accent colour) and egx.css
 public/              ← copied as-is: images, CV, certificates, logos, /admin (editor + sign-in)
 scripts/             ← npm run new:*, admin:setup, admin:analytics, admin:sync
