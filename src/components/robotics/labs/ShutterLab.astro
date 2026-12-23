@@ -1,0 +1,71 @@
+---
+/** A propeller read row by row, and all at once. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="shutter" title="The same propeller, two shutters" hint="Raise the speed. The rolling shutter bends the blades because each row is a slightly later moment." alt="Two pictures of a spinning propeller. The one from a rolling shutter has curved blades; the one from a global shutter has straight blades." ratio={1.9}>
+  <Slider k="rev" label="Propeller speed" min={0} max={60} value={18} unit=" turns/s" />
+  <Slider k="read" label="Rolling shutter readout" min={2} max={33} value={16} unit=" ms" />
+  <Out slot="outs" k="turn" label="Turn between first and last row" />
+  <Out slot="outs" k="limit" label="Car at 10 m/s moves" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  const size = 220;
+  const buffer = document.createElement('canvas');
+  buffer.width = buffer.height = size;
+  const pen = buffer.getContext('2d')!;
+  const image = pen.createImageData(size, size);
+  const rgb = (css: string): number[] => {
+    pen.fillStyle = css;
+    pen.fillRect(0, 0, 1, 1);
+    return [...pen.getImageData(0, 0, 1, 1).data];
+  };
+
+  defineLab(
+    'shutter',
+    ({ ctx, w, h, n, t, c, out, text }) => {
+      const turn = n.rev! * (n.read! / 1000);
+      const side = Math.min(w * 0.46, h - 40);
+      const gap = (w - side * 2) / 3;
+      const back = rgb(c.raised);
+      const blade = rgb(c.ink);
+      const lit = rgb(c.signal);
+      [turn, 0].forEach((bend, panel) => {
+        for (let y = 0; y < size; y++) {
+          const phase = (t * 0.12 + (y / size) * bend) * Math.PI * 2;
+          for (let x = 0; x < size; x++) {
+            const dx = x - size / 2;
+            const dy = y - size / 2;
+            const r = Math.hypot(dx, dy) / (size / 2);
+            let p = back;
+            if (r < 0.1) p = lit;
+            else if (r < 0.92) {
+              const third = (Math.PI * 2) / 3;
+              const a = (((Math.atan2(dy, dx) - phase) % third) + third) % third;
+              const off = Math.min(a, third - a) * r;
+              if (off < 0.09 + 0.05 * Math.sin(r * Math.PI)) p = blade;
+            }
+            const i = (y * size + x) * 4;
+            for (let q = 0; q < 4; q++) image.data[i + q] = p[q]!;
+          }
+        }
+        pen.putImageData(image, 0, 0);
+        const x = gap + panel * (side + gap);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, 6, side, side, 10);
+        ctx.clip();
+        ctx.drawImage(buffer, x, 6, side, side);
+        ctx.restore();
+        text(panel ? 'Global shutter' : 'Rolling shutter', x + side / 2, side + 28, { align: 'center', color: c.ink, weight: 700, size: 15 });
+      });
+      out('turn', `${Math.round(turn * 360)}°`, turn > 0.08 ? 'bad' : 'good');
+      out('limit', `${Math.round(n.read!)} cm`);
+    },
+    { animate: true, still: 1 },
+  );
+</script>

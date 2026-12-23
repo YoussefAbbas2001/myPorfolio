@@ -50,6 +50,13 @@
           "section": "Courses"
         },
         {
+          "label": "Robotics Reference",
+          "href": "/learn/robotics",
+          "icon": "robot",
+          "description": "Interactive topics from electronics to computer vision, one at a time",
+          "section": "Courses"
+        },
+        {
           "label": "Labs",
           "href": "/labs",
           "icon": "flask",

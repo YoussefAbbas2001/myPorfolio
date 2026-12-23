@@ -1,0 +1,100 @@
+---
+title: "Interfaces, bandwidth and latency"
+summary: "A camera is only as good as its cable. Work out whether the video fits, and how old each picture is when your robot acts on it."
+minutes: 9
+updated: 2026-12-23
+goals:
+  - "Calculate how much data a camera produces"
+  - "Choose between USB, CSI, GigE and a network stream"
+  - "Find where the delay comes from"
+images:
+  - key: gui
+    src: ../../../projects/mark1-rov/camera-streaming-gui.webp
+    alt: "Six live camera views from an underwater robot in one web page"
+    caption: "Many cameras on one link. Mark1 sent its digital cameras as MJPEG over HTTP to this page."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+sources:
+  - title: "Basler: comparing camera interfaces"
+    url: https://www.baslerweb.com/en-us/learning/interface-comparison
+  - title: "Teledyne: machine vision interfaces compared"
+    url: https://www.teledynevisionsolutions.com/de/support/support-center/whitepaper/iis/machine-vision-interface-comparison-and-evolution/
+---
+
+## Video is heavy
+
+A picture is width × height pixels. Multiply by the bytes in each pixel and by the frame rate:
+
+<Formula of="data rate = width × height × bytes per pixel × fps" />
+
+A 1920 × 1080 camera at 30 fps with 2 bytes per pixel makes 124 MB every second. USB 2.0 carries about 40.
+
+<BandwidthLab />
+
+<Note title="Why is my webcam stuck at 5 fps?">
+
+Most webcams offer two formats: YUYV, which is uncompressed, and MJPEG. Many programs pick YUYV. At 1080p that doesn't fit through USB 2.0, so the camera slows down. Ask for MJPEG and the speed comes back.
+
+</Note>
+
+List what a camera can do before you write any code:
+
+```bash
+v4l2-ctl -d /dev/video0 --list-formats-ext
+```
+
+Then ask for exactly the format you want:
+
+```python
+import cv2 as cv
+
+cap = cv.VideoCapture(0, cv.CAP_V4L2)
+cap.set(cv.CAP_PROP_FOURCC, cv.VideoWriter_fourcc(*"MJPG"))
+cap.set(cv.CAP_PROP_FRAME_WIDTH, 1920)
+cap.set(cv.CAP_PROP_FRAME_HEIGHT, 1080)
+cap.set(cv.CAP_PROP_FPS, 30)
+cap.set(cv.CAP_PROP_BUFFERSIZE, 1)   # keep only the newest frame, where the driver supports it
+```
+
+<Check id="four-cameras" />
+
+## Which connection?
+
+<Table>
+
+| Connection | Real speed | Cable | Choose it when |
+| --- | --- | --- | --- |
+| USB 2.0 | About 40 MB/s | 5 m | You use one webcam, or MJPEG |
+| USB 3.0 | About 380 MB/s | 3 m, or longer with active cables | You want full quality near the computer |
+| MIPI CSI-2 | Hundreds of MB/s, depends on the lanes | Usually under 30 cm | The camera sits right next to a Pi or Jetson |
+| Gigabit Ethernet | About 115 MB/s | 100 m | The camera is far away, or you need many |
+| GMSL | Several Gbit/s | 15 m | Vehicles, vibration and several synchronised cameras |
+
+</Table>
+
+USB plugs shake loose on a moving robot. Use a plug with a locking screw, or tie the cable down close to the camera.
+
+<Photo k="gui" wide />
+
+## Every picture is old
+
+By the time your code gets a frame, the world has moved on. For a robot that delay, the **latency**, often matters more than the frame rate.
+
+<LatencyLab />
+
+Compression over a network is usually the largest part. H.264 saves a lot of bandwidth, but encoders, decoders and players keep a few frames in a buffer. For the pilot of a slow robot that's fine. For a control loop, process the picture on the robot and send only the result.
+
+<Rule title="Measure it">
+
+Point the camera at a stopwatch on a screen, and show the camera's view on the same screen. Take a photo of both with your phone. The difference between the two times is your real delay, from light to screen.
+
+</Rule>
+
+My [video streaming lab](/labs/video-streaming/) shows how to set up the common protocols and compare them.
+
+<Check id="old-frame" />
+
+## A queue makes it worse
+
+If a frame takes 100 ms to process and a new one arrives every 33 ms, a queue grows, and you soon work on pictures that are seconds old. Always take the newest frame and drop the rest. In ROS, use a queue of size 1 for images, and keep the **time stamp** of the moment the picture was taken, not of the moment you finished with it.

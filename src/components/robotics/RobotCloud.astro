@@ -1,0 +1,309 @@
+---
+/**
+ * The robot behind the front page and the module pages. It arrives as sensor noise and settles into a machine.
+ * Put it in a positioned section with one [data-cloud-anchor], the empty area where the robot stands.
+ * Links with data-part="…" light up that part, and pointing at the robot lights up its link.
+ */
+import type { RobotPart } from '@/lib/robotics/outline';
+interface Props {
+  /** The part lit when nothing is pointed at. */
+  part: RobotPart;
+  /** Move close to that part. */
+  zoom?: boolean;
+}
+const { part, zoom = false } = Astro.props;
+---
+
+<canvas data-cloud data-part-home={part} data-zoom={zoom ? '' : undefined} aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { buildRobot, joints, links, mulberry, project, type Cloud, type Vec, type View } from '@/lib/robotics/cloud';
+  import { robotParts, type RobotPart } from '@/lib/robotics/outline';
+  import { onLeave, onPageLoad, reducedMotion } from '@/lib/robotics/browser';
+
+  /** The angle that shows each part best. */
+  const angles: Record<RobotPart, number> = { robot: 2.4, battery: 1.1, board: 2.9, chip: 2.9, computer: 1.0, lidar: 2.6, camera: 2.45, arm: 1.95, network: 2.3 };
+  const SHADES = 6;
+  let robot: Cloud | undefined;
+
+  function init() {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-cloud]');
+    const section = canvas?.parentElement;
+    const anchor = section?.querySelector<HTMLElement>('[data-cloud-anchor]');
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !section || !anchor || !ctx) return;
+    const cloud = (robot ??= buildRobot());
+    const { position, normal, part: partOf, count, centre } = cloud;
+    const rows = [...section.querySelectorAll<HTMLAnchorElement>('a[data-part]')];
+    const home = canvas.dataset.partHome as RobotPart;
+    const zoom = 'zoom' in canvas.dataset;
+    const calm = reducedMotion();
+
+    const rnd = mulberry(11);
+    const noise = Float32Array.from({ length: count * 2 }, () => (rnd() + rnd() + rnd()) / 1.5 - 1);
+    const delay = Float32Array.from({ length: count }, () => rnd());
+    const sx = new Float32Array(count);
+    const sy = new Float32Array(count);
+    const shades = Array.from({ length: SHADES * 2 }, () => new Int32Array(count));
+    const filled = new Int32Array(SHADES * 2);
+    const glow = robotParts.map((p) => (p === home ? 1 : 0));
+
+    let w = 0, h = 0;
+    let box = { x: 0, y: 0, w: 1, h: 1 };
+    let ink = '', signal = '';
+    let active: RobotPart = home;
+    let yaw = angles[home] - (calm ? 0 : 0.7);
+    let turned = 0;
+    let turnedAt: number | null = null;
+    let clock = calm ? 99 : 0;
+    let last = 0, raf = 0;
+    let visible = true;
+
+    const measure = () => {
+      const a = section.getBoundingClientRect();
+      const b = anchor.getBoundingClientRect();
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      w = a.width;
+      h = a.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      box = { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height };
+    };
+    const theme = () => {
+      const css = getComputedStyle(canvas);
+      ink = css.getPropertyValue('--r-ink');
+      signal = css.getPropertyValue('--r-signal');
+    };
+    const choose = (p: RobotPart) => {
+      active = p;
+      rows.forEach((r) => r.toggleAttribute('data-lit', r.dataset.part === p));
+    };
+
+    const frame = (dt: number) => {
+      const k = Math.min(1, dt * 5);
+      if (turnedAt === null) turned += (0 - turned) * Math.min(1, dt * 1.2);
+      yaw += (angles[active] + (calm ? 0 : 0.2 * Math.sin(clock * 0.35)) + turned - yaw) * (turnedAt === null ? Math.min(1, dt * 2.2) : 1);
+      robotParts.forEach((p, i) => (glow[i]! += ((p === active || active === 'robot' ? 1 : 0) - glow[i]!) * (calm ? 1 : k)));
+
+      const fit = Math.min(box.w / 1.42, box.h / 1.45);
+      const view: View = { yaw, pitch: 0.3, scale: zoom ? fit * (home === 'robot' || home === 'network' ? 1 : 1.75) : fit, cx: box.x + box.w / 2, cy: box.y + box.h * 0.52 };
+      if (zoom && home !== 'robot' && home !== 'network') {
+        const [px, py] = project(centre[home], view);
+        view.cx += box.x + box.w / 2 - px;
+        view.cy += box.y + box.h * 0.45 - py;
+      }
+      const [cp, sp, cy, syaw] = [Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(yaw), Math.sin(yaw)];
+      const armPart = robotParts.indexOf('arm');
+      const net = robotParts.indexOf('network');
+      const swing = calm ? 0 : 0.22 * glow[armPart]! * Math.sin(clock * 1.3);
+      const [ca, sa] = [Math.cos(swing), Math.sin(swing)];
+      const pivot = joints[0]!;
+
+      ctx.clearRect(0, 0, w, h);
+      filled.fill(0);
+      for (let i = 0; i < count; i++) {
+        const j = i * 3;
+        const which = partOf[i]!;
+        let x = position[j]!;
+        const y = position[j + 1]!;
+        let z = position[j + 2]!;
+        if (which === armPart && swing && z > 0.44) {
+          const [dx, dz] = [x - pivot[0], z - pivot[2]];
+          x = pivot[0] + dx * ca + dz * sa;
+          z = pivot[2] - dx * sa + dz * ca;
+        }
+        const [px, py] = project([x, y, z], view);
+        const g = glow[which]!;
+        // Surfaces that face away are drawn faintly, so the shape reads as solid.
+        const facing = -(normal[j]! * cy + normal[j + 1]! * syaw) * cp + normal[j + 2]! * sp;
+        let alpha = which === net ? 0.12 + 0.5 * g : facing > -0.1 ? 0.62 : 0.14;
+        alpha += (1 - alpha) * 0.75 * g;
+        // From noise to signal: each point finds its place at its own moment.
+        const s = Math.min(1, Math.max(0, (clock - 0.35 - delay[i]! * 1.1) / 1.1));
+        const e = 1 - (1 - s) ** 4;
+        if (e < 1) {
+          const shake = Math.sin(clock * 31 + i) * 5 * (1 - e);
+          sx[i] = px * e + (view.cx + noise[i * 2]! * box.w * 0.62 + shake) * (1 - e);
+          sy[i] = py * e + (box.y + box.h / 2 + noise[i * 2 + 1]! * box.h * 0.6 - shake) * (1 - e);
+          alpha *= 0.45 + 0.55 * e;
+        } else {
+          sx[i] = px;
+          sy[i] = py;
+        }
+        const shade = Math.min(SHADES - 1, Math.floor(alpha * SHADES)) + (g > 0.5 && e > 0.6 ? SHADES : 0);
+        shades[shade]![filled[shade]!++] = i;
+      }
+      const base = Math.max(1.2, Math.min(2.1, view.scale / 260));
+      for (let b = 0; b < SHADES * 2; b++) {
+        const lit = b >= SHADES;
+        ctx.fillStyle = lit ? signal : ink;
+        ctx.globalAlpha = ((b % SHADES) + 1) / SHADES;
+        const size = lit ? base * 1.25 : base;
+        const list = shades[b]!;
+        for (let q = 0; q < filled[b]!; q++) ctx.fillRect(sx[list[q]!]! - size / 2, sy[list[q]!]! - size / 2, size, size);
+      }
+      ctx.globalAlpha = 1;
+      const settled = Math.min(1, Math.max(0, (clock - 1.9) / 0.6));
+      if (settled) details(view, settled);
+    };
+
+    const lineTo = (points: Vec[], view: View) => {
+      ctx.beginPath();
+      points.forEach((p, i) => {
+        const [x, y] = project(p, view);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+    };
+
+    /** What the lit part does: the camera looks, the LiDAR sweeps, messages travel. And the line from its name. */
+    const details = (view: View, alpha: number) => {
+      ctx.strokeStyle = ctx.fillStyle = signal;
+      ctx.lineWidth = 1.25;
+      const on = (p: RobotPart) => glow[robotParts.indexOf(p)]! * alpha * (active === p ? 1 : 0);
+      if (on('camera')) {
+        const eye: Vec = [-0.28, 0, 1.02];
+        const reach = 0.5 * on('camera');
+        const corners = [[1, 0.6, 0.38], [1, -0.6, 0.38], [1, -0.6, -0.38], [1, 0.6, -0.38]].map(([a, b, c]) => [eye[0] + a! * reach, b! * reach, eye[2] + c! * reach] as Vec);
+        ctx.globalAlpha = 0.5 * on('camera');
+        corners.forEach((c) => lineTo([eye, c], view));
+        lineTo([...corners, corners[0]!], view);
+      }
+      if (on('lidar')) {
+        const beam = clock * 2.6;
+        for (let i = 0; i < 150; i++) {
+          const a = beam - i * 0.042;
+          const r = 0.86 + 0.05 * Math.sin(a * 3) + 0.03 * Math.sin(a * 7);
+          const [x, y] = project([0.34 + r * Math.cos(a), r * Math.sin(a), 0.42], view);
+          ctx.globalAlpha = on('lidar') * (1 - i / 150);
+          ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+        }
+      }
+      if (on('network')) {
+        ctx.globalAlpha = on('network');
+        links.forEach(([a, b], i) => {
+          for (let q = 0; q < 2; q++) {
+            const s = (clock * 0.45 + i * 0.23 + q * 0.5) % 1;
+            const [x, y] = project([a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s], view);
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+      const row = rows.find((r) => r.dataset.part === active);
+      if (!row || active === 'robot') return;
+      const a = section.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const [px, py] = project(centre[active], view);
+      const from = { x: r.right - a.left + 14, y: r.top - a.top + r.height / 2 };
+      if (from.x > box.x + 60) return;
+      const bend = Math.max(from.x + 24, px - Math.abs(py - from.y) * 0.6 - 10);
+      ctx.globalAlpha = 0.9 * alpha;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(Math.min(bend, px - 10), from.y);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      clock += dt;
+      frame(dt);
+      raf = requestAnimationFrame(tick);
+    };
+    const run = () => {
+      cancelAnimationFrame(raf);
+      if (calm) return frame(1);
+      if (!visible || document.hidden) return;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+
+    rows.forEach((r) => {
+      const on = () => (choose(r.dataset.part as RobotPart), calm && run());
+      const off = () => (choose(home), calm && run());
+      r.addEventListener('mouseenter', on);
+      r.addEventListener('mouseleave', off);
+      r.addEventListener('focus', on);
+      r.addEventListener('blur', off);
+    });
+
+    /** The part under the pointer, if any. */
+    const partAt = (e: PointerEvent): RobotPart | undefined => {
+      const a = section.getBoundingClientRect();
+      const [mx, my] = [e.clientX - a.left, e.clientY - a.top];
+      let best = 14 * 14;
+      let found = -1;
+      for (let i = 0; i < count; i++) {
+        const d = (sx[i]! - mx) ** 2 + (sy[i]! - my) ** 2;
+        // The body is behind everything else, so the other parts win when both are close.
+        const cost = partOf[i] === 0 ? d + 90 : d;
+        if (cost < best) [best, found] = [cost, partOf[i]!];
+      }
+      return found < 0 ? undefined : robotParts[found];
+    };
+    let from = 0;
+    let moved = 0;
+    anchor.addEventListener('pointerdown', (e) => {
+      turnedAt = turned;
+      from = e.clientX;
+      moved = 0;
+      anchor.setPointerCapture(e.pointerId);
+    });
+    anchor.addEventListener('pointermove', (e) => {
+      if (turnedAt !== null) {
+        moved = Math.max(moved, Math.abs(e.clientX - from));
+        turned = turnedAt + (e.clientX - from) * 0.008;
+        if (calm) run();
+      } else if (rows.length && e.pointerType === 'mouse') {
+        const p = partAt(e);
+        choose(p ?? home);
+        anchor.style.cursor = p ? 'pointer' : 'grab';
+      }
+    });
+    const drop = () => (turnedAt = null);
+    anchor.addEventListener('pointercancel', drop);
+    anchor.addEventListener('pointerleave', () => turnedAt === null && choose(home));
+    anchor.addEventListener('pointerup', (e) => {
+      drop();
+      if (moved < 5) rows.find((r) => r.dataset.part === partAt(e))?.click();
+    });
+
+    const size = new ResizeObserver(() => (measure(), run()));
+    const sight = new IntersectionObserver(([e]) => ((visible = !!e?.isIntersecting), run()));
+    const mode = new MutationObserver(() => (theme(), calm && run()));
+    measure();
+    theme();
+    choose(home);
+    size.observe(section);
+    sight.observe(section);
+    mode.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', run);
+    onLeave(() => {
+      cancelAnimationFrame(raf);
+      size.disconnect();
+      sight.disconnect();
+      mode.disconnect();
+      document.removeEventListener('visibilitychange', run);
+    });
+  }
+  onPageLoad(init);
+</script>

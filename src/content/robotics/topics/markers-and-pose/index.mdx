@@ -1,0 +1,108 @@
+---
+title: "From pixels to position"
+summary: "A pixel is only a direction. Learn three ways to get a real position from it, and how AprilTags give you one almost for free."
+minutes: 10
+updated: 2026-12-23
+goals:
+  - "Turn a pixel into a direction, and into a position"
+  - "Detect an AprilTag and find its pose with OpenCV"
+  - "Express that position in the frame of the robot"
+images:
+  - key: axes
+    src: ./board-axes.webp
+    alt: "A chessboard with a red, a green and a blue arrow drawn from one corner"
+    caption: "The pose of a board, found from its corners and drawn back into the picture. If the arrows stay fixed to the board while it moves, your pose is right."
+    credit: "Made with OpenCV from its sample pictures"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: mark1
+    src: ../../../projects/mark1-rov/autonomous-debugger.webp
+    alt: "An underwater view with a dark red square on the floor, and a red and a green arrow from the middle of the picture"
+    caption: "The debug view of Mark1’s autonomous mission. The target’s offset from the middle of the picture is all the controller needs to steer."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+sources:
+  - title: "OpenCV: ArUco and AprilTag detection"
+    url: https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html
+  - title: "OpenCV: perspective-n-point"
+    url: https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html
+  - title: "apriltag_ros package"
+    url: https://index.ros.org/p/apriltag_ros/
+---
+
+## A pixel is a direction
+
+The camera loses the distance. Everything along one ray of light lands on the same pixel, whether it's a small ball nearby or a large one far away. So from one pixel you get a direction:
+
+```python
+x = (u - cx) / fx        # 0 is straight ahead, 1 is 45 degrees to the right
+y = (v - cy) / fy        # positive is down
+```
+
+To turn it into a position, you need **one more fact**. There are three common ones:
+
+1. **A depth camera** gives you Z. Then X = x × Z and Y = y × Z.
+2. **A known plane.** The ball lies on the floor and you know how high the camera is, so the ray meets the floor in exactly one point.
+3. **A known size.** You know how large the object is, so its size in the picture gives the distance. This is how tags work.
+
+Sometimes you don't need a position at all:
+
+<Photo k="mark1" />
+
+To centre a target, steer until its offset from the middle is zero. This is called **visual servoing**, and it even forgives a poor calibration.
+
+<Check id="one-pixel" />
+
+## AprilTags
+
+An AprilTag is a printed square with a known size and a number inside. Its four corners are easy to find precisely. Four known points and a calibrated camera give the full **pose**: where the tag is, and which way it faces.
+
+<PoseLab />
+
+```python
+import cv2 as cv
+import numpy as np
+
+size = 0.16   # side of the black square, in metres
+s = size / 2
+corners_3d = np.array([[-s, s, 0], [s, s, 0], [s, -s, 0], [-s, -s, 0]], np.float32)
+
+tags = cv.aruco.getPredefinedDictionary(cv.aruco.DICT_APRILTAG_36h11)
+detector = cv.aruco.ArucoDetector(tags, cv.aruco.DetectorParameters())
+
+corners, ids, _ = detector.detectMarkers(grey)
+for quad, tag_id in zip(corners, ids.flatten() if ids is not None else []):
+    ok, rvec, tvec = cv.solvePnP(corners_3d, quad[0], K, dist, flags=cv.SOLVEPNP_IPPE_SQUARE)
+    if ok:
+        x, y, z = tvec.flatten()
+        print(f"tag {tag_id}: {z:.2f} m ahead, {x:+.2f} m to the side")
+```
+
+`K` and `dist` come from [camera calibration](/learn/robotics/camera-calibration/). Without them, the distances are wrong.
+
+<Photo k="axes" />
+
+<Note title="The flip">
+
+From far away, or straight from the front, a square looks almost the same tilted a little to the left or to the right. The pose can then jump between the two. Use a larger tag, view it at an angle, or put several tags on one board.
+
+</Note>
+
+<Rule>
+
+Leave a white border of at least one square around the tag, print it matt, and plan for 5 or more pixels per square at the farthest distance.
+
+</Rule>
+
+<Check id="too-far" />
+
+## From the camera to the robot
+
+The position you have now is measured from the **camera**. OpenCV and ROS cameras use x to the right, y down and z forward. The body of a robot in ROS uses x forward, y to the left and z up. Forgetting this change is the classic reason why a robot drives sideways.
+
+So you need to know where the camera sits on the robot, as a transform:
+
+<Formula of="point on robot = T(robot ← camera) × point in camera" />
+
+Measure the mounting position with a ruler for a first version. For a camera on an arm, use `cv.calibrateHandEye`, which works it out from several arm positions that look at the same tag. In ROS, publish the transform once with `static_transform_publisher`, and let `tf` do the arithmetic.

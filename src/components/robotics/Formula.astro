@@ -1,0 +1,54 @@
+---
+/** A formula, with what each letter means under it: <Formula of="Z = f × B ÷ d" where={{ Z: 'distance' }} /> */
+interface Props {
+  of: string;
+  where?: Record<string, string>;
+}
+const { of, where = {} } = Astro.props;
+---
+
+<div class="fo">
+  <p class="fo__eq">{of}</p>
+  {Object.keys(where).length > 0 && (
+    <dl>
+      {Object.entries(where).map(([k, v]) => (
+        <div>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</div>
+
+<style>
+  .fo {
+    margin: 0.4rem 0 1.8rem;
+    max-width: 47rem;
+  }
+  .fo__eq {
+    margin: 0;
+    font-family: var(--r-display);
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.65rem);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0.6rem 0 0;
+    font-size: 1rem;
+  }
+  dl div {
+    display: flex;
+    gap: 0.45rem;
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+</style>

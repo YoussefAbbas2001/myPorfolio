@@ -1,0 +1,50 @@
+checks:
+  - id: red
+    q: "Your HSV range for red goes from hue 168 to 179. Some of the red ball is missing. Why?"
+    options:
+      - "Red continues at hue 0"
+      - "Red has no hue"
+      - "The saturation is always 0 for red"
+    correct: 1
+    why: "Hue is a circle, and red sits where its two ends meet. Use two ranges and join the masks."
+  - id: kernel-sum
+    q: "The nine numbers of a kernel add up to 0. What does it give on an evenly grey area?"
+    options:
+      - "Black, which is 0"
+      - "The same grey"
+      - "White"
+    correct: 1
+    why: "Equal pixels times numbers that cancel out give 0. Only changes remain, which is why edge kernels sum to zero."
+quiz:
+  - id: index
+    q: "Which one reads the pixel at x = 200, y = 100?"
+    options:
+      - "image[100, 200]"
+      - "image[200, 100]"
+      - "image(200, 100)"
+    correct: 1
+    why: "Arrays are read row first, and the row is y."
+  - id: hsv
+    q: "Why is HSV better than RGB for finding a coloured ball?"
+    options:
+      - "The hue stays similar when the brightness changes"
+      - "It has more colours"
+      - "It is faster to read from the camera"
+    correct: 1
+    why: "Shade changes the value a lot and the hue only a little."
+  - id: blur
+    q: "Why do you blur before finding edges?"
+    options:
+      - "To remove noise that looks like edges"
+      - "To make the edges thicker"
+      - "To add contrast"
+    correct: 1
+    why: "Noise changes quickly from pixel to pixel, exactly like a tiny edge."
+  - id: choose
+    q: "A robot sorts red and blue caps in a box with its own lamp. What do you try first?"
+    options:
+      - "A colour threshold"
+      - "A large neural network"
+      - "A stereo camera"
+    correct: 1
+    why: "The light and background are under your control, so two thresholds are quick to build and easy to fix."

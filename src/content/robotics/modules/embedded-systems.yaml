@@ -1,0 +1,35 @@
+title: "Embedded systems"
+summary: "The small computers that read sensors and drive motors on time."
+order: 4
+part: chip
+topics:
+  - slug: intro-to-embedded
+    title: "What is an embedded system"
+    summary: "Microcontroller or microprocessor, and what runs on each."
+    videos:
+      - title: "Intro to embedded"
+        url: https://www.youtube.com/watch?v=PtbTTyYZz3Q
+  - slug: peripherals
+    title: "Microcontroller peripherals"
+    summary: "GPIO, timers, PWM, ADC and interrupts."
+    videos:
+      - title: "Microcontroller peripherals"
+        url: https://www.youtube.com/watch?v=onydmZVFaK8
+  - slug: arduino
+    title: "Arduino basics"
+    summary: "The quickest way from an idea to a moving part."
+    videos:
+      - title: "Arduino basics"
+        url: https://www.youtube.com/watch?v=drTNi3iX98Y
+  - slug: stm32
+    title: "Understanding the STM32"
+    summary: "Clocks, registers and HAL on a chip used in real products."
+    videos:
+      - title: "Understanding the STM32 microcontroller"
+        url: https://www.youtube.com/watch?v=HVQahO6fuU4
+  - slug: communication-protocols
+    title: "UART, I2C, SPI and CAN"
+    summary: "How chips talk, and which bus to pick."
+    videos:
+      - title: "Communication protocols"
+        url: https://www.youtube.com/watch?v=WcAl59Uy7z8

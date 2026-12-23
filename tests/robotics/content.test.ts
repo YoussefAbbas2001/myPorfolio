@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { parse } from 'yaml';
+import { practiceProblems, type Practice } from '../../src/lib/robotics/practice.ts';
+import { robotParts } from '../../src/lib/robotics/outline.ts';
+
+const base = new URL('../../src/content/robotics/', import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, base), 'utf8');
+const topics = readdirSync(new URL('topics/', base));
+const practiceOf = (slug: string): Practice => ({ checks: [], quiz: [], ...parse(read(`topics/${slug}/practice.yaml`)) });
+
+test('a wrong answer number and a repeated id are reported', () => {
+  const q = { id: 'a', q: '?', options: ['x', 'y'], correct: 3, why: '' };
+  assert.match(practiceProblems({ checks: [q], quiz: [] })[0]!, /"correct" is 3/);
+  assert.match(practiceProblems({ checks: [{ ...q, correct: 1 }], quiz: [{ ...q, correct: 2 }] })[0]!, /"a" is used twice/);
+});
+
+for (const slug of topics) {
+  test(`${slug}: every question, picture and figure in the text exists, and none is forgotten`, () => {
+    const text = read(`topics/${slug}/index.mdx`);
+    const front = parse(text.split('---')[1]!) as { images?: { key: string; src: string }[] };
+    const practice = practiceOf(slug);
+    assert.deepEqual(practiceProblems(practice), []);
+    assert.ok(practice.quiz.length > 0, 'the quiz is empty');
+
+    const shown = [...text.matchAll(/<Check id="([^"]+)"/g)].map((m) => m[1]!).sort();
+    assert.deepEqual(shown, practice.checks.map((c) => c.id).sort());
+
+    for (const { key, src } of front.images ?? []) {
+      assert.ok(existsSync(new URL(`topics/${slug}/${src}`, base)), `${src} is missing`);
+      assert.ok(text.includes(`"${key}"`), `the picture "${key}" is never shown`);
+    }
+    for (const m of text.matchAll(/<([A-Z]\w*Lab)\b/g)) {
+      assert.ok(existsSync(new URL(`../../components/robotics/labs/${m[1]}.astro`, base)), `<${m[1]} /> does not exist`);
+    }
+  });
+}
+
+test('/admin offers exactly the robot parts that the code knows', () => {
+  const config = parse(readFileSync(new URL('../../public/admin/config.yml', import.meta.url), 'utf8'));
+  const modules = config.collections.find((c: { name: string }) => c.name === 'robotics-modules');
+  const part = modules.fields.find((f: { name: string }) => f.name === 'part');
+  assert.deepEqual(part.options.map((o: { value: string }) => o.value), [...robotParts]);
+});

@@ -1,0 +1,270 @@
+/*
+ * The look of the robotics reference (/learn/robotics).
+ * One signal colour (safety orange) marks what matters; blue is only for measurements. Everything else is quiet.
+ */
+[data-robotics] {
+  --r-bg: #f3f6f9;
+  --r-surface: #ffffff;
+  --r-raised: #e6ecf2;
+  --r-line: #cdd7e1;
+  --r-ink: #10202f;
+  --r-ink-2: #42566a;
+  --r-ink-3: #5c6f82;
+  --r-signal: #c24400;
+  --r-signal-fill: #ff6a1f;
+  --r-on-signal: #1d0b00;
+  --r-measure: #0b67b2;
+  --r-good: #19784a;
+  --r-bad: #c02f45;
+  --r-display: 'Archivo Variable', sans-serif;
+  --r-code: 'Atkinson Hyperlegible Mono Variable', monospace;
+  --r-pad: clamp(1.25rem, 4vw, 5rem);
+  font-family: 'Atkinson Hyperlegible Next Variable', sans-serif;
+  scroll-padding-top: 6rem;
+}
+[data-robotics].dark {
+  --r-bg: #0f1924;
+  --r-surface: #16232f;
+  --r-raised: #1f2f3e;
+  --r-line: #304355;
+  --r-ink: #e9eff5;
+  --r-ink-2: #b0bfcd;
+  --r-ink-3: #8b9dae;
+  --r-signal: #ff8b47;
+  --r-measure: #63b5f4;
+  --r-good: #55c791;
+  --r-bad: #ff8593;
+}
+[data-robotics] body {
+  background: var(--r-bg);
+  color: var(--r-ink);
+  font-family: inherit;
+}
+[data-robotics] :is(h1, h2, h3, h4) {
+  color: var(--r-ink);
+}
+[data-robotics] :focus-visible {
+  outline: 3px solid var(--r-signal);
+  outline-offset: 3px;
+}
+[data-robotics] ::selection {
+  background: color-mix(in oklab, var(--r-signal-fill) 35%, transparent);
+}
+.r-wrap {
+  width: 100%;
+  max-width: 132rem;
+  margin-inline: auto;
+  padding-inline: var(--r-pad);
+}
+.r-title {
+  margin: 0;
+  font-family: var(--r-display);
+  font-stretch: 116%;
+  font-weight: 640;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.r-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 1.5px solid var(--r-line);
+  border-radius: 0.6rem;
+  background: var(--r-surface);
+  color: var(--r-ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.r-btn:hover:not(:disabled) {
+  border-color: var(--r-ink-3);
+}
+.r-btn--main {
+  border-color: transparent;
+  background: var(--r-signal-fill);
+  color: var(--r-on-signal);
+}
+
+/* ---------------------------------------------------------------- the text of a topic */
+.r-prose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: clamp(2rem, 4vw, 4.5rem);
+  align-items: start;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+/* Text keeps a comfortable line. Figures and margin notes use the rest of the window. */
+@media (min-width: 1500px) {
+  .r-prose {
+    grid-template-columns: minmax(0, 47rem) minmax(16rem, 1fr);
+    font-size: 1.1875rem;
+  }
+}
+.r-prose > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.r-prose > .r-wide {
+  grid-column: 1 / -1;
+}
+.r-prose > :is(p, ul, ol) {
+  margin: 0 0 1.15em;
+  max-width: 47rem;
+}
+.r-prose > h2 {
+  margin: 2.2em 0 0.6em;
+  font-family: var(--r-display);
+  font-stretch: 112%;
+  font-size: clamp(1.55rem, 1.2rem + 1vw, 2.05rem);
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+}
+.r-prose > h2:first-child {
+  margin-top: 0;
+}
+.r-prose > h3 {
+  margin: 1.5em 0 0.4em;
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.r-prose :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+.r-prose > ul {
+  list-style: disc;
+}
+.r-prose > ol {
+  list-style: decimal;
+}
+.r-prose li {
+  margin: 0.35em 0;
+  padding-inline-start: 0.2em;
+}
+.r-prose li::marker {
+  color: var(--r-ink-3);
+}
+.r-prose strong {
+  font-weight: 700;
+}
+.r-prose :is(p, li, td) a {
+  color: var(--r-signal);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+.r-prose .r-anchor {
+  margin-inline-start: 0.4em;
+  color: var(--r-ink-3);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+.r-prose :is(h2, h3):hover .r-anchor,
+.r-prose .r-anchor:focus-visible {
+  opacity: 1;
+}
+.r-prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.3em;
+  background: var(--r-raised);
+  font-family: var(--r-code);
+  font-size: 0.9em;
+}
+.r-prose > pre {
+  max-width: 100%;
+  margin: 0.4em 0 1.5em;
+  padding: 1.1rem 1.3rem;
+  border-radius: 0.7rem;
+  background: var(--r-surface) !important;
+  font-family: var(--r-code);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.r-prose > pre code {
+  font-family: inherit;
+}
+.r-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+.r-prose > table {
+  margin: 0.6em 0 1.6em;
+  max-width: 47rem;
+}
+.r-prose :is(th, td) {
+  padding: 0.65rem 1rem 0.65rem 0;
+  border-bottom: 1px solid var(--r-line);
+  text-align: start;
+  vertical-align: top;
+}
+.r-prose th {
+  color: var(--r-ink-2);
+  font-weight: 600;
+}
+.r-table {
+  margin: 0.6em 0 1.8em;
+  overflow-x: auto;
+}
+.r-table table {
+  min-width: 44rem;
+}
+.r-table td:first-child {
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  .r-prose > table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- answers, shared by checks and quizzes */
+.r-options {
+  display: grid;
+  gap: 0.55rem;
+}
+.r-option {
+  display: block;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.65rem 1rem;
+  border: 1.5px solid var(--r-line);
+  border-radius: 0.6rem;
+  background: var(--r-bg);
+  color: var(--r-ink);
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.r-option:hover:not(:disabled) {
+  border-color: var(--r-ink-3);
+}
+.r-option:disabled {
+  color: var(--r-ink-2);
+  cursor: default;
+}
+.r-option.is-right {
+  border-color: var(--r-good);
+  background: color-mix(in oklab, var(--r-good) 14%, var(--r-surface));
+  color: var(--r-ink);
+}
+.r-option.is-wrong {
+  border-color: var(--r-bad);
+  background: color-mix(in oklab, var(--r-bad) 12%, var(--r-surface));
+}
+.r-verdict[data-right='true'] {
+  color: var(--r-good);
+}
+.r-verdict[data-right='false'] {
+  color: var(--r-bad);
+}

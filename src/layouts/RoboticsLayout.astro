@@ -1,0 +1,122 @@
+---
+/** Layout of the robotics reference (/learn/robotics): its own type, colours and top bar. */
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/atkinson-hyperlegible-mono';
+import '@/styles/global.css';
+import '@/styles/robotics.css';
+import BaseHead from '@/components/BaseHead.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
+import AdminBar, { type EditTarget } from '@/components/AdminBar.astro';
+import { site } from '@/config/site';
+import { url, type ImageRef } from '@/utils';
+import { roboticsPath } from '@/utils/robotics';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Which module and topic this page is about. The figures and the statistics read them from <html>. */
+  module?: string;
+  topic?: string;
+  image?: ImageRef;
+  modifiedTime?: Date;
+  edit?: EditTarget;
+}
+const { title, description, module, topic, image, modifiedTime, edit } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-robotics data-course="robotics" data-module={module} data-topic={topic}>
+  <head>
+    <BaseHead title={title} fullTitle={`${title} · Robotics reference`} description={description} image={image} type={topic ? 'article' : 'website'} modifiedTime={modifiedTime} />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="bar">
+      <div class="bar__in r-wrap">
+        <a class="bar__home" href={url(roboticsPath())}>Robotics reference</a>
+        <nav aria-label="Reference">
+          <a href={`${url(roboticsPath())}#topics`}>All topics</a>
+          <a class="bar__site" href={url('/')}>{site.name}</a>
+          <ThemeToggle />
+        </nav>
+      </div>
+      {topic && <span class="bar__progress" data-progress aria-hidden="true"></span>}
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="foot r-wrap">
+      <p>Written by <a href={url('/about')}>{site.name}</a>. The videos are from the M.I.A. Robotics electrical training.</p>
+    </footer>
+    <AdminBar edit={edit} />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: fixed;
+    top: -5rem;
+    left: 1rem;
+    z-index: 60;
+    padding: 0.6rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+  }
+  .skip:focus {
+    top: 0.7rem;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--r-bg);
+  }
+  .bar__in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 4rem;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .bar__home {
+    font-family: var(--r-display);
+    font-stretch: 112%;
+    font-weight: 660;
+    white-space: nowrap;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.8rem, 2vw, 1.8rem);
+    color: var(--r-ink-2);
+  }
+  nav a:hover,
+  .foot a {
+    color: var(--r-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 640px) {
+    .bar__site {
+      display: none;
+    }
+  }
+  .bar__progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    transform: scaleX(var(--read, 0));
+    transform-origin: left;
+    background: var(--r-signal-fill);
+  }
+  .foot {
+    padding-block: 3rem 5rem;
+    color: var(--r-ink-2);
+  }
+</style>

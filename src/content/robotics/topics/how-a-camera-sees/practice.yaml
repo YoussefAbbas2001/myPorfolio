@@ -1,0 +1,50 @@
+checks:
+  - id: twice-as-far
+    q: "A box is 120 pixels wide in the picture at 2 m. How wide is it at 6 m, with the same lens?"
+    options:
+      - "40 pixels"
+      - "60 pixels"
+      - "13 pixels"
+    correct: 1
+    why: "Three times as far means a third of the size: 120 ÷ 3 = 40."
+  - id: mono
+    q: "You only need to read black and white AprilTags. Which camera sees them best in dim light?"
+    options:
+      - "A monochrome camera"
+      - "A colour camera with the same sensor"
+      - "They are the same"
+    correct: 1
+    why: "Without colour filters, every pixel gets all the light, and no detail is lost to filling in colours."
+quiz:
+  - id: formula
+    q: "You move the camera twice as far away. What keeps the object the same size in the picture?"
+    options:
+      - "A lens with twice the focal length"
+      - "A sensor with twice the pixels"
+      - "Twice the exposure time"
+    correct: 1
+    why: "Image size is f × object size ÷ distance. Doubling f cancels doubling the distance."
+  - id: sensor-width
+    q: "A sensor has 1280 pixels across, each 3 µm. How wide is it?"
+    options:
+      - "3.84 mm"
+      - "38.4 mm"
+      - "0.43 mm"
+    correct: 1
+    why: "1280 × 3 µm = 3840 µm = 3.84 mm."
+  - id: pixel-size
+    q: "Two sensors have the same size. One has 2 MP, the other 12 MP. What is true in dim light?"
+    options:
+      - "Each pixel of the 2 MP sensor collects more light"
+      - "Each pixel of the 12 MP sensor collects more light"
+      - "Pixel size makes no difference"
+    correct: 1
+    why: "Fewer pixels on the same area means larger pixels, and larger pixels catch more light each."
+  - id: bayer
+    q: "What does demosaicing do?"
+    options:
+      - "Fills in the two missing colours of every pixel"
+      - "Removes the bend from the lens"
+      - "Turns the picture the right way up"
+    correct: 1
+    why: "Each pixel sits under one colour filter. The other two values are estimated from its neighbours."

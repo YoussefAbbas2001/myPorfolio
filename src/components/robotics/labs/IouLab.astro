@@ -1,0 +1,77 @@
+---
+/** Intersection over union, by hand. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="iou" title="How good is this box?" hint="Drag the orange box onto the blue one, or use the sliders. Notice how quickly the score drops." alt="Two boxes, the true one and the predicted one, and their overlap." ratio={1.6}>
+  <Slider k="x" label="Left and right" min={0} max={100} value={52} />
+  <Slider k="y" label="Up and down" min={0} max={100} value={34} />
+  <Slider k="s" label="Size" min={40} max={170} value={100} unit="%" />
+  <Out slot="outs" k="iou" label="IoU" />
+  <Out slot="outs" k="ok" label="Counts as found at 0.5" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { iou } from '@/lib/robotics/optics';
+  /** Positions are in percent of the drawing, so sliders and dragging share them. */
+  const size = { w: 0.3, h: 0.5 };
+  let area = { w: 1, h: 1 };
+  defineLab(
+    'iou',
+    ({ ctx, w, h, n, c, out, text }) => {
+      area = { w, h };
+      const truth = { x: w * 0.36, y: h * 0.27, w: w * size.w, h: h * size.h };
+      const s = n.s! / 100;
+      const guess = { w: truth.w * s, h: truth.h * s, x: 0, y: 0 };
+      guess.x = (n.x! / 100) * w - guess.w / 2;
+      guess.y = (n.y! / 100) * h - guess.h / 2;
+      // Something to detect.
+      const [bx, by, r] = [truth.x + truth.w / 2, truth.y + truth.h / 2, Math.min(truth.w, truth.h) / 2];
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, (r * truth.w) / Math.min(truth.w, truth.h), (r * truth.h) / Math.min(truth.w, truth.h), 0, 0, Math.PI * 2);
+      ctx.fill();
+      const x = Math.max(truth.x, guess.x);
+      const y = Math.max(truth.y, guess.y);
+      const iw = Math.min(truth.x + truth.w, guess.x + guess.w) - x;
+      const ih = Math.min(truth.y + truth.h, guess.y + guess.h) - y;
+      if (iw > 0 && ih > 0) {
+        ctx.fillStyle = c.signal;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(x, y, iw, ih);
+        ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = c.measure;
+      ctx.strokeRect(truth.x, truth.y, truth.w, truth.h);
+      ctx.strokeStyle = c.signal;
+      ctx.strokeRect(guess.x, guess.y, guess.w, guess.h);
+      text('True box', truth.x, truth.y + truth.h + 20, { color: c.measure, weight: 700 });
+      text('Predicted', guess.x, Math.max(16, guess.y - 9), { color: c.signal, weight: 700 });
+      const v = iou(truth, guess);
+      out('iou', v.toFixed(2));
+      out('ok', v >= 0.5 ? 'Yes' : 'No', v >= 0.5 ? 'good' : 'bad');
+    },
+    {
+      setup: ({ canvas, set, redraw, used }) => {
+        canvas.style.cursor = 'move';
+        canvas.style.touchAction = 'none';
+        const move = (e: PointerEvent) => {
+          const b = canvas.getBoundingClientRect();
+          set('x', Math.min(100, Math.max(0, ((e.clientX - b.left) / area.w) * 100)));
+          set('y', Math.min(100, Math.max(0, ((e.clientY - b.top) / area.h) * 100)));
+          used();
+          redraw();
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          move(e);
+        });
+        canvas.addEventListener('pointermove', (e) => e.buttons && move(e));
+      },
+    },
+  );
+</script>

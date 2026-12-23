@@ -1,0 +1,69 @@
+---
+/** One question in the middle of the text: <Check id="…" />, from the "checks" list of the topic's practice.yaml. */
+import { topicOfPage } from '@/utils/robotics';
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const { practice, outline } = await topicOfPage(Astro.url.pathname);
+const q = practice.checks.find((c) => c.id === id);
+if (!q) throw new Error(`Robotics reference: <Check id="${id}"> is not in the "checks" of topics/${outline.slug}/practice.yaml`);
+---
+
+<section class="ck" data-check={id} data-correct={q.correct} aria-label="Check yourself">
+  <p class="ck__q">{q.q}</p>
+  <div class="r-options">
+    {q.options.map((o, i) => <button type="button" class="r-option" value={i + 1}>{o}</button>)}
+  </div>
+  <p class="ck__why" data-why aria-live="polite"><template><strong class="r-verdict"></strong> {q.why}</template></p>
+</section>
+
+<style>
+  .ck {
+    margin: 0.8rem 0 2.2rem;
+    max-width: 47rem;
+    padding: 1.3rem 1.4rem 1.4rem;
+    border-radius: 0.9rem;
+    background: var(--r-surface);
+    font-size: 1.05rem;
+  }
+  .ck__q {
+    margin: 0 0 0.9rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .ck__why {
+    margin: 0.9rem 0 0;
+    line-height: 1.55;
+  }
+  .ck__why:not(:has(strong)) {
+    display: none;
+  }
+</style>
+
+<script>
+  import { answered, onPageLoad, shuffle } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-check]').forEach((root) => {
+      const box = root.querySelector('.r-options')!;
+      const buttons = shuffle([...box.querySelectorAll('button')]);
+      buttons.forEach((b) => {
+        box.append(b);
+        b.addEventListener('click', () => {
+          const right = b.value === root.dataset.correct;
+          buttons.forEach((x) => {
+            x.disabled = true;
+            x.classList.toggle('is-right', x.value === root.dataset.correct);
+          });
+          b.classList.toggle('is-wrong', !right);
+          const why = root.querySelector('[data-why]')!;
+          why.append(why.querySelector('template')!.content.cloneNode(true));
+          const verdict = why.querySelector<HTMLElement>('.r-verdict')!;
+          verdict.textContent = right ? 'Correct.' : 'Not quite.';
+          verdict.dataset.right = String(right);
+          answered('check', root.dataset.check!, Number(b.value), right);
+        });
+      });
+    }),
+  );
+</script>

@@ -16,6 +16,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **Smooth page transitions**, accessible markup, mobile-first layout
 - **Certificates gallery** with a lightbox
 - **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx`: 12 chapters, one folder each
+- **Robotics reference** at `/learn/robotics`: nine modules drawn on one robot, with topics that stand alone, so each can be sent as a link. The computer vision module is written, with interactive figures and quizzes
 - **Analytics** in admin mode at `/admin/analytics`: visitors over time, top pages, referrers, countries, devices, clicks on the CV and links, busiest hours, and pages nobody opened (cookie-free, via GoatCounter)
 - **Data separate from code**: profile, menus, categories, shelves and page text live in `src/data/*.json`, so the site can be re-used for someone else
 - **Auto-deploy** to GitHub Pages on every push to `master`, plus a CI build on every pull request
@@ -83,6 +84,7 @@ npm run new:project "My project"    # src/content/projects/my-project/index.mdx 
 npm run new:lab "My lab"
 npm run new:article "My article"
 npm run new:chapter "Chapter title" # an EGX course chapter, in both languages
+npm run new:topic pid-control       # start writing a planned topic of the robotics reference
 npm run new:book "Book title"       # set topic, chapters and chaptersRead for the progress bar
 npm run book:cover book-folder      # save the real cover, looked up by ISBN
 npm run new:course "Course title"
@@ -99,11 +101,12 @@ src/
 ├── data/                  # owner data (JSON): profile, navigation, taxonomy, pages, analytics, about-page data
 ├── config/site.ts         # loads src/data and gives it types (no values of its own)
 ├── content/<collection>/<slug>/index.mdx   # projects, labs, articles, books, egx-guide
+├── content/robotics/      # modules/<module>.yaml and topics/<slug>/
 ├── content.config.ts      # schemas: a content typo fails the build
-├── lib/                   # pure logic, unit-tested: books/progress, analytics/*, egx/*
+├── lib/                   # pure logic, unit-tested: books/progress, analytics/*, egx/*, robotics/*
 ├── utils/                 # helpers that read collections (getBooks, url, dates)
-├── components/            # UI pieces; books/ and egx/ hold feature components
-├── layouts/               # BaseLayout, GuideLayout
+├── components/            # UI pieces; books/, egx/ and robotics/ hold feature components
+├── layouts/               # BaseLayout, GuideLayout, RoboticsLayout
 ├── pages/                 # routes, incl. admin/analytics.astro
 └── styles/                # Tailwind theme (accent colour) and the guide's styles
 public/admin/              # sign-in + editor (Sveltia CMS), config.yml, encrypted credentials.json

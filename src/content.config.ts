@@ -18,6 +18,7 @@ import {
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
 import course from './data/egx-course.json';
+import { robotParts } from './lib/robotics/outline';
 import { withoutBlankFields } from './lib/content/blank-fields';
 
 /** Lets entries saved in /admin pass: its empty optional fields are treated as missing. */
@@ -350,4 +351,60 @@ const publications = defineCollection({
     })),
 });
 
-export const collections = { projects, labs, articles, egxGuide, egxPractice, books, courses, papers, publications };
+/**
+ * The robotics reference (/learn/robotics). See docs/content-guide.md.
+ *   robotics/modules/<module>.yaml        a module and the topics in it, in order
+ *   robotics/topics/<topic>/index.mdx     one topic, with its images beside it -> /learn/robotics/<topic>
+ *   robotics/topics/<topic>/practice.yaml its questions
+ */
+const video = z.object({ title: z.string(), url: z.url() });
+const roboticsModules = defineCollection({
+  loader: glob({ pattern: '*.yaml', base: './src/content/robotics/modules' }),
+  schema: entry(z.object({
+    title: z.string(),
+    summary: z.string().max(200),
+    order: z.number().int().positive(),
+    /** The part of the robot on the front page that lights up for this module. */
+    part: z.enum(robotParts),
+    /** A topic with a folder needs only its slug. A planned one needs a title. */
+    topics: z.array(z.object({
+      slug: z.string().regex(/^[a-z0-9-]+$/, 'Use small letters, numbers and dashes'),
+      title: z.string().optional(),
+      summary: z.string().optional(),
+      videos: z.array(video).default([]),
+    })).min(1),
+  })),
+});
+const roboticsTopics = defineCollection({
+  loader: folderEntries('./src/content/robotics/topics'),
+  schema: ({ image }) => entry(z.object({
+    title: z.string(),
+    /** Under the title, in lists and in link previews. */
+    summary: z.string().max(200),
+    goals: z.array(z.string()).min(1),
+    minutes: z.number().int().positive(),
+    updated: z.coerce.date(),
+    presenter: z.object({ name: z.string(), link: z.url().optional() }).optional(),
+    /** Pictures used in the text with <Photo k="key" />. Each one says who made it and under which licence. */
+    images: z.array(z.object({
+      key: z.string(),
+      src: image(),
+      alt: z.string(),
+      caption: z.string().optional(),
+      credit: z.string(),
+      source: z.url().optional(),
+      license: z.string(),
+    })).default([]),
+    videos: z.array(video).default([]),
+    /** Where to read more. */
+    sources: z.array(z.object({ title: z.string(), url: z.url() })).default([]),
+    draft: z.boolean().default(false),
+  })),
+});
+const roboticsQuestion = z.object({ id: z.string().regex(/^[a-z0-9.-]+$/, 'Use small letters, numbers, dots and dashes'), ...question });
+const roboticsPractice = defineCollection({
+  loader: glob({ pattern: '*/practice.yaml', base: './src/content/robotics/topics', generateId: ({ entry }) => entry.split('/')[0]! }),
+  schema: entry(z.object({ checks: z.array(roboticsQuestion).default([]), quiz: z.array(roboticsQuestion).default([]) })),
+});
+
+export const collections = { projects, labs, articles, egxGuide, egxPractice, books, courses, papers, publications, roboticsModules, roboticsTopics, roboticsPractice };

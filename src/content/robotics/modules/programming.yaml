@@ -1,0 +1,53 @@
+title: "Programming and tools"
+summary: "C, Python and the tools that keep a team of people sane."
+order: 5
+part: computer
+topics:
+  - slug: programming-basics
+    title: "Programming basics"
+    summary: "Variables, conditions, loops and functions."
+    videos:
+      - title: "Intro to programming #1"
+        url: https://www.youtube.com/watch?v=4tX0ozyJ0Eg
+      - title: "Intro to programming #2"
+        url: https://www.youtube.com/watch?v=CCAbuAWgay8
+  - slug: advanced-c
+    title: "Pointers, structs and memory in C"
+    summary: "The parts of C that embedded code depends on."
+    videos:
+      - title: "Advanced C"
+        url: https://www.youtube.com/watch?v=aNGNaI2nBCM
+  - slug: python
+    title: "Python for robotics"
+    summary: "The language, and the libraries you will meet first."
+    videos:
+      - title: "Python basics: part I"
+        url: https://www.youtube.com/watch?v=wr5lCj0x0nE
+      - title: "Python basics: part II"
+        url: https://www.youtube.com/watch?v=9sGY4_wT8R0
+  - slug: object-oriented-programming
+    title: "Object-oriented programming"
+    summary: "Classes, inheritance, and when not to use them."
+    videos:
+      - title: "OOP 1"
+        url: https://www.youtube.com/watch?v=n3N8nK1Sx5g
+      - title: "OOP 2"
+        url: https://www.youtube.com/watch?v=vfndUZPLfC4
+  - slug: debugging
+    title: "Debugging with VS Code"
+    summary: "Stop guessing with print: breakpoints, watches and call stacks."
+    videos:
+      - title: "VS Code debugger"
+        url: https://www.youtube.com/watch?v=rqfVPZa_udI
+  - slug: git-and-github
+    title: "Git and GitHub"
+    summary: "Branches, pull requests, and undoing a mistake."
+    videos:
+      - title: "Introduction to Git and GitHub"
+        url: https://www.youtube.com/watch?v=AWRzGoo9VrY
+  - slug: docker
+    title: "Docker"
+    summary: "Make the code run on the robot exactly as it runs on your laptop."
+    videos:
+      - title: "Docker"
+        url: https://www.youtube.com/watch?v=8VnAp0P8Tdk

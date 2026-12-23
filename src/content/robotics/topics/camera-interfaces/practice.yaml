@@ -1,0 +1,50 @@
+checks:
+  - id: four-cameras
+    q: "Four 1280 × 720 cameras send MJPEG at about 6 MB/s each through one USB 2.0 hub. Does it fit?"
+    options:
+      - "Yes, it needs about 24 of 40 MB/s"
+      - "No, each camera needs its own USB 3.0 port"
+      - "Only at 5 fps"
+    correct: 1
+    why: "4 × 6 = 24 MB/s. Some cameras reserve more than they use, so test all four together before you rely on it."
+  - id: old-frame
+    q: "A robot drives at 2 m/s with 200 ms of total delay. How far has it gone when it starts to react?"
+    options:
+      - "40 cm"
+      - "4 cm"
+      - "1 m"
+    correct: 1
+    why: "2 m/s × 0.2 s = 0.4 m. That distance belongs in your braking calculation."
+quiz:
+  - id: rate
+    q: "How much raw data does a 640 × 480, 8-bit camera make at 100 fps?"
+    options:
+      - "About 31 MB/s"
+      - "About 3 MB/s"
+      - "About 310 MB/s"
+    correct: 1
+    why: "640 × 480 × 1 byte × 100 = 30.7 million bytes per second."
+  - id: far
+    q: "A camera is 40 m from the computer. Which connection reaches it without extra boxes?"
+    options:
+      - "Gigabit Ethernet"
+      - "USB 3.0"
+      - "MIPI CSI-2"
+    correct: 1
+    why: "Ethernet runs up to 100 m. USB 3.0 is meant for a few metres, and CSI for centimetres."
+  - id: queue
+    q: "Your code is slower than the camera. What should happen to the extra frames?"
+    options:
+      - "Drop them and always use the newest"
+      - "Store them and process all of them"
+      - "Slow the robot’s clock down"
+    correct: 1
+    why: "A queue only grows, and the robot then reacts to the past."
+  - id: stamp
+    q: "Which time belongs on an image message?"
+    options:
+      - "When the picture was taken"
+      - "When processing finished"
+      - "When the node started"
+    correct: 1
+    why: "Everything else, such as the robot’s position, has to be matched to the moment the light arrived."

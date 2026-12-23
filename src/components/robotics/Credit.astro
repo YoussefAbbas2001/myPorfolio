@@ -1,0 +1,20 @@
+---
+/** Who made a picture, and under which licence. */
+import type { TopicImage } from './images';
+interface Props {
+  image: TopicImage;
+}
+const { credit, source, license } = Astro.props.image;
+---
+
+<span class="cr">{source ? <a href={source} target="_blank" rel="noopener">{credit}</a> : credit}, {license}.</span>
+
+<style>
+  .cr {
+    color: var(--r-ink-3);
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 0.18em;
+  }
+</style>

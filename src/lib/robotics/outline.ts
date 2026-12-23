@@ -1,0 +1,94 @@
+/**
+ * The structure of the robotics reference: modules, and the topics inside them.
+ * A module file lists its topics in order. A topic with a folder is written; one with only a title is planned.
+ * Pure helpers only, so the rules are easy to test (tests/robotics/outline.test.ts).
+ */
+
+/** The part of the robot on the front page that stands for a module. */
+export const robotParts = ['robot', 'battery', 'board', 'chip', 'computer', 'lidar', 'camera', 'arm', 'network'] as const;
+export type RobotPart = (typeof robotParts)[number];
+
+export interface Video {
+  title: string;
+  url: string;
+}
+export interface ModuleFile {
+  slug: string;
+  title: string;
+  summary: string;
+  order: number;
+  part: RobotPart;
+  topics: { slug: string; title?: string; summary?: string; videos: Video[] }[];
+}
+export interface TopicFile {
+  slug: string;
+  title: string;
+  summary: string;
+  minutes: number;
+  videos: Video[];
+  draft: boolean;
+}
+export interface OutlineTopic {
+  slug: string;
+  title: string;
+  summary: string;
+  module: string;
+  /** Written topics have a page. Planned ones are only listed, with their videos. */
+  written: boolean;
+  minutes?: number;
+  videos: Video[];
+}
+export interface OutlineModule {
+  slug: string;
+  title: string;
+  summary: string;
+  part: RobotPart;
+  topics: OutlineTopic[];
+}
+
+/** Every reason the outline can't be built, each as a sentence that names the file to fix. */
+export function outlineProblems(modules: ModuleFile[], topics: TopicFile[]): string[] {
+  const out: string[] = [];
+  const written = new Set(topics.map((t) => t.slug));
+  const seen = new Map<string, string>();
+  const orders = new Map<number, string>();
+  for (const m of modules) {
+    if (orders.has(m.order)) out.push(`modules "${orders.get(m.order)}" and "${m.slug}" both have order ${m.order}`);
+    orders.set(m.order, m.slug);
+  }
+  for (const m of modules) {
+    for (const t of m.topics) {
+      if (seen.has(t.slug)) out.push(`topic "${t.slug}" is listed in both "${seen.get(t.slug)}" and "${m.slug}"`);
+      seen.set(t.slug, m.slug);
+      if (modules.some((x) => x.slug === t.slug)) out.push(`"${t.slug}" is both a module and a topic, and they would share one address`);
+      if (!written.has(t.slug) && !t.title) out.push(`topic "${t.slug}" in "${m.slug}" has no folder in topics/, so it needs a title`);
+    }
+  }
+  for (const t of topics) if (!seen.has(t.slug)) out.push(`topic "${t.slug}" has a folder but no module lists it`);
+  return out;
+}
+
+/** Modules in order, each with its topics. The text of a written topic wins over the outline's. */
+export function buildOutline(modules: ModuleFile[], topics: TopicFile[], showDrafts = false): OutlineModule[] {
+  const files = new Map(topics.map((t) => [t.slug, t]));
+  return [...modules]
+    .sort((a, b) => a.order - b.order)
+    .map((m) => ({
+      slug: m.slug,
+      title: m.title,
+      summary: m.summary,
+      part: m.part,
+      topics: m.topics.map((t): OutlineTopic => {
+        const file = files.get(t.slug);
+        return {
+          slug: t.slug,
+          module: m.slug,
+          title: file?.title ?? t.title ?? t.slug,
+          summary: file?.summary ?? t.summary ?? '',
+          written: !!file && (showDrafts || !file.draft),
+          minutes: file?.minutes,
+          videos: file?.videos.length ? file.videos : t.videos,
+        };
+      }),
+    }));
+}

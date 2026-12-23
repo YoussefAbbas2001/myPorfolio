@@ -1,0 +1,131 @@
+---
+title: "Camera calibration"
+summary: "Turn a camera into a measuring tool. Find its focal length and the bend of its lens with a printed board and OpenCV."
+minutes: 11
+updated: 2026-12-23
+goals:
+  - "Explain what each number of a calibration means"
+  - "Take a good set of calibration pictures"
+  - "Judge if a calibration can be trusted"
+images:
+  - key: distorted
+    src: ./distorted.webp
+    alt: "A chessboard whose straight lines look slightly curved"
+    credit: "OpenCV samples"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: corrected
+    src: ./corrected.webp
+    alt: "The same chessboard with straight lines"
+    caption: "Before and after. Look at the edges of the board: they bow outwards on the left, and are straight on the right."
+    credit: "Made with OpenCV from its sample pictures"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: corners
+    src: ./corners.webp
+    alt: "A chessboard with coloured dots on its 54 inner corners"
+    caption: "The 54 inner corners that OpenCV found, 9 across and 6 down."
+    credit: "Made with OpenCV from its sample pictures"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+sources:
+  - title: "OpenCV: camera calibration tutorial"
+    url: https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html
+  - title: "OpenCV: calibrating with a ChArUco board"
+    url: https://docs.opencv.org/4.x/da/d13/tutorial_aruco_calibration.html
+---
+
+## When you need it
+
+You need calibration as soon as a pixel has to become a direction, a distance or a position: tags, stereo, visual odometry, picking. You don't need it to answer "is there a bottle in the picture?".
+
+A calibration gives you two things.
+
+**The camera matrix K** turns directions into pixels:
+
+<Formula of="u = fx × X ÷ Z + cx" where={{ fx: 'focal length in pixels', cx: 'the pixel straight ahead', 'X, Z': 'position in front of the camera' }} />
+
+The same goes for the vertical direction, with `fy` and `cy`.
+
+**The distortion coefficients** describe how the lens bends straight lines. OpenCV's default model has five: `k1`, `k2` and `k3` bend the picture evenly around the middle, and `p1` and `p2` correct a lens that isn't quite parallel to the sensor. Most of the effect is in `k1`:
+
+<DistortionLab />
+
+<BeforeAfter id="undistort-compare" a="distorted" b="corrected" labels={['From the camera', 'Corrected']} />
+
+<Check id="which-coefficient" />
+
+## Take the pictures
+
+Print a chessboard, or better a **ChArUco** board, and glue it to something really flat, such as glass or aluminium. Paper on cardboard bends, and the bend ends up in your numbers.
+
+- Take 15 to 25 sharp pictures.
+- **Cover the whole picture**, corners included. The lens bends most there.
+- **Tilt the board** by 20° to 45° in different directions. With only flat views, focal length and distance can't be told apart.
+- Lock the focus first, and use the resolution that you'll use on the robot.
+
+<Photo k="corners" />
+
+## Run it
+
+```python
+import glob
+import cv2 as cv
+import numpy as np
+
+inner = (9, 6)         # inner corners, not squares
+square = 0.025         # side of one square, in metres: measure the print
+
+board = np.zeros((inner[0] * inner[1], 3), np.float32)
+board[:, :2] = np.mgrid[0:inner[0], 0:inner[1]].T.reshape(-1, 2) * square
+
+object_points, image_points = [], []
+for path in sorted(glob.glob("calibration/*.jpg")):
+    grey = cv.imread(path, cv.IMREAD_GRAYSCALE)
+    found, corners = cv.findChessboardCorners(grey, inner)
+    if not found:
+        print("no board in", path)
+        continue
+    stop = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)
+    corners = cv.cornerSubPix(grey, corners, (5, 5), (-1, -1), stop)
+    object_points.append(board)
+    image_points.append(corners)
+
+error, K, dist, _, _ = cv.calibrateCamera(object_points, image_points, grey.shape[::-1], None, None)
+print(f"error {error:.2f} px")
+print(K.round(1), dist.round(3), sep="\n")
+np.savez("camera.npz", K=K, dist=dist)
+```
+
+On the 13 sample pictures that come with OpenCV, this gives:
+
+- `fx` = 532.8, `fy` = 532.9, `cx` = 342.5, `cy` = 233.9
+- `k1` = −0.281
+- error = 0.20 px
+
+So a point in the corner of this 640 × 480 picture was about 60 pixels from where a perfect lens would put it. That would ruin any measurement.
+
+## Can you trust it?
+
+The **reprojection error** is the average distance between the corners that were found and the corners that the calibration predicts. Under 0.5 px is good for most robots. Over 1 px means something is wrong: a blurred picture, a bent board or a wrong corner count.
+
+But a low error alone proves nothing.
+
+<Note title="A trap, with real numbers">
+
+With only the first 3 of the 13 pictures, the error drops from 0.20 to 0.17 px. It looks better. But `cx` moves by 5 pixels, because three views don't pin it down. Fewer pictures are simply easier to fit.
+
+</Note>
+
+So check the result a second way: undistort a picture you didn't use and hold a ruler against a straight edge. Or measure something whose size you know.
+
+<Check id="low-error" />
+
+## Use it
+
+```python
+data = np.load("camera.npz")
+flat = cv.undistort(image, data["K"], data["dist"])
+```
+
+If you only need a few points, `cv.undistortPoints` is much faster than correcting the whole picture. Calibrate again when you change the lens, the focus or the resolution, after a hard crash, and in water if the robot works there.

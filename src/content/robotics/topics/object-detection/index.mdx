@@ -1,0 +1,122 @@
+---
+title: "Object detection for robots"
+summary: "What a detector gives you, how to train one on your own objects, and how to choose the confidence threshold that your robot needs."
+minutes: 11
+updated: 2026-12-23
+goals:
+  - "Choose between classification, detection and segmentation"
+  - "Read IoU, precision, recall and mAP"
+  - "Go from your own pictures to a model that runs on the robot"
+images:
+  - key: detections
+    src: ./detections.webp
+    alt: "An office with thin white boxes around a chair and a standing person"
+    caption: "Detection running inside the Raspberry Pi AI Camera, on the sensor chip itself. Each box has a class and a confidence."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+  - key: segmentation
+    src: ./segmentation.webp
+    alt: "A person at a desk, with a small map in the corner that shows the outline of the person"
+    caption: "Segmentation gives the outline instead of a box. The small map in the corner is the result."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+sources:
+  - title: "Ultralytics YOLO documentation"
+    url: https://docs.ultralytics.com/
+  - title: "Exporting YOLO to TensorRT"
+    url: https://docs.ultralytics.com/integrations/tensorrt
+  - title: "YOLO on NVIDIA Jetson"
+    url: https://docs.ultralytics.com/guides/nvidia-jetson
+---
+
+## What do you need to know?
+
+Pick the simplest output that your robot can act on. Each step down this list needs more work for labelling and more computing.
+
+| Kind | It answers | A robot uses it to |
+| --- | --- | --- |
+| **Classification** | What is in this picture? | Sort parts one by one |
+| **Detection** | What is where, as a box? | Follow a person, find a ball |
+| **Segmentation** | Which pixels belong to it? | Grip odd shapes, find free floor |
+| **Keypoints** | Where are its joints or corners? | Read a gesture, find a handle |
+
+<Photo k="detections" />
+
+<Photo k="segmentation" />
+
+## Is this box right?
+
+A predicted box is never exactly the true one. **Intersection over union** scores the overlap: the area both share, divided by the area they cover together.
+
+<IouLab />
+
+A box counts as correct above a chosen IoU, often 0.5. That's loose. If a gripper relies on the edges of the box, test at 0.75 or more.
+
+<Check id="iou" />
+
+## The threshold is your decision
+
+Each detection comes with a confidence from 0 to 1. You choose the threshold below which you ignore it. This one number decides which mistakes your robot makes.
+
+- **Precision**: of everything reported, how much was real?
+- **Recall**: of everything real, how much was reported?
+
+<ThresholdLab />
+
+For the [DEBI autonomous robot](/projects/au-debi-autonomous-robot/), a missed ball cost more than chasing a false one, so its detector was tuned for high recall. A robot that sprays weeds would do the opposite.
+
+<Note title="And mAP?">
+
+Mean average precision sums up precision over all thresholds and all classes in one number. It's good for comparing two models on the same data. It doesn't tell you which threshold to use, or how the model behaves in your lab.
+
+</Note>
+
+<Check id="threshold" />
+
+## Train it on your objects
+
+You rarely start from nothing. Take a model that already knows general pictures and **fine-tune** it on yours.
+
+1. **Collect** 200 to 500 pictures per class **with the robot's own camera**, where it will work. Include different light, distances, backgrounds and half-hidden objects.
+2. **Add empty pictures**, about one in ten, that show the place without the object. They teach the model what to ignore.
+3. **Label** tightly and always by the same rules. Bad labels hurt more than few pictures.
+4. **Split by recording, not by picture.** Frames from one video are nearly the same. If some are in training and some in testing, the score looks great and means nothing.
+5. **Train, look at the mistakes, and collect more of exactly those.** This loop improves a model more than changing its architecture.
+
+```python
+from ultralytics import YOLO
+
+model = YOLO("yolo26n.pt")                       # n is the smallest and fastest
+model.train(data="balls.yaml", epochs=100, imgsz=640)
+print(model.val().box.map50)
+
+for result in model.predict("field.jpg", conf=0.35):
+    for box in result.boxes:
+        print(result.names[int(box.cls)], float(box.conf), box.xyxy[0].tolist())
+```
+
+Check the licence before you use a model in a product. Ultralytics models are AGPL-3.0, unless you buy a commercial licence.
+
+<Check id="split" />
+
+## Run it on the robot
+
+A model that takes 8 ms on your desktop can take 150 ms on a small board. Three things help, in this order:
+
+1. **A smaller model or smaller pictures.** Half the width and height is about a quarter of the work.
+2. **The right format.** On a Jetson, export to TensorRT with 16-bit numbers, and run the export on the Jetson itself.
+3. **8-bit numbers.** Faster again, but it needs sample pictures to set its ranges. Measure what accuracy you lose.
+
+```python
+model.export(format="engine", quantize=16)
+```
+
+You also don't have to detect in every frame. Detect a few times per second and let a tracker, such as a Kalman filter, fill the gaps. The robot gets a smooth position, and one missed detection no longer makes it stop.
+
+<Rule title="Before you trust it">
+
+Count its mistakes on 100 pictures from the real place, taken on a day that isn't in your training data. That number is the one that matters.
+
+</Rule>

@@ -1,0 +1,50 @@
+checks:
+  - id: which-coefficient
+    q: "Straight lines near the edge of a wide lens bow outwards. What do you expect in the calibration?"
+    options:
+      - "k1 is negative"
+      - "k1 is positive"
+      - "cx is negative"
+    correct: 1
+    why: "Lines that bow outwards are barrel distortion. Points move towards the middle, so k1 is below zero."
+  - id: low-error
+    q: "Calibration A has an error of 0.15 px from 4 pictures. B has 0.25 px from 20 pictures that cover the whole view. Which do you use?"
+    options:
+      - "B"
+      - "A"
+      - "Either one, both are below 0.5"
+    correct: 1
+    why: "B was tested against far more of the picture. A could be wrong wherever it has no data."
+quiz:
+  - id: what-for
+    q: "Which task works without calibration?"
+    options:
+      - "Telling if a person is in the picture"
+      - "Measuring how far a tag is"
+      - "Stereo depth"
+    correct: 1
+    why: "Yes or no questions about content don’t need geometry. Distances do."
+  - id: tilt
+    q: "Why do you tilt the board?"
+    options:
+      - "Flat views can’t separate focal length from distance"
+      - "To avoid reflections only"
+      - "Because the corners are easier to find"
+    correct: 1
+    why: "A larger focal length and a closer board look the same from the front. Tilting shows perspective, which separates them."
+  - id: board-count
+    q: "Your board has 10 × 7 squares. What do you give findChessboardCorners?"
+    options:
+      - "(9, 6)"
+      - "(10, 7)"
+      - "(11, 8)"
+    correct: 1
+    why: "It wants the inner corners, where four squares meet: one fewer in each direction."
+  - id: redo
+    q: "When must you calibrate again?"
+    options:
+      - "After you change the focus"
+      - "After you restart the computer"
+      - "After you change the exposure"
+    correct: 1
+    why: "Focus moves the lens. Exposure and restarts don’t change the geometry."

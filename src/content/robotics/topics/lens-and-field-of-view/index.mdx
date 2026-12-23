@@ -1,0 +1,79 @@
+---
+title: "Lenses and field of view"
+summary: "Focal length and sensor size decide how much you see. Learn to choose a lens, and what a wide view costs."
+minutes: 9
+updated: 2026-12-23
+goals:
+  - "Calculate the angle of view of any lens and sensor"
+  - "Choose a focal length for a distance and a width"
+  - "Keep everything you need in focus"
+images:
+  - key: m12
+    src: ./m12-lenses.webp
+    alt: "Three small black M12 lenses standing on a grey table"
+    caption: "M12 lenses are small, cheap and light, which suits robots. The three here have different focal lengths, so the same camera sees a different width with each."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+sources:
+  - title: "Raspberry Pi camera and lens documentation"
+    url: https://www.raspberrypi.com/documentation/accessories/camera.html
+  - title: "Computer Vision: Algorithms and Applications, Richard Szeliski"
+    url: https://szeliski.org/Book/
+---
+
+## Two numbers set the view
+
+The **focal length** is the distance from the lens to the sensor when it is focused far away. A short one gives a wide view, and a long one gives a narrow, magnified view.
+
+But focal length alone tells you nothing. A 6 mm lens is wide on a large sensor and narrow on a small one. You always need both:
+
+<Formula of="angle = 2 × atan( sensor width ÷ 2f )" where={{ f: 'focal length, in the same unit as the width' }} />
+
+<FovLab />
+
+Try the Raspberry Pi Camera Module 2 as a test: its sensor is 3.68 mm wide and its lens is 3.04 mm. The formula gives 62.4°, and the datasheet says 62.2°.
+
+<Note title="In code you will meet fx">
+
+OpenCV and ROS give the focal length in pixels: `fx` = focal length ÷ pixel size. A 6 mm lens on 3.45 µm pixels has `fx` = 1739. It saves you the sensor size: angle = 2 × atan( width in pixels ÷ 2 fx ).
+
+</Note>
+
+<Check id="same-lens" />
+
+## Wide or narrow?
+
+A wide lens sees more, so there are fewer pixels on each thing. With the person at 3 m, go from 6 mm to 2 mm in the figure and compare the pixel counts.
+
+| | Wide, over 90° | Normal, 40° to 70° | Narrow, under 30° |
+| --- | --- | --- | --- |
+| **Use it for** | Obstacles around the robot, visual odometry | Picking, tags, most detection | Reading something far away |
+| **It costs** | Detail, and lines bend near the edges | Little | You lose the target when the robot shakes |
+
+<Rule>
+
+Choose the longest focal length that still shows everything you need, plus about 20% for positioning errors.
+
+</Rule>
+
+## Keeping it in focus
+
+A lens is only sharp at one distance. Around that distance is a range that is sharp enough, called the **depth of field**. A closer subject, a longer lens or a wider aperture makes it smaller.
+
+With a 6 mm lens at f/2 on 3.45 µm pixels, focused at 1 m, everything from 0.84 m to 1.24 m is sharp to within one pixel. Focus the same lens at 5.2 m, and everything from 2.6 m to infinity is sharp. That second distance is called the **hyperfocal distance**.
+
+<Formula of="hyperfocal distance ≈ f² ÷ ( N × c )" where={{ N: 'aperture number, such as 2 for f/2', c: 'blur you accept, often one pixel' }} />
+
+For a mobile robot, focus at the hyperfocal distance and glue or lock the lens. Vibration turns lenses that aren't locked. And if you use an autofocus camera, switch autofocus off after that: when a lens moves, its calibration is no longer right.
+
+## Mounts
+
+- **M12 (also called S-mount)**: a small screw thread. Light and cheap, with a fixed aperture. Lock it with its ring or a drop of glue.
+- **CS and C-mount**: larger industrial lenses with rings for focus and aperture. A C lens fits a CS camera with a 5 mm spacer. A CS lens doesn't fit a C camera.
+
+<Photo k="m12" />
+
+Check one more thing before you buy: the lens must be made for a sensor at least as large as yours. If it's made for a smaller one, the corners of the picture are dark.
+
+<Check id="corners" />

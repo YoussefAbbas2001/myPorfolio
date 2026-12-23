@@ -240,6 +240,52 @@ which chapter and what is different, and the live site stays as it was.
 - The trading hours are in `src/lib/egx/market-hours.ts` and in the `TradingDay` figure.
 - The course explains and never recommends a share. Keep example companies and prices made up.
 
+## Robotics reference
+
+`/learn/robotics` is a reference, not a course: each topic makes sense alone, so you can send one link to a friend.
+
+| I want to change… | In code | In /admin |
+| --- | --- | --- |
+| Modules, their order, planned topics and their videos | `src/content/robotics/modules/<module>.yaml` | Robotics: modules and planned topics |
+| The text, pictures, videos and links of a topic | `src/content/robotics/topics/<slug>/index.mdx` | Robotics: topic text |
+| Its questions and quiz | `practice.yaml` in the same folder | Robotics: questions and quizzes |
+| An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
+| The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
+
+### Write a planned topic
+
+```bash
+npm run new:topic pid-control                              # a topic that a module already lists
+npm run new:topic servo-tuning -- motion "Tuning a servo"  # a topic that no module lists yet
+npm run dev                                                # http://localhost:4321/learn/robotics/pid-control/
+```
+
+The command moves the title, the summary and the videos out of the module file into the new folder. Write the text, then remove
+`draft: true`. Until then the live site keeps listing it as planned, with its videos. To move a topic to another module, move its
+line in the module files. Its address stays the same.
+
+### What you can put in a topic
+
+| Write | It shows |
+| --- | --- |
+| `<Photo k="hq-camera" />` | A picture from `images:` at the top of the file, with its caption, credit and licence |
+| `<BeforeAfter … />` | Two pictures with a slider between them |
+| `<Check id="first-check" />` | A quick question from `practice.yaml` |
+| `<Note title="…">…</Note>` | Something extra that a reader can skip |
+| `<Rule title="…">…</Rule>` | The one thing to remember |
+| `<Formula … />`, `<Table>…</Table>` | A formula with its symbols explained, and a table |
+| `<FovLab />`, `<PickerLab />`, … | The interactive figures. The full list is in `src/components/robotics/mdx.ts` |
+
+The quiz at the end, the links and the videos appear by themselves. Look at `topics/choosing-a-camera/index.mdx` for an example of
+each.
+
+### Keep it true
+
+- Use pictures you made, or ones with a free licence. `credit` and `license` are required and the page shows them.
+- Never change the `id` of a published question: the statistics and the readers' saved answers use it.
+- `correct` counts from 1, and the site shuffles the answers. Avoid "all of the above".
+- Run code before you publish it, and check prices, models and library versions when you update a topic.
+
 ## Everything else
 
 | I want to… | Edit |
@@ -258,5 +304,6 @@ which chapter and what is different, and the live site stays as it was.
 | Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |
 | Add the analytics key to the admin sign-in | `npm run admin:analytics`, then commit `public/admin/credentials.json` |
 | Edit or add EGX course chapters | `src/content/egx-guide/`, `npm run new:chapter "Title"`, or /admin (see above) |
+| Edit or add topics of the robotics reference | `src/content/robotics/`, `npm run new:topic <slug>`, or /admin (see above) |
 
 Drafts (`draft: true`) show up in `npm run dev` but are not published. All frontmatter is checked by `src/content.config.ts`, so a typo fails the build with a clear message instead of breaking the live site.

@@ -1,0 +1,26 @@
+title: "Sensors and signals"
+summary: "Measure the world, then clean up what you measured."
+order: 6
+part: lidar
+topics:
+  - slug: choosing-sensors
+    title: "Choosing sensors"
+    summary: "Encoders, IMUs, distance sensors and LiDAR: what each one really measures."
+    videos:
+      - title: "Sensors"
+        url: https://www.youtube.com/watch?v=DKQU64hH3yQ
+  - slug: signals
+    title: "Signals and sampling"
+    summary: "Frequency, sampling rate and aliasing."
+    videos:
+      - title: "Intro to signals"
+        url: https://www.youtube.com/watch?v=vKmaV_dVF_w
+  - slug: filters
+    title: "Filters"
+    summary: "Low-pass, high-pass, and the delay each one costs you."
+    videos:
+      - title: "Filters basics"
+        url: https://www.youtube.com/watch?v=GcD_I-sWTj4
+  - slug: sensor-fusion
+    title: "Sensor fusion"
+    summary: "Combine sensors that are each wrong in a different way."

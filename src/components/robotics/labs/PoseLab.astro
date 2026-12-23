@@ -1,0 +1,58 @@
+---
+/** An AprilTag in 3D: how angle, size and distance change what the camera has to work with. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pose" title="Turn the tag" hint="Move it away until the squares get too small to read. The three arrows are the pose: where the tag is, and which way it faces." alt="An AprilTag seen in perspective, with three arrows for its axes." ratio={1.5}>
+  <Slider k="yaw" label="Turned left or right" min={-80} max={80} value={-32} unit="°" />
+  <Slider k="pitch" label="Tilted up or down" min={-70} max={70} value={18} unit="°" />
+  <Slider k="z" label="Distance" min={0.3} max={8} value={0.7} unit=" m" digits={1} log />
+  <Slider k="size" label="Tag size" min={3} max={40} value={16} unit=" cm" />
+  <Out slot="outs" k="px" label="Pixels per square" />
+  <Out slot="outs" k="read" label="Can it be read?" />
+  <Out slot="outs" k="err" label="Distance error" />
+</Lab>
+
+<script>
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { rotate } from '@/lib/robotics/optics';
+  /** Tag 7 of the family 36h11, with its black border. 1 is white. */
+  const tag = ['00000000', '00010100', '01110000', '00111010', '00010100', '00110000', '00010000', '00000000'];
+  /** A 1280 px wide camera with a 70° view. */
+  const focal = 914;
+  defineLab('pose', ({ ctx, w, h, n, c, out, text }) => {
+    const size = n.size! / 100;
+    const k = w / 1280;
+    const P = (x: number, y: number, z = 0): [number, number] => {
+      const [a, b, d] = rotate([x * size, y * size, z * size], n.yaw!, n.pitch!);
+      return [w / 2 + ((focal * a) / (n.z! + d)) * k, h / 2 + ((focal * b) / (n.z! + d)) * k];
+    };
+    const quad = (x: number, y: number, s: number, color: string) => {
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      for (const [a, b] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) ctx.lineTo(...P(x + a * s, y + b * s));
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+    quad(-0.625, -0.625, 1.25, '#ffffff');
+    tag.forEach((row, j) => [...row].forEach((v, i) => quad(-0.5 + i / 8, -0.5 + j / 8, 1 / 8, v === '1' ? '#ffffff' : '#101418')));
+    ctx.lineWidth = 3.5;
+    const o = P(0, 0);
+    ([[0.75, 0, 0, c.bad, 'x'], [0, 0.75, 0, c.good, 'y'], [0, 0, -0.75, c.measure, 'z']] as const).forEach(([x, y, z, color, name]) => {
+      const e = P(x, y, z);
+      ctx.strokeStyle = color;
+      if (Math.hypot(e[0] - o[0], e[1] - o[1]) > 6) arrow(ctx, ...o, ...e, 11);
+      text(name, e[0] + 8, e[1] - 8, { color: c.ink, weight: 700, size: 16 });
+    });
+    const seen = (focal * size * Math.cos((n.yaw! * Math.PI) / 180) * Math.cos((n.pitch! * Math.PI) / 180)) / n.z!;
+    const cell = seen / 8;
+    out('px', cell.toFixed(1), cell < 3 ? 'bad' : '');
+    out('read', cell < 2.5 ? 'No' : cell < 4 ? 'Only when sharp' : 'Yes', cell < 2.5 ? 'bad' : cell < 4 ? '' : 'good');
+    const err = (n.z! * 0.3) / ((focal * size) / n.z!);
+    out('err', `± ${err < 0.01 ? (err * 1000).toFixed(1) + ' mm' : (err * 100).toFixed(1) + ' cm'}`);
+  });
+</script>

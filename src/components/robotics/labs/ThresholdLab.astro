@@ -1,0 +1,73 @@
+---
+/** One slider, two kinds of mistake. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="threshold" title="One slider, two kinds of mistake" hint="Each dot is one detection, placed by the model's confidence. Set the threshold for a robot that must never miss a person, then for one that must never stop without a reason." alt="Detections placed along a confidence axis, real objects above and false alarms below, with a movable threshold." ratio={1.9}>
+  <Slider k="t" label="Confidence threshold" min={0} max={0.95} value={0.5} step={0.01} digits={2} />
+  <Out slot="outs" k="p" label="Precision" />
+  <Out slot="outs" k="r" label="Recall" />
+  <Out slot="outs" k="fp" label="False alarms" />
+  <Out slot="outs" k="fn" label="Missed objects" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { precisionRecall, type Detection } from '@/lib/robotics/optics';
+  const real = [0.22, 0.31, 0.38, 0.44, 0.52, 0.55, 0.58, 0.63, 0.66, 0.69, 0.71, 0.74, 0.76, 0.79, 0.81, 0.83, 0.85, 0.87, 0.88, 0.9, 0.91, 0.93, 0.94, 0.96];
+  const wrong = [0.06, 0.09, 0.12, 0.14, 0.17, 0.19, 0.23, 0.26, 0.29, 0.34, 0.41, 0.48, 0.57, 0.68];
+  const all: Detection[] = [...real.map((score) => ({ score, real: true })), ...wrong.map((score) => ({ score, real: false }))];
+  defineLab('threshold', ({ ctx, w, h, n, c, out, text }) => {
+    const pad = 20;
+    const X = (v: number) => pad + v * (w - pad * 2);
+    const mid = h * 0.5;
+    const cut = X(n.t!);
+    ctx.fillStyle = c.raised;
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(cut, 0, w - cut, h - 34);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = c.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, mid);
+    ctx.lineTo(w - pad, mid);
+    ctx.stroke();
+    text('Real objects', pad, 24, { color: c.ink, weight: 700 });
+    text('Nothing there', pad, mid + 26, { color: c.ink, weight: 700 });
+    const r = Math.max(5, Math.min(9, w / 80));
+    all.forEach((d, i) => {
+      const kept = d.score >= n.t!;
+      const y = (d.real ? mid * 0.62 : mid * 1.58) + ((i % 3) - 1) * r * 2.3;
+      const good = kept === d.real;
+      ctx.fillStyle = ctx.strokeStyle = good ? (d.real ? c.good : c.ink3) : c.bad;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (good) {
+        ctx.arc(X(d.score), y, d.real ? r : r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Mistakes are crosses, so they show without colour too.
+        ctx.moveTo(X(d.score) - r * 0.8, y - r * 0.8);
+        ctx.lineTo(X(d.score) + r * 0.8, y + r * 0.8);
+        ctx.moveTo(X(d.score) + r * 0.8, y - r * 0.8);
+        ctx.lineTo(X(d.score) - r * 0.8, y + r * 0.8);
+        ctx.stroke();
+      }
+    });
+    ctx.strokeStyle = c.signal;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cut, 0);
+    ctx.lineTo(cut, h - 34);
+    ctx.stroke();
+    text('kept', cut + 8, h - 44, { color: c.signal, weight: 700 });
+    for (const v of [0, 0.5, 1]) text(String(v), X(v), h - 12, { align: 'center', size: 13 });
+    const q = precisionRecall(all, n.t!);
+    out('p', `${Math.round(q.precision * 100)}%`);
+    out('r', `${Math.round(q.recall * 100)}%`);
+    out('fp', String(q.fp), q.fp ? 'bad' : 'good');
+    out('fn', String(q.fn), q.fn ? 'bad' : 'good');
+  });
+</script>

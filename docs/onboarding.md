@@ -39,19 +39,19 @@ a chapter range past the last chapter) fails the build with a message that names
 ```
 src/
 ├── data/            ← WHAT the site says: profile, navigation, taxonomy, page text, analytics settings (JSON)
-├── content/         ← long-form entries, one folder each: projects/, labs/, articles/, books/, egx-guide/
+├── content/         ← long-form entries, one folder each: projects/, labs/, articles/, books/, egx-guide/, robotics/
 ├── content.config.ts← the schema every content entry must match
 ├── config/site.ts   ← loads src/data/*.json and gives it TypeScript types (no values of its own)
-├── lib/             ← pure logic, no Astro: books/progress.ts, analytics/*, egx/* (all unit-tested)
+├── lib/             ← pure logic, no Astro: books/progress.ts, analytics/*, egx/*, robotics/* (all unit-tested)
 ├── utils/           ← helpers that read collections: getBooks(), getProjects(), url(), dates
-├── components/      ← UI pieces (.astro). books/ and egx/ group feature-specific ones
-├── layouts/         ← BaseLayout (portfolio) and GuideLayout (EGX guide)
+├── components/      ← UI pieces (.astro). books/, egx/ and robotics/ group feature-specific ones
+├── layouts/         ← BaseLayout (portfolio) and GuideLayout (EGX guide), RoboticsLayout (robotics reference)
 ├── pages/           ← routes. The file path is the URL: pages/books/[slug].astro → /books/<slug>
 ├── i18n/egx/        ← the EGX course's button labels, in both languages
 └── styles/          ← global.css (theme, accent colour) and egx.css
 public/              ← copied as-is: images, CV, certificates, logos, /admin (editor + sign-in)
 scripts/             ← npm run new:*, admin:setup, admin:analytics, admin:sync
-tests/               ← mirrors src/: books/, analytics/, admin/, egx/, architecture/ (fitness functions)
+tests/               ← mirrors src/: books/, analytics/, admin/, egx/, robotics/, architecture/ (fitness functions)
 docs/                ← you are here
 ```
 

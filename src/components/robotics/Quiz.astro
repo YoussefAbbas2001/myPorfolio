@@ -1,0 +1,165 @@
+---
+/** The quiz at the end of a topic, one question at a time. Added by the page when practice.yaml has a "quiz" list. */
+import type { Question } from '@/lib/robotics/practice';
+interface Props {
+  questions: Question[];
+}
+const { questions } = Astro.props;
+---
+
+<section class="qz" data-quiz data-questions={JSON.stringify(questions)} aria-labelledby="quiz-title">
+  <h2 class="r-title" id="quiz-title">Test yourself</h2>
+  <div data-intro>
+    <p>{questions.length} questions. You see why after each answer.</p>
+    <button type="button" class="r-btn r-btn--main" data-start>Start the quiz</button>
+  </div>
+  <div data-stage hidden>
+    <ol class="qz__dots" aria-hidden="true">{questions.map(() => <li></li>)}</ol>
+    <p class="qz__q" data-q tabindex="-1"></p>
+    <div class="r-options" data-options></div>
+    <div aria-live="polite"><p class="qz__why" data-why hidden><strong class="r-verdict"></strong> <span></span></p></div>
+    <button type="button" class="r-btn r-btn--main" data-next hidden></button>
+  </div>
+  <div data-result hidden>
+    <p class="qz__score r-title" data-score tabindex="-1"></p>
+    <p data-message></p>
+    <button type="button" class="r-btn" data-again>Try again</button>
+  </div>
+</section>
+
+<style>
+  .qz {
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1.1rem;
+    line-height: 1.55;
+  }
+  h2 {
+    font-size: 1.7rem;
+  }
+  [data-intro] p,
+  [data-message] {
+    margin: 0.5rem 0 1.2rem;
+    color: var(--r-ink-2);
+  }
+  .qz__dots {
+    display: flex;
+    gap: 0.4rem;
+    margin: 1rem 0 1.2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .qz__dots li {
+    width: 2rem;
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: var(--r-raised);
+  }
+  .qz__dots :global(.is-now) {
+    background: var(--r-ink-3);
+  }
+  .qz__dots :global(.is-right) {
+    background: var(--r-good);
+  }
+  .qz__dots :global(.is-wrong) {
+    background: var(--r-bad);
+  }
+  .qz__q {
+    margin: 0 0 1rem;
+    max-width: 47rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+    outline: none;
+  }
+  .r-options {
+    max-width: 47rem;
+  }
+  .qz__why {
+    margin: 1rem 0 0;
+    max-width: 47rem;
+  }
+  [data-next] {
+    margin-top: 1.2rem;
+  }
+  .qz__score {
+    margin: 1.2rem 0 0;
+    font-size: 2.2rem;
+    outline: none;
+  }
+</style>
+
+<script>
+  import { answered, emit, onPageLoad, shuffle, store } from '@/lib/robotics/browser';
+  import type { Question } from '@/lib/robotics/practice';
+
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
+      const questions = JSON.parse(root.dataset.questions!) as Question[];
+      const $ = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+      const dots = [...root.querySelectorAll('.qz__dots li')];
+      const best = `robotics:quiz:${document.documentElement.dataset.topic}`;
+      let index = 0;
+      let score = 0;
+      const show = (name: 'intro' | 'stage' | 'result') => ['intro', 'stage', 'result'].forEach((x) => ($(x).hidden = x !== name));
+
+      const ask = () => {
+        const q = questions[index]!;
+        dots[index]!.className = 'is-now';
+        $('q').textContent = q.q;
+        $('why').hidden = $('next').hidden = true;
+        $('options').replaceChildren(
+          ...shuffle(q.options.map((text, i) => ({ text, n: i + 1 }))).map(({ text, n }) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'r-option';
+            b.value = String(n);
+            b.textContent = text;
+            b.addEventListener('click', () => answer(n));
+            return b;
+          }),
+        );
+        $('q').focus({ preventScroll: true });
+      };
+      const answer = (choice: number) => {
+        const q = questions[index]!;
+        const right = choice === q.correct;
+        if (right) score++;
+        $('options').querySelectorAll('button').forEach((b) => {
+          b.disabled = true;
+          if (Number(b.value) === q.correct) b.classList.add('is-right');
+          else if (Number(b.value) === choice) b.classList.add('is-wrong');
+        });
+        dots[index]!.className = right ? 'is-right' : 'is-wrong';
+        const [verdict, why] = $('why').children as unknown as [HTMLElement, HTMLElement];
+        verdict.textContent = right ? 'Correct.' : 'Not quite.';
+        verdict.dataset.right = String(right);
+        why.textContent = q.why;
+        $('why').hidden = $('next').hidden = false;
+        $('next').textContent = index === questions.length - 1 ? 'See my score' : 'Next question';
+        answered('quiz', q.id, choice, right);
+      };
+      const start = () => {
+        index = score = 0;
+        dots.forEach((d) => (d.className = ''));
+        show('stage');
+        emit('start', {});
+        ask();
+      };
+      $('start').addEventListener('click', start);
+      $('again').addEventListener('click', start);
+      $('next').addEventListener('click', () => {
+        if (++index < questions.length) return ask();
+        const before = store.get<number | null>(best, null);
+        store.set(best, Math.max(score, before ?? 0));
+        show('result');
+        $('score').textContent = `${score} of ${questions.length}`;
+        $('message').textContent =
+          score === questions.length ? 'All correct. You can use this topic on a real robot.' : score >= questions.length / 2 ? 'Good. Read again the parts you missed, then try once more.' : 'Read the topic once more, and play with the figures. Then try again.';
+        $('score').focus({ preventScroll: true });
+        emit('quiz', { score, total: questions.length, first: before === null });
+      });
+    }),
+  );
+</script>

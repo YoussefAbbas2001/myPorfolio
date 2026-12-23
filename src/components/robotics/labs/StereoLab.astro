@@ -1,0 +1,97 @@
+---
+/** Depth from two views, and how the error grows with distance. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="stereo" title="Two eyes and one point" hint="Move the point from 1 m to 10 m. The shift between the two pictures shrinks, and the blue band shows where the point could really be." alt="A top view of two cameras that see the same point, with a band for the depth uncertainty, and the two pictures with the point shifted between them." ratio={1.6}>
+  <Slider k="z" label="Distance" min={0.3} max={20} value={3} unit=" m" digits={1} log />
+  <Slider k="b" label="Baseline between the cameras" min={3} max={30} value={12} unit=" cm" />
+  <Slider k="f" label="Focal length" min={300} max={1500} value={700} step={10} unit=" px" />
+  <Slider k="e" label="Matching error" min={0.05} max={1} value={0.25} step={0.05} unit=" px" digits={2} />
+  <Out slot="outs" k="d" label="Disparity" />
+  <Out slot="outs" k="err" label="Depth error" />
+  <Out slot="outs" k="pct" label="Of the distance" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { depthError, disparity } from '@/lib/robotics/optics';
+  defineLab('stereo', ({ ctx, w, h, n, c, out, text }) => {
+    const b = n.b! / 100;
+    const d = disparity(n.f!, b, n.z!);
+    const err = depthError(n.f!, b, n.z!, n.e!);
+    const x0 = 34;
+    const plan = h * 0.6;
+    const cy = plan * 0.47;
+    // A square-root axis keeps both 0.5 m and 20 m readable.
+    const X = (z: number) => x0 + Math.sqrt(Math.max(0, z) / 24) * (w - x0 - 14);
+    const eye = 14 + n.b! * 1.6;
+    ctx.strokeStyle = c.line;
+    ctx.lineWidth = 1;
+    for (const z of [1, 2, 5, 10, 20]) {
+      ctx.beginPath();
+      ctx.moveTo(X(z), 6);
+      ctx.lineTo(X(z), plan - 24);
+      ctx.stroke();
+      text(`${z} m`, X(z), plan - 8, { align: 'center', size: 13 });
+    }
+    const [near, far] = [X(n.z! - err), Math.min(w, X(n.z! + err))];
+    ctx.fillStyle = c.measure;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    ctx.roundRect(near, cy - 26, Math.max(3, far - near), 52, 6);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = c.signal;
+    ctx.lineWidth = 1.75;
+    for (const q of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x0, cy + q * eye);
+      ctx.lineTo(X(n.z!), cy);
+      ctx.stroke();
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.roundRect(x0 - 24, cy + q * eye - 9, 20, 18, 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = c.signal;
+    ctx.beginPath();
+    ctx.arc(X(n.z!), cy, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // The two pictures, 1280 px wide, with the point where each camera sees it.
+    const pw = (w - 48) / 2;
+    const ph = h - plan - 40;
+    const py = plan + 8;
+    const spot = [0.5 + d / 2 / 1280, 0.5 - d / 2 / 1280];
+    spot.forEach((s, i) => {
+      const px = 16 + i * (pw + 16);
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 6);
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(px + spot[0]! * pw, py);
+      ctx.lineTo(px + spot[0]! * pw, py + ph);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = c.signal;
+      ctx.beginPath();
+      ctx.arc(px + s * pw, py + ph / 2, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      text(i ? 'Right picture' : 'Left picture', px + pw / 2, h - 10, { align: 'center' });
+    });
+    out('d', d > 1280 ? 'Too close' : `${d < 10 ? d.toFixed(1) : Math.round(d)} px`, d > 1280 ? 'bad' : '');
+    out('err', err < 1 ? `± ${err < 0.01 ? (err * 1000).toFixed(1) + ' mm' : (err * 100).toFixed(1) + ' cm'}` : `± ${err.toFixed(1)} m`);
+    const pct = (err / n.z!) * 100;
+    out('pct', `${pct < 1 ? pct.toFixed(2) : pct.toFixed(1)}%`, pct > 5 ? 'bad' : pct < 1 ? 'good' : '');
+  });
+</script>

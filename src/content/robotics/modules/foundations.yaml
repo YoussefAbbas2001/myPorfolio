@@ -1,0 +1,23 @@
+title: "Start here: how a robot works"
+summary: "Sense, think, act, and how the parts of a real robot fit together. Read this first if you are new."
+order: 1
+part: robot
+topics:
+  - slug: what-is-a-robot
+    title: "What makes a machine a robot"
+    summary: "The sense, think, act loop, and the main kinds of robots."
+    videos:
+      - title: "Introduction to robotics"
+        url: https://www.youtube.com/watch?v=ixVDgCh9-5I
+  - slug: anatomy-of-a-robot
+    title: "The anatomy of a robot"
+    summary: "Follow one command from the battery to the wheels, and see which part does what."
+  - slug: breaking-down-a-problem
+    title: "Breaking a problem down"
+    summary: "Turn a task into a flowchart, then into steps a machine can follow."
+    videos:
+      - title: "Flowcharts and problem solving"
+        url: https://www.youtube.com/watch?v=oMjgf7bB9tk
+  - slug: from-requirements-to-parts
+    title: "From requirements to parts"
+    summary: "Decide what the robot must do before you buy anything."
