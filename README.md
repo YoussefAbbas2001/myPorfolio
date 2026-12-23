@@ -18,7 +18,7 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx`: 12 chapters, one folder each
 - **Robotics reference** at `/learn/robotics`: nine modules drawn on one robot, with topics that stand alone, so each can be sent as a link. The computer vision module is written, with interactive figures and quizzes
 - **Analytics** in admin mode at `/admin/analytics`: visitors over time, top pages, referrers, countries, devices, clicks on the CV and links, busiest hours, and pages nobody opened (cookie-free, via GoatCounter)
-- **Course analytics** in admin mode at `/admin/learning`: for each course chapter, how many readers opened it, read to the end, started and finished the quiz, their score spread, which questions they get wrong, and which chapters stick in the final quiz
+- **Course analytics** in admin mode at `/admin/learning`, for the EGX course and the robotics reference: for each chapter or topic, how many readers opened it, read to the end, started and finished the quiz, their score spread, which questions they get wrong, and which chapters stick in the final quiz
 - **Data separate from code**: profile, menus, categories, shelves and page text live in `src/data/*.json`, so the site can be re-used for someone else
 - **Auto-deploy** to GitHub Pages on every push to `master`, plus a CI build on every pull request
 
