@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRoom, cast, hitDisc, hitWall, patrol } from '../../src/lib/hero/lidar.ts';
+import { buildRoom, cast, hitDisc, hitWall, patrol, planLap } from '../../src/lib/hero/lidar.ts';
 
 const o = { x: 0, y: 0 };
 
@@ -37,5 +37,18 @@ test('scan points stay inside the hero at every screen size', () => {
 });
 
 test('the patrolling robot keeps clear of the middle, where the text is', () => {
-  for (let t = 0; t < 26; t++) assert.ok(patrol(t, 1920, 860).x > 1920 * 0.76);
+  const lap = planLap(1920, 860, []);
+  assert.ok(lap);
+  for (let t = 0; t < 26; t++) assert.ok(patrol(t, lap).x > 1920 * 0.76);
+});
+
+test('the lap shrinks to stay above text that reaches the right side', () => {
+  const text = { left: 151, right: 1215, top: 433, bottom: 780 };
+  const lap = planLap(1366, 901, [text]);
+  assert.ok(lap);
+  for (let t = 0; t < 26; t++) assert.ok(patrol(t, lap).y + 24 < text.top);
+});
+
+test('there is no robot when text leaves no room for it', () => {
+  assert.equal(planLap(1366, 901, [{ left: 100, right: 1300, top: 220, bottom: 800 }]), null);
 });

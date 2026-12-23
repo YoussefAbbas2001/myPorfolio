@@ -11,8 +11,8 @@ pages that fill a PC screen, and a bookshelf that leads with technical books.
 ## Decision
 
 - **One idea, used twice.** Detector brackets mark the current menu tab and the face in the photo. Nothing else uses them.
-- **The animation stays out of the way.** `LidarField` draws a slow 2D LiDAR scan at the sides of the hero and never over
-  `[data-lidar-avoid]` elements. The detection on the photo plays once, then only on hover or tap. Both stop for
+- **The animation stays out of the way.** `LidarField` draws a slow 2D LiDAR scan at the sides of the home hero and the top of
+  the About page, and never over `[data-lidar-avoid]` elements; the robot's lap shrinks to stay clear of them too. The detection on the photo plays once, then only on hover or tap. Both stop for
   visitors who prefer reduced motion, and the scan pauses off-screen. No library is used; the ray maths is in
   `src/lib/hero/lidar.ts` and tested.
 - **Width.** `container-page` and `container-wide` grow to 132rem. Long text stays readable because project and article
