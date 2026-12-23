@@ -1,0 +1,121 @@
+---
+/** Two versions of one picture with a handle to drag between them: <BeforeAfter a="off" b="on" labels={['Off', 'On']} /> */
+import { getImage } from 'astro:assets';
+import { topicOfPage } from '@/utils/robotics';
+import { findImage } from './images';
+import Credit from './Credit.astro';
+
+interface Props {
+  /** Keys in the topic's "images" list. */
+  a: string;
+  b: string;
+  labels: [string, string];
+  id: string;
+}
+const { a, b, labels, id } = Astro.props;
+const topic = await topicOfPage(Astro.url.pathname);
+const pair = [findImage(topic, a), findImage(topic, b)] as const;
+const [first, second] = await Promise.all(pair.map((i) => getImage({ src: i.src, width: Math.min(1400, i.src.width) })));
+---
+
+<figure class="ba" data-before-after={id}>
+  <div class="ba__stage" style={`aspect-ratio:${pair[0].src.width}/${pair[0].src.height}`}>
+    <img src={first!.src} alt={pair[0].alt} loading="lazy" />
+    <img src={second!.src} alt={pair[1].alt} loading="lazy" class="ba__top" />
+    <span class="ba__label">{labels[0]}</span>
+    <span class="ba__label ba__label--b">{labels[1]}</span>
+    <span class="ba__line" aria-hidden="true"></span>
+    <input type="range" min="0" max="100" value="50" aria-label={`Compare: ${labels[0]} on the left, ${labels[1]} on the right`} />
+  </div>
+  <figcaption>{pair[1].caption} <Credit image={pair[1]} /></figcaption>
+</figure>
+
+<style>
+  .ba {
+    --x: 50%;
+    margin: 0.6rem 0 2rem;
+  }
+  .ba__stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.8rem;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .ba__top {
+    clip-path: inset(0 0 0 var(--x));
+  }
+  .ba__line {
+    position: absolute;
+    inset-block: 0;
+    left: var(--x);
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--r-signal-fill);
+  }
+  .ba__line::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2.2rem;
+    height: 2.2rem;
+    translate: -50% -50%;
+    border: 4px solid var(--r-signal-fill);
+    border-radius: 50%;
+    background: #fff;
+  }
+  .ba__label {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    padding: 0.2rem 0.65rem;
+    border-radius: 0.4rem;
+    background: rgb(10 20 30 / 0.78);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .ba__label--b {
+    left: auto;
+    right: 0.8rem;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  .ba__stage:has(input:focus-visible) {
+    outline: 3px solid var(--r-signal);
+    outline-offset: 3px;
+  }
+  figcaption {
+    margin-top: 0.6rem;
+    color: var(--r-ink-2);
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-before-after]').forEach((root) => {
+      let used = false;
+      root.querySelector('input')!.addEventListener('input', (e) => {
+        root.style.setProperty('--x', `${(e.target as HTMLInputElement).value}%`);
+        if (!used) emit('figure', { id: root.dataset.beforeAfter! });
+        used = true;
+      });
+    }),
+  );
+</script>

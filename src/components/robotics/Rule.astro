@@ -1,0 +1,30 @@
+---
+/** The rule of thumb or formula worth remembering. */
+interface Props {
+  title?: string;
+}
+const { title = 'Rule of thumb' } = Astro.props;
+---
+
+<div class="ru">
+  <p class="ru__title">{title}</p>
+  <slot />
+</div>
+
+<style>
+  .ru {
+    margin: 0.4rem 0 1.8rem;
+    max-width: 47rem;
+    padding: 1.1rem 1.4rem;
+    border-radius: 0.8rem;
+    background: color-mix(in oklab, var(--r-signal-fill) 13%, var(--r-surface));
+  }
+  .ru :global(p) {
+    margin: 0.35em 0 0;
+  }
+  .ru .ru__title {
+    margin: 0;
+    color: var(--r-signal);
+    font-weight: 700;
+  }
+</style>

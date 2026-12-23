@@ -1,0 +1,23 @@
+title: "PCB design"
+summary: "Turn a working breadboard into a board you can order and trust."
+order: 3
+part: board
+topics:
+  - slug: pcb-overview
+    title: "From circuit to board"
+    summary: "What is inside a PCB, and the path from schematic to layout."
+    videos:
+      - title: "PCB overview and circuit design"
+        url: https://www.youtube.com/watch?v=iqTiKzZ4MZw
+  - slug: altium-fundamentals
+    title: "Altium fundamentals"
+    summary: "Libraries, schematic, layout and the output files."
+    videos:
+      - title: "Altium fundamentals"
+        url: https://www.youtube.com/watch?v=1QZ_tPBW3q8
+  - slug: pcb-product-design
+    title: "A board as a product"
+    summary: "Connectors, enclosure, testing and making more than one."
+    videos:
+      - title: "PCB product design"
+        url: https://www.youtube.com/watch?v=38_dWFDqsb4

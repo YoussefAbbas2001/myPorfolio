@@ -7,7 +7,7 @@
 import { url } from '@/utils';
 
 export interface EditTarget {
-  collection: 'articles' | 'projects' | 'labs' | 'books' | 'courses' | 'papers';
+  collection: 'articles' | 'projects' | 'labs' | 'books' | 'courses' | 'papers' | 'robotics-topics' | 'robotics-modules';
   id: string;
 }
 interface Props {
@@ -15,8 +15,9 @@ interface Props {
 }
 const { edit } = Astro.props;
 const admin = url('/admin/');
-// Every entry is a folder with an index file, and the editor names it by both.
-const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${edit.id}/index` : undefined;
+// Every entry is a folder with an index file, and the editor names it by both. Robotics modules are single files.
+const entryName = edit && (edit.collection === 'robotics-modules' ? edit.id : `${edit.id}/index`);
+const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${entryName}` : undefined;
 const newLinks = [
   { label: 'Article', href: `${admin}#/collections/articles/new` },
   { label: 'Book', href: `${admin}#/collections/books/new` },

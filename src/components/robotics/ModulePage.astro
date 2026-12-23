@@ -1,0 +1,79 @@
+---
+/** A module: what it covers and its topics, beside the part of the robot it is about. */
+import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import RobotCloud from './RobotCloud.astro';
+import TopicLine from './TopicLine.astro';
+import type { OutlineModule } from '@/lib/robotics/outline';
+import { url } from '@/utils';
+import { getReference, roboticsPath } from '@/utils/robotics';
+
+interface Props {
+  module: OutlineModule;
+}
+const { module } = Astro.props;
+const { modules } = await getReference();
+const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
+---
+
+<RoboticsLayout title={module.title} description={module.summary} module={module.slug} edit={{ collection: 'robotics-modules', id: module.slug }}>
+  <section class="mp r-wrap">
+    <RobotCloud part={module.part} zoom />
+    <div class="mp__robot" data-cloud-anchor></div>
+    <div class="mp__text">
+      <h1 class="r-title">{module.title}</h1>
+      <p class="mp__lead">{module.summary}</p>
+      <ul>{module.topics.map((t) => <TopicLine topic={t} />)}</ul>
+      {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next module: {next.title}</a>}
+    </div>
+  </section>
+</RoboticsLayout>
+
+<style>
+  .mp {
+    position: relative;
+    display: grid;
+    gap: 1rem clamp(2rem, 5vw, 6rem);
+    overflow: clip;
+  }
+  .mp__robot {
+    height: 34svh;
+    min-height: 15rem;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .mp__text {
+    position: relative;
+    padding-bottom: 3rem;
+  }
+  h1 {
+    font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.5rem);
+  }
+  .mp__lead {
+    margin: 0.9rem 0 2.2rem;
+    max-width: 40rem;
+    color: var(--r-ink-2);
+    font-size: 1.2rem;
+    line-height: 1.55;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.7rem 2.8rem;
+    margin: 0 0 2.8rem;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 1000px) {
+    .mp {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      min-height: calc(100svh - 4rem);
+    }
+    .mp__text {
+      order: -1;
+      padding-top: clamp(2rem, 7vh, 5rem);
+    }
+    .mp__robot {
+      height: calc(100svh - 6rem);
+    }
+  }
+</style>

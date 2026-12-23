@@ -1,0 +1,96 @@
+---
+/** How focal length and distance set the size of the image on the sensor. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pinhole" title="From the scene to the sensor" hint="Move the object away, then bring it back to the same size with a longer lens." alt="A side view: light from a one metre tall object crosses at the lens and forms a small upside-down image on the sensor." ratio={2.1}>
+  <Slider k="z" label="Distance to the object" min={0.5} max={10} value={2} unit=" m" digits={1} log />
+  <Slider k="f" label="Focal length" min={2} max={25} value={6} step={0.5} unit=" mm" digits={1} />
+  <Out slot="outs" k="size" label="Image of a 1 m object" />
+  <Out slot="outs" k="px" label="On 3.45 µm pixels" />
+</Lab>
+
+<script>
+  import { defineLab, ruler } from '@/lib/robotics/lab';
+  defineLab('pinhole', ({ ctx, w, h, n, c, out, text }) => {
+    const mid = h * 0.47;
+    const lens = w * 0.68;
+    const obj = lens - (0.13 + 0.5 * (Math.log(n.z! / 0.5) / Math.log(20))) * w;
+    const sensor = lens + (0.05 + 0.2 * ((n.f! - 2) / 23)) * w;
+    const tall = h * 0.27;
+    const scale = Math.min(1.45, (n.f! / n.z!) * 0.17);
+    const img = Math.max(2, tall * scale);
+
+    ctx.strokeStyle = c.line;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.moveTo(w * 0.03, mid);
+    ctx.lineTo(w * 0.97, mid);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Rays through the middle of the lens go straight.
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = c.signal;
+      ctx.globalAlpha = 0.1;
+      ctx.beginPath();
+      ctx.moveTo(obj, mid + s * tall);
+      ctx.lineTo(lens, mid);
+      ctx.lineTo(obj, mid);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(sensor, mid - s * img);
+      ctx.lineTo(lens, mid);
+      ctx.lineTo(sensor, mid);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.signal;
+      ctx.beginPath();
+      ctx.moveTo(obj, mid + s * tall);
+      ctx.lineTo(lens, mid);
+      ctx.lineTo(sensor, mid - s * img);
+      ctx.stroke();
+    }
+    // The object: an arrow, so up and down are clear.
+    const figure = (x: number, size: number, up: number) => {
+      ctx.strokeStyle = ctx.fillStyle = c.ink;
+      ctx.lineWidth = Math.max(2, Math.min(5, size / 14));
+      ctx.beginPath();
+      ctx.moveTo(x, mid + size * up);
+      ctx.lineTo(x, mid - size * up);
+      ctx.stroke();
+      const head = Math.min(14, size * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(x, mid - size * up);
+      ctx.lineTo(x - head * 0.6, mid - (size - head) * up);
+      ctx.lineTo(x + head * 0.6, mid - (size - head) * up);
+      ctx.fill();
+    };
+    figure(obj, tall, 1);
+    figure(sensor, img, -1);
+    ctx.lineWidth = 2;
+    ctx.fillStyle = c.raised;
+    ctx.strokeStyle = c.ink2;
+    ctx.beginPath();
+    ctx.ellipse(lens, mid, Math.max(5, w * 0.012), h * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sensor + 5, mid - h * 0.42);
+    ctx.lineTo(sensor + 5, mid + h * 0.42);
+    ctx.stroke();
+
+    ctx.strokeStyle = c.measure;
+    ctx.lineWidth = 1.5;
+    ruler(ctx, obj, h * 0.89, lens, h * 0.89);
+    ruler(ctx, lens, h * 0.89, sensor, h * 0.89);
+    text('distance', (obj + lens) / 2, h * 0.975, { align: 'center', color: c.measure });
+    text('focal length', (lens + sensor) / 2, h * 0.975, { align: 'center', color: c.measure });
+
+    const mm = n.f! / n.z!;
+    out('size', `${mm.toFixed(2)} mm`);
+    out('px', `${Math.round((mm * 1000) / 3.45).toLocaleString('en-US')} px`);
+  });
+</script>

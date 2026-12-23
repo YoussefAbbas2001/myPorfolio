@@ -1,0 +1,77 @@
+---
+/** How fast water removes each colour. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="water" title="Where the red goes" hint="Count the whole path of the light: from the lamp to the object, and back to the camera. These are values for pure water. Real water is worse." alt="Three curves of the light left after some metres of water. Red falls quickly, green slowly, blue almost not at all. Beside them, the colours of a test card fade." ratio={1.7}>
+  <Slider k="d" label="Path through the water" min={0} max={20} value={4} step={0.5} unit=" m" digits={1} />
+  <Out slot="outs" k="r" label="Red left" />
+  <Out slot="outs" k="g" label="Green left" />
+  <Out slot="outs" k="b" label="Blue left" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { lightLeft } from '@/lib/robotics/optics';
+  /** Absorption of pure water per metre at 650, 550 and 450 nm (Pope and Fry, 1997). */
+  const water = [0.34, 0.0565, 0.0092];
+  const card = [[214, 48, 49], [240, 140, 40], [245, 215, 70], [70, 160, 80], [50, 110, 200], [240, 240, 240]];
+  defineLab('water', ({ ctx, w, h, n, c, out, text }) => {
+    const left = 46;
+    const right = w * 0.7;
+    const top = 16;
+    const bottom = h - 40;
+    const X = (m: number) => left + (m / 20) * (right - left);
+    const Y = (p: number) => bottom - p * (bottom - top);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.line;
+    for (const p of [0, 0.5, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(left, Y(p));
+      ctx.lineTo(right, Y(p));
+      ctx.stroke();
+      text(`${p * 100}%`, left - 8, Y(p), { align: 'right', base: 'middle', size: 13 });
+    }
+    for (const m of [0, 5, 10, 15, 20]) text(`${m}${m === 20 ? ' m' : ''}`, X(m), bottom + 20, { align: 'center', size: 13 });
+    ['Red', 'Green', 'Blue'].forEach((name, i) => {
+      const color = [c.bad, c.good, c.measure][i]!;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let m = 0; m <= 20; m += 0.25) ctx.lineTo(X(m), Y(lightLeft(water[i]!, m)));
+      ctx.stroke();
+      const at = [4.6, 13, 13][i]!;
+      text(name, X(at), Y(lightLeft(water[i]!, at)) + (i === 2 ? 22 : -10), { color: c.ink, weight: 700 });
+      const v = lightLeft(water[i]!, n.d!);
+      ctx.fillStyle = color;
+      ctx.strokeStyle = c.bg;
+      ctx.beginPath();
+      ctx.arc(X(n.d!), Y(v), 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      out('rgb'[i]!, `${v < 0.01 ? '<1' : Math.round(v * 100)}%`);
+    });
+    ctx.strokeStyle = c.ink3;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(X(n.d!), top);
+    ctx.lineTo(X(n.d!), bottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // The test card: in air on the left, through the water on the right.
+    const size = Math.min((bottom - top - 24) / 6, (w - right - 44) / 2);
+    const x0 = w - size * 2 - 10;
+    card.forEach((rgb, i) => {
+      const y = top + 22 + i * size;
+      ctx.fillStyle = `rgb(${rgb.join()})`;
+      ctx.fillRect(x0, y, size - 3, size - 3);
+      ctx.fillStyle = `rgb(${rgb.map((v, k) => Math.round(v * lightLeft(water[k]!, n.d!))).join()})`;
+      ctx.fillRect(x0 + size, y, size - 3, size - 3);
+    });
+    text('Air', x0 + size / 2 - 2, top + 12, { align: 'center', size: 13 });
+    text('Water', x0 + size * 1.5 - 2, top + 12, { align: 'center', size: 13 });
+  });
+</script>

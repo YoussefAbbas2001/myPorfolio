@@ -1,0 +1,50 @@
+checks:
+  - id: square
+    q: "A stereo camera is accurate to 1 cm at 1 m. What do you expect at 4 m?"
+    options:
+      - "About 16 cm"
+      - "About 4 cm"
+      - "About 1 cm"
+    correct: 1
+    why: "The error grows with the square of the distance: 4 × 4 = 16 times."
+  - id: white-wall
+    q: "A robot with passive stereo drives towards a clean white wall. What will the depth picture show?"
+    options:
+      - "Mostly gaps"
+      - "A perfect flat plane"
+      - "The wall too close"
+    correct: 1
+    why: "There is nothing to match on a plain surface. Treat \"no data\" as \"unknown\", never as \"free\"."
+quiz:
+  - id: disparity
+    q: "A point has a disparity of 40 px. You double its distance. What is the disparity now?"
+    options:
+      - "20 px"
+      - "80 px"
+      - "10 px"
+    correct: 1
+    why: "Z = f × B ÷ d, so twice the distance means half the shift."
+  - id: baseline
+    q: "You need better accuracy at 15 m. What helps most?"
+    options:
+      - "A wider baseline"
+      - "A narrower baseline"
+      - "A shorter focal length"
+    correct: 1
+    why: "The error is Z² × e ÷ (f × B). A larger B, or a longer lens, makes it smaller."
+  - id: worse
+    q: "Which surface is most dangerous for stereo matching?"
+    options:
+      - "A fence with identical bars"
+      - "A brick wall in the sun"
+      - "A poster"
+    correct: 1
+    why: "Each bar matches its neighbour just as well, so you get a confident but wrong distance."
+  - id: zero
+    q: "What does a depth of 0 usually mean?"
+    options:
+      - "The sensor has no answer there"
+      - "The object touches the lens"
+      - "The object is infinitely far"
+    correct: 1
+    why: "Most cameras write 0 where they found no match. Leave those pixels out before you average."

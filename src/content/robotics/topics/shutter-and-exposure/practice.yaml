@@ -1,0 +1,58 @@
+checks:
+  - id: leaning-poles
+    q: "You drive past street poles. They are sharp in the picture, but they all lean to one side. What is it?"
+    options:
+      - "Rolling shutter"
+      - "Motion blur"
+      - "Lens distortion"
+    correct: 1
+    why: "Sharp but in the wrong place. The lower rows were read later, when the poles had already moved."
+  - id: gain
+    q: "The picture is dark, and you raise the gain from 1 to 8. What happens to the noise?"
+    options:
+      - "It is multiplied together with the signal"
+      - "It goes away"
+      - "It stays as it was"
+    correct: 1
+    why: "Gain makes the picture brighter, not cleaner. Only more light improves the ratio between the two."
+quiz:
+  - id: limit
+    q: "One pixel covers 1 mm of the scene, which moves at 2 m/s. What is the longest exposure for 1 pixel of blur?"
+    options:
+      - "0.5 ms"
+      - "2 ms"
+      - "5 ms"
+    correct: 1
+    why: "1 mm ÷ 2000 mm/s = 0.0005 s = 0.5 ms."
+  - id: shorter
+    q: "Your drone pictures wobble like jelly. You shorten the exposure, and they still wobble. What next?"
+    options:
+      - "Use a global shutter, or damp the vibration"
+      - "Shorten the exposure again"
+      - "Raise the gain"
+    correct: 1
+    why: "The wobble comes from reading rows at different times. Exposure time doesn’t change that."
+  - id: best-fix
+    q: "What is the best way to allow a shorter exposure?"
+    options:
+      - "Add light"
+      - "Add gain"
+      - "Add megapixels"
+    correct: 1
+    why: "More light keeps the signal strong. Gain also raises the noise, and more megapixels make each pixel smaller."
+  - id: four-times
+    q: "You collect four times the light. How much better is the signal-to-noise ratio?"
+    options:
+      - "Twice as good"
+      - "Four times as good"
+      - "No better"
+    correct: 1
+    why: "Photon noise grows with the square root of the light, so the ratio grows with the square root too."
+  - id: auto
+    q: "Why is automatic exposure a poor choice while driving?"
+    options:
+      - "It picks long exposures without knowing that you move"
+      - "It uses too much power"
+      - "It only works indoors"
+    correct: 1
+    why: "It aims for a bright enough picture. In dim light it does that with a long exposure, which smears everything."

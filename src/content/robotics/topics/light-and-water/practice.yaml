@@ -1,0 +1,50 @@
+checks:
+  - id: outline
+    q: "You must measure the diameter of steel rings on a conveyor. Which light makes it easiest?"
+    options:
+      - "From behind the rings"
+      - "A ring around the lens"
+      - "Room light"
+    correct: 1
+    why: "Light from behind gives a black shape on white, with no texture or reflections to confuse the edge."
+  - id: red-gone
+    q: "At 2 m from the target, with the lamp next to the camera, how much water does the light cross?"
+    options:
+      - "4 m"
+      - "2 m"
+      - "1 m"
+    correct: 1
+    why: "It goes there and back. About a quarter of the red is left after 4 m of pure water."
+quiz:
+  - id: first
+    q: "A detector fails every evening when the sun is low. What do you try first?"
+    options:
+      - "Light the scene yourself"
+      - "Train a larger network"
+      - "Buy more megapixels"
+    correct: 1
+    why: "If the picture is good, everything after it gets easier."
+  - id: hdr
+    q: "When is HDR a poor choice?"
+    options:
+      - "When objects move fast"
+      - "When a window is in view"
+      - "When the scene is still"
+    correct: 1
+    why: "It joins exposures from different moments, so movement leaves double edges."
+  - id: blue
+    q: "Why do pictures under water look blue?"
+    options:
+      - "Water absorbs red light first"
+      - "The camera’s blue pixels are more sensitive in the cold"
+      - "Water glows blue"
+    correct: 1
+    why: "Red is mostly gone after a few metres, green follows slowly, and blue travels furthest."
+  - id: snow
+    q: "Your underwater pictures are full of bright dots. What helps?"
+    options:
+      - "Move the lamps away from the lens"
+      - "Raise the gain"
+      - "Use a longer exposure"
+    correct: 1
+    why: "Particles close to the lens reflect the lamp straight back. With the lamps far to the side, that light misses the lens."

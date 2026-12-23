@@ -1,0 +1,35 @@
+---
+/** A result inside a <Lab>, written by the figure with out('<k>', …). */
+interface Props {
+  k: string;
+  label: string;
+}
+const { k, label } = Astro.props;
+---
+
+<div>
+  <dt>{label}</dt>
+  <dd data-out={k}>…</dd>
+</div>
+
+<style>
+  dt {
+    color: var(--r-ink-2);
+    font-size: 0.95rem;
+  }
+  dd {
+    margin: 0.1rem 0 0;
+    font-family: var(--r-display);
+    font-stretch: 108%;
+    font-size: 1.4rem;
+    font-weight: 640;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  dd[data-tone='good'] {
+    color: var(--r-good);
+  }
+  dd[data-tone='bad'] {
+    color: var(--r-bad);
+  }
+</style>

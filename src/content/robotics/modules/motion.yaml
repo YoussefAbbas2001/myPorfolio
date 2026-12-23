@@ -1,0 +1,22 @@
+title: "Motion and control"
+summary: "Describe where things are, then move them there."
+order: 8
+part: arm
+topics:
+  - slug: transformations
+    title: "Frames and transformations"
+    summary: "Rotation and translation, and why every robot needs a tree of frames."
+    videos:
+      - title: "Transformations, session 1"
+        url: https://www.youtube.com/watch?v=u2AJ8TD0Cgs
+      - title: "Transformations, session 2"
+        url: https://www.youtube.com/watch?v=02WbdQnYXkg
+  - slug: kinematics
+    title: "Kinematics"
+    summary: "From joint angles to gripper position, and back."
+  - slug: pid-control
+    title: "PID control"
+    summary: "Reach the target quickly, without overshooting it."
+  - slug: localization-and-navigation
+    title: "Localization and navigation"
+    summary: "Know where you are on the map, and plan a way through it."

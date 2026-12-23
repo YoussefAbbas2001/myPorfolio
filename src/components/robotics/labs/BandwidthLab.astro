@@ -1,0 +1,48 @@
+---
+/** Does the video fit through the cable? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bandwidth" title="Does it fit through the cable?" hint="Start with one camera, then add more. Change the format when it stops fitting." alt="Bars that show how much of USB 2.0, Gigabit Ethernet, USB 3.0 and MIPI CSI-2 the video uses." ratio={1.75}>
+  <Seg k="res" label="Resolution" value="1920x1080" options={[['640x480', '640 × 480'], ['1280x720', '1280 × 720'], ['1920x1080', '1920 × 1080'], ['4056x3040', '12 MP']]} />
+  <Seg k="fmt" label="Format" value="16" options={[['8', 'Raw or mono, 8 bit'], ['16', 'YUYV, 16 bit'], ['24', 'RGB, 24 bit'], ['1.6', 'MJPEG, about 10 to 1']]} />
+  <Slider k="fps" label="Frame rate" min={5} max={120} value={30} step={5} unit=" fps" />
+  <Slider k="cams" label="Cameras on the same bus" min={1} max={8} value={1} />
+  <Out slot="outs" k="rate" label="Video data" />
+  <Out slot="outs" k="hour" label="One hour on disk" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dataRate } from '@/lib/robotics/optics';
+  /** What you can really use, in MB/s. */
+  const buses: [string, number][] = [['USB 2.0', 40], ['Gigabit Ethernet', 115], ['USB 3.0', 380], ['MIPI CSI-2, 4 lanes', 750]];
+  defineLab('bandwidth', ({ ctx, w, h, n, s, c, out, text }) => {
+    const [rw, rh] = s.res!.split('x').map(Number) as [number, number];
+    const rate = dataRate(rw, rh, n.fps!, Number(s.fmt)) * n.cams!;
+    const row = h / buses.length;
+    const pad = 18;
+    buses.forEach(([name, limit], i) => {
+      const y = i * row + row * 0.5;
+      const share = rate / limit;
+      const fits = share <= 1;
+      const full = w - pad * 2;
+      text(name, pad, y - 7, { color: c.ink, weight: 700, size: 15 });
+      text(fits ? `${Math.max(1, Math.round(share * 100))}% used` : `Needs ${share < 10 ? share.toFixed(1) : Math.round(share)} times more`, w - pad, y - 7, { align: 'right', color: fits ? c.ink2 : c.bad, weight: fits ? 500 : 700, size: 15 });
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      ctx.roundRect(pad, y + 3, full, 14, 5);
+      ctx.fill();
+      ctx.fillStyle = fits ? c.measure : c.bad;
+      ctx.beginPath();
+      ctx.roundRect(pad, y + 3, Math.max(4, full * Math.min(1, share)), 14, 5);
+      ctx.fill();
+    });
+    out('rate', `${rate < 10 ? rate.toFixed(1) : Math.round(rate).toLocaleString('en-US')} MB/s`);
+    const gb = (rate * 3600) / 1000;
+    out('hour', gb < 1000 ? `${Math.round(gb)} GB` : `${(gb / 1000).toFixed(1)} TB`);
+  });
+</script>

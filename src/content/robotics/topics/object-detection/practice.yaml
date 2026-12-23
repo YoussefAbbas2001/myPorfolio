@@ -1,0 +1,66 @@
+checks:
+  - id: iou
+    q: "Two boxes of the same size overlap by half of their area. What is the IoU?"
+    options:
+      - "0.33"
+      - "0.5"
+      - "0.25"
+    correct: 1
+    why: "The shared part is 0.5. Together they cover 1.5. 0.5 ÷ 1.5 = 0.33, which already counts as a miss at 0.5."
+  - id: threshold
+    q: "A robot must stop for every person. Which way do you move the threshold?"
+    options:
+      - "Down, to raise recall"
+      - "Up, to raise precision"
+      - "It makes no difference"
+    correct: 1
+    why: "A false stop is annoying, and a missed person is dangerous. Accept more false alarms."
+  - id: split
+    q: "Your model scores 99% in testing and fails on the robot. All pictures came from one video, split at random. What went wrong?"
+    options:
+      - "Test pictures were almost copies of training pictures"
+      - "The model is too small"
+      - "The threshold is too low"
+    correct: 1
+    why: "It was tested on what it had already seen. Test on a different recording, day or place."
+quiz:
+  - id: kind
+    q: "A gripper must pick up a banana by its shape. Which output helps the most?"
+    options:
+      - "Segmentation"
+      - "Classification"
+      - "A box"
+    correct: 1
+    why: "A box around a curved object is mostly background. The mask shows where the object really is."
+  - id: precision
+    q: "A detector reports 50 balls. 40 are real, and 10 real balls were missed. What is its precision?"
+    options:
+      - "80%"
+      - "40%"
+      - "100%"
+    correct: 1
+    why: "40 of the 50 reports are right. Recall is 40 of 50 real balls, by chance also 80%."
+  - id: empty
+    q: "Why add pictures without any object to the training data?"
+    options:
+      - "They reduce false alarms"
+      - "They raise the frame rate"
+      - "They make labelling harder on purpose"
+    correct: 1
+    why: "The model learns what the place looks like when there is nothing to report."
+  - id: faster
+    q: "A model is too slow on your robot. What do you try first?"
+    options:
+      - "A smaller model or smaller input"
+      - "More training epochs"
+      - "A higher confidence threshold"
+    correct: 1
+    why: "The work depends on the size of the model and the picture. Epochs and thresholds don’t change it."
+  - id: data
+    q: "You have a day to improve a detector that misses balls in the shade. What do you do?"
+    options:
+      - "Collect and label balls in the shade"
+      - "Switch to another architecture"
+      - "Lower the learning rate"
+    correct: 1
+    why: "It fails on what it hasn’t seen. Show it exactly that."

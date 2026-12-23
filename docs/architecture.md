@@ -64,7 +64,7 @@ flowchart LR
         ↓
  config/site.ts, data/*.ts, content.config.ts   ← give the data types and schemas
         ↓
- lib/  (pure: books, analytics, egx)   ← no Astro, no DOM assumptions; unit-tested
+ lib/  (pure: books, analytics, egx, robotics)   ← no Astro, no DOM assumptions; unit-tested
         ↓
  utils/ (reads collections)            ← getBooks(), progressOf(), url()…
         ↓
@@ -169,6 +169,22 @@ tests. It shares `BaseHead` and a few helpers with the portfolio, nothing else.
   chapter. `Check`, `SortGame`, `OrderGame`, `MythCards` and `Quiz` read the practice file of the chapter they are in.
 - **Numbers that change** live once in `src/data/egx-facts.json`, with their month and source.
 - See ADR 0010 and the [content guide](content-guide.md).
+
+### Robotics reference
+
+A reference in English under `/learn/robotics`, with its own layout, styles and logic (`lib/robotics`). It shares nothing with
+the EGX guide except the idea of one folder per entry.
+
+- **Modules list topics, topics don't know modules.** `content/robotics/modules/<module>.yaml` holds the order. A topic with a
+  folder in `content/robotics/topics/` is written; one with only a title is planned and still shows its videos.
+  `lib/robotics/outline.ts` joins the two, and the build stops with a sentence when they disagree.
+- **One address level.** A module and a topic are both `/learn/robotics/<slug>`, so a topic can move to another module
+  without breaking links that were already sent.
+- **Figures share one runtime.** `lib/robotics/lab.ts` draws a canvas only while it is on screen, and again when a control, the
+  size or the theme changes. The maths is in `optics.ts` and `imaging.ts`, where the tests check it.
+- **What readers do** is announced as `learn:start`, `learn:answer`, `learn:quiz`, `learn:done` and `learn:figure` events on the
+  page. The reference doesn't know who listens. `getRoboticsCatalog()` in `utils/robotics.ts` lists every topic and question id.
+- See ADR 0012 and the [content guide](content-guide.md).
 
 ## 7. Guarding the design (fitness functions)
 

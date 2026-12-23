@@ -1,0 +1,38 @@
+title: "Electronics and power"
+summary: "From a single resistor to a battery that runs the whole robot safely."
+order: 2
+part: battery
+topics:
+  - slug: circuit-basics
+    title: "Circuit basics"
+    summary: "Voltage, current, resistance and the few laws you will use every day."
+    videos:
+      - title: "Circuits basics"
+        url: https://www.youtube.com/watch?v=2rtmYZWknBs
+  - slug: diodes
+    title: "Diodes"
+    summary: "Rectifying, clamping, and protecting a board from a reversed battery."
+    videos:
+      - title: "Diode and applications"
+        url: https://www.youtube.com/watch?v=zNWIQSJy4iw
+  - slug: transistors
+    title: "Transistors as switches"
+    summary: "BJT or MOSFET, and how to drive a load from a logic pin."
+    videos:
+      - title: "Transistors: BJT and MOSFET"
+        url: https://www.youtube.com/watch?v=s-Fvhzcw2cc
+  - slug: batteries
+    title: "Batteries"
+    summary: "Chemistry, C rating, capacity and safe charging."
+    videos:
+      - title: "Batteries basics"
+        url: https://www.youtube.com/watch?v=BkCDKD3FS2g
+  - slug: buck-converters
+    title: "Buck converters"
+    summary: "Step a battery down to 5 V without wasting it as heat."
+    videos:
+      - title: "Buck converters"
+        url: https://www.youtube.com/watch?v=05W0myTA43Q
+  - slug: motors-and-drivers
+    title: "Motors and drivers"
+    summary: "DC, stepper, servo and brushless motors, and what drives each one."

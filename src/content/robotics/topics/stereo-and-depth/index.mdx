@@ -1,0 +1,97 @@
+---
+title: "Stereo and depth cameras"
+summary: "How two pictures become distance, why the error grows with the square of it, and which kind of depth sensor suits your robot."
+minutes: 9
+updated: 2026-12-23
+goals:
+  - "Calculate depth and its error for any stereo camera"
+  - "Predict where a depth camera will fail"
+  - "Choose between stereo, time of flight and LiDAR"
+images:
+  - key: pair
+    src: ./rectified-pair.webp
+    alt: "Left and right pictures of a man holding a chessboard, with orange lines across both"
+    caption: "A pair from a real stereo rig, after calibration and rectification. Follow any orange line: the same point is at the same height in both pictures, only shifted sideways."
+    credit: "Made with OpenCV from its sample pictures"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: disparity
+    src: ./disparity.webp
+    alt: "A grey picture beside a coloured map with many gaps"
+    caption: "The left picture, and the depth that a simple matcher finds. Yellow is near and blue is far. Dark purple has no answer, or a doubtful one."
+    credit: "Made with OpenCV from its sample pictures"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+sources:
+  - title: "ZED 2i specifications"
+    url: https://www.stereolabs.com/en-sg/store/products/zed-2i
+  - title: "RealSense D435i specifications"
+    url: https://realsenseai.com/products/depth-camera-d435i/
+  - title: "OpenCV: depth map from stereo images"
+    url: https://docs.opencv.org/4.x/dd/d53/tutorial_py_depthmap.html
+---
+
+## Close one eye, then the other
+
+Hold a finger in front of your face and blink left and right. The finger jumps, and the wall behind it hardly moves. Near things shift more. That shift, in pixels, is the **disparity**, and it gives you the distance:
+
+<Formula of="Z = f × B ÷ d" where={{ Z: 'distance', f: 'focal length in pixels', B: 'baseline, the distance between the cameras', d: 'disparity in pixels' }} />
+
+<StereoLab />
+
+## The error grows with the square
+
+No matcher is perfect. If the disparity is wrong by a quarter of a pixel, that hardly matters nearby and matters a lot far away:
+
+<Formula of="error = Z² × e ÷ ( f × B )" where={{ e: 'matching error in pixels' }} />
+
+With `f` = 700 px, a baseline of 12 cm and an error of 0.25 px, you get ± 1.2 cm at 2 m, ± 7 cm at 5 m and ± 30 cm at 10 m. Five times the distance gives 25 times the error.
+
+<Rule>
+
+Choose the baseline for your working distance. A wide baseline is more exact far away, but it can't see close things, because they are outside one of the two pictures.
+
+</Rule>
+
+<Check id="square" />
+
+## Match along a line
+
+To measure the shift, the software has to find the same point in both pictures. **Rectification** warps the pictures so that a point always sits on the same row in both. Then it only has to search sideways.
+
+<Photo k="pair" wide />
+
+That works when there is something to recognise. Here is what happens on this pair:
+
+<Photo k="disparity" wide />
+
+Look at what went wrong. The plain wall has nothing to match, so it's mostly empty. And the chessboard comes out as a mess, although it's flat, because every square looks like the next one. A repeating pattern is worse than an empty wall, since it gives **wrong answers instead of none**.
+
+<Note title="Why some cameras project dots">
+
+The RealSense D435i shines a pattern of infrared dots on the scene. That gives a plain wall something to match. In sunlight the dots are lost, but then there is usually enough texture.
+
+</Note>
+
+<Check id="white-wall" />
+
+## Which depth sensor?
+
+<Table>
+
+| Kind | How it works | Strong at | Weak at | Example |
+| --- | --- | --- | --- | --- |
+| Passive stereo | Matches two pictures | Sunlight, long range, colour and depth together | Plain and repeating surfaces, darkness | ZED 2i: 110° × 70°, 0.3 to 20 m |
+| Active stereo | Stereo plus projected dots | Indoors, plain walls | Its projector fades in sunlight | RealSense D435i: 87° × 58°, ideal from 0.3 to 3 m |
+| Time of flight | Measures how long light takes to return | Clean depth indoors at any texture | Strong sun, shiny and black surfaces | Azure Kinect type cameras |
+| LiDAR | A laser that scans | Range and accuracy, day and night | Fewer points, glass, price | 2D and 3D scanners |
+
+</Table>
+
+The two example cameras also differ in the shutter. The D435i reads its depth sensors with a global shutter, and the ZED 2i uses a rolling one. If your robot shakes or turns quickly, that can matter more than range.
+
+## Use the numbers with care
+
+- **Don't take one pixel.** Use the median of a small patch around the point, and ignore zeros, which mean "no answer".
+- **Edges mix.** At the border of an object, depth jumps between object and background, and some pixels land in between. Shrink your mask by a few pixels first.
+- **Check it with a tape measure** at three distances before you trust it.

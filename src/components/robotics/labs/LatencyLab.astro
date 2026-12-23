@@ -1,0 +1,81 @@
+---
+/** From light on the sensor to a moving wheel, and how far the robot drives meanwhile. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="latency" title="How far do you drive blind?" hint="Every stage adds delay. Switch the link to a network stream, and see what that costs at your speed. The stage times are typical values, so measure your own." alt="A timeline of the delays between light reaching the camera and the robot reacting, and the distance the robot covers in that time." ratio={1.9}>
+  <Seg k="link" label="Camera connection" value="usb" options={[['usb', 'Cable to the computer'], ['stream', 'H.264 over the network']]} />
+  <Slider k="fps" label="Frame rate" min={10} max={120} value={30} step={5} unit=" fps" />
+  <Slider k="ai" label="Processing" min={2} max={200} value={35} unit=" ms" />
+  <Slider k="v" label="Robot speed" min={0.1} max={5} value={1} step={0.1} unit=" m/s" digits={1} />
+  <Out slot="outs" k="total" label="Total delay" />
+  <Out slot="outs" k="blind" label="Driven meanwhile" />
+</Lab>
+
+<script>
+  import { arrow, defineLab, ruler } from '@/lib/robotics/lab';
+  defineLab('latency', ({ ctx, w, h, n, s, c, out, text }) => {
+    const frame = 1000 / n.fps!;
+    const net = s.link === 'stream';
+    const stages: [string, number][] = [
+      // On average something happens half a frame before the next picture starts.
+      ['Wait for a frame', frame / 2],
+      ['Expose and read', Math.min(frame, 20)],
+      [net ? 'Encode, send, decode' : 'Transfer', net ? 90 : 6],
+      ['Process', n.ai!],
+      ['Control and motor', 15],
+    ];
+    const total = stages.reduce((a, [, ms]) => a + ms, 0);
+    const pad = 16;
+    const full = w - pad * 2;
+    const max = Math.max(200, total * 1.05);
+    const row = Math.min(38, (h * 0.62) / stages.length);
+    let at = 0;
+    const small = w < 480;
+    stages.forEach(([name, ms], i) => {
+      const x = pad + (at / max) * full;
+      const len = Math.max(3, (ms / max) * full);
+      const y = 8 + i * row;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, 8 + stages.length * row);
+      ctx.stroke();
+      ctx.fillStyle = ms === Math.max(...stages.map((q) => q[1])) ? c.signal : c.ink3;
+      ctx.beginPath();
+      ctx.roundRect(x, y + row * 0.2, len, row * 0.6, 4);
+      ctx.fill();
+      const label = `${name}, ${Math.round(ms)} ms`;
+      const right = x + len + 10 + label.length * 7.4 < w;
+      text(label, right ? x + len + 10 : x - 10, y + row * 0.5, { base: 'middle', align: right ? 'left' : 'right', color: c.ink, size: small ? 12.5 : 14.5 });
+      at += ms;
+    });
+    // The robot where it saw the obstacle, and where it is when it reacts.
+    const y = h * 0.86;
+    const d = (total / 1000) * n.v!;
+    const reach = Math.min(full - 90, (d / Math.max(1, d * 1.15)) * (full - 90));
+    const bot = (x: number, alpha: number) => {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.roundRect(x, y - 24, 46, 18, 5);
+      ctx.arc(x + 11, y - 4, 7, 0, Math.PI * 2);
+      ctx.arc(x + 35, y - 4, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    bot(pad, 0.3);
+    bot(pad + reach, 1);
+    ctx.strokeStyle = c.measure;
+    ctx.lineWidth = 1.5;
+    ruler(ctx, pad, y + 12, pad + reach, y + 12);
+    if (reach > 110) arrow(ctx, pad + 54, y - 15, pad + reach - 8, y - 15);
+    text(`${(d * 100).toFixed(0)} cm`, pad + reach + 54, y - 9, { color: c.measure, weight: 700, size: 16 });
+    out('total', `${Math.round(total)} ms`, total > 150 ? 'bad' : total < 80 ? 'good' : '');
+    out('blind', `${(d * 100).toFixed(0)} cm`);
+  });
+</script>

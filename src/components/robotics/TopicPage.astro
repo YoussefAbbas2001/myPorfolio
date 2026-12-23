@@ -1,0 +1,266 @@
+---
+/** A topic: its sections on the left, the text in the middle, and the quiz and the next topic under it. */
+import { render } from 'astro:content';
+import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import Icon from '@/components/Icon.astro';
+import Quiz from './Quiz.astro';
+import { topicComponents } from './mdx';
+import type { OutlineModule, OutlineTopic } from '@/lib/robotics/outline';
+import type { Practice } from '@/lib/robotics/practice';
+import { formatDate, url } from '@/utils';
+import { roboticsPath, type TopicEntry } from '@/utils/robotics';
+
+interface Props {
+  entry: TopicEntry;
+  practice: Practice;
+  outline: OutlineTopic;
+  module: OutlineModule;
+}
+const { entry, practice, outline, module } = Astro.props;
+const { data } = entry;
+const { Content, headings } = await render(entry);
+const sections = headings.filter((h) => h.depth === 2);
+const written = module.topics.filter((t) => t.written);
+const at = written.findIndex((t) => t.slug === outline.slug);
+const [previous, next] = [written[at - 1], written[at + 1]];
+---
+
+<RoboticsLayout title={data.title} description={data.summary} module={module.slug} topic={outline.slug} image={data.images[0]?.src} modifiedTime={data.updated} edit={{ collection: 'robotics-topics', id: outline.slug }}>
+  <article>
+    <header class="th r-wrap">
+      <div>
+        <a class="th__module" href={url(roboticsPath(module.slug))}>{module.title}</a>
+        <h1 class="r-title">{data.title}</h1>
+        <p class="th__lead">{data.summary}</p>
+        <div class="th__meta">
+          <button type="button" class="r-btn r-btn--main" data-share={data.title}><Icon name="share" /> <span>Send this topic</span></button>
+          <span>{data.minutes} min read</span>
+          <span>Updated {formatDate(data.updated, 'short')}</span>
+          {data.presenter && <span>By {data.presenter.link ? <a href={data.presenter.link}>{data.presenter.name}</a> : data.presenter.name}</span>}
+        </div>
+      </div>
+      <div class="th__goals">
+        <p>After this you can</p>
+        <ul>{data.goals.map((g) => <li>{g}</li>)}</ul>
+      </div>
+    </header>
+
+    <div class="tb r-wrap">
+      <nav class="rail" aria-label="On this page">
+        <ol>
+          {sections.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          {practice.quiz.length > 0 && <li><a href="#quiz-title">Test yourself</a></li>}
+        </ol>
+      </nav>
+      <div>
+        <div class="r-prose" data-prose><Content components={topicComponents} /></div>
+        <div class="end">
+          {practice.quiz.length > 0 && <Quiz questions={practice.quiz} />}
+          {
+            (data.videos.length > 0 || data.sources.length > 0) && (
+              <section>
+                <h2 class="r-title">Go deeper</h2>
+                <ul class="end__links">
+                  {[...data.videos, ...data.sources].map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.title}</a></li>)}
+                </ul>
+              </section>
+            )
+          }
+          <div class="end__nav">
+            <button type="button" class="r-btn" data-done><Icon name="check" /> <span>Mark as read</span></button>
+            {previous && <a class="r-btn" href={url(roboticsPath(previous.slug))}>Previous: {previous.title}</a>}
+            {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next: {next.title}</a>}
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</RoboticsLayout>
+
+<style>
+  .th {
+    display: grid;
+    gap: 2rem clamp(2rem, 5vw, 6rem);
+    padding-block: clamp(1.5rem, 5vh, 4rem) clamp(2.5rem, 6vh, 4.5rem);
+  }
+  .th__module {
+    color: var(--r-signal);
+    font-weight: 600;
+    text-underline-offset: 0.25em;
+  }
+  .th__module:hover {
+    text-decoration: underline;
+  }
+  h1 {
+    margin-top: 0.6rem;
+    font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem);
+  }
+  .th__lead {
+    margin: 1.1rem 0 1.5rem;
+    max-width: 44rem;
+    color: var(--r-ink-2);
+    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
+    line-height: 1.5;
+  }
+  .th__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.7rem 1.5rem;
+    color: var(--r-ink-2);
+  }
+  .th__meta a {
+    text-decoration: underline;
+  }
+  .th__goals {
+    align-self: end;
+    font-size: 1.08rem;
+    line-height: 1.5;
+  }
+  .th__goals p {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .th__goals ul {
+    margin: 0;
+    padding-inline-start: 1.2rem;
+    list-style: disc;
+    color: var(--r-ink-2);
+  }
+  .th__goals li {
+    margin: 0.3rem 0;
+  }
+  .th__goals li::marker {
+    color: var(--r-signal);
+  }
+  @media (min-width: 1000px) {
+    .th {
+      grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 1fr);
+    }
+  }
+  .rail {
+    display: none;
+  }
+  .tb > div {
+    min-width: 0;
+  }
+  @media (min-width: 1200px) {
+    .tb {
+      display: grid;
+      grid-template-columns: 13.5rem minmax(0, 1fr);
+      gap: clamp(2rem, 3.5vw, 4.5rem);
+    }
+    .rail {
+      display: block;
+      position: sticky;
+      top: 6rem;
+      align-self: start;
+    }
+  }
+  .rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: block;
+    padding: 0.4rem 0 0.4rem 0.9rem;
+    border-inline-start: 3px solid var(--r-line);
+    color: var(--r-ink-2);
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .rail a:hover {
+    color: var(--r-ink);
+  }
+  .rail a[aria-current] {
+    border-color: var(--r-signal-fill);
+    color: var(--r-ink);
+    font-weight: 600;
+  }
+  .end {
+    display: grid;
+    gap: 3rem;
+    margin-top: 3.5rem;
+  }
+  .end h2 {
+    font-size: 1.7rem;
+  }
+  .end__links {
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.08rem;
+  }
+  .end__links li {
+    margin: 0.5rem 0;
+  }
+  .end__links a {
+    color: var(--r-measure);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .end__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+</style>
+
+<script>
+  import { doneTopics, markDone, onLeave, onPageLoad } from '@/lib/robotics/browser';
+
+  onPageLoad(() => {
+    const prose = document.querySelector<HTMLElement>('[data-prose]');
+    if (!prose) return;
+    const topic = document.documentElement.dataset.topic!;
+
+    // Send: the phone's own share sheet, or a copied link on a computer.
+    const share = document.querySelector<HTMLButtonElement>('[data-share]')!;
+    const label = share.querySelector('span')!;
+    share.addEventListener('click', async () => {
+      const link = location.origin + location.pathname;
+      try {
+        if (matchMedia('(pointer: coarse)').matches && navigator.share) return void (await navigator.share({ title: share.dataset.share, url: link }));
+        await navigator.clipboard.writeText(link);
+        label.textContent = 'Link copied';
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') label.textContent = 'Copy the address above';
+      }
+      setTimeout(() => (label.textContent = 'Send this topic'), 2500);
+    });
+
+    // Every heading can be linked to.
+    prose.querySelectorAll<HTMLElement>(':scope > :is(h2, h3)[id]').forEach((h) => {
+      const a = document.createElement('a');
+      a.className = 'r-anchor';
+      a.href = `#${h.id}`;
+      a.textContent = '#';
+      a.setAttribute('aria-label', `Link to "${h.textContent}"`);
+      h.append(a);
+    });
+
+    const done = document.querySelector<HTMLButtonElement>('[data-done]')!;
+    const sync = () => {
+      const read = doneTopics().includes(topic);
+      done.disabled = read;
+      done.querySelector('span')!.textContent = read ? 'Read' : 'Mark as read';
+    };
+    done.addEventListener('click', () => (markDone(topic), sync()));
+    sync();
+
+    // Where the reader is: the line under the top bar, and the current section on the left.
+    const line = document.querySelector<HTMLElement>('[data-progress]')!;
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.rail a')];
+    const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+    const onScroll = () => {
+      const box = prose.getBoundingClientRect();
+      line.style.setProperty('--read', String(Math.min(1, Math.max(0, (innerHeight * 0.5 - box.top) / box.height))));
+      const now = targets.findLastIndex((t) => t.getBoundingClientRect().top < innerHeight * 0.3);
+      links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    onLeave(() => removeEventListener('scroll', onScroll));
+  });
+</script>

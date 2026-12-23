@@ -1,0 +1,244 @@
+---
+/** The front page of the robotics reference: a robot whose parts are the modules, then every topic with a filter. */
+import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import RobotCloud from '@/components/robotics/RobotCloud.astro';
+import TopicLine from '@/components/robotics/TopicLine.astro';
+import { url } from '@/utils';
+import { getReference, roboticsPath } from '@/utils/robotics';
+
+const { modules } = await getReference();
+const ready = modules.find((m) => m.topics.some((t) => t.written)) ?? modules[0]!;
+const status = (m: (typeof modules)[number]) => {
+  const written = m.topics.filter((t) => t.written).length;
+  return written ? `${written} ${written === 1 ? 'topic' : 'topics'} to read` : m.topics.some((t) => t.videos.length) ? 'Videos' : 'Planned';
+};
+---
+
+<RoboticsLayout title="Robotics, one topic at a time" description="A robotics reference in short, interactive topics: electronics, embedded systems, sensors, cameras and computer vision, control and ROS.">
+  <section class="hero r-wrap">
+    <RobotCloud part={ready.part} />
+    <div class="hero__text">
+      <h1 class="r-title">Robotics, one topic at a time</h1>
+      <p>Every part of this robot is a module. Each topic stands on its own, so you can read just the one you need, or send it to a friend.</p>
+      <ul>
+        {
+          modules.map((m) => (
+            <li>
+              <a href={url(roboticsPath(m.slug))} data-part={m.part}>
+                <span>{m.title}</span>
+                <small>{status(m)}</small>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="hero__robot" data-cloud-anchor></div>
+  </section>
+
+  <section class="all r-wrap" id="topics" aria-labelledby="all-title">
+    <div class="all__head">
+      <h2 class="r-title" id="all-title">All topics</h2>
+      <label>
+        <span>Find a topic</span>
+        <input type="search" data-filter placeholder="lens, PID, battery…" autocomplete="off" />
+      </label>
+    </div>
+    {
+      modules.map((m) => (
+        <section class="mod" data-module-block>
+          <div>
+            <h3><a href={url(roboticsPath(m.slug))}>{m.title}</a></h3>
+            <p>{m.summary}</p>
+          </div>
+          <ul>{m.topics.map((t) => <TopicLine topic={t} />)}</ul>
+        </section>
+      ))
+    }
+    <p class="all__none" data-none hidden>No topic matches that. Try a shorter word.</p>
+  </section>
+</RoboticsLayout>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    gap: 0 3rem;
+  }
+  .hero__text {
+    position: relative;
+    display: contents;
+  }
+  h1 {
+    position: relative;
+    font-size: clamp(2.3rem, 1.5rem + 3vw, 4.1rem);
+    padding-top: clamp(1rem, 4vh, 3.5rem);
+  }
+  .hero__text > p {
+    position: relative;
+    margin: 1rem 0 0;
+    max-width: 34rem;
+    color: var(--r-ink-2);
+    font-size: 1.15rem;
+    line-height: 1.55;
+  }
+  .hero__robot {
+    order: 1;
+    height: 46svh;
+    min-height: 19rem;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+  .hero ul {
+    position: relative;
+    order: 2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .hero li a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--r-line);
+    color: var(--r-ink);
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .hero li a[data-lit] {
+    border-color: var(--r-signal);
+  }
+  .hero li a[data-lit] span {
+    color: var(--r-signal);
+  }
+  small {
+    color: var(--r-ink-3);
+    font-size: 0.95rem;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  @media (min-width: 1000px) {
+    .hero {
+      grid-template-columns: minmax(25rem, 0.72fr) minmax(0, 1fr);
+      min-height: calc(100svh - 4rem);
+    }
+    .hero__text {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-bottom: 2rem;
+    }
+    h1 {
+      padding-top: 0;
+    }
+    .hero ul {
+      margin-top: clamp(1rem, 3.5vh, 2.4rem);
+    }
+    .hero li a {
+      padding-block: clamp(0.34rem, 1.05vh, 0.8rem);
+    }
+    .hero__robot {
+      height: auto;
+    }
+  }
+
+  .all {
+    padding-top: clamp(4rem, 9vh, 7rem);
+  }
+  .all__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.2rem 3rem;
+    margin-bottom: 1.5rem;
+  }
+  h2 {
+    font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem);
+  }
+  label {
+    display: grid;
+    gap: 0.35rem;
+    width: min(100%, 24rem);
+    color: var(--r-ink-2);
+  }
+  input {
+    height: 2.9rem;
+    padding-inline: 1rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: var(--r-surface);
+    color: var(--r-ink);
+    font-size: 1.05rem;
+  }
+  input::placeholder {
+    color: var(--r-ink-3);
+  }
+  .mod {
+    display: grid;
+    gap: 1rem 3rem;
+    padding-block: 2.2rem;
+    border-top: 1px solid var(--r-line);
+  }
+  @media (min-width: 900px) {
+    .mod {
+      grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.4fr);
+    }
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--r-display);
+    font-stretch: 110%;
+    font-size: 1.35rem;
+    font-weight: 640;
+    line-height: 1.25;
+  }
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h3 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .mod p {
+    margin: 0.5rem 0 0;
+    max-width: 26rem;
+    color: var(--r-ink-2);
+    line-height: 1.5;
+  }
+  .mod ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+    gap: 1.3rem 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [hidden] {
+    display: none !important;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() => {
+    const input = document.querySelector<HTMLInputElement>('[data-filter]');
+    if (!input) return;
+    const blocks = [...document.querySelectorAll<HTMLElement>('[data-module-block]')];
+    const none = document.querySelector<HTMLElement>('[data-none]')!;
+    input.addEventListener('input', () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      for (const block of blocks) {
+        const lines = [...block.querySelectorAll<HTMLElement>('[data-search]')];
+        const name = block.querySelector('h3')!.textContent!.toLowerCase();
+        for (const line of lines) line.hidden = !words.every((x) => line.dataset.search!.includes(x) || name.includes(x));
+        block.hidden = lines.every((l) => l.hidden);
+      }
+      none.hidden = !blocks.every((b) => b.hidden);
+    });
+  });
+</script>

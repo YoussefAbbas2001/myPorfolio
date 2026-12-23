@@ -1,0 +1,124 @@
+---
+/** Focal length and sensor size against what the camera sees. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="fov" title="What each lens sees" hint="The top half is the plan, the bottom half is the picture. Go from 2 mm to 25 mm and watch the person." alt="A plan view of a camera looking at a person between two rows of posts, and the picture that the camera takes." ratio={1.3}>
+  <Slider k="f" label="Focal length" min={1.8} max={25} value={6} unit=" mm" digits={1} log />
+  <Slider k="z" label="Distance to the person" min={1} max={10} value={3} step={0.1} unit=" m" digits={1} />
+  <Seg k="sensor" label="Sensor" value="5.02" options={[['3.68', '1/4″'], ['5.02', '1/2.9″'], ['6.29', '1/2.3″']]} />
+  <Out slot="outs" k="fov" label="Angle of view" />
+  <Out slot="outs" k="width" label="Width seen there" />
+  <Out slot="outs" k="px" label="Person, of 1456 px" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { fieldOfView, sceneWidth } from '@/lib/robotics/optics';
+  defineLab('fov', ({ ctx, w, h, n, s, c, out, text }) => {
+    const sensor = Number(s.sensor);
+    const f = n.f!;
+    const split = h * 0.44;
+    // ---- plan: the camera is on the left and looks right, 11 m deep
+    const m = Math.min((w - 40) / 11, split / 4.4);
+    const cx = 26;
+    const cy = split / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, split - 6);
+    ctx.clip();
+    const t = sensor / (2 * f);
+    ctx.fillStyle = c.signal;
+    ctx.globalAlpha = 0.14;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 20 * m, cy - 20 * m * t);
+    ctx.lineTo(cx + 20 * m, cy + 20 * m * t);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = c.signal;
+    for (const q of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + 20 * m, cy + q * 20 * m * t);
+      ctx.stroke();
+    }
+    ctx.fillStyle = c.ink3;
+    for (let z = 2; z <= 10; z += 2) for (const q of [-1.5, 1.5]) ctx.fillRect(cx + z * m - 3, cy + q * m - 3, 6, 6);
+    ctx.fillStyle = c.measure;
+    ctx.beginPath();
+    ctx.arc(cx + n.z! * m, cy, Math.max(5, 0.25 * m), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = c.ink;
+    ctx.beginPath();
+    ctx.roundRect(cx - 18, cy - 8, 16, 16, 3);
+    ctx.fill();
+    ctx.restore();
+
+    // ---- picture: the same scene through this lens, camera 1 m above the floor
+    const ph = h - split - 4;
+    const pw = Math.min(w, ph * 1.6);
+    const px = (w - pw) / 2;
+    const py = split + 2;
+    const k = pw / (sensor / f);
+    const X = (x: number, z: number) => px + pw / 2 + (x * k) / z;
+    const Y = (y: number, z: number) => py + ph * 0.46 - (y * k) / z;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 8);
+    ctx.clip();
+    ctx.fillStyle = c.raised;
+    ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = c.line;
+    ctx.fillRect(px, Y(0, 1), pw, ph);
+    ctx.strokeStyle = c.surface;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = -12; x <= 12; x++) {
+      ctx.moveTo(X(x, 0.3), Y(-1, 0.3));
+      ctx.lineTo(X(x, 60), Y(-1, 60));
+    }
+    for (let z = 1; z < 24; z++) {
+      ctx.moveTo(px, Y(-1, z));
+      ctx.lineTo(px + pw, Y(-1, z));
+    }
+    ctx.stroke();
+    const person = () => {
+      const z = n.z!;
+      ctx.fillStyle = c.measure;
+      ctx.beginPath();
+      const head = (0.12 * k) / z;
+      ctx.arc(X(0, z), Y(0.6, z), head, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(X(-0.25, z), Y(0.45, z), (0.5 * k) / z, (1.45 * k) / z, (0.12 * k) / z);
+      ctx.fill();
+    };
+    let drawn = false;
+    for (let z = 10; z >= 2; z -= 2) {
+      if (!drawn && n.z! > z) {
+        person();
+        drawn = true;
+      }
+      ctx.fillStyle = c.ink3;
+      for (const q of [-1.5, 1.5]) ctx.fillRect(X(q - 0.05, z), Y(1.2, z), (0.1 * k) / z, (2.2 * k) / z);
+    }
+    if (!drawn) person();
+    ctx.restore();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = c.signal;
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 8);
+    ctx.stroke();
+
+    const angle = fieldOfView(sensor, f);
+    text(`${Math.round(angle)}°`, cx + 34, cy + 5, { color: c.ink, weight: 700, size: 15 });
+    const width = sceneWidth(sensor, f, n.z!);
+    out('fov', `${Math.round(angle)}°`);
+    out('width', `${width.toFixed(1)} m`);
+    out('px', `${Math.round(Math.min(1, 0.5 / width) * 1456)} px`);
+  });
+</script>

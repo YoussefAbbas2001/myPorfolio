@@ -1,0 +1,116 @@
+---
+/** Pick objects by colour with a range in HSV. */
+import { getImage } from 'astro:assets';
+import { topicOfPage } from '@/utils/robotics';
+import { findImage } from '../images';
+import Credit from '../Credit.astro';
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+
+interface Props {
+  k: string;
+}
+const img = findImage(await topicOfPage(Astro.url.pathname), Astro.props.k);
+const small = await getImage({ src: img.src, width: 400, format: 'png' });
+---
+
+<Lab id="color-mask" data-src={small.src} title="Find the balls by colour" hint="Slide the hue to pick another colour. Then drop the lowest saturation to 0 and see why white and shadow get in." alt="Coloured balls on a white table. The ones inside the chosen colour range keep their colour, and the rest is faded." ratio={1.35}>
+  <Slider k="h" label="Hue, 0 to 179" min={0} max={179} value={176} />
+  <Slider k="r" label="Hue range, ±" min={2} max={40} value={8} />
+  <Slider k="s" label="Lowest saturation" min={0} max={255} value={120} />
+  <Slider k="v" label="Lowest brightness" min={0} max={255} value={90} />
+  <Out slot="outs" k="blobs" label="Objects found" />
+  <Out slot="outs" k="area" label="Of the picture" />
+  <p slot="stage" class="src">Picture: <Credit image={img} /></p>
+</Lab>
+
+<style>
+  .src {
+    margin: 0.4rem 0 0;
+    color: var(--r-ink-3);
+    font-size: 0.9rem;
+  }
+</style>
+
+<script>
+  import { defineLab, loadPixels } from '@/lib/robotics/lab';
+  import { hueBetween, rgbToHsv } from '@/lib/robotics/imaging';
+  let photo: ImageData | undefined;
+  let hsv: Float32Array;
+  const buffer = document.createElement('canvas');
+
+  /** Groups of touching pixels, larger than `least`. */
+  function blobs(mask: Uint8Array, w: number, least: number): number {
+    const seen = new Uint8Array(mask.length);
+    let found = 0;
+    for (let start = 0; start < mask.length; start++) {
+      if (!mask[start] || seen[start]) continue;
+      const stack = [start];
+      seen[start] = 1;
+      let size = 0;
+      while (stack.length) {
+        const i = stack.pop()!;
+        size++;
+        for (const j of [i % w ? i - 1 : -1, (i + 1) % w ? i + 1 : -1, i - w, i + w]) {
+          if (j >= 0 && j < mask.length && mask[j] && !seen[j]) {
+            seen[j] = 1;
+            stack.push(j);
+          }
+        }
+      }
+      if (size >= least) found++;
+    }
+    return found;
+  }
+
+  defineLab(
+    'color-mask',
+    ({ ctx, w, h, n, c, out }) => {
+      if (!photo) return;
+      const { width, height, data } = photo;
+      const from = (n.h! - n.r! + 180) % 180;
+      const to = (n.h! + n.r!) % 180;
+      const mask = new Uint8Array(width * height);
+      const px = new ImageData(width, height);
+      let kept = 0;
+      for (let i = 0; i < mask.length; i++) {
+        const on = hsv[i * 3 + 1]! >= n.s! && hsv[i * 3 + 2]! >= n.v! && hueBetween(hsv[i * 3]!, from, to);
+        if (on) {
+          mask[i] = 1;
+          kept++;
+        }
+        const g = (data[i * 4]! + data[i * 4 + 1]! + data[i * 4 + 2]!) / 3;
+        for (let k = 0; k < 3; k++) px.data[i * 4 + k] = on ? data[i * 4 + k]! : 24 + g * 0.22;
+        px.data[i * 4 + 3] = 255;
+      }
+      buffer.width = width;
+      buffer.height = height;
+      buffer.getContext('2d')!.putImageData(px, 0, 0);
+      const z = Math.max(w / width, h / height);
+      ctx.drawImage(buffer, (w - width * z) / 2, (h - height * z) / 2, width * z, height * z);
+      // The chosen colours on the hue circle, unrolled.
+      const bar = { x: 14, y: h - 30, w: w - 28, h: 16 };
+      for (let q = 0; q < 180; q++) {
+        ctx.globalAlpha = hueBetween(q, from, to) ? 1 : 0.22;
+        ctx.fillStyle = `hsl(${q * 2} 90% 52%)`;
+        ctx.fillRect(bar.x + (q / 180) * bar.w, bar.y, bar.w / 180 + 0.6, bar.h);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.surface;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(bar.x + (n.h! / 180) * bar.w - 2, bar.y - 4, 4, bar.h + 8);
+      out('blobs', String(blobs(mask, width, 60)));
+      out('area', `${((kept / mask.length) * 100).toFixed(1)}%`);
+    },
+    {
+      setup: ({ root, redraw }) =>
+        void loadPixels(root.dataset.src!, 400).then((p) => {
+          photo = p;
+          hsv = new Float32Array(p.width * p.height * 3);
+          for (let i = 0; i < p.width * p.height; i++) hsv.set(rgbToHsv(p.data[i * 4]!, p.data[i * 4 + 1]!, p.data[i * 4 + 2]!), i * 3);
+          redraw();
+        }),
+    },
+  );
+</script>

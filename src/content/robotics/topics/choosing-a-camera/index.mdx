@@ -1,0 +1,108 @@
+---
+title: "Choosing a camera for your robot"
+summary: "Start from the task, not from the shop. Four numbers about your robot decide the resolution, lens, shutter and connection."
+minutes: 12
+updated: 2026-12-23
+goals:
+  - "Turn a task into a camera specification"
+  - "Choose between a webcam, a board camera, an industrial camera and a depth camera"
+  - "Avoid the five mistakes that cost teams the most time"
+images:
+  - key: hq-camera
+    src: ./hq-camera.webp
+    alt: "A Raspberry Pi HQ Camera shown with a lens mount for M12 lenses and one for C and CS lenses"
+    caption: "One camera, two lens mounts: M12 on the left, C/CS on the right. The choice of lens matters as much as the choice of sensor."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+  - key: gui
+    src: ../../../projects/mark1-rov/camera-streaming-gui.webp
+    alt: "Six live underwater camera views side by side in a web page"
+    caption: "Mark1 used eight cameras: seven ordinary ones, so the pilot could see everywhere, and one stereo camera for measuring."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+sources:
+  - title: "RealSense D435i specifications"
+    url: https://realsenseai.com/products/depth-camera-d435i/
+  - title: "ZED 2i specifications"
+    url: https://www.stereolabs.com/en-sg/store/products/zed-2i
+  - title: "Raspberry Pi camera specifications"
+    url: https://www.raspberrypi.com/documentation/accessories/camera.html
+  - title: "Basler: comparing camera interfaces"
+    url: https://www.baslerweb.com/en-us/learning/interface-comparison
+---
+
+## Four questions before you open a shop
+
+Most bad camera choices start with "which one has more megapixels?". Start with your robot instead, and write down four numbers:
+
+1. **How wide is the area you must see?** For example 0.6 m of table.
+2. **How far away is it?** For example 0.7 m, because the camera sits on the gripper.
+3. **What is the smallest thing you must see?** For example a 2 mm hole.
+4. **How fast does it cross the view?** For example 0.1 m/s while the arm moves.
+
+These four decide almost everything. Put yours in here:
+
+<PickerLab />
+
+## What the calculator does
+
+**Resolution.** Decide how many pixels must cover the smallest detail, then spread that over the whole width. To notice a 2 mm hole you want about 4 pixels on it, so 600 mm ÷ 2 mm × 4 = 1200 pixels across. A 1280 × 720 camera is enough.
+
+<Note title="How many pixels on a detail?">
+
+About 3 to 5 to notice it, 10 or more to measure it, and 30 or more for a neural network to recognise what it is. These are starting points. Test with your own pictures.
+
+</Note>
+
+**Lens.** The sensor has to cover 0.6 m from 0.7 m away: 5.0 mm × 0.7 ÷ 0.6 = 5.9 mm. A 6 mm lens does it. More in [Lenses and field of view](/learn/robotics/lens-and-field-of-view/).
+
+**Exposure.** One pixel covers 0.5 mm. At 0.1 m/s the scene moves that far in 5 ms, so a longer exposure smears the picture.
+
+**Shutter.** If things move by more than a pixel or two while the sensor is being read, lines lean and circles stretch. Then you want a **global shutter**. More in [Shutter and exposure](/learn/robotics/shutter-and-exposure/).
+
+<Check id="line-camera" />
+
+## The kinds of camera
+
+<Table>
+
+| Type | Good for | Watch out for | Example |
+| --- | --- | --- | --- |
+| USB webcam | First prototypes, a view for the driver | Automatic focus and exposure that change by themselves, rolling shutter | Any UVC webcam |
+| Board camera (MIPI CSI) | Small robots with a Raspberry Pi or Jetson | Short, fragile ribbon cable, drivers tied to the board | Pi Camera Module 3 |
+| Global shutter camera | Driving, drones, tags, anything that moves | Fewer pixels for the money | Pi Global Shutter Camera, 1456 × 1088 at 60 fps |
+| Industrial (USB3 or GigE) | Fixed settings, external trigger, long cables | Price, and you buy the lens separately | Basler, FLIR |
+| Stereo depth camera | Distance and obstacles, indoors and outdoors | Plain walls and repeating patterns | RealSense D435i, 0.3 to 3 m is its ideal range |
+| Wide stereo with its own software | Outdoor mapping and tracking | Needs a computer with an NVIDIA GPU | ZED 2i, 0.3 to 20 m |
+| Thermal | People and motors in the dark or in smoke | Low resolution, and glass blocks it | FLIR Lepton |
+| Event camera | Extremely fast movement | A new kind of data that few libraries support | Prophesee |
+
+</Table>
+
+<Photo k="hq-camera" wide />
+
+## One robot can need two cameras
+
+The pilot of a robot wants a wide, smooth picture. An algorithm wants a sharp one with fixed settings. These are different jobs, so don't force one camera to do both.
+
+<Photo k="gui" wide />
+
+On [Mark1](/projects/mark1-rov/) the team mounted a ZED 2 stereo camera on a servo for the 3D task, and used simple digital cameras for everything the pilot needed to see.
+
+## Five expensive mistakes
+
+1. **Leaving automatic exposure, focus and white balance on.** The picture changes while the robot moves, and your thresholds stop working. Lock all three.
+2. **Buying resolution the computer can't process.** If your network shrinks every picture to 640 × 640, a 12 MP frame mostly costs you time.
+3. **Forgetting the cable.** Four USB cameras on one hub share one connection. See [Interfaces and bandwidth](/learn/robotics/camera-interfaces/).
+4. **Trusting the angle on the box.** Many makers print the diagonal angle. You usually need the horizontal one, which is smaller.
+5. **Testing only on a desk.** Take the first test pictures where the robot will work, at the time of day it will work.
+
+<Rule title="Before you order">
+
+Borrow any camera, put it where the final one will be, and take 20 pictures. You will learn more about distance, light and angle than from any datasheet.
+
+</Rule>
+
+<Check id="first-setting" />

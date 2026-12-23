@@ -1,0 +1,103 @@
+---
+title: "Shutter and exposure"
+summary: "Robots move, and movement ruins pictures in two ways: blur, and lines that lean. Learn to see which one you have and fix it."
+minutes: 9
+updated: 2026-12-23
+goals:
+  - "Tell motion blur from rolling shutter by looking"
+  - "Calculate the longest exposure you can use"
+  - "Set exposure and gain by hand"
+images:
+  - key: blur
+    src: ./motion-blur.webp
+    alt: "A car photographed from behind, smeared by movement so that its number plate cannot be read"
+    caption: "A long exposure and a moving car. No software reliably brings back what is lost here."
+    credit: "OpenCV samples"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: gs
+    src: ./global-shutter-camera.webp
+    alt: "A Raspberry Pi Global Shutter Camera seen from the front"
+    caption: "The Raspberry Pi Global Shutter Camera. It can expose for as little as 30 µs when there is enough light."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+  - key: board
+    src: ./circuit-board.webp
+    alt: "A green circuit board"
+    credit: "OpenCV samples"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+sources:
+  - title: "Raspberry Pi: rolling or global shutter"
+    url: https://www.raspberrypi.com/documentation/accessories/camera.html
+  - title: "Raspberry Pi camera software options"
+    url: https://www.raspberrypi.com/documentation/computers/camera_software.html
+---
+
+## Two problems that look alike
+
+**Motion blur** happens while a pixel collects light. If the scene moves during the exposure, each point is smeared into a line.
+
+**Rolling shutter** happens because most sensors don't read all rows at once. They read from top to bottom, and the last row may be 10 to 30 ms later than the first. If the scene moves in between, straight things lean and round things stretch, even when every row is sharp.
+
+<ShutterLab />
+
+<Rule title="How to tell them apart">
+
+Smeared edges mean blur, so shorten the exposure. Sharp edges in the wrong place mean rolling shutter. A shorter exposure doesn't fix that one, but a global shutter does.
+
+</Rule>
+
+A **global shutter** exposes every row in the same moment. It's the right choice when the camera shakes or moves fast, when you measure positions while driving, and when you use several cameras together.
+
+<Photo k="gs" />
+
+<Check id="leaning-poles" />
+
+## How long can the exposure be?
+
+Decide how much blur you accept. One pixel is a good target for measuring, and 2 or 3 are fine for detecting.
+
+<Formula of="longest exposure = size of one pixel in the scene ÷ speed" />
+
+Say one pixel covers 0.5 mm of the scene and it moves at 0.5 m/s. Then the limit is 0.5 mm ÷ 500 mm/s = 1 ms. An indoor camera on automatic often uses 10 to 30 ms, so its pictures would be smeared over 10 to 30 pixels.
+
+<Photo k="blur" />
+
+## The price of a short exposure
+
+Half the exposure means half the light. You have three ways to pay for it:
+
+- **More light.** The best one. It costs nothing in quality.
+- **A wider aperture.** More light, but less depth of field.
+- **More gain.** This multiplies the signal after it's measured, and the noise with it.
+
+<ExposureLab k="board" />
+
+<Note title="Signal to noise">
+
+Photon noise grows with the square root of the light. Four times the light gives twice the signal-to-noise ratio, which is 6 dB more. Above about 40 dB a picture looks clean, and below 20 dB it looks rough.
+
+</Note>
+
+<Check id="gain" />
+
+## Set it by hand
+
+Automatic exposure tries to make the average picture grey. It doesn't know that your robot is moving. Choose the exposure from the formula, then raise the gain until the picture is bright enough.
+
+On Linux with a USB camera, list the names your camera uses first. The unit of the exposure here is 100 µs, so 20 is 2 ms:
+
+```bash
+v4l2-ctl -d /dev/video0 --list-ctrls
+v4l2-ctl -d /dev/video0 --set-ctrl=auto_exposure=1,exposure_time_absolute=20,gain=64
+```
+
+On a Raspberry Pi the exposure is in µs:
+
+```bash
+rpicam-hello --shutter 2000 --gain 4 --awbgains 1.8,1.6
+```
+
+`--awbgains` also locks the white balance. The right two numbers depend on your light, so take them from a picture of something grey.

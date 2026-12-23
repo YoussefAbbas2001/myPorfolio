@@ -1,0 +1,41 @@
+---
+/** A side remark. It sits beside the paragraph on wide screens, and under it on narrow ones. */
+interface Props {
+  title?: string;
+}
+const { title } = Astro.props;
+---
+
+<aside class="nt">
+  {title && <p class="nt__title">{title}</p>}
+  <slot />
+</aside>
+
+<style>
+  .nt {
+    margin: 0 0 1.6rem;
+    padding-inline-start: 1rem;
+    border-inline-start: 3px solid var(--r-line);
+    max-width: 47rem;
+    color: var(--r-ink-2);
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+  .nt :global(p) {
+    margin: 0 0 0.5em;
+  }
+  .nt :global(p:last-child) {
+    margin-bottom: 0;
+  }
+  .nt__title {
+    color: var(--r-ink);
+    font-weight: 700;
+  }
+  @media (min-width: 1500px) {
+    .nt {
+      grid-column: 2 !important;
+      max-width: 26rem;
+      margin-top: 0.3rem;
+    }
+  }
+</style>

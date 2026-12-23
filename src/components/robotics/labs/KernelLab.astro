@@ -1,0 +1,87 @@
+---
+/** 3 × 3 kernels on a real picture. */
+import { getImage } from 'astro:assets';
+import { topicOfPage } from '@/utils/robotics';
+import { findImage } from '../images';
+import Credit from '../Credit.astro';
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+
+interface Props {
+  k: string;
+}
+const img = findImage(await topicOfPage(Astro.url.pathname), Astro.props.k);
+const small = await getImage({ src: img.src, width: 480 });
+---
+
+<Lab id="kernel" data-src={small.src} title="Nine numbers that change a picture" hint="Pick a kernel. Then blur first and look at the edges again: less noise, fewer false edges." alt="A grey picture of a circuit board after a filter, and the nine numbers of the filter." ratio={1.5}>
+  <Seg k="kernel" label="Kernel" value="sobelX" options={[['identity', 'None'], ['blur', 'Blur'], ['sharpen', 'Sharpen'], ['sobelX', 'Sobel, vertical edges'], ['sobelY', 'Sobel, horizontal edges'], ['laplacian', 'Laplacian']]} />
+  <Slider k="pre" label="Blur first" min={0} max={5} value={0} unit=" times" />
+  <Slider k="cut" label="Keep only values above" min={0} max={255} value={0} />
+  <p slot="stage" class="src">Picture: <Credit image={img} /></p>
+</Lab>
+
+<style>
+  .src {
+    margin: 0.4rem 0 0;
+    color: var(--r-ink-3);
+    font-size: 0.9rem;
+  }
+</style>
+
+<script>
+  import { defineLab, loadPixels } from '@/lib/robotics/lab';
+  import { convolve, grey, kernels, type KernelName } from '@/lib/robotics/imaging';
+  let source: Float32Array | undefined;
+  let width = 0;
+  let height = 0;
+  const buffer = document.createElement('canvas');
+  defineLab(
+    'kernel',
+    ({ ctx, w, h, n, s, c, text }) => {
+      const { k, abs } = kernels[s.kernel as KernelName];
+      if (source) {
+        let img = source;
+        for (let i = 0; i < n.pre!; i++) img = convolve(img, width, height, [...kernels.blur.k]);
+        const result = s.kernel === 'identity' ? img : convolve(img, width, height, [...k]);
+        const px = new ImageData(width, height);
+        for (let i = 0; i < result.length; i++) {
+          let v = abs ? Math.abs(result[i]!) : result[i]!;
+          if (n.cut!) v = v >= n.cut! ? 255 : 0;
+          px.data[i * 4] = px.data[i * 4 + 1] = px.data[i * 4 + 2] = v;
+          px.data[i * 4 + 3] = 255;
+        }
+        buffer.width = width;
+        buffer.height = height;
+        buffer.getContext('2d')!.putImageData(px, 0, 0);
+        const z = Math.max(w / width, h / height);
+        ctx.drawImage(buffer, (w - width * z) / 2, (h - height * z) / 2, width * z, height * z);
+      }
+      const cell = Math.min(46, w / 9);
+      const [x0, y0] = [12, h - cell * 3 - 12];
+      ctx.fillStyle = c.surface;
+      ctx.beginPath();
+      ctx.roundRect(x0 - 4, y0 - 4, cell * 3 + 8, cell * 3 + 8, 8);
+      ctx.fill();
+      k.forEach((v, i) => {
+        const [x, y] = [x0 + (i % 3) * cell, y0 + Math.floor(i / 3) * cell];
+        if (v) {
+          ctx.fillStyle = v > 0 ? c.signal : c.measure;
+          ctx.globalAlpha = Math.min(0.45, 0.12 + Math.abs(v) * 0.09);
+          ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+          ctx.globalAlpha = 1;
+        }
+        text(s.kernel === 'blur' ? '1/9' : String(v).replace('-', '−'), x + cell / 2, y + cell / 2 + 1, { align: 'center', base: 'middle', color: c.ink, weight: 700, size: cell > 36 ? 15 : 12 });
+      });
+    },
+    {
+      setup: ({ root, redraw }) =>
+        void loadPixels(root.dataset.src!, 480).then((p) => {
+          [width, height] = [p.width, p.height];
+          source = Float32Array.from({ length: width * height }, (_, i) => grey(p.data[i * 4]!, p.data[i * 4 + 1]!, p.data[i * 4 + 2]!));
+          redraw();
+        }),
+    },
+  );
+</script>

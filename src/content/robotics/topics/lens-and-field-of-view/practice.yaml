@@ -1,0 +1,50 @@
+checks:
+  - id: same-lens
+    q: "You move a 4 mm lens from a 1/4 inch sensor to a larger 1/2.3 inch sensor. What happens to the view?"
+    options:
+      - "It gets wider"
+      - "It gets narrower"
+      - "It stays the same"
+    correct: 1
+    why: "A wider sensor catches more of what the lens projects, so the angle grows."
+  - id: corners
+    q: "The corners of your picture are black, and the middle is fine. What is the likely reason?"
+    options:
+      - "The lens is made for a smaller sensor"
+      - "The exposure is too short"
+      - "The focal length is too long"
+    correct: 1
+    why: "The lens draws a circle of light. If the circle is smaller than the sensor, the corners get none."
+quiz:
+  - id: angle
+    q: "Which one gives the widest view?"
+    options:
+      - "A 3 mm lens on a 6 mm wide sensor"
+      - "A 6 mm lens on a 6 mm wide sensor"
+      - "A 3 mm lens on a 4 mm wide sensor"
+    correct: 1
+    why: "What counts is sensor width ÷ focal length. That is 2 here, against 1 and 1.3."
+  - id: focal
+    q: "You need to see 1 m of width from 2 m away with a sensor 5 mm wide. Which focal length?"
+    options:
+      - "10 mm"
+      - "2.5 mm"
+      - "5 mm"
+    correct: 1
+    why: "f = sensor width × distance ÷ scene width = 5 × 2 ÷ 1 = 10 mm."
+  - id: focus
+    q: "Why do you lock the focus on a robot camera?"
+    options:
+      - "Moving the lens changes the calibration"
+      - "It saves power"
+      - "It makes the view wider"
+    correct: 1
+    why: "Focusing moves the lens, which changes the focal length a little. Measurements then drift."
+  - id: fx
+    q: "fx is 800 in a picture 1600 pixels wide. What is the horizontal angle of view?"
+    options:
+      - "90°"
+      - "45°"
+      - "60°"
+    correct: 1
+    why: "2 × atan(1600 ÷ (2 × 800)) = 2 × atan(1) = 90°."

@@ -1,0 +1,85 @@
+---
+title: "How a camera makes a picture"
+summary: "Light, a lens and a grid of tiny buckets. The few ideas behind every camera decision you will make later."
+minutes: 7
+updated: 2026-12-23
+goals:
+  - "Predict how big an object will be in the picture"
+  - "Explain what pixel size changes"
+  - "Read the main numbers on a sensor datasheet"
+images:
+  - key: sensor
+    src: ./sensor.webp
+    alt: "Close-up of a camera sensor on a green circuit board"
+    caption: "The bare sensor of a Raspberry Pi HQ Camera. The dark rectangle in the middle, 6.3 mm wide, holds 12 million pixels."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+sources:
+  - title: "Computer Vision: Algorithms and Applications, Richard Szeliski (free online)"
+    url: https://szeliski.org/Book/
+  - title: "OpenCV: the camera model"
+    url: https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html
+  - title: "Raspberry Pi camera specifications"
+    url: https://www.raspberrypi.com/documentation/accessories/camera.html
+---
+
+## Light goes straight
+
+A camera measures the light that arrives from each direction. Light travels in straight lines, so light from the top of an object passes through the middle of the lens and lands at the bottom of the sensor. That is why the image on the sensor is upside down. The camera flips it before you see it.
+
+Two triangles with the same shape meet at the lens. From them comes the most useful formula in this module:
+
+<Formula of="image size = f × object size ÷ Z" where={{ f: 'focal length', Z: 'distance to the object' }} />
+
+<PinholeLab />
+
+Twice the distance gives half the size. Twice the focal length gives twice the size. Every question about lenses, resolution and depth comes back to this.
+
+<Check id="twice-as-far" />
+
+## The sensor counts light
+
+The sensor is a grid of pixels. Think of each one as a bucket that collects light for a short time. When the time is up, the camera measures how full each bucket is and turns that into a number.
+
+<Photo k="sensor" />
+
+<Note title="Why bigger buckets help">
+
+Light arrives as separate photons, a bit like rain. A bigger bucket catches more drops, so its count is steadier from one picture to the next. That steadiness is what we call low noise.
+
+</Note>
+
+Three things decide how full a bucket gets:
+
+- **Exposure time**: how long it stays open.
+- **Aperture**: how wide the lens opens. It is written as f/2 or f/2.8, and a smaller number lets in more light.
+- **Pixel size**: how large the bucket is, in micrometres (µm).
+
+The width of a sensor is just its pixel count times its pixel size. The Raspberry Pi Global Shutter Camera has 1456 pixels of 3.45 µm across, so its sensor is 1456 × 3.45 µm = 5.0 mm wide.
+
+## More megapixels, or bigger pixels?
+
+At the same sensor size, more pixels means smaller pixels. You gain detail, and you lose light per pixel.
+
+| Camera | Pixels | Pixel size | Good at |
+| --- | --- | --- | --- |
+| Pi HQ Camera | 4056 × 3040 | 1.55 µm | Fine detail, things that stand still |
+| Pi Camera Module 3 | 4608 × 2592 | 1.4 µm | General use, with autofocus |
+| Pi Global Shutter Camera | 1456 × 1088 | 3.45 µm | Movement, and running code on every frame |
+
+The Global Shutter Camera has an eighth of the pixels of the HQ Camera, but each one covers about five times the area. For a robot that is often the better deal: less data to process and a cleaner picture in the same light.
+
+<Rule>
+
+Buy the fewest pixels that still show your smallest detail. Every extra pixel costs light, bandwidth and processing time.
+
+</Rule>
+
+## Colour is a guess
+
+A pixel only counts light. It can't tell colours apart. So the sensor has a tiny filter over each pixel, red, green or blue, in a pattern called a **Bayer pattern**. Half the filters are green, because our eyes are most sensitive to green. The two missing colours of every pixel are then filled in from its neighbours. This step is called **demosaicing**.
+
+So a colour camera has less real detail than its pixel count suggests, and its filters throw away much of the light. If your task doesn't need colour, such as reading tags or following a line, a monochrome camera is sharper and more sensitive.
+
+<Check id="mono" />

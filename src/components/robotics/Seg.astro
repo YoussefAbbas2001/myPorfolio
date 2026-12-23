@@ -1,0 +1,49 @@
+---
+/** One choice from a few, inside a <Lab>. The figure reads it as s.<k>. */
+interface Props {
+  k: string;
+  label: string;
+  /** Pairs of value and label. */
+  options: [string, string][];
+  value: string;
+}
+const { k, label, options, value } = Astro.props;
+---
+
+<div>
+  <span class="sg__label" id={`seg-${k}`}>{label}</span>
+  <div class="sg" data-seg={k} role="group" aria-labelledby={`seg-${k}`}>
+    {options.map(([v, text]) => <button type="button" value={v} aria-pressed={v === value ? "true" : "false"}>{text}</button>)}
+  </div>
+</div>
+
+<style>
+  .sg__label {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--r-ink-2);
+  }
+  .sg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    color: var(--r-ink);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+  }
+</style>

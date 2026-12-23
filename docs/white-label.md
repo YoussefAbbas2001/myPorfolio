@@ -22,9 +22,12 @@ from code ([ADR 0002](adr/0002-separate-data-from-code.md)), most of the work is
 Delete or replace the folders in `src/content/projects`, `labs`, `articles` and `books`. Keep one of each as a
 template until the client's first entries exist (`npm run new:project "…"` etc. also creates templates).
 Remove `/learn/egx` if the client doesn't want the EGX guide: delete `src/content/egx-guide`, `src/i18n/egx`,
-`src/components/egx`, `src/lib/egx`, `src/pages/learn`, `src/layouts/GuideLayout.astro`, `src/styles/egx.css`,
+`src/components/egx`, `src/lib/egx`, `src/pages/learn/egx`, `src/layouts/GuideLayout.astro`, `src/styles/egx.css`,
 `tests/egx`, `src/data/egx*.json`, `src/utils/egx.ts`, `scripts/new-egx-chapter.mjs`, its collections in `src/content.config.ts`
 and `public/admin/config.yml`, and its entry in `navigation.json` and the Labs page.
+Remove `/learn/robotics` the same way: `src/content/robotics`, `src/components/robotics`, `src/lib/robotics`,
+`src/pages/learn/robotics`, `src/layouts/RoboticsLayout.astro`, `src/styles/robotics.css`, `src/utils/robotics.ts`, `tests/robotics`,
+`scripts/new-robotics-topic.mjs`, its collections in the same two files, and its entry in `navigation.json`.
 
 ### 3. Look
 

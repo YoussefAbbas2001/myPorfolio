@@ -1,0 +1,93 @@
+---
+title: "Light, reflections and water"
+summary: "Good light beats a better camera. What to do about shadows, bright windows and shiny parts, and why everything turns blue under water."
+minutes: 7
+updated: 2026-12-23
+goals:
+  - "Choose a kind of lighting for a task"
+  - "Handle scenes with very bright and very dark parts"
+  - "Explain and reduce the blue cast under water"
+images:
+  - key: hdr-off
+    src: ./hdr-off.webp
+    alt: "A dark desk in front of a bright window"
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+  - key: hdr-on
+    src: ./hdr-on.webp
+    alt: "The same desk with visible detail in the shadows"
+    caption: "The same scene without and with HDR. The bag in the shadow becomes visible, and the sky keeps its clouds."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+  - key: water-raw
+    src: ../../../projects/mark1-rov/color-correction-before.webp
+    alt: "A frame structure in a pool, completely blue"
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+  - key: water-fixed
+    src: ../../../projects/mark1-rov/color-correction-after.webp
+    alt: "The same structure after colour correction, with its red pipes visible"
+    caption: "A frame from Mark1 before and after the team’s own colour filter, written in C++ with OpenCV. It runs at up to 25 frames per second. The pipes were red all along."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+sources:
+  - title: "Light in the ocean, University of Hawaiʻi"
+    url: https://manoa.hawaii.edu/exploringourfluidearth/physical/ocean-depths/light-ocean
+  - title: "OpenCV: histogram equalization and CLAHE"
+    url: https://docs.opencv.org/4.x/d5/daf/tutorial_py_histogram_equalization.html
+---
+
+## Design the light first
+
+A detector that fails in shadow often doesn't need a better network. It needs a lamp. If your robot can carry its own light, the scene looks the same in the morning and at night, and the software gets much simpler.
+
+| Light | What it does | Use it for |
+| --- | --- | --- |
+| **Ring around the lens** | Even light, few shadows | Labels, tags, flat parts |
+| **From behind the object** | A sharp black outline | Measuring size and shape |
+| **Low from the side** | Every scratch casts a shadow | Surface defects, engraved text |
+| **Soft dome** | No bright spots | Shiny metal and plastic |
+| **Infrared with a filter** | The camera ignores room light | Working at night, or next to people |
+
+<Note title="LED flicker">
+
+Mains lights flicker 100 or 120 times a second. With a short exposure, some frames come out darker than others, or show bands. Use a multiple of 10 ms where the mains is 50 Hz, or bring a light of your own that runs on DC.
+
+</Note>
+
+<Check id="outline" />
+
+## Bright window, dark room
+
+A camera can only measure a limited range from dark to bright in one picture. That range is the **dynamic range**. A robot that drives from a corridor towards a window goes beyond it: either the window is white or the corridor is black.
+
+**HDR** combines a short and a long exposure into one picture.
+
+<BeforeAfter id="hdr-compare" a="hdr-off" b="hdr-on" labels={['HDR off', 'HDR on']} />
+
+It has a price. The exposures are taken at slightly different moments, so moving things can show a double edge. Use it for scenes, not for fast objects.
+
+## Shiny things
+
+A reflection isn't on the object, it moves with the camera, so it fools detectors and stereo matching. Three ways out, from cheap to expensive: move the light so the reflection misses the lens, make the light larger and softer, or put a **polarising filter** on the lens and turn it until the reflection fades. The filter costs you more than half the light.
+
+## Under water
+
+Water absorbs light, and it absorbs red first. After a few metres there is almost no red left to measure.
+
+<WaterLab />
+
+<BeforeAfter id="water-compare" a="water-raw" b="water-fixed" labels={['From the camera', 'Corrected']} />
+
+A filter like this scales the colours back up. That works as long as some red is left. Deeper down, multiplying gives you mostly noise, so bring lamps, and bring them close.
+
+Two more things to plan for:
+
+- **Lamps next to the lens light up every particle in the water.** It looks like driving through snow. Mount them wide apart, pointing slightly outwards.
+- **A flat window works like a longer lens.** Light bends where it enters the housing, so the view shrinks by about a quarter. Calibrate the camera in water, inside its housing.
+
+<Check id="red-gone" />

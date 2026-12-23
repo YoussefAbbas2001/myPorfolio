@@ -1,0 +1,89 @@
+---
+/** A slider inside a <Lab>. The figure reads it as n.<k>. */
+interface Props {
+  k: string;
+  label: string;
+  min: number;
+  max: number;
+  value: number;
+  step?: number;
+  /** Shown after the number, with its space: " mm". */
+  unit?: string;
+  digits?: number;
+  /** Equal steps multiply instead of add. For ranges like 0.1 ms to 30 ms. */
+  log?: boolean;
+}
+const { k, label, min, max, value, step = 1, unit = '', digits = 0, log = false } = Astro.props;
+const position = log ? (Math.log(value / min) / Math.log(max / min)) * 1000 : value;
+---
+
+<label class="sl">
+  <span class="sl__top"><span>{label}</span><output>{value}{unit}</output></span>
+  <input
+    type="range"
+    data-k={k}
+    data-min={min}
+    data-max={max}
+    data-unit={unit}
+    data-digits={digits}
+    data-log={log ? '' : undefined}
+    min={log ? 0 : min}
+    max={log ? 1000 : max}
+    step={log ? 1 : step}
+    value={position}
+  />
+</label>
+
+<style>
+  .sl {
+    display: block;
+  }
+  .sl__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    color: var(--r-ink-2);
+  }
+  output {
+    color: var(--r-ink);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  input {
+    --track: linear-gradient(to right, var(--r-signal-fill) var(--fill, 50%), var(--r-raised) var(--fill, 50%));
+    display: block;
+    width: 100%;
+    height: 2.1rem;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  input::-webkit-slider-runnable-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: var(--track);
+  }
+  input::-moz-range-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: var(--track);
+  }
+  input::-webkit-slider-thumb {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: -0.475rem;
+    appearance: none;
+    border: 4px solid var(--r-signal-fill);
+    border-radius: 50%;
+    background: var(--r-surface);
+  }
+  input::-moz-range-thumb {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 4px solid var(--r-signal-fill);
+    border-radius: 50%;
+    background: var(--r-surface);
+  }
+</style>

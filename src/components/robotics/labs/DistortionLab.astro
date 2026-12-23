@@ -1,0 +1,43 @@
+---
+/** What the two main distortion coefficients do to straight lines. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="distortion" title="Bend the grid" hint="Set k1 below zero for a wide-angle lens. The thin lines are where a perfect lens would put them." alt="A straight grid, and the same grid bent by lens distortion." ratio={1.45}>
+  <Slider k="k1" label="k1" min={-0.45} max={0.3} value={-0.28} step={0.01} digits={2} />
+  <Slider k="k2" label="k2" min={-0.15} max={0.2} value={0.03} step={0.01} digits={2} />
+  <Out slot="outs" k="name" label="Shape" />
+  <Out slot="outs" k="shift" label="Shift in the corner, 640 × 480" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { distort } from '@/lib/robotics/optics';
+  defineLab('distortion', ({ ctx, w, h, n, c, out }) => {
+    // x and y are normalised as in OpenCV: 0.6 is the side of a 640 px wide picture with fx = 533.
+    const k = Math.min(w / 1.42, h / 1.08);
+    const [ex, ey] = [0.6, 0.45];
+    const line = (from: [number, number], to: [number, number], bent: boolean) => {
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const x = from[0] + ((to[0] - from[0]) * i) / 40;
+        const y = from[1] + ((to[1] - from[1]) * i) / 40;
+        const [a, b] = bent ? distort(x, y, n.k1!, n.k2!) : [x, y];
+        ctx.lineTo(w / 2 + a * k, h / 2 + b * k);
+      }
+      ctx.stroke();
+    };
+    for (const bent of [false, true]) {
+      ctx.strokeStyle = bent ? c.signal : c.line;
+      ctx.lineWidth = bent ? 2.25 : 1.25;
+      for (let i = -4; i <= 4; i++) line([(i / 4) * ex, -ey], [(i / 4) * ex, ey], bent);
+      for (let i = -3; i <= 3; i++) line([-ex, (i / 3) * ey], [ex, (i / 3) * ey], bent);
+    }
+    const [a, b] = distort(ex, ey, n.k1!, n.k2!);
+    const shift = (Math.hypot(a, b) - Math.hypot(ex, ey)) * 533;
+    out('name', Math.abs(shift) < 1 ? 'Straight' : shift < 0 ? 'Barrel' : 'Pincushion');
+    out('shift', `${Math.abs(shift).toFixed(0)} px`, Math.abs(shift) > 10 ? 'bad' : 'good');
+  });
+</script>

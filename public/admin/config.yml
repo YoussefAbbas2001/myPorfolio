@@ -806,6 +806,172 @@ collections:
             collapsed: true
             fields: *egxfront
 
+  # ---------------------------------------------------------------- Robotics reference (/learn/robotics)
+  # modules/<module>.yaml lists the topics of a module. topics/<slug>/ holds a written topic: index.mdx and practice.yaml.
+  # Create the folder of a topic with: npm run new:topic <slug>
+  - name: robotics-modules
+    label: 'Robotics: modules and planned topics'
+    label_singular: Module
+    description: The modules on the front page of /learn/robotics, and the topics in each one, in order.
+    folder: src/content/robotics/modules
+    extension: yaml
+    format: yaml
+    create: true
+    delete: true
+    identifier_field: title
+    slug: '{{title}}'
+    summary: '{{order}}. {{title}}'
+    sortable_fields: { fields: [order, title], default: { field: order, direction: ascending } }
+    editor: { preview: false }
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
+      - { name: order, label: Place in the list, widget: number, value_type: int, min: 1, hint: 'Two modules cannot have the same number.' }
+      - name: part
+        label: Part of the robot that lights up
+        widget: select
+        options:
+          - { label: Whole robot, value: robot }
+          - { label: Battery, value: battery }
+          - { label: Circuit board, value: board }
+          - { label: Chip, value: chip }
+          - { label: Computer, value: computer }
+          - { label: LiDAR, value: lidar }
+          - { label: Camera, value: camera }
+          - { label: Arm, value: arm }
+          - { label: Connections, value: network }
+      - name: topics
+        label: Topics
+        label_singular: Topic
+        widget: list
+        collapsed: true
+        summary: '{{fields.slug}} {{fields.title}}'
+        fields:
+          - { name: slug, label: Address, widget: string, hint: 'Small letters, numbers and dashes. For a written topic, exactly the name of its folder.' }
+          - { name: title, label: Title, widget: string, required: false, hint: 'Only for a planned topic. A written topic brings its own.' }
+          - { name: summary, label: One line about it, widget: text, required: false }
+          - name: videos
+            label: Videos
+            widget: list
+            required: false
+            collapsed: true
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+
+  - name: robotics-topics
+    label: 'Robotics: topic text'
+    label_singular: Topic
+    description: The text of each written topic at /learn/robotics/<topic>.
+    folder: src/content/robotics/topics
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    create: false
+    delete: false
+    identifier_field: title
+    summary: '{{title}}'
+    sortable_fields: [title, updated]
+    editor: { preview: false }
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: summary, label: Intro under the title, widget: text, hint: 'Max 200 characters. Also used in lists and link previews.' }
+      - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1 }
+      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false }
+      - { name: goals, label: 'After this you can…', widget: list, field: { name: goal, label: Point, widget: string } }
+      - name: presenter
+        label: Who wrote this topic
+        widget: object
+        required: false
+        hint: 'Only when a friend wrote it. Without it, the topic is yours.'
+        fields:
+          - { name: name, label: Name, widget: string }
+          - { name: link, label: Link to their page, widget: string, required: false, hint: 'A full address starting with https://' }
+      - name: images
+        label: Pictures
+        label_singular: Picture
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.key}}'
+        hint: 'Shown where the text has `<Photo k="key" />`. Use only pictures you made or that have a free licence.'
+        fields:
+          - { name: key, label: Key, widget: string }
+          - { name: src, label: Picture, widget: image }
+          - { name: alt, label: 'Description, for people who cannot see it', widget: string }
+          - { name: caption, label: Caption, widget: text, required: false }
+          - { name: credit, label: Who made it, widget: string }
+          - { name: source, label: Where it comes from, widget: string, required: false, hint: 'A full address starting with https://' }
+          - { name: license, label: Licence, widget: string, hint: 'For example CC BY-SA 4.0, or "own picture".' }
+      - name: videos
+        label: Videos
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+      - name: sources
+        label: Go deeper (links)
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+      - { name: draft, label: 'Draft (listed as planned, without a page)', widget: boolean, required: false }
+      - name: body
+        label: Text
+        widget: richtext
+        # Raw only: the visual mode doesn't know the interactive figures (<FovLab /> and friends).
+        modes: [raw]
+        hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure, a picture or a question.'
+
+  - name: robotics-practice
+    label: 'Robotics: questions and quizzes'
+    label_singular: Topic
+    description: The quick questions inside each topic and the quiz at its end.
+    folder: src/content/robotics/topics
+    path: '{{slug}}/practice'
+    extension: yaml
+    format: yaml
+    create: false
+    delete: false
+    summary: '{{slug}}'
+    editor: { preview: false }
+    fields:
+      - name: checks
+        label: Quick questions inside the text
+        label_singular: Question
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.q}}'
+        fields:
+          - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes. The text shows it with `<Check id="…" />`. Never change it after publishing: the statistics use it.' }
+          - { name: q, label: Question, widget: text }
+          - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string }, hint: 'Two to four. The site shuffles them.' }
+          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
+          - { name: why, label: Explanation, widget: text, hint: 'Shown after answering, right or wrong.' }
+      - name: quiz
+        label: Quiz at the end
+        label_singular: Question
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.q}}'
+        fields:
+          - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes. Never change it after publishing: the statistics use it.' }
+          - { name: q, label: Question, widget: text }
+          - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string }, hint: 'Two to four. The site shuffles them.' }
+          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
+          - { name: why, label: Explanation, widget: text, hint: 'Shown after answering, right or wrong.' }
+
   # ---------------------------------------------------------------- Site data
   - name: site
     label: Profile & Site

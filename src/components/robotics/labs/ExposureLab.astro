@@ -1,0 +1,87 @@
+---
+/** Exposure time against blur and noise, on a real picture. */
+import { getImage } from 'astro:assets';
+import { topicOfPage } from '@/utils/robotics';
+import { findImage } from '../images';
+import Credit from '../Credit.astro';
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+
+interface Props {
+  /** A key in the topic's "images" list. */
+  k: string;
+}
+const img = findImage(await topicOfPage(Astro.url.pathname), Astro.props.k);
+const small = await getImage({ src: img.src, width: 560 });
+---
+
+<Lab id="exposure" data-src={small.src} title="Blur or noise: choose one" hint="Find an exposure that keeps the board sharp and clean. Then turn the light up and see how much easier it gets. The blur and noise are simulated." alt="A circuit board moving past the camera. A long exposure smears it, a short one makes it noisy." ratio={1.55}>
+  <Slider k="exp" label="Exposure" min={0.05} max={33} value={8} unit=" ms" digits={2} log />
+  <Slider k="lux" label="Light" min={50} max={50000} value={500} unit=" lux" log />
+  <Slider k="v" label="Speed across the view" min={0} max={2} value={0.5} step={0.05} unit=" m/s" digits={2} />
+  <Out slot="outs" k="blur" label="Blur" />
+  <Out slot="outs" k="gain" label="Gain needed" />
+  <Out slot="outs" k="snr" label="Signal to noise" />
+  <p slot="stage" class="src">Picture: <Credit image={img} /></p>
+</Lab>
+
+<style>
+  .src {
+    margin: 0.4rem 0 0;
+    color: var(--r-ink-3);
+    font-size: 0.9rem;
+  }
+</style>
+
+<script>
+  import { defineLab, loadPixels } from '@/lib/robotics/lab';
+  import { mulberry } from '@/lib/robotics/cloud';
+  let photo: ImageData | undefined;
+  const buffer = document.createElement('canvas');
+
+  defineLab(
+    'exposure',
+    ({ ctx, w, h, n, c, out }) => {
+      // One pixel is 0.5 mm of the scene here. 500 lux for 8 ms fills a pixel to 10,000 electrons.
+      const blur = (n.v! * n.exp!) / 0.5;
+      const electrons = (n.lux! / 500) * (n.exp! / 8) * 10000;
+      const gain = Math.max(1, 10000 / electrons);
+      const used = Math.min(64, gain);
+      const level = (electrons * used) / 10000;
+      const snr = 20 * Math.log10(electrons / Math.sqrt(electrons + 25));
+      out('blur', `${blur < 10 ? blur.toFixed(1) : Math.round(blur)} px`, blur <= 1 ? 'good' : blur > 4 ? 'bad' : '');
+      out('gain', gain > 64 ? 'Too dark' : `${(20 * Math.log10(gain)).toFixed(0)} dB`, gain > 64 ? 'bad' : gain < 4 ? 'good' : '');
+      out('snr', level > 1.6 ? 'Overexposed' : `${Math.max(0, snr).toFixed(0)} dB`, level > 1.6 || snr < 26 ? 'bad' : snr > 36 ? 'good' : '');
+      if (!photo) return;
+      const { width, height, data } = photo;
+      const px = Math.max(1, Math.round((blur * width) / 1000));
+      const result = new ImageData(width, height);
+      const rnd = mulberry(3);
+      const noise = 255 * Math.min(0.6, Math.sqrt(electrons + 25) / Math.max(1, electrons)) * Math.min(1, level);
+      const sum = [0, 0, 0];
+      for (let y = 0; y < height; y++) {
+        const at = (x: number) => (y * width + Math.min(width - 1, Math.max(0, x))) * 4;
+        sum.fill(0);
+        for (let q = 0; q < px; q++) for (let k = 0; k < 3; k++) sum[k]! += data[at(q) + k]!;
+        for (let x = 0; x < width; x++) {
+          const grain = (rnd() + rnd() + rnd() - 1.5) * 2 * noise;
+          const i = at(x);
+          for (let k = 0; k < 3; k++) {
+            result.data[i + k] = (sum[k]! / px) * level + grain * (0.7 + 0.6 * rnd());
+            sum[k]! += data[at(x + px) + k]! - data[at(x) + k]!;
+          }
+          result.data[i + 3] = 255;
+        }
+      }
+      buffer.width = width;
+      buffer.height = height;
+      buffer.getContext('2d')!.putImageData(result, 0, 0);
+      const k = Math.max(w / width, h / height);
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(buffer, (w - width * k) / 2, (h - height * k) / 2, width * k, height * k);
+    },
+    { setup: ({ root, redraw }) => void loadPixels(root.dataset.src!, 560).then((p) => ((photo = p), redraw())) },
+  );
+</script>

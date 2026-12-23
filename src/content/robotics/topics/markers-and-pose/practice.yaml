@@ -1,0 +1,50 @@
+checks:
+  - id: one-pixel
+    q: "A detector says that a ball is at pixel (400, 300). What do you know?"
+    options:
+      - "Its direction from the camera"
+      - "Its distance"
+      - "Its exact position"
+    correct: 1
+    why: "All points along that ray land on the same pixel. You need the depth, a plane or a known size to choose one."
+  - id: too-far
+    q: "A tag is read at 2 m but not at 5 m. Which change helps the most?"
+    options:
+      - "Print it 2.5 times larger"
+      - "Raise the frame rate"
+      - "Use a wider lens"
+    correct: 1
+    why: "Reading depends on the pixels per square. A larger tag, or a longer lens, brings them back."
+quiz:
+  - id: normalised
+    q: "cx = 640 and fx = 800. In which direction is the pixel u = 1440?"
+    options:
+      - "45° to the right"
+      - "Straight ahead"
+      - "30° to the left"
+    correct: 1
+    why: "(1440 − 640) ÷ 800 = 1, and atan(1) = 45°."
+  - id: depth-point
+    q: "A pixel has x = 0.25, and the depth there is 2 m. How far to the side is the point?"
+    options:
+      - "0.5 m"
+      - "0.25 m"
+      - "8 m"
+    correct: 1
+    why: "X = x × Z = 0.25 × 2 = 0.5 m."
+  - id: axes
+    q: "A tag is straight ahead of a ROS camera. Which axis of the camera’s optical frame points at it?"
+    options:
+      - "z"
+      - "x"
+      - "y"
+    correct: 1
+    why: "In the optical frame, z looks forward. In the robot’s body frame, forward is x."
+  - id: size-wrong
+    q: "You enter 20 cm as the tag size, but it is printed at 10 cm. What happens?"
+    options:
+      - "Every distance comes out twice as large"
+      - "Every distance comes out half as large"
+      - "The tag is not found"
+    correct: 1
+    why: "The software thinks the tag is larger than it is, so it must be further away to look this small."

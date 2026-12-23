@@ -1,0 +1,58 @@
+checks:
+  - id: line-camera
+    q: "A robot must measure 5 mm wide marks across a 1 m strip, with 10 pixels on each mark. How many pixels across does it need?"
+    options:
+      - "2000"
+      - "200"
+      - "500"
+    correct: 1
+    why: "1000 mm ÷ 5 mm × 10 = 2000 pixels. A 1920 × 1080 camera is just short of it, so go one size up or bring the camera closer."
+  - id: first-setting
+    q: "Your colour detection works in the morning and fails in the afternoon. What do you check first?"
+    options:
+      - "Whether white balance and exposure are automatic"
+      - "Whether the camera has enough megapixels"
+      - "Whether the lens has the right focal length"
+    correct: 1
+    why: "Automatic settings shift colours and brightness with the light. Lock them, and light the scene yourself if you can."
+quiz:
+  - id: start
+    q: "What do you decide first when you choose a camera?"
+    options:
+      - "What the robot must see, and from how far"
+      - "The number of megapixels"
+      - "The brand"
+    correct: 1
+    why: "Width, distance, smallest detail and speed come from the task. The camera follows from them."
+  - id: pixels
+    q: "You must notice 1 mm scratches on a 200 mm part, with 4 pixels on each. What is enough?"
+    options:
+      - "1280 × 720"
+      - "640 × 480"
+      - "320 × 240"
+    correct: 1
+    why: "200 ÷ 1 × 4 = 800 pixels across. 640 is too few and 1280 has some room."
+  - id: depth
+    q: "A robot must avoid chairs indoors, within 3 m. Which camera is the most direct choice?"
+    options:
+      - "A stereo depth camera"
+      - "A thermal camera"
+      - "A 12 MP camera"
+    correct: 1
+    why: "It gives distance for most pixels in one frame, which is what avoiding obstacles needs."
+  - id: network
+    q: "Your neural network works on 640 × 640 pictures. When does a 12 MP camera help it?"
+    options:
+      - "When you crop the interesting part before you shrink it"
+      - "Always"
+      - "Never"
+    correct: 1
+    why: "If you shrink the whole frame, the extra detail is lost. Cropping first keeps it."
+  - id: angle
+    q: "The box says 90°. The width you can see is less than you calculated. Why?"
+    options:
+      - "90° is probably the diagonal angle"
+      - "The camera is broken"
+      - "The distance changes the angle"
+    correct: 1
+    why: "The diagonal is the largest angle of the picture, so it makes the best number for a box. Look for the horizontal one."

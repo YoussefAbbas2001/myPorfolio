@@ -1,0 +1,109 @@
+---
+title: "Image processing basics"
+summary: "Colour spaces, filters, edges and thresholds. The simple tools that solve many robot tasks without a neural network."
+minutes: 9
+updated: 2026-12-23
+goals:
+  - "Find an object by its colour, and know when that fails"
+  - "Explain what a filter kernel does"
+  - "Decide when classical vision is enough"
+images:
+  - key: board
+    src: ./circuit-board.webp
+    alt: "A green circuit board"
+    credit: "OpenCV samples"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: balls
+    src: ./coloured-balls.webp
+    alt: "Red, green, blue and orange balls on a white table"
+    credit: "OpenCV samples"
+    source: https://github.com/opencv/opencv/tree/5.x/samples/data
+    license: "Apache 2.0"
+  - key: sobel
+    src: ./sobel.webp
+    alt: "White outlines of a desk on black"
+    caption: "A Sobel edge filter running live on a Raspberry Pi camera. The scene is a desk with a monitor."
+    credit: "Raspberry Pi documentation"
+    source: https://github.com/raspberrypi/documentation
+    license: "CC BY-SA 4.0"
+sources:
+  - title: "OpenCV: image processing tutorials"
+    url: https://docs.opencv.org/4.x/d2/d96/tutorial_py_table_of_contents_imgproc.html
+  - title: "Computer Vision: Algorithms and Applications, Richard Szeliski"
+    url: https://szeliski.org/Book/
+---
+
+## A picture is a table of numbers
+
+A grey picture is a table with a number from 0 to 255 in each cell. A colour picture has three such tables. OpenCV stores them as **blue, green, red**, not RGB. That's why a face looks blue when you show an OpenCV picture with another library.
+
+```python
+image = cv.imread("board.jpg")      # shape (480, 640, 3): rows, columns, channels
+b, g, r = image[100, 200]           # row first, then column
+```
+
+Mixing up row and column is the most common bug in vision code. Points are written `(x, y)`, but arrays are read `[y, x]`.
+
+## Find things by colour
+
+In RGB, a red ball in the shade has completely different numbers from the same ball in the light. **HSV** separates the colour itself (hue) from how strong (saturation) and how bright (value) it is. The hue of the ball stays nearly the same.
+
+<ColorLab k="balls" />
+
+```python
+hsv = cv.cvtColor(image, cv.COLOR_BGR2HSV)
+
+# Red sits on both ends of the hue circle, so it needs two ranges.
+mask = cv.inRange(hsv, (0, 120, 90), (5, 255, 255)) | cv.inRange(hsv, (168, 120, 90), (179, 255, 255))
+mask = cv.morphologyEx(mask, cv.MORPH_OPEN, np.ones((5, 5), np.uint8))   # remove specks
+
+contours, _ = cv.findContours(mask, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)
+for c in contours:
+    if cv.contourArea(c) < 200:
+        continue
+    (x, y), radius = cv.minEnclosingCircle(c)
+    print(f"ball at {x:.0f}, {y:.0f}, radius {radius:.0f} px")
+```
+
+<Note title="Hue goes from 0 to 179">
+
+OpenCV halves the usual 0° to 360° so that hue fits in one byte. A hue of 120° from a colour picker is 60 in OpenCV.
+
+</Note>
+
+<Check id="red" />
+
+## Filters
+
+A filter slides a small table of numbers, the **kernel**, over the picture. At each place it multiplies the numbers with the pixels under them and adds everything up. The result is the new pixel.
+
+Nine numbers are enough to blur, sharpen or find edges:
+
+<KernelLab k="board" />
+
+- **All the same:** an average of the neighbours, so the picture gets blurred.
+- **Negative on one side, positive on the other:** zero on a flat area, and large where left and right differ. That is an edge detector.
+- **The first layers of a neural network** learn kernels like these by themselves.
+
+<Photo k="sobel" />
+
+Noise looks like tiny edges, so blur a little before you look for edges. `cv.Canny` does this in a careful way: it thins the edges to one pixel and keeps weak ones only if they touch a strong one.
+
+```python
+edges = cv.Canny(cv.GaussianBlur(grey, (5, 5), 0), 60, 160)
+```
+
+<Check id="kernel-sum" />
+
+## When is this enough?
+
+Classical tools run in a few milliseconds on a small computer, need no training data, and you can see why they fail. Use them when **you control the light and the background**: a line on the floor, a coloured ball on a field, parts on a conveyor.
+
+Switch to a neural network when things vary in ways you can't list. On [Mark1](/projects/mark1-rov/), the team tested colour and shape methods for finding a red square under water. YOLOv8 was much more reliable there, because water changes the colours from metre to metre.
+
+<Rule>
+
+Try a threshold first. If you find yourself adding a fifth special case, stop and collect training pictures.
+
+</Rule>

@@ -1,0 +1,20 @@
+title: "ROS"
+summary: "Connect all the parts into one system."
+order: 9
+part: network
+topics:
+  - slug: ros-packages
+    title: "ROS packages"
+    summary: "Workspaces, packages, nodes and launch files."
+    videos:
+      - title: "ROS packages"
+        url: https://www.youtube.com/watch?v=6teda1VpLNA
+  - slug: ros-communication
+    title: "Topics, services and actions"
+    summary: "Three ways for nodes to talk, and when to use each."
+    videos:
+      - title: "ROS communication"
+        url: https://www.youtube.com/watch?v=2pz0F6VkyDY
+  - slug: simulation
+    title: "Simulation"
+    summary: "Break the robot in Gazebo before you break the real one."
