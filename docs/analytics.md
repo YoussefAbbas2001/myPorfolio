@@ -97,7 +97,7 @@ watchFigures('robotics', 'choosing-a-camera', 'figure[data-interactive]');      
 
 Set `<html data-course="…" data-topic="…">` on chapter pages to get reading depth (25/50/75/100% of the `article`).
 Ids must be stable and path-safe (`a-z 0-9 . -`); a final quiz uses `<chapter>.<question>` so answers map back to
-their chapter. Then add an adapter for the course in `src/utils/learning-catalog.ts`. See ADR 0011.
+their chapter. Then add an adapter for the course in `src/utils/learning-catalog.ts` (EGX and robotics are there as examples). See ADR 0011.
 
 ## For developers
 
