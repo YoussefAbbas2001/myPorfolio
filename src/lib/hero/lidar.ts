@@ -86,8 +86,36 @@ export function buildRoom(w: number, h: number): Room {
 
 export const inside = (p: Point, r: Rect) => p.x > r.left && p.x < r.right && p.y > r.top && p.y < r.bottom;
 
-/** A small robot patrolling the right side of the room. `t` is in seconds; one lap takes 26 s. */
-export function patrol(t: number, w: number, h: number): Point {
+/** The ellipse a robot drives: its centre and its two radii. */
+export interface Lap {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+/** Room the robot and its brackets need around the path. */
+const CLEARANCE = 28;
+
+/** The robot's lap on the right side of the room. If text is in the way, the lap shrinks to fit above it, or is dropped. */
+export function planLap(w: number, h: number, avoid: Rect[]): Lap | null {
+  const lap = { x: w * 0.815, y: h * 0.5, rx: w * 0.045, ry: h * 0.17 };
+  const blocking = avoid.filter(
+    (r) =>
+      r.left < lap.x + lap.rx + CLEARANCE &&
+      r.right > lap.x - lap.rx - CLEARANCE &&
+      r.top < lap.y + lap.ry + CLEARANCE &&
+      r.bottom > lap.y - lap.ry - CLEARANCE,
+  );
+  if (!blocking.length) return lap;
+  const top = h * 0.18 + CLEARANCE; // just under the obstacle in that corner
+  const bottom = Math.min(...blocking.map((r) => r.top)) - CLEARANCE;
+  const ry = (bottom - top) / 2;
+  return ry < 40 ? null : { ...lap, y: top + ry, ry };
+}
+
+/** Where the robot is at `t` seconds; one lap takes 26 s. */
+export function patrol(t: number, lap: Lap): Point {
   const a = (t / 26) * Math.PI * 2;
-  return { x: w * (0.815 + 0.045 * Math.sin(a)), y: h * (0.5 + 0.17 * Math.cos(a)) };
+  return { x: lap.x + lap.rx * Math.sin(a), y: lap.y + lap.ry * Math.cos(a) };
 }

@@ -1,6 +1,6 @@
 ---
 /**
- * The quiet scene behind the home page hero: a 2D LiDAR, mounted where the photo is, slowly maps a room.
+ * The quiet scene behind the top of the home and About pages: a 2D LiDAR, mounted where the photo is, slowly maps a room.
  * Points light up as the beam passes and fade out. A small robot patrols on wide screens and is tracked,
  * and the visitor's pointer is picked up as an obstacle.
  *
@@ -12,7 +12,7 @@
 <canvas class="pointer-events-none absolute inset-0 -z-10 size-full text-accent-600 dark:text-accent-400" data-lidar aria-hidden="true"></canvas>
 
 <script>
-  import { buildRoom, cast, inside, patrol, type Disc, type Point, type Rect, type Room } from '@/lib/hero/lidar';
+  import { buildRoom, cast, inside, patrol, planLap, type Disc, type Lap, type Point, type Rect, type Room } from '@/lib/hero/lidar';
 
   const RAYS = 1080;
   const LAP = 9; // seconds for one turn of the beam
@@ -38,6 +38,7 @@
     let photoRadius = 0;
     let room: Room = { walls: [], discs: [] };
     let avoid: Rect[] = [];
+    let lap: Lap | null = null;
     let pointer: Point | null = null;
     let color = '';
     let visible = true;
@@ -63,14 +64,13 @@
       photoRadius = (p.right - p.left) / 2;
       avoid = [...section.querySelectorAll('[data-lidar-avoid]')].map((el) => rect(el, 20));
       room = buildRoom(w, h);
+      lap = w >= 1100 ? planLap(w, h, avoid) : null;
       hits.fill(null);
     };
 
-    const roaming = () => w >= 1100;
-
     const scan = (i: number, at: number) => {
       const discs: Disc[] = [...room.discs];
-      if (roaming()) discs.push({ ...patrol(at, w, h), r: 13 });
+      if (lap) discs.push({ ...patrol(at, lap), r: 13 });
       if (pointer && Math.hypot(pointer.x - origin.x, pointer.y - origin.y) > photoRadius + 40) discs.push({ ...pointer, r: 26 });
       const p = cast(origin, (i / RAYS) * Math.PI * 2, { walls: room.walls, discs });
       if (!p || avoid.some((r) => inside(p, r))) {
@@ -102,13 +102,13 @@
         const size = 1.9 + 1.1 * (still.matches ? 0 : fresh);
         ctx.fillRect(hit.p.x - size / 2, hit.p.y - size / 2, size, size);
       }
-      if (roaming() && !still.matches) {
-        const c = patrol(clock, w, h);
+      if (lap && !still.matches) {
+        const c = patrol(clock, lap);
         ctx.lineWidth = 1.25;
         ctx.globalAlpha = 0.55;
         brackets(c, 24, 7);
         // The robot itself: a round base with a nose pointing where it drives.
-        const ahead = patrol(clock + 0.2, w, h);
+        const ahead = patrol(clock + 0.2, lap);
         const heading = Math.atan2(ahead.y - c.y, ahead.x - c.x);
         ctx.globalAlpha = 0.8;
         ctx.beginPath();
@@ -118,7 +118,7 @@
         ctx.stroke();
         // Where it is heading.
         for (let s = 1; s <= 7; s++) {
-          const next = patrol(clock + s * 0.7, w, h);
+          const next = patrol(clock + s * 0.7, lap);
           if (Math.hypot(next.x - c.x, next.y - c.y) < 28) continue;
           ctx.globalAlpha = 0.42 - s * 0.05;
           ctx.fillRect(next.x - 1, next.y - 1, 2, 2);
