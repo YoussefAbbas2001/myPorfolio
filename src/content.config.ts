@@ -132,6 +132,9 @@ const partialDate = z
     return normalized;
   });
 
+/** 1 to 5 stars. Empty means not rated yet, which shows as five empty stars. Coerced because the /admin dropdown may save text. */
+const starRating = z.coerce.number().int().min(1).max(5).optional();
+
 const topicKeys = Object.keys(bookTopics) as [BookTopic, ...BookTopic[]];
 const statusKeys = Object.keys(bookStatuses) as [BookStatus, ...BookStatus[]];
 
@@ -172,7 +175,7 @@ const books = defineCollection({
       /** What is counted, singular: chapter (default), item, pattern, lesson… */
       unit: z.string().default('chapter'),
       /** 1 to 5. Leave empty until you have an opinion. */
-      rating: z.number().int().min(1).max(5).optional(),
+      rating: starRating,
       /**
        * The published cover (./cover.webp), saved by `npm run book:cover <slug>` or added by hand.
        * When empty, a drawn cover marked "Placeholder cover" is shown.
@@ -241,7 +244,7 @@ const courses = defineCollection({
       lessonsWatched: z.number().int().min(0).optional(),
       unit: z.string().default('lesson'),
       /** 1 to 5. */
-      rating: z.number().int().min(1).max(5).optional(),
+      rating: starRating,
       brief: z.string().max(360),
       takeaways,
       /** Certificate image or PDF under /public. */
@@ -272,7 +275,7 @@ const papers = defineCollection({
     /** When I read it. */
     read: partialDate.optional(),
     /** My rating, 1 to 5. */
-    rating: z.number().int().min(1).max(5).optional(),
+    rating: starRating,
     /** The paper's first page (./cover.webp), shown like a book cover. A drawn page is used when empty. */
     cover: imageField(image).optional(),
     /** What the paper is about, in two or three sentences. */

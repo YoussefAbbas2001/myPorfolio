@@ -9,208 +9,356 @@ const nav = await visibleNav();
 const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
 const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`));
 const isGroup = (item: NavItem): item is NavGroup => 'children' in item;
-/** The heading to print above a link: its section, unless the link before it has the same one. */
-const heading = (links: NavLink[], i: number) => (links[i]?.section !== links[i - 1]?.section ? links[i]?.section : undefined);
-// Longer menus get two columns. Menus with headings stay in one, so each heading sits above its links.
-const twoColumns = (group: NavGroup) => group.children.length > 3 && !group.children.some((c) => c.section);
 const groupActive = (group: NavGroup) => group.children.some((c) => isActive(c.href));
+// Tabs share one look; the detector brackets (below) mark the current one and follow the pointer.
+const tab = (active: boolean) => [
+  'relative inline-flex h-10 items-center gap-1.5 px-3 text-sm font-medium transition-colors duration-200 lg:px-4 lg:text-[0.9375rem]',
+  active ? 'text-zinc-950 dark:text-white' : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white',
+];
 ---
 
-<header class="sticky top-0 z-40 border-b border-transparent bg-white/75 data-scrolled:border-zinc-200/70 dark:data-scrolled:border-zinc-800/70 backdrop-blur-md transition-colors dark:bg-zinc-950/75" data-header>
-  <div class="container-wide flex h-16 items-center justify-between gap-4">
-    <a href={url('/')} class="group flex items-center gap-2.5 font-semibold text-zinc-900 dark:text-zinc-50">
-      <img src={url(site.avatar)} alt="" width="32" height="32" class="size-8 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
+<header class="sticky top-0 z-40 border-b border-transparent bg-white/80 backdrop-blur-lg transition-colors data-scrolled:border-zinc-200/80 dark:bg-zinc-950/80 dark:data-scrolled:border-zinc-800/80" data-header>
+  <div class="container-wide flex h-[4.5rem] items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
+    <a href={url('/')} class="flex items-center gap-3 justify-self-start font-semibold text-zinc-900 dark:text-zinc-50" aria-label={`${site.name}, home`}>
+      <img src={url(site.avatar)} alt="" width="36" height="36" class="size-9 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
       <span class="tracking-tight md:max-lg:sr-only">{site.name}</span>
     </a>
 
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+    <nav class="relative hidden items-center md:flex" aria-label="Main" data-tabs>
+      <!-- Detector brackets, like a vision model tracking the tab you point at. Glides between tabs and pages. -->
+      <span class="nav-marker" data-marker transition:name="nav-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       {
         nav.map((item, i) =>
           isGroup(item) ? (
-            <div class="relative" data-dropdown>
-              <button
-                type="button"
-                class:list={[
-                  'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm transition',
-                  groupActive(item)
-                    ? 'bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50'
-                    : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
-                ]}
-                aria-expanded="false"
-                aria-controls={`nav-menu-${i}`}
-                data-dropdown-button
-              >
+            <div class="relative" data-dropdown data-tab data-active={groupActive(item) ? '' : undefined}>
+              <button type="button" class:list={tab(groupActive(item))} aria-expanded="false" aria-controls={`nav-menu-${i}`} data-dropdown-button>
                 {item.label}
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="transition-transform duration-200" data-chevron>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="opacity-60 transition-transform duration-200" data-chevron>
                   <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
-              <div
-                id={`nav-menu-${i}`}
-                class:list={[
-                  'absolute end-0 top-full z-50 mt-2 hidden origin-top-right rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl shadow-zinc-900/10 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/40',
-                  twoColumns(item) ? 'w-[36rem]' : 'w-80',
-                ]}
-                data-dropdown-menu
-              >
-                <div class="px-3 pt-2 pb-2.5">
-                  <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{item.label}</p>
-                  {item.description && <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">{item.description}</p>}
-                </div>
-                <div class:list={['grid gap-1 border-t border-zinc-100 pt-2 dark:border-zinc-800', twoColumns(item) && 'grid-cols-2']}>
-                {item.children.map((child, c) => (
-                  <>
-                  {heading(item.children, c) && <p class="px-3 pt-2 text-xs font-medium text-zinc-500">{heading(item.children, c)}</p>}
-                  <a
-                    href={url(child.href)}
-                    class:list={[
-                      'flex gap-3 rounded-xl p-3 transition hover:bg-zinc-50 dark:hover:bg-zinc-800/70',
-                      isActive(child.href) && 'bg-zinc-100 dark:bg-zinc-800',
-                    ]}
-                    aria-current={isActive(child.href) ? 'page' : undefined}
-                  >
-                    <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
-                      <Icon name={child.icon ?? 'book'} size={18} />
-                    </span>
-                    <span>
-                      <span class="block text-sm font-medium text-zinc-900 dark:text-zinc-50">{child.label}</span>
-                      {child.description && <span class="mt-0.5 block text-xs leading-snug text-zinc-500 dark:text-zinc-400">{child.description}</span>}
-                    </span>
-                  </a>
-                  </>
-                ))}
+              <div id={`nav-menu-${i}`} class="nav-panel" data-dropdown-menu>
+                <div class="rounded-2xl border border-zinc-200 bg-white p-2 shadow-2xl shadow-zinc-900/12 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/50">
+                  {item.description && <p class="px-3 pt-2 pb-2.5 text-sm text-zinc-500 dark:text-zinc-400">{item.description}</p>}
+                  {item.children.map((child) => (
+                    <a
+                      href={url(child.href)}
+                      class:list={['group/link flex items-center gap-3.5 rounded-xl p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800', isActive(child.href) && 'bg-zinc-100 dark:bg-zinc-800']}
+                      aria-current={isActive(child.href) ? 'page' : undefined}
+                    >
+                      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-50 text-accent-700 transition-colors group-hover/link:bg-accent-600 group-hover/link:text-white dark:bg-accent-500/15 dark:text-accent-400 dark:group-hover/link:bg-accent-500 dark:group-hover/link:text-zinc-950">
+                        <Icon name={child.icon ?? 'book'} size={19} />
+                      </span>
+                      <span>
+                        <span class="block text-[0.9375rem] font-medium text-zinc-900 dark:text-zinc-50">{child.label}</span>
+                        {child.description && <span class="mt-0.5 block text-[0.8125rem] leading-snug text-zinc-500 dark:text-zinc-400">{child.description}</span>}
+                      </span>
+                    </a>
+                  ))}
                 </div>
               </div>
             </div>
           ) : (
-            <a
-              href={url(item.href)}
-              class:list={[
-                'rounded-full px-3 py-1.5 text-sm transition',
-                isActive(item.href)
-                  ? 'bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50'
-                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
-              ]}
-              aria-current={isActive(item.href) ? 'page' : undefined}
-            >
+            <a href={url(item.href)} class:list={tab(isActive(item.href))} aria-current={isActive(item.href) ? 'page' : undefined} data-tab data-active={isActive(item.href) ? '' : undefined}>
               {item.label}
             </a>
           ),
         )
       }
-      <a href={url(site.cv)} class="ml-1 rounded-full px-3 py-1.5 text-sm text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100" target="_blank" rel="noopener">CV</a>
-      <span class="mx-1 h-5 w-px bg-zinc-200 dark:bg-zinc-800"></span>
-      <ThemeToggle />
     </nav>
 
-    <div class="flex items-center gap-1 md:hidden">
+    <div class="flex items-center gap-1.5 justify-self-end">
       <ThemeToggle />
+      <a href={url(site.cv)} class="btn btn-primary hidden md:inline-flex" target="_blank" rel="noopener" aria-label="Download CV (PDF)"><Icon name="download" size={16} /> CV</a>
       <button
         type="button"
-        class="inline-flex size-9 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        aria-label="Open menu"
+        class="grid size-11 place-items-center rounded-full text-zinc-800 hover:bg-zinc-100 md:hidden dark:text-zinc-200 dark:hover:bg-zinc-800"
+        aria-label="Menu"
         aria-expanded="false"
         aria-controls="mobile-menu"
         data-menu-button
       >
-        <Icon name="menu" />
+        <span class="nav-burger" aria-hidden="true"></span>
       </button>
     </div>
   </div>
 
-  <nav id="mobile-menu" class="hidden max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-zinc-200 bg-white px-5 py-3 md:hidden dark:border-zinc-800 dark:bg-zinc-950" aria-label="Mobile" data-menu>
+  <nav id="mobile-menu" class="absolute inset-x-0 top-full hidden h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain bg-white px-5 pt-2 pb-10 md:hidden dark:bg-zinc-950" aria-label="Mobile" data-menu>
     {
-      nav.map((item) =>
-        isGroup(item) ? (
-          <div class="mt-2 border-t border-zinc-100 pt-2 dark:border-zinc-800/70">
-            <p class="px-3 pt-1 pb-1 text-sm font-semibold text-zinc-900 dark:text-zinc-50">{item.label}</p>
-            {item.children.map((child, c) => (
-              <>
-              {heading(item.children, c) && <p class="px-3 pt-2 text-xs text-zinc-500">{heading(item.children, c)}</p>}
+      nav.filter((item) => !isGroup(item)).map((item) => (
+        <a
+          href={url((item as NavLink).href)}
+          aria-current={isActive((item as NavLink).href) ? 'page' : undefined}
+          class="flex items-center justify-between border-b border-zinc-100 py-4 text-2xl font-semibold tracking-tight text-zinc-900 aria-[current=page]:text-accent-600 dark:border-zinc-800/70 dark:text-zinc-50 dark:aria-[current=page]:text-accent-400"
+        >
+          {item.label}
+          <Icon name="arrowRight" size={20} class="text-zinc-400" />
+        </a>
+      ))
+    }
+    {
+      nav.filter(isGroup).map((group) => (
+        <div class="mt-7">
+          <p class="text-sm font-medium text-zinc-500">{group.label}</p>
+          <div class="mt-3 grid grid-cols-3 gap-2.5">
+            {group.children.map((child) => (
               <a
                 href={url(child.href)}
                 aria-current={isActive(child.href) ? 'page' : undefined}
-                class:list={['flex items-center gap-3 rounded-lg px-3 py-2.5 text-base', isActive(child.href) ? 'font-medium text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400']}
+                class="flex flex-col items-start gap-3 rounded-2xl bg-zinc-100 p-3.5 text-sm font-medium text-zinc-900 aria-[current=page]:ring-2 aria-[current=page]:ring-accent-500 dark:bg-zinc-900 dark:text-zinc-50"
               >
-                <Icon name={child.icon ?? 'book'} size={18} class="shrink-0 text-accent-600 dark:text-accent-400" />
+                <Icon name={child.icon ?? 'book'} size={22} class="text-accent-600 dark:text-accent-400" />
                 {child.label}
               </a>
-              </>
             ))}
           </div>
-        ) : (
-          <a href={url(item.href)} class:list={['block rounded-lg px-3 py-2.5 text-base', isActive(item.href) ? 'font-medium text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 dark:text-zinc-400']}>
-            {item.label}
-          </a>
-        ),
-      )
+        </div>
+      ))
     }
-    <a href={url(site.cv)} target="_blank" rel="noopener" class="mt-2 block rounded-lg border-t border-zinc-100 px-3 py-2.5 text-base text-zinc-600 dark:border-zinc-800/70 dark:text-zinc-400">Download CV</a>
+    <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-primary mt-8 w-full justify-center !py-3.5 !text-base"><Icon name="download" size={18} /> Download CV</a>
   </nav>
 </header>
 
-<script>
-  function closeAll(except?: Element) {
-    document.querySelectorAll<HTMLElement>('[data-dropdown]').forEach((dd) => {
-      if (dd === except) return;
-      dd.querySelector('[data-dropdown-menu]')?.classList.add('hidden');
-      dd.querySelector('[data-dropdown-button]')?.setAttribute('aria-expanded', 'false');
-      dd.querySelector<HTMLElement>('[data-chevron]')?.classList.remove('rotate-180');
-    });
+<style>
+  .nav-marker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    opacity: 0;
+    color: var(--color-accent-500);
+    background: color-mix(in oklab, currentColor 9%, transparent);
+    pointer-events: none;
+    transition:
+      transform 0.38s cubic-bezier(0.2, 1.1, 0.3, 1),
+      width 0.38s cubic-bezier(0.2, 1.1, 0.3, 1),
+      opacity 0.2s ease;
+  }
+  .nav-marker i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 0 solid currentColor;
+  }
+  .nav-marker i:nth-child(1) {
+    top: 0;
+    left: 0;
+    border-width: 2px 0 0 2px;
+  }
+  .nav-marker i:nth-child(2) {
+    top: 0;
+    right: 0;
+    border-width: 2px 2px 0 0;
+  }
+  .nav-marker i:nth-child(3) {
+    right: 0;
+    bottom: 0;
+    border-width: 0 2px 2px 0;
+  }
+  .nav-marker i:nth-child(4) {
+    bottom: 0;
+    left: 0;
+    border-width: 0 0 2px 2px;
   }
 
-  function init() {
-    const btn = document.querySelector<HTMLButtonElement>('[data-menu-button]');
-    const menu = document.querySelector<HTMLElement>('[data-menu]');
-    const header = document.querySelector<HTMLElement>('[data-header]');
-    if (btn && menu) {
-      btn.onclick = () => {
-        const open = menu.classList.toggle('hidden') === false;
-        btn.setAttribute('aria-expanded', String(open));
-      };
-    }
-    header?.toggleAttribute('data-scrolled', window.scrollY > 8);
+  .nav-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 50;
+    width: 23rem;
+    /* Bridges the gap to the tab, so the pointer can travel to the panel. */
+    padding-top: 0.75rem;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 0.16s ease,
+      transform 0.16s ease,
+      visibility 0s 0.16s;
+  }
+  .nav-panel[data-open] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
 
-    // Dropdown groups (e.g. Teaching): click to open, arrow keys to move, Escape or a click outside to close.
-    document.querySelectorAll<HTMLElement>('[data-dropdown]').forEach((dd) => {
-      const button = dd.querySelector<HTMLButtonElement>('[data-dropdown-button]')!;
-      const panel = dd.querySelector<HTMLElement>('[data-dropdown-menu]')!;
-      button.onclick = (e) => {
-        e.stopPropagation();
-        const open = panel.classList.contains('hidden');
+  .nav-burger,
+  .nav-burger::before,
+  .nav-burger::after {
+    display: block;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 0.25s ease,
+      background-color 0.15s ease;
+  }
+  .nav-burger::before,
+  .nav-burger::after {
+    content: '';
+  }
+  .nav-burger::before {
+    transform: translateY(-7px);
+  }
+  .nav-burger::after {
+    transform: translateY(5px);
+  }
+  [aria-expanded='true'] > .nav-burger {
+    background: transparent;
+  }
+  [aria-expanded='true'] > .nav-burger::before {
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+  [aria-expanded='true'] > .nav-burger::after {
+    background: currentColor;
+    transform: translateY(-2px) rotate(-45deg);
+  }
+</style>
+
+<script>
+  const panelOf = (dd: Element) => dd.querySelector<HTMLElement>('[data-dropdown-menu]')!;
+  const buttonOf = (dd: Element) => dd.querySelector<HTMLButtonElement>('[data-dropdown-button]')!;
+
+  function setOpen(dd: Element, open: boolean) {
+    panelOf(dd).toggleAttribute('data-open', open);
+    buttonOf(dd).setAttribute('aria-expanded', String(open));
+    dd.querySelector('[data-chevron]')?.classList.toggle('rotate-180', open);
+  }
+  const isOpen = (dd: Element) => panelOf(dd).hasAttribute('data-open');
+  const closeAll = (except?: Element) =>
+    document.querySelectorAll('[data-dropdown]').forEach((dd) => {
+      if (dd !== except) setOpen(dd, false);
+    });
+
+  /** Put the brackets around a tab, or hide them when there is none (e.g. on the home page). */
+  function mark(tab: HTMLElement | null, glide = true) {
+    const marker = document.querySelector<HTMLElement>('[data-marker]');
+    if (!marker) return;
+    if (!tab) {
+      marker.style.opacity = '0';
+      return;
+    }
+    // Appear in place instead of flying in from the last spot.
+    if (!glide || marker.style.opacity !== '1') marker.style.transition = 'opacity 0.2s ease';
+    marker.style.width = `${tab.offsetWidth}px`;
+    marker.style.transform = `translateX(${tab.offsetLeft}px)`;
+    marker.style.opacity = '1';
+    void marker.offsetWidth;
+    marker.style.transition = '';
+  }
+  const activeTab = () => document.querySelector<HTMLElement>('[data-tabs] [data-active]');
+
+  function initTabs() {
+    const tabs = document.querySelector<HTMLElement>('[data-tabs]');
+    if (!tabs) return;
+    const settle = () => mark(tabs.querySelector<HTMLElement>('[data-dropdown]:has([data-open])') ?? activeTab());
+    tabs.querySelectorAll<HTMLElement>('[data-tab]').forEach((tab) => {
+      tab.addEventListener('pointerenter', () => mark(tab));
+      tab.addEventListener('focusin', () => mark(tab));
+    });
+    tabs.addEventListener('pointerleave', settle);
+    tabs.addEventListener('focusout', (e) => {
+      if (!tabs.contains(e.relatedTarget as Node | null)) settle();
+    });
+    mark(activeTab(), false);
+
+    // Menus open on hover with a mouse, and on click, tap or Enter. Arrow keys move, Escape closes.
+    tabs.querySelectorAll<HTMLElement>('[data-dropdown]').forEach((dd) => {
+      const button = buttonOf(dd);
+      const panel = panelOf(dd);
+      let timer = 0;
+      /** Opened by a click, so a second click closes it. Opened by hover, the first click keeps it. */
+      let pinned = false;
+      const open = () => {
         closeAll(dd);
-        panel.classList.toggle('hidden', !open);
-        button.setAttribute('aria-expanded', String(open));
-        dd.querySelector<HTMLElement>('[data-chevron]')?.classList.toggle('rotate-180', open);
-        if (open) panel.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+        setOpen(dd, true);
       };
-      dd.onkeydown = (e) => {
-        if (e.key === 'Escape') {
-          closeAll();
+      const close = () => {
+        pinned = false;
+        setOpen(dd, false);
+      };
+      dd.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer);
+        timer = window.setTimeout(open, 60);
+      });
+      dd.addEventListener('pointerleave', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          close();
+          if (!tabs.matches(':hover')) settle();
+        }, 160);
+      });
+      button.addEventListener('click', (e) => {
+        clearTimeout(timer);
+        if (isOpen(dd) && pinned) return close();
+        open();
+        pinned = true;
+        // A key press reports no click count: move into the menu.
+        if (e.detail === 0) panel.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+      });
+      dd.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isOpen(dd)) {
+          close();
           button.focus();
           return;
         }
-        if (panel.classList.contains('hidden')) return;
+        if (!isOpen(dd)) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            open();
+            pinned = true;
+            panel.querySelector<HTMLElement>('a')?.focus({ preventScroll: true });
+          }
+          return;
+        }
         const links = [...panel.querySelectorAll<HTMLElement>('a')];
         const at = links.indexOf(document.activeElement as HTMLElement);
         const next = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: links.length - 1 }[e.key];
         if (next === undefined) return;
         e.preventDefault();
         links[(next + links.length) % links.length]?.focus();
-      };
+      });
       dd.addEventListener('focusout', (e) => {
-        if (!dd.contains(e.relatedTarget as Node | null)) closeAll();
+        if (!dd.contains(e.relatedTarget as Node | null) && !dd.matches(':hover')) close();
       });
     });
+  }
+
+  function setMenu(open: boolean) {
+    const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+    document.querySelector('[data-menu]')?.classList.toggle('hidden', !open);
+    button?.setAttribute('aria-expanded', String(open));
+    // The page behind the full-screen menu stays put.
+    document.documentElement.classList.toggle('max-md:overflow-hidden', open);
+  }
+
+  function init() {
+    initTabs();
+    setMenu(false);
+    const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+    if (button) button.onclick = () => setMenu(button.getAttribute('aria-expanded') !== 'true');
+    document.querySelector('[data-header]')?.toggleAttribute('data-scrolled', window.scrollY > 8);
   }
 
   document.addEventListener('click', (e) => {
     if (!(e.target as HTMLElement | null)?.closest('[data-dropdown]')) closeAll();
   });
-  window.addEventListener(
-    'scroll',
-    () => document.querySelector('[data-header]')?.toggleAttribute('data-scrolled', window.scrollY > 8),
-    { passive: true },
-  );
+  document.addEventListener('keydown', (e) => {
+    const button = document.querySelector<HTMLButtonElement>('[data-menu-button]');
+    if (e.key !== 'Escape' || button?.getAttribute('aria-expanded') !== 'true') return;
+    setMenu(false);
+    button.focus();
+  });
+  window.addEventListener('scroll', () => document.querySelector('[data-header]')?.toggleAttribute('data-scrolled', window.scrollY > 8), { passive: true });
+  window.addEventListener('resize', () => mark(activeTab(), false));
+  // Before the new page is painted, so the brackets glide from the old tab to the new one.
+  document.addEventListener('astro:after-swap', () => mark(activeTab(), false));
+  document.fonts?.ready.then(() => mark(activeTab(), false));
   document.addEventListener('astro:page-load', init);
 </script>

@@ -11,6 +11,9 @@ const statusOrder: Record<BookStatus, number> = { reading: 0, reference: 1, paus
 export const shelfOf = (book: Book): BookShelf => bookTopicInfo[book.data.topic].shelf;
 export const shelfLabel = (book: Book) => bookShelves[shelfOf(book)].label;
 
+/** Technical books lead the bookshelf; the rest sit in a quieter list under them. Set by the shelf's group in taxonomy.json. */
+export const isTechBook = (book: Book) => bookShelves[shelfOf(book)].group === 'tech';
+
 /** Chapter-based progress (or the percent, for books without chapters). */
 export const progressOf = (book: Book): ReadingProgress => readingProgress(book.data);
 

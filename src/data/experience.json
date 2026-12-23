@@ -5,8 +5,8 @@
       "label": "years building AI, robotics & video systems"
     },
     {
-      "value": "<20 ms",
-      "label": "end-to-end latency in my GPU video pipeline"
+      "value": "8",
+      "label": "AI models I've helped train or deploy"
     },
     {
       "value": "6",
@@ -41,17 +41,6 @@
         "Built the C++/Qt back-end for control logic and hardware interfacing, feeding an Unreal Engine front-end."
       ],
       "logo": "/logos/acme-saico.webp"
-    },
-    {
-      "title": "Computer Vision Engineer",
-      "org": "Freelance",
-      "kind": "Bill fraud detection",
-      "start": "Feb 2024",
-      "end": "Jul 2024",
-      "points": [
-        "Trained an object detector to find and categorize types of banknote damage.",
-        "Combined it with classical image processing and a custom, hand-annotated dataset."
-      ]
     },
     {
       "title": "Team Leader, Autonomous Mobile Robot",

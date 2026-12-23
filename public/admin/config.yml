@@ -252,6 +252,7 @@ collections:
           - { label: "Stock market & investing › Technical analysis", value: technical }
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Popular science", value: popsci }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -275,7 +276,17 @@ collections:
       - { name: unit, label: Counted in, widget: string, default: chapter, required: false, hint: 'Singular: chapter, item, pattern, lesson…' }
       - { name: chapterTitles, label: Chapter titles, widget: list, required: false, hint: 'Optional. Shown on the book page as a chapter map.' }
       - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'Only for books without chapter numbers above.' }
-      - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - name: rating
+        label: My rating
+        widget: select
+        required: false
+        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
+        options:
+          - { label: '★★★★★', value: 5 }
+          - { label: '★★★★☆', value: 4 }
+          - { label: '★★★☆☆', value: 3 }
+          - { label: '★★☆☆☆', value: 2 }
+          - { label: '★☆☆☆☆', value: 1 }
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'The real published cover (saved in the book folder). When empty, a drawn cover marked "Placeholder cover" is shown.' }
       - { name: coverSource, label: Cover image source, widget: string, required: false, hint: 'Web page the cover came from, credited on the book page.' }
       - { name: coverAlt, label: Cover description, widget: string, required: false }
@@ -363,6 +374,7 @@ collections:
           - { label: "Stock market & investing › Technical analysis", value: technical }
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Popular science", value: popsci }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -375,7 +387,17 @@ collections:
       - { name: unit, label: Counted in, widget: string, default: lesson, required: false, hint: 'Singular: lesson, lecture, week, module…' }
       - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
       - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - { name: rating, label: Rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - name: rating
+        label: My rating
+        widget: select
+        required: false
+        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
+        options:
+          - { label: '★★★★★', value: 5 }
+          - { label: '★★★★☆', value: 4 }
+          - { label: '★★★☆☆', value: 3 }
+          - { label: '★★☆☆☆', value: 2 }
+          - { label: '★☆☆☆☆', value: 1 }
       - name: takeaways
         label: What I learned
         widget: list
@@ -441,6 +463,7 @@ collections:
           - { label: "Stock market & investing › Technical analysis", value: technical }
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Popular science", value: popsci }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -451,7 +474,17 @@ collections:
       - { name: verdict, label: My verdict in one sentence, widget: text, required: false, hint: 'Shown on the card (max 240 characters).' }
       - { name: strengths, label: What works, widget: list, required: false, field: { name: point, label: Point, widget: text } }
       - { name: weaknesses, label: "What doesn't", widget: list, required: false, field: { name: point, label: Point, widget: text } }
-      - { name: rating, label: My rating (1 to 5), widget: number, value_type: int, min: 1, max: 5, required: false }
+      - name: rating
+        label: My rating
+        widget: select
+        required: false
+        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
+        options:
+          - { label: '★★★★★', value: 5 }
+          - { label: '★★★★☆', value: 4 }
+          - { label: '★★★☆☆', value: 3 }
+          - { label: '★★☆☆☆', value: 2 }
+          - { label: '★☆☆☆☆', value: 1 }
       - { name: cover, label: First page, widget: image, required: false, hint: 'A picture of the first page, shown like a book cover. A drawn page is used when empty.' }
       - { name: read, label: Read on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
       - name: links
@@ -519,6 +552,7 @@ collections:
           - { label: "Stock market & investing › Technical analysis", value: technical }
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
+          - { label: "Beyond tech › Popular science", value: popsci }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -649,7 +683,7 @@ collections:
               - name: icon
                 label: Icon
                 widget: select
-                options: [chart, book, globe, users, terminal, heart, robot, chip, play, plane, scan, search, rss, mail]
+                options: [chart, book, globe, language, users, terminal, heart, robot, chip, play, plane, scan, search, rss, mail]
               - { name: title, label: Title, widget: string }
               - { name: text, label: Short description, widget: text }
 
