@@ -71,7 +71,8 @@ To add a topic or a shelf, edit `src/data/taxonomy.json`, then run `npm run admi
 ### Status
 
 `reading`, `finished`, `reference` (a book you dip into rather than read cover to cover), `paused` or `want`.
-Books you're reading appear at the top of the page with their progress.
+Technical books you're reading appear at the top of the page with their progress. Books on a shelf whose group is
+`beyond` (stock market, popular science, personal growth…) sit in a small list under the library, and never on the home page.
 
 ### Progress by chapters
 
@@ -100,6 +101,7 @@ Books without chapter data can still use `progress: 40` (percent). A chapter pas
 
 - `started` / `finished`: a year (`2022`), a month (`2022-05`) or a day (`2022-05-14`). With two full dates the page shows how long it took.
 - `brief` (shown on the card and at the top of the page, max 360 characters), `takeaways` (the "What I learned" cards), `audience`, `rating` (1 to 5), `tags`.
+- Books, courses and papers show five empty stars until you give them a `rating`, in the file or under **My rating** in `/admin`.
 - `why`: why you picked the book, shown on its page.
 - `cover`: the real published cover, see below.
 
@@ -184,6 +186,7 @@ The build stops if a chapter exists in only one language or doesn't match the cu
 | Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
 | Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses, Papers or Publications page | `src/data/pages.json` (or /admin → Page text) |
 | Turn analytics on or off | `src/data/analytics.json` (or /admin → Analytics), see [analytics.md](analytics.md) |
+| Change the photo's face box on the home page after replacing the photo | `src/data/hero.json` (percent of the photo). Until it matches the new photo's path, only the scan line runs |
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |
 | Set or change the admin password | `npm run admin:setup`, then commit `public/admin/credentials.json` |
 | Add the analytics key to the admin sign-in | `npm run admin:analytics`, then commit `public/admin/credentials.json` |

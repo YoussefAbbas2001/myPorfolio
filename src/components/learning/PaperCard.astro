@@ -33,7 +33,7 @@ const authors = d.authors.length > 2 ? `${d.authors[0]} et al.` : d.authors.join
         {d.status === 'read' && <Icon name="check" size={14} class="text-accent-600 dark:text-accent-400" />}
         {paperStatuses[d.status]}{d.status === 'read' && d.read && ` ${formatPartialDate(d.read)}`}
       </span>
-      {d.rating && <RatingStars rating={d.rating} size={13} />}
+      {d.status !== 'want' && <RatingStars rating={d.rating} size={14} />}
     </div>
   </div>
 </article>

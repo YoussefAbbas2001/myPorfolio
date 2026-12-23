@@ -1,0 +1,140 @@
+---
+/**
+ * The profile photo as a computer vision model sees it. On load a scan line passes once, the detector locks onto
+ * the face, then everything fades and only the photo is left. Hover or tap it to see the detection again.
+ * The face position for the current photo is in src/data/hero.json, in percent. With another photo, only the scan runs.
+ */
+import { site } from '@/config/site';
+import hero from '@/data/hero.json';
+import { url } from '@/utils';
+
+const known = hero.photo === site.avatar;
+const { x, y, w, h } = hero.faceBox;
+const points = hero.landmarks as [number, number][];
+const label = `${site.name.split(' ')[0]} 0.99`;
+const arm = 8;
+const corners = [
+  `M${x} ${y + arm}V${y}H${x + arm}`,
+  `M${x + w - arm} ${y}H${x + w}V${y + arm}`,
+  `M${x + w} ${y + h - arm}V${y + h}H${x + w - arm}`,
+  `M${x + arm} ${y + h}H${x}V${y + h - arm}`,
+].join('');
+---
+
+<div class="dp relative mx-auto size-44 sm:size-60" data-lidar-origin data-detect>
+  <div class="absolute inset-0 -z-10 scale-125 rounded-full bg-linear-to-tr from-accent-500/25 to-transparent blur-2xl"></div>
+  <div class="relative size-full overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800">
+    <img src={url(site.avatar)} alt={`Portrait of ${site.name}`} width="240" height="240" class="size-full object-cover" fetchpriority="high" />
+    <span class="dp-scan" aria-hidden="true"></span>
+  </div>
+  {
+    known && (
+      <div class="dp-found" aria-hidden="true">
+        <svg viewBox="0 0 100 100" class="absolute inset-0 size-full overflow-visible" fill="none" stroke="currentColor">
+          <path d={corners} stroke-width="1.1" stroke-linecap="square" />
+          <g class="dp-mesh">
+            {(hero.links as [number, number][]).map(([a, b]) => (
+              <line x1={points[a]![0]} y1={points[a]![1]} x2={points[b]![0]} y2={points[b]![1]} stroke-width="0.4" opacity="0.75" />
+            ))}
+            {points.map(([cx, cy]) => (
+              <circle cx={cx} cy={cy} r="1.1" fill="currentColor" stroke="none" />
+            ))}
+          </g>
+        </svg>
+        <span class="dp-label" style={`left:${x}%;top:${y}%`}>{label}</span>
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .dp-scan {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, transparent 55%, rgb(52 211 153 / 0.28) 97%, rgb(110 231 183 / 0.95) 99%, transparent 100%);
+    transform: translateY(-101%);
+    animation: scan 1.5s 0.35s cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  .dp-found {
+    position: absolute;
+    inset: 0;
+    color: #34d399;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    animation: found 4.2s 1.35s both;
+  }
+  .dp-label {
+    position: absolute;
+    translate: -0.5px -100%;
+    padding: 0.1rem 0.4rem;
+    background: #34d399;
+    color: #052e1c;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  @keyframes scan {
+    to {
+      transform: translateY(101%);
+    }
+  }
+  /* Locks on from slightly too large, holds, then leaves. */
+  @keyframes found {
+    0% {
+      opacity: 0;
+      scale: 1.22;
+    }
+    9%,
+    82% {
+      opacity: 1;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+  .dp:global([data-on]) .dp-found {
+    animation: none;
+    opacity: 1;
+  }
+  .dp:global([data-seen]:not([data-on])) .dp-found {
+    animation: none;
+  }
+  .dp:global([data-on]) .dp-scan {
+    animation: scan-again 1.5s cubic-bezier(0.45, 0, 0.55, 1) both;
+  }
+  @keyframes scan-again {
+    to {
+      transform: translateY(101%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dp-scan,
+    .dp:global([data-on]) .dp-scan {
+      display: none;
+    }
+    .dp-found {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  function init() {
+    const el = document.querySelector<HTMLElement>('[data-detect]');
+    if (!el) return;
+    const show = (on: boolean) => {
+      if (on) el.dataset.seen = '';
+      el.toggleAttribute('data-on', on);
+    };
+    el.onpointerenter = (e) => e.pointerType === 'mouse' && show(true);
+    el.onpointerleave = (e) => e.pointerType === 'mouse' && show(false);
+    // On touch screens, a tap turns it on and off.
+    el.onpointerup = (e) => e.pointerType !== 'mouse' && show(!el.hasAttribute('data-on'));
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

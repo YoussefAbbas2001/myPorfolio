@@ -1,0 +1,190 @@
+---
+/**
+ * The quiet scene behind the home page hero: a 2D LiDAR, mounted where the photo is, slowly maps a room.
+ * Points light up as the beam passes and fade out. A small robot patrols on wide screens and is tracked,
+ * and the visitor's pointer is picked up as an obstacle.
+ *
+ * Put it in a positioned section, with [data-lidar-origin] on the photo and [data-lidar-avoid] on the text,
+ * which the points never cover. It pauses off-screen, and shows one still scan when motion is reduced.
+ */
+---
+
+<canvas class="pointer-events-none absolute inset-0 -z-10 size-full text-accent-600 dark:text-accent-400" data-lidar aria-hidden="true"></canvas>
+
+<script>
+  import { buildRoom, cast, inside, patrol, type Disc, type Point, type Rect, type Room } from '@/lib/hero/lidar';
+
+  const RAYS = 1080;
+  const LAP = 9; // seconds for one turn of the beam
+  const FRAME = 1000 / 30;
+  let stop: (() => void) | undefined;
+
+  function init() {
+    stop?.();
+    stop = undefined;
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-lidar]');
+    const section = canvas?.parentElement;
+    const photo = section?.querySelector<HTMLElement>('[data-lidar-origin]');
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !section || !photo || !ctx) return;
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const abort = new AbortController();
+    const { signal } = abort;
+    const hits: ({ p: Point; at: number } | null)[] = new Array(RAYS).fill(null);
+    let w = 0;
+    let h = 0;
+    let origin: Point = { x: 0, y: 0 };
+    let photoRadius = 0;
+    let room: Room = { walls: [], discs: [] };
+    let avoid: Rect[] = [];
+    let pointer: Point | null = null;
+    let color = '';
+    let visible = true;
+    let raf = 0;
+    let last = 0;
+    let clock = 0;
+    let ray = 0;
+
+    const measure = () => {
+      const box = section.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = box.width;
+      h = box.height;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const rect = (el: Element, pad: number): Rect => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left - box.left - pad, right: r.right - box.left + pad, top: r.top - box.top - pad, bottom: r.bottom - box.top + pad };
+      };
+      const p = rect(photo, 0);
+      origin = { x: (p.left + p.right) / 2, y: (p.top + p.bottom) / 2 };
+      photoRadius = (p.right - p.left) / 2;
+      avoid = [...section.querySelectorAll('[data-lidar-avoid]')].map((el) => rect(el, 20));
+      room = buildRoom(w, h);
+      hits.fill(null);
+    };
+
+    const roaming = () => w >= 1100;
+
+    const scan = (i: number, at: number) => {
+      const discs: Disc[] = [...room.discs];
+      if (roaming()) discs.push({ ...patrol(at, w, h), r: 13 });
+      if (pointer && Math.hypot(pointer.x - origin.x, pointer.y - origin.y) > photoRadius + 40) discs.push({ ...pointer, r: 26 });
+      const p = cast(origin, (i / RAYS) * Math.PI * 2, { walls: room.walls, discs });
+      if (!p || avoid.some((r) => inside(p, r))) {
+        hits[i] = null;
+        return;
+      }
+      // A real sensor is a little noisy.
+      hits[i] = { p: { x: p.x + (Math.random() - 0.5) * 2.4, y: p.y + (Math.random() - 0.5) * 2.4 }, at };
+    };
+
+    const brackets = (c: Point, half: number, arm: number) => {
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+        ctx.moveTo(c.x + sx * half, c.y + sy * (half - arm));
+        ctx.lineTo(c.x + sx * half, c.y + sy * half);
+        ctx.lineTo(c.x + sx * (half - arm), c.y + sy * half);
+      }
+      ctx.stroke();
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = ctx.strokeStyle = color;
+      for (const hit of hits) {
+        if (!hit) continue;
+        const age = clock - hit.at;
+        const fresh = Math.exp(-age / 1.1);
+        ctx.globalAlpha = still.matches ? 0.4 : 0.26 + 0.7 * fresh;
+        const size = 1.9 + 1.1 * (still.matches ? 0 : fresh);
+        ctx.fillRect(hit.p.x - size / 2, hit.p.y - size / 2, size, size);
+      }
+      if (roaming() && !still.matches) {
+        const c = patrol(clock, w, h);
+        ctx.lineWidth = 1.25;
+        ctx.globalAlpha = 0.55;
+        brackets(c, 24, 7);
+        // The robot itself: a round base with a nose pointing where it drives.
+        const ahead = patrol(clock + 0.2, w, h);
+        const heading = Math.atan2(ahead.y - c.y, ahead.x - c.x);
+        ctx.globalAlpha = 0.8;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 8, heading + 0.5, heading - 0.5 + Math.PI * 2);
+        ctx.lineTo(c.x + Math.cos(heading) * 13, c.y + Math.sin(heading) * 13);
+        ctx.closePath();
+        ctx.stroke();
+        // Where it is heading.
+        for (let s = 1; s <= 7; s++) {
+          const next = patrol(clock + s * 0.7, w, h);
+          if (Math.hypot(next.x - c.x, next.y - c.y) < 28) continue;
+          ctx.globalAlpha = 0.42 - s * 0.05;
+          ctx.fillRect(next.x - 1, next.y - 1, 2, 2);
+        }
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < FRAME) return;
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      clock += dt;
+      const target = (clock / LAP) * RAYS;
+      for (; ray < target; ray++) scan(ray % RAYS, clock);
+      draw();
+    };
+
+    const run = () => {
+      cancelAnimationFrame(raf);
+      color = getComputedStyle(canvas).color;
+      if (still.matches) {
+        for (let i = 0; i < RAYS; i++) scan(i, clock);
+        draw();
+      } else if (visible && !document.hidden) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    measure();
+    const sizes = new ResizeObserver(() => {
+      measure();
+      run();
+    });
+    sizes.observe(section);
+    const sight = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting;
+      run();
+    });
+    sight.observe(section);
+    const theme = new MutationObserver(run);
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    document.addEventListener('visibilitychange', run, { signal });
+    still.addEventListener('change', run, { signal });
+    section.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const box = section.getBoundingClientRect();
+        pointer = { x: e.clientX - box.left, y: e.clientY - box.top };
+      },
+      { signal, passive: true },
+    );
+    section.addEventListener('pointerleave', () => (pointer = null), { signal });
+
+    stop = () => {
+      cancelAnimationFrame(raf);
+      sizes.disconnect();
+      sight.disconnect();
+      theme.disconnect();
+      abort.abort();
+    };
+  }
+
+  document.addEventListener('astro:page-load', init);
+  document.addEventListener('astro:before-swap', () => stop?.());
+</script>

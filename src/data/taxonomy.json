@@ -42,7 +42,7 @@
     "life": {
       "label": "Beyond tech",
       "group": "beyond",
-      "description": "Growth, business, history and stories",
+      "description": "Popular science, growth, business, history and stories",
       "palette": ["#2c4a1f", "#33363d", "#29421d"]
     }
   },
@@ -65,6 +65,7 @@
     "technical": { "label": "Technical analysis", "shelf": "markets" },
     "finance": { "label": "Investing & personal finance", "shelf": "markets" },
     "economics": { "label": "Economics", "shelf": "markets" },
+    "popsci": { "label": "Popular science", "shelf": "life" },
     "growth": { "label": "Career & personal growth", "shelf": "life" },
     "business": { "label": "Business & management", "shelf": "life" },
     "history": { "label": "History & biography", "shelf": "life" },

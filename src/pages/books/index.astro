@@ -3,15 +3,19 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookCard from '@/components/books/BookCard.astro';
 import BookCover from '@/components/books/BookCover.astro';
 import ReadingProgress from '@/components/books/ReadingProgress.astro';
+import RatingStars from '@/components/books/RatingStars.astro';
 import Icon from '@/components/Icon.astro';
 import { bookShelfGroups, bookShelves, bookStatuses, bookTopicInfo, bookTopics, type BookShelf, type BookShelfGroup, type BookStatus, type BookTopic } from '@/config/site';
 import { pageCopy } from '@/data/pages';
 import { url } from '@/utils';
-import { getBooks, progressOf, readingSummary, shelfOf, shelfStats } from '@/utils/books';
+import { getBooks, isTechBook, progressOf, readingSummary, shelfOf, shelfStats, topicLabel } from '@/utils/books';
 
 const copy = pageCopy('books');
-const books = await getBooks();
-const stats = shelfStats(books);
+const allBooks = await getBooks();
+const stats = shelfStats(allBooks);
+// The library is the technical books. Everything else is a compact list under it.
+const books = allBooks.filter(isTechBook);
+const beyond = allBooks.filter((b) => !isTechBook(b));
 const reading = books.filter((b) => b.data.status === 'reading');
 const fmt = new Intl.NumberFormat('en-US');
 
@@ -24,7 +28,7 @@ const groups = (Object.keys(bookShelfGroups) as BookShelfGroup[])
   .filter((g) => g.shelves.length > 0);
 const topicCounts = count(books.map((b) => b.data.topic));
 const topics = (Object.keys(bookTopics) as BookTopic[]).filter((t) => topicCounts.has(t));
-const statusCounts = count(books.map((b) => b.data.status));
+const statusCounts = count(allBooks.map((b) => b.data.status));
 const statuses = (Object.keys(bookStatuses) as BookStatus[]).filter((s) => statusCounts.has(s));
 
 // Tiles only show when there is something to count.
@@ -73,7 +77,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
           </span>
           Reading now <span class="font-normal text-zinc-400">({reading.length})</span>
         </h2>
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
           {reading.map((book) => {
             const s = readingSummary(book);
             return (
@@ -105,7 +109,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
   <section class="container-wide mt-16" aria-labelledby="library-title" data-shelf-root>
     <div class="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <h2 id="library-title" class="text-lg font-semibold tracking-tight">
-        Library <span class="font-normal text-zinc-400" data-count>({books.length})</span>
+        Technical library <span class="font-normal text-zinc-400" data-count>({books.length})</span>
       </h2>
       <div class="flex flex-wrap items-center gap-2">
         <label class="relative w-full sm:w-auto">
@@ -151,7 +155,6 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
           </button>
           {groups.map((g) => (
             <>
-              <span class="ml-2 text-xs font-medium tracking-wide text-zinc-400 uppercase">{g.label}</span>
               {g.shelves.map((s) => (
                 <button type="button" class={chip} data-shelf-chip={s} aria-pressed="false" title={bookShelves[s].description}>
                   {bookShelves[s].label} <span class="ml-1 opacity-60">{shelfCounts.get(s)}</span>
@@ -172,7 +175,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
       }
     </div>
 
-    <div class="mt-8 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-grid>
+    <div class="mt-8 grid grid-cols-2 gap-x-6 gap-y-12 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6" data-grid>
       {
         shelves.map((s) => (
           <div class="col-span-full -mb-4 border-b border-zinc-200 pb-3 first:mt-0 dark:border-zinc-800" data-heading-for={s} hidden>
@@ -187,6 +190,38 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
       <p class="text-zinc-500">No book matches those filters.</p>
       <button type="button" class="btn btn-ghost mt-4" data-clear>Clear search and filters</button>
     </div>
+
+    {
+      beyond.length > 0 && (
+        <section id="beyond-tech" class="mt-20 scroll-mt-28 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-labelledby="beyond-title" data-beyond>
+          <h2 id="beyond-title" class="text-sm font-medium text-zinc-500">Also on the shelf, beyond tech</h2>
+          <ul class="mt-4 grid gap-x-8 gap-y-1 sm:grid-cols-2 xl:grid-cols-4">
+            {beyond.map((book) => {
+              const p = progressOf(book);
+              return (
+                <li
+                  class="relative flex items-center gap-3 rounded-xl py-2.5"
+                  data-beyond-book
+                  data-status={book.data.status}
+                  data-search={[book.data.title, book.data.authors.join(' '), book.data.tags.join(' '), topicLabel(book)].join(' ').toLowerCase()}
+                >
+                  <div class="w-9 shrink-0"><BookCover book={book} /></div>
+                  <div class="min-w-0 flex-1">
+                    <a href={url(`/books/${book.id}`)} class="block truncate text-sm font-medium text-zinc-700 transition after:absolute after:inset-0 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
+                      {book.data.title}
+                    </a>
+                    <p class="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
+                      <span class="truncate">{book.data.status === 'finished' ? `Read${book.data.finished ? ` ${book.data.finished.slice(0, 4)}` : ''}` : `${p.percent}% read`}</span>
+                      <RatingStars rating={book.data.rating} size={12} />
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )
+    }
   </section>
 </BaseLayout>
 
@@ -208,11 +243,18 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
     const topicChips = [...root.querySelectorAll<HTMLButtonElement>('[data-topic-chip]')];
     const empty = root.querySelector<HTMLElement>('[data-empty]')!;
     const countEl = root.querySelector<HTMLElement>('[data-count]')!;
+    const beyond = root.querySelector<HTMLElement>('[data-beyond]');
+    const beyondBooks = [...root.querySelectorAll<HTMLElement>('[data-beyond-book]')];
     const shelfOrder = headings.map((h) => h.dataset.headingFor!);
 
     const params = new URLSearchParams(location.search);
     let shelf = params.get('shelf') ?? 'all';
     let topic = params.get('topic') ?? 'all';
+    // Older links may name a shelf that is now in the list under the library.
+    if (shelf !== 'all' && !shelfOrder.includes(shelf)) {
+      shelf = topic = 'all';
+      beyond?.scrollIntoView();
+    }
     search.value = params.get('q') ?? '';
     if (params.get('sort')) sort.value = params.get('sort')!;
     if (params.get('status')) status.value = params.get('status')!;
@@ -270,6 +312,15 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
         if (match) shown++;
       });
 
+      // Search and status also apply to the list under the library; it has no shelves or topics of its own.
+      let shownBeyond = 0;
+      beyondBooks.forEach((el) => {
+        const match = shelf === 'all' && (status.value === 'all' || el.dataset.status === status.value) && (!q || (el.dataset.search ?? '').includes(q));
+        el.hidden = !match;
+        if (match) shownBeyond++;
+      });
+      if (beyond) beyond.hidden = shownBeyond === 0;
+
       const sorted = [...cards].sort(compare);
       if (groupToggle.checked) {
         for (const s of shelfOrder) {
@@ -283,7 +334,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
         grid.append(...sorted);
       }
       countEl.textContent = shown === cards.length ? `(${cards.length})` : `(${shown} of ${cards.length})`;
-      empty.classList.toggle('hidden', shown > 0);
+      empty.classList.toggle('hidden', shown + shownBeyond > 0);
       syncUrl();
     };
 
