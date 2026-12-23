@@ -13,7 +13,10 @@ export function getStaticPaths() {
 }
 const lang = Astro.params.lang as Lang;
 const t = ui[lang];
-const questions = (await getChapters()).filter((c) => c.published).flatMap((c) => c.practice[lang].quiz);
+// Each question keeps the id of its chapter's quiz, so the admin dashboard can tell which chapter it tests.
+const questions = (await getChapters())
+  .filter((c) => c.published)
+  .flatMap((c) => c.practice[lang].quiz.map((q, i) => ({ ...q, id: `${c.slug}.q${i + 1}` })));
 const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')])) as Record<Lang, string>;
 ---
 

@@ -162,7 +162,7 @@ const c = copy[lang];
           if (next === items.length) {
             say.textContent = wrong ? c.end.replace('{n}', n(wrong)) : c.clean;
             again.hidden = false;
-            recordAnswer(root.dataset.slug!, root.dataset.order!, wrong <= 1);
+            recordAnswer(root.dataset.slug!, root.dataset.order!, wrong <= 1, 'game');
           }
         });
       });

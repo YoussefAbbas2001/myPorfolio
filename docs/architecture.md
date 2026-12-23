@@ -140,6 +140,24 @@ same pattern: add the key, read it with `pageCopy()`.
   key, which is stored for the dashboard. See ADR 0004.
 - `AdminBar.astro` shows "Edit this page", "+ New", "Analytics", "Editor" and "Exit" to signed-in browsers only.
 
+### Learning analytics
+
+How readers move through the courses and do on the quizzes, in admin mode at `/admin/learning`. See ADR 0011.
+
+```
+course widgets ──learn:* DOM events──▶ lib/learning/bridge ──portfolio:track──▶ Analytics.astro ──▶ GoatCounter
+                  (lib/learning/contract)      (lib/learning/events: path grammar)
+
+/admin/learning ◀── buildReport(catalog, counts) ◀── provider.pathCounts()   catalog = utils/learning-catalog (build time)
+```
+
+- `lib/learning/contract.ts` is the only thing a course imports: `emit('learn:answer', …)` and `watchFigures()`.
+- `lib/learning/events.ts` writes and reads paths like `learn/<course>/<chapter>/quiz/<question>/right`.
+- `lib/learning/report.ts` is pure: funnel per chapter, score spread, accuracy per question, hardest questions,
+  language split, and final-quiz answers grouped by the chapter they test.
+- `utils/learning-catalog.ts` has one adapter per course that turns its content into chapters, questions and page
+  addresses. Adding a course means adding an adapter.
+
 ### EGX guide
 
 A self-contained bilingual product under `/learn/egx` with its own layout, styles, strings, maths (`lib/egx`) and
@@ -189,3 +207,6 @@ significant change.
 | [0006](adr/0006-knowledge-section-and-real-covers.md) | Knowledge menu, courses and papers, and real book covers |
 | [0007](adr/0007-teaching-and-knowledge-menus.md) | Teaching for what the owner gives, Knowledge for what they studied |
 | [0008](adr/0008-publications.md) | Publications for the owner's own papers, and papers on a shelf |
+| [0009](adr/0009-perception-themed-home-and-menu.md) | A perception theme for the home page and the menu |
+| [0010](adr/0010-egx-course-one-folder-per-chapter.md) | The EGX course keeps each chapter in one folder |
+| [0011](adr/0011-learning-analytics-as-event-paths.md) | Course and quiz analytics as GoatCounter event paths |

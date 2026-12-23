@@ -157,7 +157,7 @@ const c = copy[lang];
         boxes.forEach((b) => (b.disabled = true));
         why.textContent += ` ${c.end.replace('{n}', n(right)).replace('{total}', n(game.items.length))}`;
         again.hidden = false;
-        recordAnswer(root.dataset.slug!, root.dataset.sort!, right >= game.items.length * 0.7);
+        recordAnswer(root.dataset.slug!, root.dataset.sort!, right >= game.items.length * 0.7, 'game');
       };
       const start = () => {
         queue = shuffle(game.items);

@@ -1,0 +1,371 @@
+---
+/**
+ * /admin/learning: how readers use the courses (EGX guide, robotics reference…), for the site owner only.
+ *
+ * Like /admin/analytics, the page is static. The course catalog (units, page addresses, question text) is built
+ * in at build time; in the browser the page asks the analytics service for the counts of every course page and
+ * learning event (src/lib/learning/events.ts), then src/lib/learning/report.ts turns them into funnels and quiz
+ * results. This file is layout and drawing only.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { analytics, analyticsEndpoint, site } from '@/config/site';
+import { url } from '@/utils';
+import { getLearningCatalog } from '@/utils/learning-catalog';
+import { presets } from '@/lib/analytics/range';
+
+const catalog = await getLearningCatalog();
+const config = { provider: analytics.provider, endpoint: analyticsEndpoint(), tracking: analytics.trackLearning !== false, catalog };
+const tile = 'bg-white px-5 py-4 dark:bg-zinc-950';
+const th = 'px-3 py-2 text-left text-xs font-medium text-zinc-500 whitespace-nowrap';
+---
+
+<BaseLayout title="Learning analytics" description={`Course analytics for ${site.name}'s site.`} noindex>
+  <section class="container-wide pt-12 pb-24 sm:pt-16" data-learn>
+    <script type="application/json" data-config set:html={JSON.stringify(config)} />
+
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div>
+        <p class="eyebrow mb-2"><a href={url('/admin/analytics')} class="hover:underline">Admin · Analytics</a></p>
+        <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Learning</h1>
+        <p class="mt-2 max-w-2xl text-zinc-500">How readers move through each course, where they stop, and how they do on the quizzes.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2" data-controls hidden>
+        <div class="inline-flex rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900" role="group" aria-label="Time range">
+          {
+            Object.entries(presets).map(([key, p]) => (
+              <button type="button" class="rounded-full px-3 py-1 text-sm text-zinc-600 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:text-zinc-300 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900" data-range={key} aria-pressed={key === '30d' ? 'true' : 'false'}>
+                {p.label.replace('Last ', '')}
+              </button>
+            ))
+          }
+        </div>
+        <button type="button" class="btn btn-ghost !py-1.5" data-refresh>Refresh</button>
+      </div>
+    </div>
+
+    {
+      catalog.length > 1 && (
+        <div class="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Course" data-tabs>
+          {catalog.map((c, i) => (
+            <button type="button" role="tab" class="chip cursor-pointer !px-4 !py-1.5 aria-selected:border-zinc-900 aria-selected:bg-zinc-900 aria-selected:text-white dark:aria-selected:border-zinc-100 dark:aria-selected:bg-zinc-100 dark:aria-selected:text-zinc-900" aria-selected={i === 0 ? 'true' : 'false'} data-course={c.id}>
+              {c.title}
+            </button>
+          ))}
+        </div>
+      )
+    }
+
+    <div class="card mt-10 max-w-xl p-6" data-state="signin" hidden>
+      <p class="font-medium">Sign in first</p>
+      <p class="mt-1 text-sm text-zinc-500">This page is for the site owner. Sign in at the admin page, then come back.</p>
+      <a href={url('/admin/')} class="btn btn-primary mt-4" data-astro-reload>Go to admin sign-in</a>
+    </div>
+    <div class="card mt-10 max-w-xl p-6" data-state="setup" hidden>
+      <p class="font-medium">Analytics isn't connected yet</p>
+      <p class="mt-1 text-sm text-zinc-500">
+        Set a GoatCounter site code and paste a read-only API key on the <a class="underline" href={url('/admin/analytics')}>Analytics</a> page first. Steps are in <code>docs/analytics.md</code>.
+      </p>
+    </div>
+    <p class="mt-10 text-zinc-500" data-state="loading" hidden>Loading course activity… <span class="text-xs" data-progress-note></span></p>
+    <div class="mt-10 max-w-xl rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" data-state="error" role="alert" hidden>
+      <p data-error-text></p>
+    </div>
+
+    <div data-state="ready" hidden>
+      <p class="mt-6 hidden rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" data-off-note>
+        Course tracking is switched off (<code>trackLearning</code> in <code>src/data/analytics.json</code>), so only page visits are counted.
+      </p>
+
+      <dl class="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 sm:grid-cols-3 lg:grid-cols-6 dark:border-zinc-800 dark:bg-zinc-800">
+        <div class={tile}><dt class="text-xs text-zinc-500">Course home</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="home"></dd><dd class="mt-0.5 text-xs text-zinc-500">visitors</dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Chapter visits</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="visits"></dd><dd class="mt-0.5 text-xs text-zinc-500">visitors per chapter, added up</dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Finished reading</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="read"></dd><dd class="mt-0.5 text-xs text-zinc-500" data-kpi="readRate"></dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Quizzes finished</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="quizzes"></dd><dd class="mt-0.5 text-xs text-zinc-500" data-kpi="quizRate"></dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Average score</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="score"></dd><dd class="mt-0.5 text-xs text-zinc-500">first attempts</dd></div>
+        <div class={tile}><dt class="text-xs text-zinc-500">Right first time</dt><dd class="mt-1 text-3xl font-semibold tabular-nums" data-kpi="accuracy"></dd><dd class="mt-0.5 text-xs text-zinc-500">all questions and checks</dd></div>
+      </dl>
+
+      <section class="card mt-6 p-5 sm:p-6" aria-labelledby="funnel-title">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="funnel-title" class="font-semibold">Chapter by chapter</h2>
+          <p class="text-xs text-zinc-500">Bars compare each step with the chapter's visitors. Click a chapter for its quiz results.</p>
+        </div>
+        <div class="mt-4 overflow-x-auto">
+          <table class="w-full min-w-[760px] text-sm">
+            <thead>
+              <tr class="border-b border-zinc-200 dark:border-zinc-800">
+                <th class={th}>Chapter</th>
+                <th class={th}>Visitors</th>
+                <th class={th}>Read half</th>
+                <th class={th}>Read all</th>
+                <th class={th}>Quiz started</th>
+                <th class={th}>Quiz finished</th>
+                <th class={th}>Avg score</th>
+                <th class={th}>Marked done</th>
+              </tr>
+            </thead>
+            <tbody data-funnel></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section class="card p-5 sm:p-6" aria-live="polite" data-unit>
+          <p class="text-sm text-zinc-500">Pick a chapter in the table to see its quiz.</p>
+        </section>
+        <div class="space-y-6">
+          <section class="card p-5 sm:p-6" aria-labelledby="hard-title">
+            <h2 id="hard-title" class="font-semibold">Hardest questions</h2>
+            <p class="mt-1 text-xs text-zinc-500">Lowest share of right first answers, with at least 3 answers.</p>
+            <ol class="mt-3 space-y-3" data-hardest></ol>
+          </section>
+          <section class="card p-5 sm:p-6" aria-labelledby="lang-title" data-lang-card>
+            <h2 id="lang-title" class="font-semibold">Language</h2>
+            <div class="mt-3" data-langs></div>
+          </section>
+        </div>
+      </div>
+
+      <section class="card mt-6 p-5 sm:p-6" aria-labelledby="extra-title" data-extras-card>
+        <h2 id="extra-title" class="font-semibold" data-extras-title>Final quiz</h2>
+        <div class="mt-3" data-extras></div>
+      </section>
+
+      <p class="mt-6 text-xs text-zinc-500">
+        <span data-updated></span> · Counts are unique visitors per event, counted without cookies. Answers and scores are the reader's first attempt on a page visit; retakes count separately. Your own visits in admin mode are not counted.
+      </p>
+      <p class="mt-2 hidden text-xs text-amber-700 dark:text-amber-400" data-unknown></p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { getProvider, lastDays, presets, type PresetKey } from '@/lib/analytics';
+  import { analyticsKey, cache, isAdmin } from '@/lib/analytics/session';
+  import { belongsTo, buildReport, type CatalogCourse, type CourseReport, type PathCount, type UnitResult } from '@/lib/learning/report';
+
+  interface Config {
+    provider: string;
+    endpoint: string | null;
+    tracking: boolean;
+    catalog: CatalogCourse[];
+  }
+
+  const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  const num = new Intl.NumberFormat('en-US');
+  const percent = (v: number | null) => (v === null ? '–' : `${v}%`);
+  const rate = (a: number, b: number) => (b ? Math.round((a / b) * 100) : null);
+
+  /** A number with a thin bar behind it, scaled to `of`. */
+  const barCell = (value: number, of: number, extra = '') =>
+    `<td class="relative px-3 py-2.5"><span class="absolute inset-y-1.5 left-1 rounded bg-accent-500/15" style="width:calc(${of ? Math.min(100, (value / of) * 100) : 0}% - 0.5rem)"></span><span class="relative font-mono tabular-nums">${num.format(value)}</span>${extra}</td>`;
+
+  /** Horizontal bars for a score spread: one bar per score, single colour. */
+  function scoreChart(unit: UnitResult) {
+    if (!unit.scores.length) return '<p class="text-sm text-zinc-500">No finished quizzes in this period.</p>';
+    const totals = [...new Set(unit.scores.map((s) => s.total))];
+    const total = totals.sort((a, b) => b - a)[0]!;
+    const rows = unit.scores.filter((s) => s.total === total);
+    const max = Math.max(...rows.map((r) => r.count), 1);
+    const cols = Array.from({ length: total + 1 }, (_, score) => rows.find((r) => r.score === score)?.count ?? 0);
+    const dense = total > 12;
+    const showLabel = (s: number) => !dense || s % 6 === 0 || s === total;
+    return `<div class="flex h-36 ${dense ? 'gap-px' : 'gap-1'}" role="img" aria-label="Score spread">${cols
+      .map(
+        (c, score) =>
+          `<div class="flex min-w-0 flex-1 flex-col items-center gap-1" title="${score}/${total}: ${c} readers"><span class="h-3 text-[10px] leading-3 font-mono text-zinc-500">${c && !dense ? c : ''}</span><span class="relative w-full flex-1"><span class="absolute inset-x-0 bottom-0 rounded-t-[4px] ${score / total >= 0.8 ? 'bg-accent-500' : 'bg-accent-500/60'}" style="height:${(c / max) * 100}%;min-height:${c ? 2 : 0}px"></span></span></div>`,
+      )
+      .join('')}</div><div class="mt-1 flex ${dense ? 'gap-px' : 'gap-1'}">${cols.map((_, s) => `<span class="min-w-0 flex-1 text-center text-[10px] text-zinc-400">${showLabel(s) ? s : ''}</span>`).join('')}</div><p class="mt-1 text-center text-[11px] text-zinc-500">right answers out of ${total}${totals.length > 1 ? ' (other lengths hidden)' : ''}</p>`;
+  }
+
+  function questionList(unit: UnitResult, kind: 'quiz' | 'check' | 'game') {
+    const qs = unit.questions.filter((q) => q.kind === kind);
+    if (!qs.length) return '';
+    const label = { quiz: 'Quiz questions', check: 'Checks in the text', game: 'Games' }[kind];
+    return `<h3 class="mt-6 text-sm font-semibold">${label}</h3><ol class="mt-2 space-y-2">${qs
+      .map((q, i) => {
+        const tone = q.accuracy === null ? 'bg-zinc-300 dark:bg-zinc-700' : q.accuracy < 50 ? 'bg-red-500' : q.accuracy < 75 ? 'bg-amber-500' : 'bg-accent-500';
+        return `<li class="grid grid-cols-[1.5rem_minmax(0,1fr)_7rem] items-center gap-3 text-sm"><span class="font-mono text-xs text-zinc-400">${kind === 'quiz' ? i + 1 : '•'}</span><span class="min-w-0"><span class="line-clamp-2">${esc(q.text)}</span><span class="text-xs text-zinc-500">${q.answered ? `${q.right} right · ${q.wrong} wrong` : 'no answers yet'}</span></span><span class="flex items-center gap-2"><span class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><span class="block h-full rounded-full ${tone}" style="width:${q.accuracy ?? 0}%"></span></span><span class="w-9 text-right font-mono text-xs">${percent(q.accuracy)}</span></span></li>`;
+      })
+      .join('')}</ol>`;
+  }
+
+  function unitPanel(unit: UnitResult, extra = false) {
+    const heading = extra
+      ? ''
+      : `<h2 class="font-semibold">${unit.number ? `${unit.number}. ` : ''}${esc(unit.title)}</h2>`;
+    const figures = unit.figures.length
+      ? `<h3 class="mt-6 text-sm font-semibold">Figures people played with</h3><ul class="mt-2 space-y-1 text-sm">${unit.figures
+          .slice(0, 8)
+          .map((f) => `<li class="flex justify-between gap-3"><span class="truncate">${esc(f.name)}</span><span class="font-mono text-xs">${num.format(f.count)}</span></li>`)
+          .join('')}</ul>`
+      : '';
+    return `<div class="flex flex-wrap items-baseline justify-between gap-2">${heading}<p class="text-xs text-zinc-500">${num.format(unit.quizFinished)} finished · avg ${percent(unit.averageScore)}${unit.retries ? ` · ${num.format(unit.retries)} retook it` : ''}</p></div>
+      <div class="mt-4">${scoreChart(unit)}</div>
+      ${questionList(unit, 'quiz')}${extra ? '' : questionList(unit, 'check') + questionList(unit, 'game')}${figures}`;
+  }
+
+  /** Final quiz answers grouped by the chapter each question comes from (ids look like "<chapter>.q3"). */
+  function byChapter(unit: UnitResult, report: CourseReport) {
+    const groups = report.units
+      .map((u) => {
+        const qs = unit.questions.filter((q) => q.id.startsWith(`${u.id}.`));
+        const right = qs.reduce((s, q) => s + q.right, 0);
+        const answered = qs.reduce((s, q) => s + q.answered, 0);
+        return { title: u.title, number: u.number, right, answered, accuracy: rate(right, answered) };
+      })
+      .filter((g) => g.answered > 0);
+    if (!groups.length) return '';
+    return `<h3 class="mt-6 text-sm font-semibold">Right answers by chapter</h3><p class="text-xs text-zinc-500">Which chapters' ideas stick by the end of the course.</p><ul class="mt-2 space-y-2">${groups
+      .map(
+        (g) =>
+          `<li class="grid grid-cols-[minmax(0,1fr)_8rem] items-center gap-3 text-sm"><span class="truncate">${g.number ? `${g.number}. ` : ''}${esc(g.title)}</span><span class="flex items-center gap-2"><span class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><span class="block h-full rounded-full bg-accent-500" style="width:${g.accuracy ?? 0}%"></span></span><span class="w-9 text-right font-mono text-xs">${percent(g.accuracy)}</span></span></li>`,
+      )
+      .join('')}</ul>`;
+  }
+
+  function render(root: HTMLElement, cfg: Config, report: CourseReport, fetchedAt: number) {
+    const set = (sel: string, html: string) => {
+      const el = root.querySelector<HTMLElement>(sel);
+      if (el) el.innerHTML = html;
+    };
+    const readAll = report.units.reduce((s, u) => s + u.read[100], 0);
+    set('[data-kpi="home"]', num.format(report.homeVisitors));
+    set('[data-kpi="visits"]', num.format(report.unitVisits));
+    set('[data-kpi="read"]', num.format(readAll));
+    set('[data-kpi="readRate"]', report.unitVisits ? `${rate(readAll, report.unitVisits)}% of chapter visits` : 'reached the end of a chapter');
+    set('[data-kpi="quizzes"]', num.format(report.quizFinishes));
+    set('[data-kpi="quizRate"]', report.unitVisits ? `${rate(report.quizFinishes, report.unitVisits)}% of chapter visits` : 'first attempts');
+    set('[data-kpi="score"]', percent(report.averageScore));
+    set('[data-kpi="accuracy"]', percent(report.accuracy));
+    root.querySelector('[data-off-note]')!.classList.toggle('hidden', cfg.tracking);
+
+    set(
+      '[data-funnel]',
+      report.units
+        .map((u, i) => {
+          const of = Math.max(u.visitors, u.read[25], 1);
+          const finish = u.quizStarted ? ` <span class="relative text-[10px] text-zinc-500">${rate(u.quizFinished, u.quizStarted)}%</span>` : '';
+          return `<tr class="cursor-pointer border-b border-zinc-100 transition hover:bg-zinc-50 aria-selected:bg-accent-50 dark:border-zinc-800/70 dark:hover:bg-zinc-900 dark:aria-selected:bg-accent-500/10" tabindex="0" data-row="${i}" aria-selected="false"><td class="px-3 py-2.5"><span class="mr-2 font-mono text-xs text-zinc-400">${u.number ?? ''}</span>${esc(u.title)}</td>${barCell(u.visitors, of)}${barCell(u.read[50], of)}${barCell(u.read[100], of)}${barCell(u.quizStarted, of)}${barCell(u.quizFinished, of, finish)}<td class="px-3 py-2.5 font-mono">${percent(u.averageScore)}</td>${barCell(u.done, of)}</tr>`;
+        })
+        .join('') || '<tr><td colspan="8" class="px-3 py-6 text-center text-zinc-500">No chapters yet.</td></tr>',
+    );
+
+    const panel = root.querySelector<HTMLElement>('[data-unit]')!;
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('[data-row]')];
+    const select = (i: number) => {
+      rows.forEach((r, j) => r.setAttribute('aria-selected', String(i === j)));
+      panel.innerHTML = unitPanel(report.units[i]!);
+    };
+    rows.forEach((r, i) => {
+      r.addEventListener('click', () => select(i));
+      r.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), select(i)));
+    });
+    // Open the busiest chapter by default.
+    const busiest = report.units.reduce((best, u, i) => (u.quizFinished + u.visitors > (report.units[best]?.quizFinished ?? 0) + (report.units[best]?.visitors ?? 0) ? i : best), 0);
+    if (report.units.length) select(busiest);
+
+    set(
+      '[data-hardest]',
+      report.hardest.length
+        ? report.hardest
+            .map(
+              (q) =>
+                `<li class="text-sm"><p class="line-clamp-2">${esc(q.text)}</p><p class="mt-0.5 text-xs text-zinc-500"><span class="font-mono ${q.accuracy !== null && q.accuracy < 50 ? 'text-red-600 dark:text-red-400' : ''}">${percent(q.accuracy)}</span> right of ${num.format(q.answered)} · ${esc(q.unit)}</p></li>`,
+            )
+            .join('')
+        : '<li class="text-sm text-zinc-500">Not enough answers yet.</li>',
+    );
+
+    const langCard = root.querySelector<HTMLElement>('[data-lang-card]')!;
+    langCard.hidden = report.languages.length < 2;
+    const langTotal = report.languages.reduce((s, l) => s + l.count, 0) || 1;
+    set(
+      '[data-langs]',
+      report.languages
+        .map(
+          (l) =>
+            `<div class="mb-2 text-sm"><div class="flex justify-between"><span>${esc(l.label)}</span><span class="font-mono text-xs">${num.format(l.count)} · ${Math.round((l.count / langTotal) * 100)}%</span></div><div class="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800"><div class="h-full rounded-full bg-accent-500" style="width:${(l.count / langTotal) * 100}%"></div></div></div>`,
+        )
+        .join(''),
+    );
+
+    const extrasCard = root.querySelector<HTMLElement>('[data-extras-card]')!;
+    extrasCard.hidden = !report.extras.length;
+    const extra = report.extras[0];
+    if (extra) {
+      set('[data-extras-title]', esc(extra.title));
+      set(
+        '[data-extras]',
+        `<div class="grid gap-8 lg:grid-cols-2"><div>${unitPanel({ ...extra, questions: [] }, true)}<p class="mt-4 text-sm text-zinc-500">${num.format(extra.visitors)} visitors · ${num.format(extra.quizStarted)} started · ${num.format(extra.quizFinished)} finished${extra.retries ? ` · ${num.format(extra.retries)} retook it` : ''}</p></div><div>${byChapter(extra, report) || '<p class="text-sm text-zinc-500">No answers yet.</p>'}</div></div>`,
+      );
+    }
+
+    const unknown = root.querySelector<HTMLElement>('[data-unknown]')!;
+    unknown.classList.toggle('hidden', !report.unknown.length);
+    unknown.textContent = report.unknown.length ? `${report.unknown.length} event paths belong to chapters that no longer exist (renamed or removed), e.g. ${report.unknown[0]!.path}.` : '';
+    set('[data-updated]', `Updated ${new Date(fetchedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+  }
+
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-learn]');
+    if (!root) return;
+    const cfg: Config = JSON.parse(root.querySelector('[data-config]')!.textContent!);
+    const show = (state: string) => root.querySelectorAll<HTMLElement>('[data-state]').forEach((el) => (el.hidden = el.dataset.state !== state));
+    const controls = root.querySelector<HTMLElement>('[data-controls]')!;
+    if (!isAdmin()) return show('signin');
+    const provider = getProvider(cfg.provider);
+    const token = analyticsKey();
+    if (!provider || !cfg.endpoint || !token) return show('setup');
+    const endpoint = cfg.endpoint;
+    controls.hidden = false;
+
+    let preset: PresetKey = '30d';
+    let courseId = cfg.catalog[0]?.id;
+    let counts: { at: number; value: PathCount[] } | null = null;
+
+    const draw = () => {
+      const course = cfg.catalog.find((c) => c.id === courseId);
+      if (!course || !counts) return;
+      show('ready');
+      render(root, cfg, buildReport(course, counts.value), counts.at);
+    };
+
+    const load = async (fresh = false) => {
+      const key = `portfolio:learning:${preset}`;
+      const hit = !fresh && cache.get<{ at: number; value: PathCount[] }>(key, 5);
+      if (hit) {
+        counts = hit;
+        return draw();
+      }
+      show('loading');
+      try {
+        const value = await provider.pathCounts(lastDays(presets[preset].days), { endpoint, token }, (p) => cfg.catalog.some((c) => belongsTo(c, p)));
+        counts = { at: Date.now(), value };
+        cache.set(key, counts);
+        draw();
+      } catch (e) {
+        root.querySelector<HTMLElement>('[data-error-text]')!.textContent = (e as Error).message;
+        show('error');
+      }
+    };
+
+    root.querySelectorAll<HTMLButtonElement>('[data-range]').forEach((b) =>
+      b.addEventListener('click', () => {
+        preset = b.dataset.range as PresetKey;
+        root.querySelectorAll('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        load();
+      }),
+    );
+    root.querySelectorAll<HTMLButtonElement>('[data-course]').forEach((b) =>
+      b.addEventListener('click', () => {
+        courseId = b.dataset.course ?? courseId;
+        root.querySelectorAll('[data-course]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        draw();
+      }),
+    );
+    root.querySelector('[data-refresh]')!.addEventListener('click', () => load(true));
+    load();
+  }
+  document.addEventListener('astro:page-load', init);
+</script>
