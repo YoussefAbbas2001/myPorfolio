@@ -1,0 +1,105 @@
+words:
+  - key: plan
+    term: investment plan
+    def: One page you write on a calm day, so you know what to do on a bad one.
+  - key: regularInvesting
+    term: regular investing
+    def: Putting in the same amount on the same day every month, whatever the price is.
+  - key: indexFund
+    term: index fund
+    def: A fund that simply copies an index and buys all of its companies. Nobody tries to pick winners, so its fees are usually lower.
+  - key: rebalance
+    term: rebalancing
+    def: Once or twice a year, bringing your mix back to what you planned, because some parts have grown too big.
+checks:
+  - id: salary
+    q: Mona can put aside EGP 1,000 a month. Prices fell this month. According to her plan, what does she do?
+    options:
+      - Stops until prices rise
+      - Puts in the same 1,000, which buys a little more this time
+      - Borrows to put in 10,000
+    correct: 2
+    why: 'That’s the beauty of a routine: you don’t have to guess every month.'
+  - id: fees-matter
+    q: Two funds hold the same companies. One charges 1% a year, the other 3%. After many years…
+    options:
+      - it makes no difference
+      - the cheaper one leaves you with clearly more
+      - the expensive one is always better
+    correct: 2
+    why: Fees snowball too, only in the wrong direction.
+sorts:
+  - id: plan-or-not
+    title: Does this belong in a plan?
+    boxes:
+      - Yes, write it down
+      - No, leave it out
+    items:
+      - text: What the money is for, and when I’ll need it
+        box: 1
+        why: Everything else follows from this.
+      - text: How much I can put aside every month without strain
+        box: 1
+        why: A small amount you keep up beats a large one you give up.
+      - text: What the market will do in March
+        box: 2
+        why: Nobody knows, so the plan has to work either way.
+      - text: What I’ll do if everything falls by 30%
+        box: 1
+        why: Decide now, while you’re calm.
+      - text: The share my barber recommended
+        box: 2
+        why: Unless it passes all seven ticks above.
+orders:
+  - id: money-order
+    title: Which step comes first?
+    steps:
+      - Save a few months of expenses
+      - Pay off expensive debts
+      - Write down what the money is for and when I need it
+      - Choose how to invest and compare the fees
+      - Start small and keep going every month
+      - Review it once or twice a year
+quiz:
+  - q: When is the best time to write your plan?
+    options:
+      - In the middle of a crash
+      - On a calm day, before you buy
+      - After your first big win
+    correct: 2
+    why: You’re writing instructions for your scared self.
+  - q: What’s the main advantage of putting in the same amount every month?
+    options:
+      - It always earns more than putting it all in at once
+      - It fits a salary, and you don’t need to guess the right day
+      - It removes all the risk
+    correct: 2
+    why: In a rising market, all at once often earned more. The routine wins because people can stick to it.
+  - q: What does an index fund do?
+    options:
+      - It copies an index and holds all its companies
+      - It guesses which share will double
+      - It guarantees the inflation rate
+    correct: 1
+    why: You get the average, usually for a lower fee.
+  - q: How often does a long-term investor need to check the plan?
+    options:
+      - Every hour
+      - Once or twice a year, and when life changes
+      - Never
+    correct: 2
+    why: A new baby or a new job matters more than a red day.
+  - q: You planned half in shares. After a great year they’re three quarters of your money. What does rebalancing mean?
+    options:
+      - Bring them back towards half
+      - Put everything in shares
+      - Close the account
+    correct: 1
+    why: Otherwise you’re taking more risk than you chose.
+  - q: Who is the best person to decide what you should buy?
+    options:
+      - The loudest voice on social media
+      - This course
+      - You, after studying, with a licensed adviser if you need one
+    correct: 3
+    why: This course gives you the questions. The answers depend on your life.

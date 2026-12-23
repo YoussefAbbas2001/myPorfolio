@@ -1,0 +1,139 @@
+---
+/** Inflation as an escalator going down: your return has to climb faster than it just to stay in place. */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { fact } from '@/lib/egx/facts';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, Record<'title' | 'you' | 'down' | 'up' | 'same' | 'fall' | 'label' | 'note', string>> = {
+  en: {
+    title: 'Climbing an escalator that goes down',
+    you: 'Your money grows by', down: 'Prices rise by',
+    up: 'You’re really moving up: your money buys about {n} more each year.',
+    same: 'You’re climbing just to stay in the same place.',
+    fall: 'You’re climbing, and still going down: your money buys about {n} less each year.',
+    label: 'A person walking up a staircase that moves down',
+    note: 'The number the bank or an ad shows you is how fast you climb. The number that matters is how fast you climb minus how fast the stairs go down.',
+  },
+  ar: {
+    title: 'طالع على سلم كهربا بينزل',
+    you: 'فلوسك بتكبر', down: 'الأسعار بتزيد',
+    up: 'إنت طالع بجد: فلوسك بتجيب حوالي {n} أكتر كل سنة.',
+    same: 'بتطلع، بس عشان تفضل في مكانك.',
+    fall: 'بتطلع وبرضه بتنزل: فلوسك بتجيب حوالي {n} أقل كل سنة.',
+    label: 'واحد طالع على سلم متحرك نازل لتحت',
+    note: 'الرقم اللي البنك أو الإعلان بيقولهولك هو سرعة طلوعك. والرقم اللي يهمّك هو سرعة طلوعك ناقص سرعة السلم وهو نازل.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-escalator data-copy={JSON.stringify({ up: c.up, same: c.same, fall: c.fall })}>
+    <div class="w-stack">
+      <Slider name="you" label={c.you} min={0} max={40} step={0.5} value={18} unit="percent" />
+      <Slider name="down" label={c.down} min={0} max={40} step={0.1} value={fact('inflation').value} unit="percent" />
+      <p class="w-say" data-say aria-live="polite"></p>
+    </div>
+    <svg class="w-chart es" viewBox="0 0 420 240" role="img" aria-label={c.label}>
+      <defs>
+        <clipPath id="es-clip"><rect width="420" height="240" rx="18"></rect></clipPath>
+      </defs>
+      <g clip-path="url(#es-clip)">
+        <rect width="420" height="240" class="es__bg"></rect>
+        <g data-steps>
+          {Array.from({ length: 16 }, (_, i) => <path d={`M${-60 + i * 36} ${264 - i * 20}h36v-20`} class="es__step" />)}
+        </g>
+        <g data-man>
+          <circle cx="0" cy="-46" r="9"></circle>
+          <path d="M0-36v20M0-16l-9 15M0-16l10 11M0-31l13 6M0-31l-11 8"></path>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .es {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .es__bg {
+    fill: var(--g-surface-2);
+  }
+  .es__step {
+    fill: none;
+    stroke: var(--g-outline-strong);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .es [data-man] {
+    fill: none;
+    stroke: var(--g-primary);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .es [data-man] circle {
+    fill: var(--g-primary);
+    stroke: none;
+  }
+</style>
+
+<script>
+  import { formatPercent } from '@/i18n/egx';
+  import { realReturn } from '@/lib/egx/finance';
+  import { fillText, onLeave, onPageLoad, pageLang, readData, reducedMotion, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-escalator]').forEach((root) => {
+      const c = readData<Record<'up' | 'same' | 'fall', string>>(root);
+      const steps = root.querySelector<SVGGElement>('[data-steps]')!;
+      const man = root.querySelector<SVGGElement>('[data-man]')!;
+      let now = { you: 0, down: 0 };
+      sliders(root, (v) => {
+        now = { you: v.you!, down: v.down! };
+        const real = realReturn(now.you / 100, now.down / 100) * 100;
+        const text = Math.abs(real) < 0.3 ? c.same : real > 0 ? c.up : c.fall;
+        root.querySelector('[data-say]')!.textContent = fillText(text, { n: formatPercent(pageLang(), Math.abs(real)) });
+      });
+
+      // Position along the stairs: 0 at the bottom, 1 at the top.
+      let place = 0.45;
+      let slide = 0;
+      let last = performance.now();
+      let raf = 0;
+      let visible = false;
+      const draw = () => {
+        steps.setAttribute('transform', `translate(${-slide * 36} ${slide * 20})`);
+        const x = 40 + place * 340;
+        const bob = now.you > 0 ? Math.abs(Math.sin(performance.now() / 160)) * 3 : 0;
+        man.setAttribute('transform', `translate(${x} ${264 - ((x + 60) / 36) * 20 - bob})`);
+      };
+      const frame = (t: number) => {
+        const dt = Math.min(0.05, (t - last) / 1000);
+        last = t;
+        slide = (slide + dt * now.down * 0.06) % 1;
+        place += dt * (now.you - now.down) * 0.012;
+        if (place > 1.08) place = -0.05;
+        if (place < -0.08) place = 1.05;
+        draw();
+        raf = visible ? requestAnimationFrame(frame) : 0;
+      };
+      draw();
+      if (reducedMotion()) return;
+      const seen = new IntersectionObserver(([e]) => {
+        visible = !!e?.isIntersecting;
+        last = performance.now();
+        if (visible && !raf) raf = requestAnimationFrame(frame);
+      });
+      seen.observe(root);
+      onLeave(() => {
+        seen.disconnect();
+        cancelAnimationFrame(raf);
+      });
+    });
+  });
+</script>

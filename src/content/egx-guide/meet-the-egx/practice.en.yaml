@@ -1,0 +1,118 @@
+words:
+  - key: egx30
+    term: EGX30
+    def: The best-known index of the Egyptian market. It follows 30 large, active companies, and the bigger ones pull it harder.
+  - key: egx70
+    term: EGX70
+    def: An index of the next 70 companies after the EGX30. Every company counts the same, big or small.
+  - key: freeFloat
+    term: free float
+    def: The part of a company’s shares that people can really buy and sell. Shares locked away with the founder or the state don’t count.
+  - key: session
+    term: trading session
+    def: One working day of the market, from the morning warm-up to the closing price.
+  - key: closingPrice
+    term: closing price
+    def: The official price of a share at the end of the day. It’s the one in the news, and tomorrow’s change is counted from it.
+  - key: halt
+    term: trading halt
+    def: A short, compulsory break in the trading of a share that moved too much, so people can breathe and think.
+checks:
+  - id: one-giant
+    q: The EGX30 rose 1% today. What do you know for sure?
+    options:
+      - All 30 companies rose
+      - The basket as a whole rose, but some companies in it may have fallen
+      - Your own shares rose 1%
+    correct: 2
+    why: An index is an average. A few big companies can lift it while others are falling.
+  - id: early-order
+    q: It’s 9:45 in the morning and you send an order to buy. What happens?
+    options:
+      - It’s bought immediately
+      - It’s refused
+      - It waits in line until the market opens
+    correct: 3
+    why: Between 9:30 and 10:00 the exchange only collects orders. Buying and selling starts at 10:00.
+  - id: halted
+    q: You open the app and your share is “halted”. What does it usually mean?
+    options:
+      - It moved a lot, so trading in it stopped for a few minutes
+      - The company went bankrupt
+      - Your money is gone
+    correct: 1
+    why: A halt is a break, and it says nothing about the company closing. Longer stops exist too, for example while the exchange waits for news from the company. The exchange’s announcements give the reason.
+sorts:
+  - id: which-index
+    title: Which index answers the question?
+    boxes:
+      - EGX30
+      - EGX70
+      - EGX33 Shariah
+    items:
+      - text: How did the biggest, busiest companies do today?
+        box: 1
+        why: That’s exactly what the EGX30 follows.
+      - text: How are the smaller companies doing?
+        box: 2
+        why: The EGX70 follows the next 70 companies, and each one counts the same.
+      - text: Which companies passed a check against Islamic principles?
+        box: 3
+        why: A Shariah committee screened the companies in this one.
+      - text: The news says “the Egyptian market rose today”. Which number do they usually mean?
+        box: 1
+        why: The EGX30 is the number the news quotes first.
+orders:
+  - id: day-order
+    title: Put the trading day in order
+    steps:
+      - Orders are collected, nothing is sold yet
+      - The market opens and trading starts
+      - The closing auction sets the final price
+      - Five minutes of trading at the closing price
+      - The market closes
+quiz:
+  - q: What is an index like the EGX30?
+    options:
+      - A company you can call
+      - One number that sums up how a group of shares is doing
+      - A list of shares you should buy
+      - The price of the dollar
+    correct: 2
+    why: It’s a thermometer. It measures, and it doesn’t recommend anything.
+  - q: A giant bank falls 5% and small companies don’t move. Which index feels it most?
+    options:
+      - EGX30
+      - EGX70
+      - Both the same
+    correct: 1
+    why: Big companies pull the EGX30 harder. The EGX70 gives every company the same weight, and the giant bank isn’t in it anyway.
+  - q: On which days is the EGX normally open?
+    options:
+      - Monday to Friday
+      - Every day
+      - Sunday to Thursday
+      - Saturday to Wednesday
+    correct: 3
+    why: Sunday to Thursday, except public holidays.
+  - q: Most of the buying and selling happens…
+    options:
+      - from 10:00 in the morning until 2:15 in the afternoon
+      - from midnight to 6:00
+      - at any time in the app
+    correct: 1
+    why: That’s the main session. Before it, orders are collected. After it comes the closing auction.
+  - q: Why does the exchange halt a share that moves very fast?
+    options:
+      - To punish the company
+      - To give everyone a few minutes to calm down and read the news
+      - Because the computers get tired
+    correct: 2
+    why: It’s like a referee stopping the game when things get heated.
+  - q: The EGX30 is up 20% this year and your share is down 10%. Is something wrong?
+    options:
+      - Yes, the app must be broken
+      - No, one company can do much worse or better than the average
+      - Yes, the exchange will pay the difference
+    correct: 2
+    why: An index is the average of a class. Your share is one student.

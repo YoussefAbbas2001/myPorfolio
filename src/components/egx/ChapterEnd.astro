@@ -3,20 +3,24 @@
 import GIcon from './GIcon.astro';
 import { url } from '@/utils';
 import { formatNumber, guidePath, type Lang } from '@/i18n/egx';
-import { allChapters, type PlannedChapter } from '@/i18n/egx/curriculum';
+import type { Chapter } from '@/utils/egx';
 import { fill, ui } from '@/i18n/egx/ui';
 
 interface Props {
   lang: Lang;
-  slug: string;
-  number: number;
-  /** Chapters that are written and published, by number. */
-  published: number[];
+  chapter: Chapter;
+  /** The chapter after this one, if any. */
+  next?: Chapter;
+  total: number;
 }
-const { lang, slug, number, published } = Astro.props;
+const { lang, chapter, next, total } = Astro.props;
+const { slug, number } = chapter;
 const t = ui[lang];
-const next: PlannedChapter | undefined = allChapters.find((c) => c.number === number + 1);
-const nextReady = !!next?.slug && published.includes(next.number);
+const nextReady = !!next?.published;
+const editLinks = [
+  { label: t.editText, href: `${url('/admin/')}#/collections/egx-chapters/entries/${slug}/index` },
+  { label: t.editPractice, href: `${url('/admin/')}#/collections/egx-practice/entries/${slug}/practice` },
+];
 ---
 
 <section class="ce g-wrap" data-chapter-end data-slug={slug} data-copy={JSON.stringify({ markDone: t.markDone, markedDone: t.markedDone, copied: t.copied })}>
@@ -29,6 +33,14 @@ const nextReady = !!next?.slug && published.includes(next.number);
       <GIcon name="share" size={18} />
       <span data-share-label>{t.share}</span>
     </button>
+    {
+      /* Only shown in a browser that is signed in to /admin. */
+      editLinks.map((l) => (
+        <a class="m-btn m-btn--text" href={l.href} data-admin-only hidden data-astro-reload>
+          {l.label}
+        </a>
+      ))
+    }
   </div>
 
   <div class="ce__grid">
@@ -38,9 +50,21 @@ const nextReady = !!next?.slug && published.includes(next.number);
           <span class="ce__kicker">{nextReady ? t.next : t.nextSoon}</span>
           <span class="ce__title">
             <span class="ce__num g-num">{formatNumber(lang, next.number)}</span>
-            {next.title[lang]}
+            {next.text[lang].data.title}
           </span>
-          <span class="ce__summary">{next.summary[lang]}</span>
+          <span class="ce__summary">{next.text[lang].data.summary}</span>
+          <span class="ce__go">
+            <GIcon name="forward" size={20} flip />
+          </span>
+        </a>
+      )
+    }
+    {
+      !next && (
+        <a class="ce__next" href={url(guidePath(lang, 'final-quiz'))}>
+          <span class="ce__kicker">{t.examStart}</span>
+          <span class="ce__title">{t.examTitle}</span>
+          <span class="ce__summary">{t.examLead}</span>
           <span class="ce__go">
             <GIcon name="forward" size={20} flip />
           </span>
@@ -50,7 +74,7 @@ const nextReady = !!next?.slug && published.includes(next.number);
     <a class="ce__all" href={url(guidePath(lang)) + '#path'}>
       <GIcon name="book" size={22} />
       <span>{t.backToPath}</span>
-      <span class="ce__all-sub">{fill(t.chapterOf, { n: formatNumber(lang, number), total: formatNumber(lang, allChapters.length) })}</span>
+      <span class="ce__all-sub">{fill(t.chapterOf, { n: formatNumber(lang, number), total: formatNumber(lang, total) })}</span>
     </a>
   </div>
 </section>
@@ -144,7 +168,7 @@ const nextReady = !!next?.slug && published.includes(next.number);
 </style>
 
 <script>
-  import { doneChapters, markChapterDone, onPageLoad, readData } from '@/lib/egx/client';
+  import { doneChapters, markChapterDone, onPageLoad, readData, store } from '@/lib/egx/client';
 
   function init() {
     const root = document.querySelector<HTMLElement>('[data-chapter-end]');
@@ -165,6 +189,8 @@ const nextReady = !!next?.slug && published.includes(next.number);
     });
     document.addEventListener('egx:done', sync);
     sync();
+
+    if (store.get('portfolio:admin', null)) root.querySelectorAll<HTMLElement>('[data-admin-only]').forEach((a) => (a.hidden = false));
 
     const share = root.querySelector<HTMLButtonElement>('[data-share]')!;
     share.addEventListener('click', async () => {

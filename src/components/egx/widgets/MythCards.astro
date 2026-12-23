@@ -1,15 +1,12 @@
 ---
-/** Section 8: common myths. Tap a card to flip it and read what's actually true. */
+/** Common myths, from the "myths" list in the chapter's practice file. Tap a card to flip it and read what's actually true. */
 import Figure from '../Figure.astro';
 import GIcon from '../GIcon.astro';
 import { langFromPath, type Lang } from '@/i18n/egx';
-import { chapterExtras } from '@/i18n/egx/chapters';
+import { chapterOfPage } from '@/utils/egx';
 
-interface Props {
-  chapter: string;
-}
 const lang = langFromPath(Astro.url.pathname);
-const myths = chapterExtras[Astro.props.chapter]?.myths[lang] ?? [];
+const myths = (await chapterOfPage(Astro.url.pathname)).practice[lang].myths;
 
 const copy: Record<Lang, { title: string; myth: string; truth: string; tap: string; back: string }> = {
   en: { title: 'Myth or truth? Tap a card to flip it', myth: 'Myth', truth: 'What’s true', tap: 'Tap to see what’s true', back: 'Tap to flip back' },

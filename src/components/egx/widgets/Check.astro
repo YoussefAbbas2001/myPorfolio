@@ -1,0 +1,111 @@
+---
+/** A single question in the middle of the text: <Check id="..." />, from the "checks" list of the practice file. */
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+import { chapterOfPage } from '@/utils/egx';
+
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const { slug, practice } = await chapterOfPage(Astro.url.pathname);
+const q = practice[lang].checks.find((c) => c.id === id);
+if (!q) throw new Error(`EGX course: <Check id="${id}"> is not in the "checks" list of "${slug}"`);
+
+const copy: Record<Lang, { label: string; right: string; wrong: string }> = {
+  en: { label: 'Quick question', right: 'Correct.', wrong: 'Not quite.' },
+  ar: { label: 'سؤال على السريع', right: 'صح كده.', wrong: 'لأ، مش دي.' },
+};
+const c = copy[lang];
+---
+
+<section class="ck g-wide" data-check={id} data-slug={slug} data-correct={q.correct} data-copy={JSON.stringify(c)} aria-label={c.label}>
+  <p class="ck__label"><GIcon name="help" size={18} /> {c.label}</p>
+  <p class="ck__q">{q.q}</p>
+  <div class="ck__options" role="group">
+    {
+      q.options.map((o, i) => (
+        <button type="button" class="qz__opt" data-option={i + 1}>
+          <span class="qz__letter" aria-hidden="true" />
+          <span>{o}</span>
+        </button>
+      ))
+    }
+  </div>
+  <div aria-live="polite">
+    <p class="ck__why" data-why hidden><strong data-verdict></strong> {q.why}</p>
+  </div>
+</section>
+
+<style>
+  .ck {
+    margin-block: 2.5rem;
+    padding: 1.2rem 1.4rem 1.4rem;
+    border-radius: var(--g-r-xl);
+    border: 2px solid color-mix(in oklab, var(--g-gold) 65%, transparent);
+    background: color-mix(in oklab, var(--g-gold-container) 28%, var(--g-surface));
+  }
+  .ck p {
+    margin: 0;
+  }
+  .ck__label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--g-gold-strong);
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .ck .ck__q {
+    margin: 0.3rem 0 1rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .ck__options {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  }
+  .ck .ck__why {
+    margin-top: 1rem;
+    font-size: 0.98rem;
+    line-height: 1.65;
+  }
+  .ck__why strong {
+    color: var(--g-up);
+  }
+  .ck[data-result='wrong'] .ck__why strong {
+    color: var(--g-down);
+  }
+</style>
+
+<script>
+  import { onPageLoad, pageLang, readData, recordAnswer, shuffle } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-check]').forEach((root) => {
+      const c = readData<{ right: string; wrong: string }>(root);
+      const letters = pageLang() === 'ar' ? ['أ', 'ب', 'ج', 'د'] : ['A', 'B', 'C', 'D'];
+      const box = root.querySelector<HTMLElement>('.ck__options')!;
+      const buttons = shuffle([...box.querySelectorAll<HTMLButtonElement>('button')]);
+      buttons.forEach((b, i) => {
+        b.querySelector('.qz__letter')!.textContent = letters[i]!;
+        box.append(b);
+        b.addEventListener('click', () => {
+          const right = b.dataset.option === root.dataset.correct;
+          buttons.forEach((x) => {
+            x.disabled = true;
+            if (x.dataset.option === root.dataset.correct) x.classList.add('is-right');
+          });
+          if (!right) b.classList.add('is-wrong');
+          root.dataset.result = right ? 'right' : 'wrong';
+          root.querySelector('[data-verdict]')!.textContent = right ? c.right : c.wrong;
+          root.querySelector<HTMLElement>('[data-why]')!.hidden = false;
+          recordAnswer(root.dataset.slug!, root.dataset.check!, right);
+        });
+      });
+    });
+  });
+</script>

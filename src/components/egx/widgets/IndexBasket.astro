@@ -1,0 +1,155 @@
+---
+/** What an index is: a basket of companies. Move each company and watch two kinds of index react. All made up. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const weights = [40, 25, 18, 12, 5];
+const copy: Record<Lang, { title: string; hint: string; names: string[]; down: string; flat: string; up: string; big: string; bigSub: string; equal: string; equalSub: string; giant: string; others: string; reset: string; note: string }> = {
+  en: {
+    title: 'Build an index: five companies in one basket',
+    hint: 'Choose who falls and who rises today. A wider block is a bigger company.',
+    names: ['Big bank', 'Phone company', 'Builder', 'Food maker', 'Hassan Koshary'],
+    down: 'Down 5%', flat: 'No change', up: 'Up 5%',
+    big: 'Big companies count more', bigSub: 'like the EGX30',
+    equal: 'Every company counts the same', equalSub: 'like the EGX70',
+    giant: 'Only the bank rises', others: 'All rise except the bank', reset: 'Start over',
+    note: 'Try “Only the bank rises”. The first index goes up although four of the five companies did nothing. So “the market is up today” doesn’t always mean your shares are up.',
+  },
+  ar: {
+    title: 'اعمل مؤشر بنفسك: خمس شركات في سلة واحدة',
+    hint: 'اختار مين ينزل ومين يطلع النهارده. كل ما المربع يبقى أعرض، تبقى الشركة أكبر.',
+    names: ['بنك كبير', 'شركة موبايل', 'شركة عقارات', 'شركة أكل', 'حسن للكشري'],
+    down: 'نزل 5%', flat: 'زي ما هو', up: 'طلع 5%',
+    big: 'الشركة الكبيرة بتأثّر أكتر', bigSub: 'زي EGX30',
+    equal: 'كل الشركات زي بعض', equalSub: 'زي EGX70',
+    giant: 'البنك بس اللي طلع', others: 'كله طلع إلا البنك', reset: 'من الأول',
+    note: 'جرّب “البنك بس اللي طلع”. المؤشر الأولاني هيطلع، مع إن أربع شركات من الخمسة محصلهمش حاجة. يعني لما تسمع “السوق طالع النهارده”، مش شرط أسهمك إنت تكون طالعة.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-basket data-weights={JSON.stringify(weights)}>
+    <p class="w-hint">{c.hint}</p>
+    <div class="ib__blocks" aria-hidden="true">
+      {c.names.map((name, i) => <span data-block style={`flex-grow:${weights[i]}`}>{name}</span>)}
+    </div>
+    <div class="ib__rows">
+      {
+        c.names.map((name, i) => (
+          <div class="ib__row">
+            <span>{name}</span>
+            <span class="m-seg" role="group" aria-label={name} data-co={i}>
+              <button type="button" data-move="-5" aria-pressed="false">{c.down}</button>
+              <button type="button" data-move="0" aria-pressed="true">{c.flat}</button>
+              <button type="button" data-move="5" aria-pressed="false">{c.up}</button>
+            </span>
+          </div>
+        ))
+      }
+    </div>
+    <div class="w-btns">
+      <button type="button" class="m-btn m-btn--tonal m-btn--small" data-set="5,0,0,0,0">{c.giant}</button>
+      <button type="button" class="m-btn m-btn--tonal m-btn--small" data-set="0,5,5,5,5">{c.others}</button>
+      <button type="button" class="m-btn m-btn--text m-btn--small" data-set="0,0,0,0,0">{c.reset}</button>
+    </div>
+    <div class="w-cols" aria-live="polite">
+      <div class="g-panel g-stat"><span class="g-stat__label">{c.big} ({c.bigSub})</span><span class="g-stat__value"><bdi data-big>0%</bdi></span></div>
+      <div class="g-panel g-stat"><span class="g-stat__label">{c.equal} ({c.equalSub})</span><span class="g-stat__value"><bdi data-equal>0%</bdi></span></div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .ib__blocks {
+    display: flex;
+    gap: 4px;
+  }
+  .ib__blocks span {
+    display: grid;
+    flex-basis: 0;
+    place-items: center;
+    min-width: 54px;
+    height: 92px;
+    padding: 0.2rem;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--g-surface-3);
+    font-size: clamp(0.7rem, 2.6vw, 0.82rem);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: center;
+    transition:
+      transform 0.5s var(--g-ease-emph),
+      background-color 0.4s;
+  }
+  .ib__blocks {
+    padding-block: 16px;
+  }
+  .ib__blocks :global([data-dir='1']) {
+    transform: translateY(-14px);
+    background: var(--g-up-soft);
+    color: var(--g-up);
+  }
+  .ib__blocks :global([data-dir='-1']) {
+    transform: translateY(14px);
+    background: var(--g-down-soft);
+    color: var(--g-down);
+  }
+  .ib__rows {
+    display: grid;
+    gap: 0.6rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  }
+  .ib__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    font-weight: 560;
+  }
+</style>
+
+<script>
+  import { formatPercent } from '@/i18n/egx';
+  import { onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-basket]').forEach((root) => {
+      const weights = readData<number[]>(root, 'weights');
+      const moves = weights.map(() => 0);
+      const blocks = [...root.querySelectorAll<HTMLElement>('[data-block]')];
+      const rows = [...root.querySelectorAll<HTMLElement>('[data-co]')];
+      const put = (key: string, v: number) => {
+        const el = root.querySelector<HTMLElement>(`[data-${key}]`)!;
+        el.textContent = formatPercent(pageLang(), v, 1, true);
+        el.className = v > 0 ? 'g-up' : v < 0 ? 'g-down' : '';
+      };
+      const draw = () => {
+        blocks.forEach((b, i) => (b.dataset.dir = String(Math.sign(moves[i]!))));
+        rows.forEach((r, i) => r.querySelectorAll<HTMLElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.move) === moves[i]))));
+        put('big', moves.reduce((s, m, i) => s + (m * weights[i]!) / 100, 0));
+        put('equal', moves.reduce((s, m) => s + m, 0) / moves.length);
+      };
+      rows.forEach((r, i) =>
+        r.addEventListener('click', (e) => {
+          const b = (e.target as HTMLElement).closest<HTMLElement>('[data-move]');
+          if (!b) return;
+          moves[i] = Number(b.dataset.move);
+          draw();
+        }),
+      );
+      root.querySelectorAll<HTMLElement>('[data-set]').forEach((b) =>
+        b.addEventListener('click', () => {
+          b.dataset.set!.split(',').forEach((v, i) => (moves[i] = Number(v)));
+          draw();
+        }),
+      );
+      draw();
+    });
+  });
+</script>

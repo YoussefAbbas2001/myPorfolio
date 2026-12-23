@@ -1,0 +1,22 @@
+---
+/** A labelled slider for figures. Read its value in the figure's script with sliders() from lib/egx/client. */
+import { formatUnit, langFromPath, type Unit } from '@/i18n/egx';
+
+interface Props {
+  /** Name of the value in sliders(). */
+  name: string;
+  label: string;
+  min: number;
+  max: number;
+  step?: number;
+  value: number;
+  unit?: Unit;
+}
+const { name, label, min, max, step = 1, value, unit = 'number' } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+---
+
+<label class="w-slider" data-slider-box>
+  <span class="m-field-label"><span>{label}</span><output class="g-num-text">{formatUnit(lang, value, unit)}</output></span>
+  <input class="m-slider" type="range" data-slider={name} data-unit={unit} min={min} max={max} step={step} value={value} autocomplete="off" />
+</label>

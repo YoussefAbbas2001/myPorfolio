@@ -1,0 +1,115 @@
+words:
+  - key: fomo
+    term: FOMO (fear of missing out)
+    def: The itch to buy because everybody else seems to be getting rich.
+  - key: lossAversion
+    term: loss aversion
+    def: Losing EGP 100 hurts more than winning EGP 100 feels good. So we do strange things to avoid it.
+  - key: herd
+    term: herd behaviour
+    def: Doing something only because everyone around you is doing it.
+  - key: pumpAndDump
+    term: pump and dump
+    def: Cheats buy a small share, spread excitement until the price jumps, then sell to the people who believed them.
+  - key: insideInfo
+    term: inside information
+    def: Important news about a company that the public doesn’t know yet. Trading on it is illegal.
+checks:
+  - id: sunk
+    q: “I’ll sell as soon as it gets back to the price I paid.” What’s wrong with this sentence?
+    options:
+      - Nothing, it’s good discipline
+      - The share doesn’t know what you paid. The question is whether you’d buy it today
+      - You should sell higher
+    correct: 2
+    why: Your purchase price matters only to you. Judge the company as it is now.
+  - id: secret-tip
+    q: A friend of a friend “knows someone inside the company” and says to buy before the news. What do you do?
+    options:
+      - Buy a little
+      - 'Stay away: it’s either a lie or illegal'
+      - Tell more friends
+    correct: 2
+    why: If it’s false, you lose money. If it’s true, you’re breaking the law.
+  - id: checking
+    q: Which habit helps you stay calm?
+    options:
+      - Opening the app every hour
+      - Writing down why you bought, and reading it before you sell
+      - Joining more groups
+    correct: 2
+    why: On a bad day your memory changes the story. Paper doesn’t.
+sorts:
+  - id: head-or-gut
+    title: 'Who’s talking: your head or your stomach?'
+    boxes:
+      - The head
+      - The stomach
+    items:
+      - text: “Everyone’s buying it, I’ll be the only one left out.”
+        box: 2
+        why: That’s FOMO talking.
+      - text: “Its profits have fallen for two years and I don’t see why they’d recover.”
+        box: 1
+        why: A reason about the company, not about the mood.
+      - text: “I lost 2,000. I have to win it back today.”
+        box: 2
+        why: This is how small losses become big ones.
+      - text: “I won three times in a row. I’m a genius, I’ll double the amount.”
+        box: 2
+        why: Three wins in a rising market can happen to anyone.
+      - text: “I wrote that I’d sell if the debt doubled. It has doubled.”
+        box: 1
+        why: You decided on a calm day, and now you’re keeping your word.
+orders:
+  - id: pump-steps
+    title: How the trap is built
+    steps:
+      - They quietly buy a small, cheap share
+      - They fill the groups with “it’s going to fly”
+      - Thousands buy and the price jumps
+      - They sell everything to the newcomers
+      - The price collapses and the group disappears
+quiz:
+  - q: Prices have jumped for weeks and your colleagues are celebrating. You feel you must buy today. What’s that feeling?
+    options:
+      - Analysis
+      - FOMO
+      - Experience
+    correct: 2
+    why: Everyone feels it. The trick is not to act on it the same day.
+  - q: What often happens when people sell in a panic and wait “until things calm down”?
+    options:
+      - They buy back later at a higher price
+      - They always win
+      - The exchange gives their money back
+    correct: 1
+    why: By the time it feels safe again, much of the recovery is often over.
+  - q: Why do people hold on to a losing share for years?
+    options:
+      - Because selling makes the loss feel real
+      - Because the law forces them
+      - Because it’s cheaper
+    correct: 1
+    why: That’s loss aversion. The loss is already there, whether you sell or not.
+  - q: A channel shows you screenshots of its members’ profits. What do they prove?
+    options:
+      - That the channel is good
+      - Nothing. They’re easy to fake, and the losers aren’t shown
+      - That you should join today
+    correct: 2
+    why: You never see the ones who lost.
+  - q: You had a bad day and you’re angry. What’s the best trade right now?
+    options:
+      - A big one, to feel better
+      - None. Wait two days
+      - Whatever the group says
+    correct: 2
+    why: The market will still be there on Sunday.
+  - q: What’s a good reason to sell?
+    options:
+      - The reason I bought isn’t true anymore
+      - It’s red today
+      - I’m bored of it
+    correct: 1
+    why: That’s why you write the reason down on the first day.

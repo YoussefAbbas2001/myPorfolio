@@ -1,0 +1,156 @@
+---
+/** A pretend "tips" group. Tap the messages that should make you leave. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+type Msg = { from: string; text: string; bad: boolean; why: string };
+const copy: Record<Lang, { title: string; group: string; hint: string; count: string; end: string; msgs: Msg[]; note: string }> = {
+  en: {
+    title: 'Spot the scam: tap every message that smells wrong',
+    group: 'Golden Stocks VIP', hint: 'Five of these eight messages are warning signs.', count: 'You found {n} of 5.', end: 'You found all five. Now you know what to look for in a real group.',
+    msgs: [
+      { from: 'Captain Bourse', text: 'Good morning everyone! The market opens at 10.', bad: false, why: 'Nothing wrong here. That’s simply the opening time. Scams mix true things in to earn your trust.' },
+      { from: 'Captain Bourse', text: 'Our members make 40% a month, guaranteed.', bad: true, why: 'Nobody can guarantee a profit from shares. And 40% a month would turn EGP 10,000 into more than half a million in a year. If it worked, they wouldn’t need you.' },
+      { from: 'Captain Bourse', text: 'Buy share X now! The offer ends in 10 minutes!', bad: true, why: 'Hurry is their best weapon. It stops you from thinking or asking anyone. A good investment is still good tomorrow.' },
+      { from: 'Samia', text: 'Where can I read the company’s results?', bad: false, why: 'Samia is asking exactly the right question. Watch what happens to people who ask it.' },
+      { from: 'Captain Bourse', text: 'Samia was removed. No negative people here.', bad: true, why: 'They remove anyone who asks. You only see the happy ones, so it looks as if everybody wins.' },
+      { from: 'Mahmoud', text: 'I made 15,000 yesterday, may God bless you Captain! 🙏', bad: true, why: 'It costs nothing to write this from a second phone. Screenshots of profits are just as easy to fake.' },
+      { from: 'Captain Bourse', text: 'Send your money to this wallet and we’ll trade for you.', bad: true, why: 'This is the big one. Your money stays in an account in your name, with a licensed company. Never in anyone’s wallet.' },
+      { from: 'Karim', text: 'I’ll check on the FRA website whether they’re licensed.', bad: false, why: 'Bravo, Karim. It takes two minutes and saves a lot of money.' },
+    ],
+    note: 'The most common trick goes like this: they buy a small share quietly, then tell thousands of people to buy it. The price jumps, and they sell to those same people at the top.',
+  },
+  ar: {
+    title: 'اقفش النصّاب: دوس على كل رسالة ريحتها مش حلوة',
+    group: 'الأسهم الذهبية VIP', hint: 'خمس رسايل من التمانية دول علامات خطر.', count: 'لقيت {n} من 5.', end: 'لقيت الخمسة كلهم. كده عرفت تدوّر على إيه في أي جروب حقيقي.',
+    msgs: [
+      { from: 'كابتن بورصة', text: 'صباح الفل يا جماعة! السوق بيفتح الساعة 10.', bad: false, why: 'مفيش حاجة غلط هنا، ده ميعاد الفتح عادي. النصابين بيحطوا معلومات صح في النص عشان تثق فيهم.' },
+      { from: 'كابتن بورصة', text: 'أعضاء الجروب بيكسبوا 40% في الشهر، مضمون.', bad: true, why: 'محدش يقدر يضمن مكسب من الأسهم. و40% في الشهر يعني 10,000 جنيه يبقوا أكتر من نص مليون في سنة. لو الكلام ده صح، مكانوش احتاجوك.' },
+      { from: 'كابتن بورصة', text: 'اشتروا السهم الفلاني دلوقتي! الفرصة هتروح بعد 10 دقايق!', bad: true, why: 'الاستعجال أقوى سلاح عندهم، عشان متلحقش تفكر ولا تسأل حد. الاستثمار الحلو هيفضل حلو بكرة.' },
+      { from: 'سامية', text: 'طب أقرا نتايج الشركة فين؟', bad: false, why: 'سامية بتسأل السؤال الصح بالظبط. شوف بيحصل إيه للي بيسألوه.' },
+      { from: 'كابتن بورصة', text: 'تم حذف سامية. مش عايزين ناس سلبية هنا.', bad: true, why: 'أي حد يسأل بيشيلوه. فإنت مش بتشوف غير المبسوطين، ويبان كأن الكل بيكسب.' },
+      { from: 'محمود', text: 'كسبت 15,000 امبارح، ربنا يبارك فيك يا كابتن! 🙏', bad: true, why: 'الرسالة دي ممكن يكتبوها من موبايل تاني ببلاش. وصور المكاسب كمان سهل أوي تتفبرك.' },
+      { from: 'كابتن بورصة', text: 'حوّلوا الفلوس على المحفظة دي وإحنا نتاجر لكم.', bad: true, why: 'دي أكبر علامة. فلوسك تفضل في حساب باسمك، عند شركة مرخّصة. وعمرها ما تروح على محفظة حد.' },
+      { from: 'كريم', text: 'هبص على موقع الرقابة المالية أشوفهم مرخّصين ولا لأ.', bad: false, why: 'برافو يا كريم. دقيقتين بس وبيوفّروا فلوس كتير.' },
+    ],
+    note: 'أشهر خدعة ماشية كده: بيشتروا سهم صغير في السكات، وبعدين يقولوا لآلاف الناس تشتريه. السعر يقفز، فيبيعوا للناس دي نفسها وهو فوق.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-scam data-copy={JSON.stringify({ hint: c.hint, count: c.count, end: c.end })}>
+    <p class="w-say" data-say aria-live="polite">{c.hint}</p>
+    <div class="sm">
+      <p class="sm__group">{c.group}</p>
+      <ul>
+        {
+          c.msgs.map((m) => (
+            <li>
+              <button type="button" class="sm__msg" data-bad={m.bad ? '1' : '0'} aria-expanded="false">
+                <b>{m.from}</b>
+                <span>{m.text}</span>
+              </button>
+              <p class="sm__why" hidden>{m.why}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .sm {
+    padding: 0.8rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-3);
+  }
+  :global(.g-figure) .sm__group {
+    margin: 0 0 0.7rem;
+    font-weight: 620;
+    text-align: center;
+  }
+  .sm ul {
+    display: grid;
+    gap: 0.55rem 1rem;
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  }
+  .sm li {
+    margin: 0;
+    padding: 0;
+  }
+  .sm__msg {
+    display: grid;
+    gap: 0.1rem;
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border: 2px solid transparent;
+    border-radius: 16px;
+    border-start-start-radius: 4px;
+    background: var(--g-raised);
+    color: var(--g-text);
+    font: inherit;
+    font-size: 0.97rem;
+    line-height: 1.55;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .sm__msg:hover {
+    border-color: var(--g-outline-strong);
+  }
+  .sm__msg b {
+    color: var(--g-primary);
+    font-size: 0.82rem;
+  }
+  .sm__msg:global(.is-bad) {
+    border-color: var(--g-down);
+    background: var(--g-down-soft);
+  }
+  .sm__msg:global(.is-fine) {
+    border-color: var(--g-up);
+    background: var(--g-up-soft);
+  }
+  :global(.g-figure) .sm__why:not([hidden]) {
+    margin: 0.35rem 0.6rem 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    animation: sm-in 0.3s var(--g-ease);
+  }
+  @keyframes sm-in {
+    from {
+      transform: translateY(-6px);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { fillText, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-scam]').forEach((root) => {
+      const c = readData<{ hint: string; count: string; end: string }>(root);
+      let found = 0;
+      root.querySelectorAll<HTMLElement>('.sm__msg').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (b.getAttribute('aria-expanded') === 'true') return;
+          b.setAttribute('aria-expanded', 'true');
+          const bad = b.dataset.bad === '1';
+          b.classList.add(bad ? 'is-bad' : 'is-fine');
+          (b.nextElementSibling as HTMLElement).hidden = false;
+          if (bad) found++;
+          root.querySelector('[data-say]')!.textContent = found === 5 ? c.end : fillText(c.count, { n: formatNumber(pageLang(), found) });
+        }),
+      );
+    });
+  });
+</script>

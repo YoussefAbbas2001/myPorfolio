@@ -1,17 +1,27 @@
 ---
-/** End-of-chapter check: one question at a time, with an explanation after every answer. */
+/**
+ * One question at a time, with an explanation after every answer. Options are shuffled each time.
+ *   <Quiz />                                   in a chapter: the "quiz" list of its practice file
+ *   <Quiz id="final-quiz" questions pick={15}> anywhere else: a random pick from the questions given
+ */
 import Figure from '../Figure.astro';
 import GIcon from '../GIcon.astro';
 import { langFromPath, type Lang } from '@/i18n/egx';
-import { chapterExtras } from '@/i18n/egx/chapters';
+import { chapterOfPage } from '@/utils/egx';
+import type { Question } from '@/lib/egx/practice';
 import { ui } from '@/i18n/egx/ui';
 
 interface Props {
-  chapter: string;
+  id?: string;
+  questions?: Question[];
+  /** How many questions to ask. Default: all of them, in order. */
+  pick?: number;
 }
-const { chapter } = Astro.props;
 const lang = langFromPath(Astro.url.pathname);
-const questions = chapterExtras[chapter]?.quiz[lang] ?? [];
+const inChapter = !Astro.props.questions;
+const chapter = Astro.props.id ?? (await chapterOfPage(Astro.url.pathname)).slug;
+const questions = Astro.props.questions ?? (await chapterOfPage(Astro.url.pathname)).practice[lang].quiz;
+const count = Astro.props.pick ?? questions.length;
 
 interface Copy {
   title: string;
@@ -29,28 +39,28 @@ interface Copy {
 }
 const copy: Record<Lang, Copy> = {
   en: {
-    title: 'Quick check: six questions',
+    title: 'Quick quiz: {n} questions',
     count: 'Question {n} of {total}',
     right: 'Correct.',
     wrong: 'Not quite.',
     next: 'Next question',
     finish: 'See my score',
     score: 'You got {n} of {total}.',
-    great: 'Excellent. You’re ready for the next chapter.',
-    good: 'Good start. Skim the sections you missed, then try again.',
+    great: 'Excellent. You’ve got this.',
+    good: 'Good start. Skim the parts you missed, then try again.',
     again: 'Worth a second read. Every idea here comes back in later chapters.',
     retry: 'Try again',
     best: 'Best score: {n}/{total}',
   },
   ar: {
-    title: 'اختبار سريع: ست أسئلة',
+    title: 'اختبار سريع: {n} أسئلة',
     count: 'سؤال {n} من {total}',
     right: 'صح كده.',
     wrong: 'لأ، مش دي.',
     next: 'السؤال اللي بعده',
     finish: 'وريني النتيجة',
     score: 'جبت {n} من {total} صح.',
-    great: 'جامد. إنت جاهز للفصل الجاي.',
+    great: 'جامد. إنت فاهم الكلام ده كويس.',
     good: 'بداية حلوة. بص تاني على الأجزاء اللي فاتتك وجرّب تاني.',
     again: 'تستاهل تقراها تاني، لأن كل فكرة هنا هترجع في الفصول الجاية.',
     retry: 'جرّب تاني',
@@ -60,12 +70,12 @@ const copy: Record<Lang, Copy> = {
 const c = copy[lang];
 ---
 
-<Figure title={c.title}>
-  <div class="qz" data-quiz data-chapter={chapter} data-questions={JSON.stringify(questions)} data-copy={JSON.stringify({ ...c, markDone: ui[lang].markDone, markedDone: ui[lang].markedDone })}>
+<Figure title={c.title.replace('{n}', String(count))}>
+  <div class="qz" data-quiz data-chapter={chapter} data-pick={Astro.props.pick} data-questions={JSON.stringify(questions)} data-copy={JSON.stringify({ ...c, markDone: ui[lang].markDone, markedDone: ui[lang].markedDone })}>
     <div class="qz__top">
       <p class="qz__count" data-count></p>
       <ol class="qz__dots" aria-hidden="true">
-        {questions.map(() => <li class="qz__pip" />)}
+        {Array.from({ length: count }, () => <li class="qz__pip" />)}
       </ol>
     </div>
 
@@ -89,7 +99,7 @@ const c = copy[lang];
       <p data-message></p>
       <p class="qz__best g-num" data-best></p>
       <div class="qz__actions">
-        <button type="button" class="m-btn m-btn--gold" data-done>
+        <button type="button" class="m-btn m-btn--gold" data-done hidden={!inChapter}>
           <GIcon name="check" size={18} />
           <span data-done-label>{ui[lang].markDone}</span>
         </button>
@@ -99,7 +109,7 @@ const c = copy[lang];
         </button>
       </div>
     </div>
-    <noscript><p>{questions.map((q, i) => `${i + 1}. ${q.q} → ${q.options[q.answer]}`).join('  ')}</p></noscript>
+    <noscript><p>{questions.map((q, i) => `${i + 1}. ${q.q} → ${q.options[q.correct - 1]}`).join('  ')}</p></noscript>
   </div>
 </Figure>
 
@@ -119,6 +129,7 @@ const c = copy[lang];
   }
   .qz__dots {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin: 0;
     padding: 0;
@@ -149,63 +160,6 @@ const c = copy[lang];
   .qz__options {
     display: grid;
     gap: 0.5rem;
-  }
-  :global(.qz__opt) {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    min-height: 52px;
-    padding: 0.7rem 1rem;
-    border: 1px solid var(--g-outline);
-    border-radius: var(--g-r-m);
-    background: var(--g-raised);
-    color: var(--g-text);
-    font: inherit;
-    font-size: 1rem;
-    line-height: 1.45;
-    text-align: start;
-    cursor: pointer;
-    transition:
-      border-color 0.2s,
-      background-color 0.2s;
-  }
-  :global(html.dark .qz__opt) {
-    background: var(--g-surface-2);
-  }
-  :global(.qz__opt:hover:not([disabled])) {
-    border-color: var(--g-primary);
-  }
-  :global(.qz__opt[disabled]) {
-    cursor: default;
-  }
-  :global(.qz__opt .qz__letter) {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    background: var(--g-surface-2);
-    font-size: 0.8rem;
-    font-weight: 600;
-  }
-  :global(.qz__opt.is-right) {
-    border-color: var(--g-up);
-    background: var(--g-up-soft);
-  }
-  :global(.qz__opt.is-right .qz__letter) {
-    background: var(--g-up);
-    color: var(--g-surface);
-  }
-  :global(.qz__opt.is-wrong) {
-    border-color: var(--g-down);
-    background: var(--g-down-soft);
-  }
-  :global(.qz__opt.is-wrong .qz__letter) {
-    background: var(--g-down);
-    color: var(--g-surface);
   }
   .qz__feedback {
     margin-top: 1rem;
@@ -248,15 +202,20 @@ const c = copy[lang];
 
 <script>
   import { formatNumber } from '@/i18n/egx';
-  import { markChapterDone, doneChapters, onPageLoad, pageLang, readData, store } from '@/lib/egx/client';
+  import { markChapterDone, doneChapters, onPageLoad, pageLang, readData, shuffle, store } from '@/lib/egx/client';
 
-  type Q = { q: string; options: string[]; answer: number; why: string };
+  type Q = { q: string; options: string[]; correct: number; why: string };
   type Copy = Record<'count' | 'right' | 'wrong' | 'next' | 'finish' | 'score' | 'great' | 'good' | 'again' | 'best' | 'markDone' | 'markedDone', string>;
 
   function init() {
     document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
       const lang = pageLang();
-      const qs = readData<Q[]>(root, 'questions');
+      const all = readData<Q[]>(root, 'questions');
+      const pick = Number(root.dataset.pick ?? 0);
+      const draw = () => (pick ? shuffle(all).slice(0, pick) : all);
+      let qs = draw();
+      /** Where each option of the current question is shown. */
+      let order: number[] = [];
       const c = readData<Copy>(root);
       const chapter = root.dataset.chapter!;
       const key = `egx:quiz:${chapter}`;
@@ -276,13 +235,15 @@ const c = copy[lang];
         $('q').textContent = q.q;
         const opts = $<HTMLElement>('options');
         opts.innerHTML = '';
-        q.options.forEach((text, i) => {
+        order = shuffle(q.options.map((_, i) => i));
+        order.forEach((option, i) => {
+          const text = q.options[option]!;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'qz__opt';
           btn.innerHTML = `<span class="qz__letter">${letters[i]}</span><span></span>`;
           btn.lastElementChild!.textContent = text;
-          btn.addEventListener('click', () => answer(i));
+          btn.addEventListener('click', () => answer(option));
           opts.appendChild(btn);
         });
         $('feedback').hidden = true;
@@ -291,13 +252,13 @@ const c = copy[lang];
 
       const answer = (choice: number) => {
         const q = qs[index]!;
-        const right = choice === q.answer;
+        const right = choice === q.correct - 1;
         if (right) score++;
         const buttons = [...root.querySelectorAll<HTMLButtonElement>('.qz__opt')];
         buttons.forEach((b, i) => {
           b.disabled = true;
-          if (i === q.answer) b.classList.add('is-right');
-          else if (i === choice) b.classList.add('is-wrong');
+          if (order[i] === q.correct - 1) b.classList.add('is-right');
+          else if (order[i] === choice) b.classList.add('is-wrong');
         });
         pips[index]!.classList.remove('is-current');
         pips[index]!.classList.add(right ? 'is-right' : 'is-wrong');
@@ -340,6 +301,7 @@ const c = copy[lang];
       $('retry').addEventListener('click', () => {
         index = 0;
         score = 0;
+        qs = draw();
         pips.forEach((p) => p.classList.remove('is-right', 'is-wrong'));
         renderQuestion();
       });

@@ -4,7 +4,7 @@
  * Pages use Astro's ClientRouter, so module scripts run once per visit: figures must
  * (re)initialise on `astro:page-load` and stop their timers on `astro:before-swap`.
  */
-import { isLang, type Lang } from '@/i18n/egx';
+import { formatUnit, isLang, type Lang, type Unit } from '@/i18n/egx';
 
 export function onPageLoad(init: () => void): void {
   document.addEventListener('astro:page-load', init);
@@ -68,6 +68,44 @@ export function markChapterDone(slug: string): void {
   store.set(DONE_KEY, [...done]);
 }
 
+/** A shuffled copy of a list. */
+export function shuffle<T>(list: readonly T[]): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+const scoreKey = (slug: string) => `egx:answers:${slug}`;
+
+/** The reader's first answer to each question inside a chapter's text: id -> right or wrong. */
+export function chapterAnswers(slug: string): Record<string, boolean> {
+  return store.get<Record<string, boolean>>(scoreKey(slug), {});
+}
+
+/** Remember a first answer and tell the score panel. Later tries don't change it. */
+export function recordAnswer(slug: string, id: string, right: boolean): void {
+  const answers = chapterAnswers(slug);
+  if (!(id in answers)) store.set(scoreKey(slug), { ...answers, [id]: right });
+  document.dispatchEvent(new CustomEvent('egx:answer'));
+}
+
+/** Run `start` the first time a figure scrolls into view, so its animation isn't missed. */
+export function whenVisible(el: Element, start: () => void): void {
+  const seen = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      start();
+    },
+    { threshold: 0.35 },
+  );
+  seen.observe(el);
+  onLeave(() => seen.disconnect());
+}
+
 /** Animate a number shown in an element from its current value to `to`. */
 export function tweenNumber(from: number, to: number, ms: number, onFrame: (value: number) => void): () => void {
   if (reducedMotion() || ms <= 0) {
@@ -84,4 +122,52 @@ export function tweenNumber(from: number, to: number, ms: number, onFrame: (valu
   };
   raf = requestAnimationFrame(step);
   return () => cancelAnimationFrame(raf);
+}
+
+/**
+ * Wire up the <Slider> controls inside a figure: they show their value, and `onChange` gets all values by name.
+ * Returns a function that reads the current values.
+ */
+export function sliders(root: HTMLElement, onChange: (values: Record<string, number>) => void): () => Record<string, number> {
+  const inputs = [...root.querySelectorAll<HTMLInputElement>('input[data-slider]')];
+  const read = () => Object.fromEntries(inputs.map((i) => [i.dataset.slider!, Number(i.value)]));
+  const paint = (i: HTMLInputElement) => {
+    paintSlider(i);
+    const text = formatUnit(pageLang(), Number(i.value), i.dataset.unit as Unit);
+    i.setAttribute('aria-valuetext', text);
+    i.closest('[data-slider-box]')!.querySelector('output')!.textContent = text;
+  };
+  inputs.forEach((i) => {
+    paint(i);
+    i.addEventListener('input', () => {
+      paint(i);
+      onChange(read());
+    });
+  });
+  onChange(read());
+  return read;
+}
+
+/** One choice from a row of buttons (.m-chip or .m-seg) that share a data attribute. Calls `onPick` with its value. */
+export function choices(root: HTMLElement, attr: string, onPick: (value: string) => void): void {
+  const buttons = [...root.querySelectorAll<HTMLButtonElement>(`[data-${attr}]`)];
+  buttons.forEach((b) =>
+    b.addEventListener('click', () => {
+      buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      onPick(b.getAttribute(`data-${attr}`)!);
+    }),
+  );
+}
+
+/** Replace {name} in a sentence. */
+export function fillText(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? ''));
+}
+
+/** A timer that stops by itself when the reader leaves the page. Returns a function that stops it. */
+export function every(ms: number, tick: () => void): () => void {
+  const id = window.setInterval(tick, ms);
+  const stop = () => window.clearInterval(id);
+  onLeave(stop);
+  return stop;
 }

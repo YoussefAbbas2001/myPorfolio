@@ -1,0 +1,130 @@
+---
+/** A big catering order: the profit is the same, but the cash box depends on when the customer pays. */
+import Figure from '../Figure.astro';
+import { formatEGP, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const START = 50;
+// Cash in the box at the end of each month, in thousands. Cost 70 is paid in month 1, the customer pays 100.
+const cases = { now: [80, 80, 80], later: [-20, -20, 80], never: [-20, -20, -20] };
+type Case = keyof typeof cases;
+const copy: Record<Lang, { title: string; story: string; month: string; box: string; tabs: Record<Case, string>; text: Record<Case, string>; note: string }> = {
+  en: {
+    title: 'A profit on paper, an empty cash box',
+    story: `The shop has ${formatEGP(lang, START * 1000)} in its cash box. It gets a wedding order worth EGP 100,000. Rice, wages and trucks cost EGP 70,000, paid this month. When does the customer pay?`,
+    month: 'Month', box: 'Cash in the box',
+    tabs: { now: 'Right away', later: 'After three months', never: 'Never' },
+    text: {
+      now: 'Profit of 30,000, and the cash is there. Everyone’s happy.',
+      later: 'The profit written in month one is still 30,000. But the box is 20,000 short for two months, so the shop has to borrow to pay wages.',
+      never: 'The books said “profit of 30,000”. The customer disappeared, and the shop really lost 70,000.',
+    },
+    note: 'That’s why there’s a third statement, the cash flow statement. If profits rise every year and cash doesn’t follow, ask where the money is.',
+  },
+  ar: {
+    title: 'مكسب على الورق والدرج فاضي',
+    story: `المحل معاه ${formatEGP(lang, START * 1000)} في الدرج. جاله أوردر فرح بـ100,000 جنيه. الرز والمرتبات والنقل هيكلفوا 70,000 جنيه يتدفعوا الشهر ده. الزبون هيدفع إمتى؟`,
+    month: 'شهر', box: 'الكاش اللي في الدرج',
+    tabs: { now: 'على طول', later: 'بعد تلات شهور', never: 'مش هيدفع' },
+    text: {
+      now: 'المكسب 30,000 والكاش موجود. الكل مبسوط.',
+      later: 'المكسب المكتوب في أول شهر لسه 30,000. بس الدرج ناقص 20,000 لمدة شهرين، يعني المحل لازم يستلف عشان يدفع المرتبات.',
+      never: 'الدفاتر قالت “مكسب 30,000”. والزبون اختفى، والمحل في الحقيقة خسر 70,000.',
+    },
+    note: 'عشان كده فيه قائمة تالتة اسمها قائمة التدفقات النقدية. لو المكسب بيزيد كل سنة والكاش مش ماشي وراه، اسأل الفلوس راحت فين.',
+  },
+};
+const c = copy[lang];
+const keys = Object.keys(cases) as Case[];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-cash data-cases={JSON.stringify(cases)}>
+    <div class="w-stack">
+      <p class="w-hint">{c.story}</p>
+      <div class="w-btns" role="group" aria-label={c.title}>
+        {keys.map((k, i) => <button type="button" class="m-chip" data-pay={k} aria-pressed={i === 0 ? 'true' : 'false'}>{c.tabs[k]}</button>)}
+      </div>
+      <div aria-live="polite">{keys.map((k, i) => <p class="w-say" data-text={k} hidden={i > 0}>{c.text[k]}</p>)}</div>
+    </div>
+    <div>
+      <p class="w-hint">{c.box}</p>
+      <div class="pc__chart">
+        {[1, 2, 3].map((m) => <div class="pc__col"><span class="pc__bar" data-bar><b></b></span><span class="pc__name">{c.month} {m}</span></div>)}
+      </div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .pc__chart {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    height: 250px;
+  }
+  .pc__chart::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 170px;
+    border-top: 2px solid var(--g-outline-strong);
+  }
+  .pc__col {
+    position: relative;
+  }
+  .pc__bar {
+    position: absolute;
+    inset-inline: 12%;
+    top: calc(170px - max(var(--k, 0), 0) * 1.7px);
+    height: calc(max(var(--k, 0), 0 - var(--k, 0)) * 1.7px);
+    border-radius: 8px;
+    background: var(--g-up);
+    transition:
+      top 0.5s var(--g-ease),
+      height 0.5s var(--g-ease),
+      background-color 0.3s;
+  }
+  .pc__bar:global([data-minus]) {
+    background: var(--g-down);
+  }
+  .pc__bar b {
+    position: absolute;
+    inset-inline: -20%;
+    bottom: calc(100% + 2px);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+  .pc__name {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    color: var(--g-text-2);
+    font-size: 0.88rem;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import { formatEGP } from '@/i18n/egx';
+  import { choices, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-cash]').forEach((root) => {
+      const cases = readData<Record<string, number[]>>(root, 'cases');
+      const show = (key: string) => {
+        root.querySelectorAll<HTMLElement>('[data-bar]').forEach((bar, i) => {
+          const k = cases[key]![i]!;
+          bar.style.setProperty('--k', String(k));
+          bar.toggleAttribute('data-minus', k < 0);
+          bar.querySelector('b')!.textContent = `${k < 0 ? '−' : ''}${formatEGP(pageLang(), Math.abs(k) * 1000)}`;
+        });
+        root.querySelectorAll<HTMLElement>('[data-text]').forEach((p) => (p.hidden = p.dataset.text !== key));
+      };
+      choices(root, 'pay', show);
+      show('now');
+    });
+  });
+</script>

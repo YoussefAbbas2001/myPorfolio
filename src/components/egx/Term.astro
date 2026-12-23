@@ -1,11 +1,13 @@
 ---
 /** A word readers can tap to see its plain-language definition: <Term k="share">shares</Term> */
-import type { GlossaryKey } from '@/i18n/egx/glossary';
+import { getGlossary } from '@/utils/egx';
 
 interface Props {
-  k: GlossaryKey;
+  /** A word's key, from the "words" list in any chapter's practice file. */
+  k: string;
 }
 const { k } = Astro.props;
+if (!(await getGlossary())[k]) throw new Error(`EGX course: <Term k="${k}"> on ${Astro.url.pathname} is not in any chapter's "words" list`);
 ---
 
 <button type="button" class="g-term" data-term={k} aria-haspopup="dialog" aria-expanded="false" aria-controls="g-term-pop"><slot /></button>

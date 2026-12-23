@@ -75,3 +75,18 @@ export function formatPercent(lang: Lang, value: number, digits = 1, signed = fa
   const sign = signed ? (value > 0 ? '+' : value < 0 ? '−' : '') : value < 0 ? '−' : '';
   return `${sign}${n}%`;
 }
+
+export type Unit = 'egp' | 'price' | 'percent' | 'years' | 'number';
+
+/** A value with its unit, in the page's language: "EGP 500", "15%", "20 years" / "20 سنة". */
+export function formatUnit(lang: Lang, value: number, unit: Unit): string {
+  if (unit === 'egp') return formatEGP(lang, value);
+  if (unit === 'price') return formatEGP(lang, value, 2);
+  const n = formatNumber(lang, value, { maximumFractionDigits: 1 });
+  if (unit === 'percent') return `${n}%`;
+  if (unit === 'number') return n;
+  if (lang === 'en') return `${n} ${value === 1 ? 'year' : 'years'}`;
+  if (value === 1) return 'سنة';
+  if (value === 2) return 'سنتين';
+  return `${n} ${value >= 3 && value <= 10 ? 'سنين' : 'سنة'}`;
+}

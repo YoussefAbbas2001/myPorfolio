@@ -1,0 +1,157 @@
+words:
+  - key: share
+    term: Share (stock)
+    def: One small, equal piece of ownership in a company. Own shares and you own part of the business.
+  - key: shareholder
+    term: Shareholder
+    def: A person or institution that owns at least one share of a company.
+  - key: exchange
+    term: Stock exchange (bourse)
+    def: An organised marketplace with strict rules where buyers and sellers of shares are matched.
+  - key: egx
+    term: EGX (Egyptian Exchange)
+    def: Egypt’s stock exchange, with roots in Alexandria (1883) and Cairo (1903). Trading runs Sunday to Thursday.
+  - key: ipo
+    term: IPO (initial public offering)
+    def: The first time a company sells its shares to the public. This is when the company itself receives the money.
+  - key: secondary
+    term: Secondary market (trading)
+    def: Where investors buy and sell existing shares from each other after the IPO. The company gets no money from these trades.
+  - key: dividend
+    term: Dividend
+    def: Part of the profit a company pays out in cash to its shareholders. In Egypt it is often called a “coupon”.
+  - key: retained
+    term: Retained earnings
+    def: "Profit the company keeps instead of paying out, usually to grow: new branches, machines or products."
+  - key: assembly
+    term: General assembly
+    def: The shareholders’ meeting where big decisions are voted on, such as dividends and the board of directors.
+  - key: limitedLiability
+    term: Limited liability
+    def: As a shareholder, the most you can lose is the money you paid for your shares. You are not responsible for the company’s debts.
+  - key: broker
+    term: Broker
+    def: A licensed company that places your buy and sell orders on the exchange. You cannot trade on the EGX without one.
+  - key: mcdr
+    term: MCDR (Misr for Central Clearing, Depository and Registry)
+    def: The official record of who owns which shares in Egypt. Think of it as the land registry, but for shares.
+  - key: fra
+    term: FRA (Financial Regulatory Authority)
+    def: The government body that licenses market players, writes rules and protects investors in Egypt’s non-bank financial markets.
+  - key: ticker
+    term: Ticker (stock code)
+    def: A short code that identifies a company on the exchange, like COMI for Commercial International Bank (CIB).
+  - key: marketCap
+    term: Market value (market cap)
+    def: Share price × number of shares. What the market says the whole company is worth today.
+  - key: supplyDemand
+    term: Supply and demand
+    def: When more people want to buy than to sell, the price rises. When more want to sell, it falls.
+  - key: inflation
+    term: Inflation
+    def: The general rise in prices over time. The same pound buys less each year.
+  - key: liquidity
+    term: Liquidity
+    def: How quickly you can turn something into cash without losing much of its value.
+  - key: index
+    term: Index
+    def: A number that tracks a group of shares to show how “the market” is doing. EGX30 follows 30 of the largest, most traded companies.
+  - key: diversification
+    term: Diversification
+    def: Spreading your money across many companies and kinds of assets, so one bad surprise can’t sink everything.
+myths:
+  - myth: The stock market is just gambling.
+    truth: Gambling is a bet on a random outcome that creates nothing. A share is ownership in a real business that makes things, employs people and earns profit. Jumping in and out on rumours can look like gambling, but that’s a choice, not what shares are.
+  - myth: You need a lot of money to start.
+    truth: Many shares on the EGX cost a few pounds, or a few tens of pounds, each. What matters more than the amount is using money you won’t need for a long time.
+  - myth: A share that fell a lot must be cheap now.
+    truth: A price that fell from 20 to 5 isn’t automatically a bargain. Sometimes it fell because the business got worse. Cheap or expensive depends on the business, not on yesterday’s price. Chapter 8 shows how to judge.
+  - myth: Stocks always go up in the end.
+    truth: Whole markets have tended to rise over long periods, but single companies can fall for years or even go bankrupt. That’s why spreading your money across many companies matters (Chapter 10).
+  - myth: Tips groups on Telegram and WhatsApp know which stock will fly.
+    truth: If someone truly knew, they wouldn’t sell the secret for a subscription. Some groups buy first, hype the stock, then sell to their own followers. Treat “guaranteed profit” as a warning sign.
+checks:
+  - id: slices
+    q: Am Hassan splits his company into 2,000 shares instead of 1,000. What happens to the value of the whole company?
+    options:
+      - It doubles
+      - It stays the same
+      - It’s cut in half
+    correct: 2
+    why: More slices, same pizza. Each share is simply worth half as much.
+  - id: who-gets-paid
+    q: Mona buys a koshary share on the exchange today, two years after the IPO. Who gets her money?
+    options:
+      - The koshary company
+      - The exchange
+      - The person who sold her the share
+    correct: 3
+    why: The company got its money once, at the IPO. Since then people have been buying and selling among themselves.
+sorts:
+  - id: push-price
+    title: What does this news do to the price?
+    boxes:
+      - Pushes it up
+      - Pushes it down
+    items:
+      - text: The koshary company opens ten new branches and they’re full
+        box: 1
+        why: More people want a piece of a growing business, so buyers offer more.
+      - text: Lentil prices double
+        box: 2
+        why: Costs rise and profit shrinks, so fewer people want the share.
+      - text: A big investor needs cash and sells everything at once
+        box: 2
+        why: Many shares for sale and few buyers. The price falls although the shop is as good as yesterday.
+      - text: A famous person says on TV that they love the shares
+        box: 1
+        why: Excitement brings in buyers for a while. The shop itself hasn’t changed, so be careful.
+quiz:
+  - q: What do you actually own when you buy a share?
+    options:
+      - A loan the company must pay back
+      - A small piece of the company
+      - A ticket that wins if the price goes up
+      - A guaranteed part of next year’s profit
+    correct: 2
+    why: A share is ownership. It isn’t a loan (that’s what a bank certificate is, in a way), it isn’t a bet, and profit is never guaranteed.
+  - q: You buy shares on the EGX today, years after the company’s IPO. Who receives your money?
+    options:
+      - The company
+      - The investor who sold you the shares
+      - The EGX
+      - The government
+    correct: 2
+    why: After the IPO, investors trade with each other. The company only received money on IPO day. (Your broker and the market take small fees.)
+  - q: A company worth EGP 50 million is split into 1,000,000 shares. What is one share worth?
+    options:
+      - EGP 5
+      - EGP 50
+      - EGP 500
+      - EGP 50,000
+    correct: 2
+    why: "Value ÷ number of shares: 50,000,000 ÷ 1,000,000 = EGP 50."
+  - q: Who keeps the official record of who owns which shares in Egypt?
+    options:
+      - The FRA
+      - Your broker
+      - The MCDR
+      - The Central Bank
+    correct: 3
+    why: The MCDR (Misr for Central Clearing, Depository and Registry) is like the land registry for shares. The FRA is the referee, and the broker is your gate to the market.
+  - q: A rumour says a share will double, and many people rush to buy. What usually happens to the price right away?
+    options:
+      - It rises, because buyers outnumber sellers
+      - Nothing, because the company didn’t change
+      - It falls immediately
+      - The EGX sets a new fair price
+    correct: 1
+    why: "The price follows buyers and sellers, even when the reason is only a rumour. That’s why rumours are dangerous: when the excitement fades, the price can fall just as fast."
+  - q: EGP 10,000 sits at home for a year while prices rise 20%. Afterwards, it buys about what … buys today.
+    options:
+      - EGP 12,000
+      - EGP 10,000
+      - EGP 8,333
+      - EGP 2,000
+    correct: 3
+    why: 10,000 ÷ 1.2 ≈ 8,333. The number printed on the notes stays the same, but each pound buys less.

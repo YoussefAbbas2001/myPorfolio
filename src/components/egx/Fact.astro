@@ -1,0 +1,20 @@
+---
+/** A number that changes over time, from src/data/egx-facts.json: <Fact k="inflation" /> or <Fact k="inflation" date /> */
+import { formatEGP, formatNumber, langFromPath, langMeta } from '@/i18n/egx';
+import { fill, ui } from '@/i18n/egx/ui';
+import { fact } from '@/lib/egx/facts';
+
+interface Props {
+  k: string;
+  /** Add "(as of November 2026)". */
+  date?: boolean;
+}
+const { k, date = false } = Astro.props;
+const lang = langFromPath(Astro.url.pathname);
+const f = fact(k);
+const n = formatNumber(lang, f.value, { maximumFractionDigits: 3 });
+const text = f.unit === 'percent' ? `${n}%` : f.unit === 'egp' ? formatEGP(lang, f.value) : n;
+const when = new Date(`${f.asOf}-01T00:00:00Z`).toLocaleDateString(langMeta[lang].numberLocale, { year: 'numeric', month: 'long', timeZone: 'UTC' });
+---
+
+<span title={f.source}><bdi>{text}</bdi>{date && ` (${fill(ui[lang].asOf, { date: when })})`}</span>

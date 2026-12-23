@@ -1,0 +1,51 @@
+---
+/** The final quiz: random questions from the "quiz" list of every published chapter. */
+import GuideLayout from '@/layouts/GuideLayout.astro';
+import Quiz from '@/components/egx/widgets/Quiz.astro';
+import GIcon from '@/components/egx/GIcon.astro';
+import { url } from '@/utils';
+import { getChapters } from '@/utils/egx';
+import { guidePath, langs, type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+
+export function getStaticPaths() {
+  return langs.map((lang) => ({ params: { lang } }));
+}
+const lang = Astro.params.lang as Lang;
+const t = ui[lang];
+const questions = (await getChapters()).filter((c) => c.published).flatMap((c) => c.practice[lang].quiz);
+const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')])) as Record<Lang, string>;
+---
+
+<GuideLayout lang={lang} title={t.examTitle} description={t.examLead} paths={paths}>
+  <section class="fq g-wrap">
+    <a class="fq__back" href={url(guidePath(lang)) + '#path'}><GIcon name="back" size={16} flip /> {t.backToPath}</a>
+    <h1 class="g-display">{t.examTitle}</h1>
+    <p>{t.examLead}</p>
+    <Quiz id="final-quiz" questions={questions} pick={15} />
+  </section>
+</GuideLayout>
+
+<style>
+  .fq {
+    padding-top: 2.5rem;
+  }
+  .fq__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--g-primary);
+    font-size: 0.9rem;
+    font-weight: 560;
+    text-decoration: none;
+  }
+  .fq h1 {
+    margin: 1.2rem 0 0.6rem;
+    font-size: clamp(2.2rem, 1.5rem + 3vw, 4rem);
+  }
+  .fq > p {
+    margin: 0;
+    color: var(--g-text-2);
+    font-size: 1.15rem;
+  }
+</style>

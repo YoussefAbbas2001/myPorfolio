@@ -1,0 +1,138 @@
+---
+/** T+2: you buy today, and the shares and the money change hands two working days later. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, Record<'title' | 'when' | 'closed' | 'buy' | 'final' | 'say' | 'weekend' | 'note', string> & { days: string[] }> = {
+  en: {
+    title: 'When do the shares really become yours?',
+    when: 'Which day do you buy?',
+    days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    closed: 'Closed', buy: 'You buy', final: 'It’s official',
+    say: 'You buy on {a}, and it becomes official on {b}.',
+    weekend: 'Friday and Saturday don’t count, because the market is closed.',
+    note: 'People call this “T+2”: T is the day of the trade, plus two working days. It’s the normal system for most shares. Some shares can be sold sooner, even on the same day, if they’re on the exchange’s list and your broker offers it.',
+  },
+  ar: {
+    title: 'الأسهم بتبقى بتاعتك رسمي إمتى؟',
+    when: 'هتشتري يوم إيه؟',
+    days: ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'],
+    closed: 'أجازة', buy: 'اشتريت', final: 'بقى رسمي',
+    say: 'اشتريت يوم {a}، والموضوع هيبقى رسمي يوم {b}.',
+    weekend: 'الجمعة والسبت مش محسوبين عشان السوق أجازة.',
+    note: 'ده اسمه “T+2”: حرف T يعني يوم الصفقة، وزوّد عليه يومين شغل. ده النظام العادي لمعظم الأسهم. وفيه أسهم تقدر تبيعها أسرع من كده، حتى في نفس اليوم، لو كانت في كشف البورصة وشركتك بتقدّم الخدمة دي.',
+  },
+};
+const c = copy[lang];
+const week = [...c.days, ...c.days.slice(0, 2)];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-settle data-copy={JSON.stringify({ days: c.days, say: c.say, weekend: c.weekend })}>
+    <p class="w-hint" id="settle-when">{c.when}</p>
+    <div class="w-btns" role="group" aria-labelledby="settle-when">
+      {c.days.slice(0, 5).map((d, i) => <button type="button" class="m-chip" data-buy={i} aria-pressed={i === 0 ? 'true' : 'false'}>{d}</button>)}
+    </div>
+    <div class="st__week">
+      {
+        week.map((d, i) => (
+          <div class:list={['st__day', i % 7 > 4 && 'is-off']} data-day-box={i}>
+            <span>{d}</span>
+            <span class="st__tag" data-tag="off" hidden={i % 7 <= 4}>{c.closed}</span>
+            <span class="st__tag st__tag--buy" data-tag="buy" hidden><GIcon name="cash" size={18} />{c.buy}</span>
+            <span class="st__tag st__tag--done" data-tag="done" hidden><GIcon name="check" size={18} />{c.final}</span>
+          </div>
+        ))
+      }
+    </div>
+    <p class="w-say" data-say aria-live="polite"></p>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .st__week {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+  @media (max-width: 760px) {
+    .st__week {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  .st__day {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-height: 104px;
+    padding: 0.6rem;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--g-raised);
+    font-size: 0.88rem;
+    font-weight: 560;
+    line-height: 1.35;
+    transition: border-color 0.3s;
+  }
+  .st__day.is-off {
+    background: repeating-linear-gradient(45deg, var(--g-surface-2) 0 6px, var(--g-surface-3) 6px 12px);
+    color: var(--g-text-2);
+  }
+  .st__day:global(.is-on) {
+    border-color: var(--g-gold);
+  }
+  .st__tag:not([hidden]) {
+    display: grid;
+    justify-items: start;
+    gap: 0.1rem;
+    padding: 0.3rem 0.4rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    animation: st-pop 0.45s var(--g-ease-emph) both;
+  }
+  .st__tag--buy {
+    background: var(--g-gold);
+    color: #241600;
+  }
+  .st__tag--done:not([hidden]) {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+    animation-delay: 0.7s;
+  }
+  @keyframes st-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  import { choices, fillText, onPageLoad, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-settle]').forEach((root) => {
+      const c = readData<{ days: string[]; say: string; weekend: string }>(root);
+      const boxes = [...root.querySelectorAll<HTMLElement>('[data-day-box]')];
+      const show = (buy: number) => {
+        let done = buy;
+        for (let left = 2; left > 0; ) {
+          done++;
+          if (done % 7 <= 4) left--;
+        }
+        boxes.forEach((b, i) => {
+          b.classList.toggle('is-on', i >= buy && i <= done);
+          b.querySelector<HTMLElement>('[data-tag="buy"]')!.hidden = i !== buy;
+          b.querySelector<HTMLElement>('[data-tag="done"]')!.hidden = i !== done;
+        });
+        const say = fillText(c.say, { a: c.days[buy]!, b: c.days[done % 7]! });
+        root.querySelector('[data-say]')!.textContent = done - buy > 2 ? `${say} ${c.weekend}` : say;
+      };
+      choices(root, 'buy', (d) => show(Number(d)));
+      show(0);
+    });
+  });
+</script>

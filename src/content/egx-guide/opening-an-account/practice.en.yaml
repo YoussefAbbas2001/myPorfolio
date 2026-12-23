@@ -1,0 +1,111 @@
+words:
+  - key: unifiedCode
+    term: unified code
+    def: Your personal number in the Egyptian market. You get one, and it works with every broker.
+  - key: licence
+    term: licence
+    def: Official permission from the FRA. A company can’t legally handle your shares without it.
+  - key: commission
+    term: commission
+    def: What your broker takes for carrying out an order. Often a small percentage plus a fixed amount.
+  - key: stampDuty
+    term: stamp duty
+    def: A small tax you pay when you buy and again when you sell, whether you won or lost.
+  - key: statement
+    term: account statement
+    def: The paper or file that lists what you own and everything that happened in your account.
+checks:
+  - id: who-holds
+    q: Your broker closes down one day. Where is the official record of your shares?
+    options:
+      - Lost with the broker
+      - With the clearing house (MCDR)
+      - On your phone only
+    correct: 2
+    why: Your shares are recorded in your name at the MCDR. The broker is the door you use, and you can change doors.
+  - id: fixed-fee
+    q: The fixed part of the fee is EGP 2 per order. Which way costs less?
+    options:
+      - Ten orders of EGP 100
+      - One order of EGP 1,000
+      - The same
+    correct: 2
+    why: 'Ten orders pay the fixed fee ten times: EGP 20 instead of 2.'
+sorts:
+  - id: good-bad-broker
+    title: A good sign, or walk away?
+    boxes:
+      - Good sign
+      - Walk away
+    items:
+      - text: Its name is on the FRA’s list of licensed companies
+        box: 1
+        why: This is the first thing to check, always.
+      - text: It asks you to send money to an employee’s wallet
+        box: 2
+        why: Your money goes to the company’s account, never to a person.
+      - text: The price list is clear and easy to find
+        box: 1
+        why: People who hide their prices usually have a reason.
+      - text: It promises a guaranteed monthly profit
+        box: 2
+        why: Nobody can guarantee that. It’s the oldest trick there is.
+      - text: “We’ll keep your password so we can trade for you”
+        box: 2
+        why: A password is like the key to your flat.
+      - text: It answers your questions and doesn’t rush you
+        box: 1
+        why: Test this before you open the account.
+orders:
+  - id: open-order
+    title: What comes first?
+    steps:
+      - Check the broker’s licence with the FRA
+      - Read the price list and the contract
+      - Sign and get your unified code
+      - Send a small amount from your own bank account
+      - Place your first order
+quiz:
+  - q: Can you buy a share on the EGX without a broker?
+    options:
+      - Yes, you walk into the exchange
+      - No, orders go through a licensed broker
+      - Yes, from any bank machine
+    correct: 2
+    why: The broker is your gate to the market.
+  - q: Where do you check that a broker is licensed?
+    options:
+      - The number of its followers
+      - The FRA’s website
+      - An ad on TV
+      - A friend’s opinion
+    correct: 2
+    why: The Financial Regulatory Authority publishes the list.
+  - q: You move from one broker to another. What happens to your unified code?
+    options:
+      - It stays with you
+      - You get a new one every time
+      - It’s sold with your shares
+    correct: 1
+    why: One person, one code.
+  - q: You bought a share and sold it at a loss. Do you still pay stamp duty?
+    options:
+      - No, only on profits
+      - Yes, on the buy and on the sell
+      - Only if you’re over 60
+    correct: 2
+    why: It’s counted on the value of the trade, so it doesn’t care who won.
+  - q: Who usually pays the most in fees?
+    options:
+      - Someone who buys and sells every day
+      - Someone who buys and holds for years
+      - Both the same
+    correct: 1
+    why: Every trade pays. Fewer trades, fewer fees.
+  - q: Someone from “the broker” calls and asks for your password. What do you do?
+    options:
+      - Give it, they need it to help
+      - Give half of it
+      - Hang up and call the company on its official number
+    correct: 3
+    why: No real company needs your password.

@@ -1,0 +1,166 @@
+---
+/** Live through ten weeks of headlines, deciding to stay in or get out, then compare with doing nothing. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const prices = [100, 106, 117, 131, 124, 103, 86, 81, 92, 104, 115];
+const copy: Record<Lang, { title: string; week: string; have: string; inn: string; out: string; stay: string; sell: string; buy: string; wait: string; news: string[]; same: string; worse: string; better: string; again: string; chart: string; note: string }> = {
+  en: {
+    title: 'Ten weeks on the roller coaster',
+    week: 'Week {n} of 10', have: 'Your money', inn: 'You’re in the share', out: 'You’re in cash',
+    stay: 'Stay in', sell: 'Sell everything', buy: 'Buy back in', wait: 'Stay in cash',
+    news: [
+      'You put EGP 10,000 in a share. It’s week one and it’s quiet.',
+      'It went up a little. You feel clever.',
+      'It’s all over Facebook. Your cousin made money with it.',
+      'Everyone at work is buying. “It will double by the end of the month!”',
+      'It slipped a bit. The group says “just a small rest before the big jump”.',
+      'It fell hard. The group went silent.',
+      'The headlines are red. “When will the bleeding stop?”',
+      'You can’t sleep. Your friends sold and say you’re crazy to stay.',
+      'It rose a bit. Nobody believes it.',
+      'The company announced normal profits, just like last year.',
+      'It’s calm again. Ten weeks have passed.',
+    ],
+    same: 'You ended with {you}, the same as someone who bought and closed the app. All that noise changed nothing.',
+    worse: 'You ended with {you}. Someone who bought and closed the app for ten weeks has {hold}. The feelings cost {gap}.',
+    better: 'You ended with {you}, and someone who did nothing has {hold}. Well played, but would you do it again with real money, without knowing the story? Try again and see how close it was.',
+    again: 'Ride again', chart: 'The price during the ten weeks',
+    note: 'The company was the same company in all ten weeks. Only the mood changed. This one came back, and real shares don’t always do that. So the lesson isn’t “never sell”. It’s “sell because the company changed, not because your stomach hurts”.',
+  },
+  ar: {
+    title: 'عشر أسابيع في قطر الموت',
+    week: 'الأسبوع {n} من 10', have: 'فلوسك', inn: 'إنت جوه السهم', out: 'إنت معاك كاش',
+    stay: 'هفضل', sell: 'هبيع كله', buy: 'هشتري تاني', wait: 'هفضل كاش',
+    news: [
+      'حطيت 10,000 جنيه في سهم. أول أسبوع والدنيا هادية.',
+      'طلع شوية. حاسس إنك شاطر.',
+      'السهم مالي الفيسبوك. وابن خالتك كسب منه.',
+      'كل اللي في الشغل بيشتروا. “ده هيضرب في اتنين قبل آخر الشهر!”',
+      'نزل حبة. الجروب بيقول “دي استراحة صغيرة قبل الانطلاقة”.',
+      'نزل جامد. والجروب سكت.',
+      'العناوين حمرا. “إمتى النزيف هيقف؟”',
+      'مش عارف تنام. صحابك باعوا وبيقولولك إنت مجنون إنك مكمّل.',
+      'طلع شوية ومحدش مصدّق.',
+      'الشركة أعلنت مكسب عادي، زي السنة اللي فاتت.',
+      'الدنيا هديت تاني. عدّى عشر أسابيع.',
+    ],
+    same: 'خلّصت ومعاك {you}، زيك زي واحد اشترى وقفل الأبليكيشن. كل الدوشة دي مغيرتش حاجة.',
+    worse: 'خلّصت ومعاك {you}. واحد تاني اشترى وقفل الأبليكيشن عشر أسابيع معاه {hold}. المشاعر كلّفتك {gap}.',
+    better: 'خلّصت ومعاك {you}، واللي معملش حاجة معاه {hold}. لعبتها حلو، بس هتعرف تعملها بفلوس حقيقية وإنت مش عارف القصة؟ جرّب تاني وشوف كانت قريبة قد إيه.',
+    again: 'اركب تاني', chart: 'السعر في العشر أسابيع',
+    note: 'الشركة كانت هي هي في العشر أسابيع، واللي اتغير هو المزاج بس. السهم ده رجع، والأسهم الحقيقية مش دايمًا بترجع. فالدرس مش “متبيعش أبدًا”. الدرس “بيع عشان الشركة اتغيرت، مش عشان بطنك بتوجعك”.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-ride data-prices={JSON.stringify(prices)} data-copy={JSON.stringify(c)}>
+    <svg class="w-chart er" viewBox="0 0 480 240" role="img" aria-label={c.chart}>
+      <polyline data-line></polyline>
+      <circle r="8" data-dot></circle>
+    </svg>
+    <div class="w-stack">
+      <div class="er__top"><span data-week></span><span><span class="g-muted">{c.have}:</span> <b data-have></b></span></div>
+      <p class="er__news" data-news aria-live="polite"></p>
+      <p class="w-hint" data-where></p>
+      <div class="w-btns">
+        <button type="button" class="m-btn" data-keep></button>
+        <button type="button" class="m-btn m-btn--outline" data-switch></button>
+        <button type="button" class="m-btn m-btn--gold" data-again hidden>{c.again}</button>
+      </div>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .er {
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-2);
+  }
+  .er polyline {
+    fill: none;
+    stroke: var(--g-primary);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .er circle {
+    fill: var(--g-gold);
+  }
+  .er__top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    font-size: 0.95rem;
+  }
+  :global(.g-figure) .er__news {
+    min-height: 6.2em;
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 560;
+    line-height: 1.6;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber } from '@/i18n/egx';
+  import { fillText, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  type Copy = Record<'week' | 'inn' | 'out' | 'stay' | 'sell' | 'buy' | 'wait' | 'same' | 'worse' | 'better', string> & { news: string[] };
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-ride]').forEach((root) => {
+      const prices = readData<number[]>(root, 'prices');
+      const c = readData<Copy>(root);
+      const lang = pageLang();
+      const $ = <T extends Element = HTMLElement>(k: string) => root.querySelector<T>(`[data-${k}]`)!;
+      const egp = (x: number) => formatEGP(lang, x);
+      let week = 0;
+      let money = 10000;
+      let inside = true;
+      const draw = () => {
+        const xy = prices.slice(0, week + 1).map((p, i) => [25 + i * 43, 220 - ((p - 75) / 62) * 200] as const);
+        $('line').setAttribute('points', xy.map((p) => p.join(',')).join(' '));
+        $('dot').setAttribute('cx', String(xy.at(-1)![0]));
+        $('dot').setAttribute('cy', String(xy.at(-1)![1]));
+        $('week').textContent = fillText(c.week, { n: formatNumber(lang, Math.min(10, week + 1)) });
+        $('have').textContent = egp(money);
+        $('where').textContent = inside ? c.inn : c.out;
+        $('keep').textContent = inside ? c.stay : c.wait;
+        $('switch').textContent = inside ? c.sell : c.buy;
+        const over = week === prices.length - 1;
+        $('keep').hidden = $('switch').hidden = over;
+        $('again').hidden = !over;
+        $('where').hidden = over;
+        $('news').textContent = c.news[week]!;
+        if (over) {
+          const hold = (10000 * prices.at(-1)!) / prices[0]!;
+          const text = Math.abs(money - hold) < 1 ? c.same : money < hold ? c.worse : c.better;
+          $('news').textContent = `${c.news[week]} ${fillText(text, { you: egp(money), hold: egp(hold), gap: egp(hold - money) })}`;
+        }
+      };
+      const step = () => {
+        if (inside) money *= prices[week + 1]! / prices[week]!;
+        week++;
+        draw();
+      };
+      $('keep').addEventListener('click', step);
+      $('switch').addEventListener('click', () => {
+        inside = !inside;
+        step();
+      });
+      $('again').addEventListener('click', () => {
+        week = 0;
+        money = 10000;
+        inside = true;
+        draw();
+      });
+      draw();
+    });
+  });
+</script>

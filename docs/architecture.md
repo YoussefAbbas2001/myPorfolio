@@ -98,8 +98,8 @@ Rules (an arrow may only point down):
 (`BookTopic`, `ProjectCategory`…), so the content schema's enums, the filters and the admin dropdowns all come
 from one list.
 
-Some text is still in code on purpose: the home and About page section headings, and the EGX guide (a separate
-product with its own bilingual string tables in `src/i18n/egx`). Moving more copy into `pages.json` follows the
+Some text is still in code on purpose: the home and About page section headings, and in the EGX course the button labels
+(`src/i18n/egx/ui.ts`) and the words inside each figure. Moving more copy into `pages.json` follows the
 same pattern: add the key, read it with `pageCopy()`.
 
 ## 6. Features
@@ -144,6 +144,13 @@ same pattern: add the key, read it with `pageCopy()`.
 
 A self-contained bilingual product under `/learn/egx` with its own layout, styles, strings, maths (`lib/egx`) and
 tests. It shares `BaseHead` and a few helpers with the portfolio, nothing else.
+
+- **One folder per chapter** (`src/content/egx-guide/<slug>/`): the text and the practice file, in both languages. No other
+  file lists the chapters. `utils/egx.ts` loads them and stops the build when the two languages don't match.
+- **Figures don't know chapters.** A figure keeps its own words and reads the language from the address, so it can move to any
+  chapter. `Check`, `SortGame`, `OrderGame`, `MythCards` and `Quiz` read the practice file of the chapter they are in.
+- **Numbers that change** live once in `src/data/egx-facts.json`, with their month and source.
+- See ADR 0010 and the [content guide](content-guide.md).
 
 ## 7. Guarding the design (fitness functions)
 

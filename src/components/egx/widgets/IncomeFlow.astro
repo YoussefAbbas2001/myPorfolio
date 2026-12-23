@@ -1,0 +1,134 @@
+---
+/** The income statement as a plate of koshary: out of every EGP 100 sold, how much is left? */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const TAX = 0.225;
+const copy: Record<Lang, Record<'title' | 'sales' | 'food' | 'people' | 'loan' | 'tax' | 'left' | 'good' | 'thin' | 'loss' | 'note', string>> = {
+  en: {
+    title: 'Follow EGP 100 through the koshary shop',
+    sales: 'Customers paid', food: 'Rice, lentils and pasta', people: 'Wages, rent and electricity', loan: 'Interest on the loan', tax: 'Tax on the profit (22.5%)', left: 'What’s left: the profit',
+    good: 'From every EGP 100 the shop sells, {n} is left for the owners.',
+    thin: 'Only {n} is left from every EGP 100. If lentils get a little more expensive, the profit is gone.',
+    loss: 'The shop loses {n} on every EGP 100 it sells. Selling more would only make it lose more.',
+    note: 'An income statement is exactly this list, from top to bottom. That’s why people call sales the “top line” and profit the “bottom line”. A long queue at the door only tells you about the top one.',
+  },
+  ar: {
+    title: 'امشي ورا 100 جنيه جوه محل الكشري',
+    sales: 'الزباين دفعوا', food: 'رز وعدس ومكرونة', people: 'مرتبات وإيجار وكهربا', loan: 'فوايد القرض', tax: 'ضريبة على المكسب (22.5%)', left: 'اللي فاضل: المكسب',
+    good: 'من كل 100 جنيه المحل بيبيع بيهم، بيفضل {n} لأصحابه.',
+    thin: 'بيفضل {n} بس من كل 100 جنيه. لو العدس غلي شوية، المكسب راح.',
+    loss: 'المحل بيخسر {n} في كل 100 جنيه بيبيع بيهم. يعني لو باع أكتر، هيخسر أكتر.',
+    note: 'قائمة الدخل هي الليستة دي بالظبط، من فوق لتحت. المبيعات في أول سطر والمكسب في آخر سطر. والطابور اللي على الباب بيقولك على أول سطر بس.',
+  },
+};
+const c = copy[lang];
+const rows = ['sales', 'food', 'people', 'loan', 'tax', 'left'] as const;
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-income data-tax={TAX} data-copy={JSON.stringify({ good: c.good, thin: c.thin, loss: c.loss })}>
+    <div class="w-stack">
+      <Slider name="food" label={c.food} min={20} max={70} value={45} unit="egp" />
+      <Slider name="people" label={c.people} min={10} max={60} value={30} unit="egp" />
+      <Slider name="loan" label={c.loan} min={0} max={25} value={5} unit="egp" />
+      <p class="w-say" data-say aria-live="polite"></p>
+    </div>
+    <div class="if__rows">
+      {
+        rows.map((r) => (
+          <div class:list={['if__row', `is-${r}`]} data-row={r}>
+            <span class="if__name">{c[r]}</span>
+            <b data-amount />
+            <span class="if__track"><i /></span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .if__rows {
+    display: grid;
+    gap: 0.55rem;
+    align-content: center;
+  }
+  .if__row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem 1rem;
+    font-size: 0.93rem;
+    line-height: 1.4;
+  }
+  .if__track {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 20px;
+    border-radius: 6px;
+    background: var(--g-surface-3);
+    overflow: hidden;
+  }
+  .if__track i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--from, 0) * 1%);
+    width: calc(var(--size, 0) * 1%);
+    border-radius: 6px;
+    background: var(--g-text-3);
+    transition:
+      inset-inline-start 0.4s var(--g-ease),
+      width 0.4s var(--g-ease);
+  }
+  .is-sales i {
+    background: var(--g-primary);
+  }
+  .is-left {
+    font-weight: 620;
+  }
+  .is-left i {
+    background: var(--g-up);
+  }
+  .is-left:global([data-loss]) i {
+    background: var(--g-down);
+  }
+</style>
+
+<script>
+  import { formatEGP } from '@/i18n/egx';
+  import { fillText, onPageLoad, pageLang, readData, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-income]').forEach((root) => {
+      const c = readData<Record<'good' | 'thin' | 'loss', string>>(root);
+      const rate = Number(root.dataset.tax);
+      const lang = pageLang();
+      const row = (key: string, amount: number, from: number, size: number) => {
+        const el = root.querySelector<HTMLElement>(`[data-row="${key}"]`)!;
+        el.style.setProperty('--from', String(from));
+        el.style.setProperty('--size', String(size));
+        el.querySelector('[data-amount]')!.textContent = `${amount < 0 ? '−' : ''}${formatEGP(lang, Math.abs(amount), Number.isInteger(amount) ? 0 : 1)}`;
+        return el;
+      };
+      sliders(root, (v) => {
+        const food = v.food!;
+        const people = v.people!;
+        const loan = v.loan!;
+        const before = 100 - food - people - loan;
+        const tax = Math.max(0, before) * rate;
+        const left = before - tax;
+        const clip = (from: number, size: number): [number, number] => [Math.max(0, from), Math.max(0, Math.min(size, from + size))];
+        row('sales', 100, 0, 100);
+        row('food', -food, ...clip(100 - food, food));
+        row('people', -people, ...clip(100 - food - people, people));
+        row('loan', -loan, ...clip(before, loan));
+        row('tax', -tax, left, tax);
+        row('left', left, 0, Math.min(100, Math.abs(left))).toggleAttribute('data-loss', left < 0);
+        root.querySelector('[data-say]')!.textContent = fillText(left < 0 ? c.loss : left < 6 ? c.thin : c.good, { n: formatEGP(lang, Math.abs(left), Number.isInteger(left) ? 0 : 1) });
+      });
+    });
+  });
+</script>

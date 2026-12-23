@@ -1,0 +1,151 @@
+---
+/** A normal EGX day from 9:30 to 14:30, phase by phase. Times are minutes after 9:30. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const DAY = 300;
+const phases = [
+  { from: 0, to: 30 },
+  { from: 30, to: 285 },
+  { from: 285, to: 295 },
+  { from: 295, to: 300 },
+];
+const copy: Record<Lang, { title: string; play: string; time: string; phases: { name: string; text: string }[]; note: string }> = {
+  en: {
+    title: 'One day at the EGX, in ten seconds',
+    play: 'Play the day', time: 'Time in Cairo',
+    phases: [
+      { name: 'Warming up', text: 'People send in orders, but nothing is bought or sold yet. The exchange uses these orders to find a fair opening price.' },
+      { name: 'Open market', text: 'The shop is open. Every time a buyer and a seller agree on a price, a trade happens and the price on the screen moves.' },
+      { name: 'Closing auction', text: 'Orders are collected for ten minutes and matched together at one price. That becomes the day’s closing price, the one you hear in the news.' },
+      { name: 'Last call', text: 'Five final minutes to trade at the closing price and nothing else. Then the shutters come down.' },
+    ],
+    note: 'These are the regular hours, Sunday to Thursday. Ramadan days are shorter, and the EGX closes on public holidays, so check its announcements.',
+  },
+  ar: {
+    title: 'يوم كامل في البورصة في عشر ثواني',
+    play: 'شغّل اليوم', time: 'الساعة في القاهرة',
+    phases: [
+      { name: 'تسخين', text: 'الناس بتبعت أوامرها بس لسه مفيش بيع ولا شرا. البورصة بتستخدم الأوامر دي عشان تطلّع سعر افتتاح عادل.' },
+      { name: 'السوق مفتوح', text: 'المحل فتح. كل مرة واحد بيشتري وواحد بيبيع يتفقوا على سعر، بتحصل صفقة والسعر اللي على الشاشة بيتحرك.' },
+      { name: 'مزاد الإغلاق', text: 'الأوامر بتتجمّع عشر دقايق وتتنفّذ كلها مع بعض بسعر واحد. ده بيبقى سعر الإغلاق، اللي بتسمعه في الأخبار.' },
+      { name: 'آخر نداء', text: 'خمس دقايق أخيرة تبيع أو تشتري فيهم بسعر الإغلاق بس. وبعدها المحل بيقفل.' },
+    ],
+    note: 'دي المواعيد العادية، من الحد للخميس. في رمضان اليوم بيبقى أقصر، والبورصة بتاخد الأجازات الرسمية، فبص على إعلاناتها.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-day data-phases={JSON.stringify(phases)}>
+    <div class="td__top">
+      <button type="button" class="m-btn" data-play><GIcon name="play" size={18} /> {c.play}</button>
+      <span class="g-stat"><span class="g-stat__label">{c.time}</span><strong class="g-stat__value g-num" data-clock>9:30</strong></span>
+    </div>
+    <div class="td__track">
+      {
+        phases.map((p, i) => (
+          <button type="button" class="td__phase" data-phase={i} aria-pressed="false" style={`flex-grow:${Math.max(p.to - p.from, 42)}`}>
+            {c.phases[i]!.name}
+          </button>
+        ))
+      }
+    </div>
+    <input class="m-slider" type="range" min="0" max={DAY} step="1" value="0" data-scrub aria-label={c.time} autocomplete="off" />
+    <div class="td__texts" aria-live="polite">
+      {c.phases.map((p, i) => <p class="w-say" data-text={i} hidden={i > 0}><strong>{p.name}.</strong> {p.text}</p>)}
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .td__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .td__track {
+    display: flex;
+    gap: 4px;
+  }
+  .td__phase {
+    flex-basis: 54px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    border-radius: 12px;
+    background: var(--g-surface-3);
+    color: var(--g-text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 560;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  @media (max-width: 640px) {
+    .td__phase {
+      padding: 0.3rem 0.2rem;
+      font-size: 0.78rem;
+    }
+  }
+  .td__phase[aria-pressed='true'] {
+    background: var(--g-gold);
+    color: #241600;
+  }
+</style>
+
+<script>
+  import { every, onPageLoad, paintSlider, readData, reducedMotion } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-day]').forEach((root) => {
+      const phases = readData<{ from: number; to: number }[]>(root, 'phases');
+      const scrub = root.querySelector<HTMLInputElement>('[data-scrub]')!;
+      let stop = () => {};
+      const show = (minute: number) => {
+        scrub.value = String(minute);
+        paintSlider(scrub);
+        const t = 570 + minute;
+        const clock = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+        root.querySelector('[data-clock]')!.textContent = clock;
+        scrub.setAttribute('aria-valuetext', clock);
+        const now = Math.max(0, phases.findIndex((p) => minute < p.to));
+        const current = minute >= phases.at(-1)!.to ? phases.length - 1 : now;
+        root.querySelectorAll<HTMLElement>('[data-phase]').forEach((b, i) => b.setAttribute('aria-pressed', String(i === current)));
+        root.querySelectorAll<HTMLElement>('[data-text]').forEach((p, i) => (p.hidden = i !== current));
+      };
+      scrub.addEventListener('input', () => {
+        stop();
+        show(Number(scrub.value));
+      });
+      root.querySelectorAll<HTMLElement>('[data-phase]').forEach((b, i) =>
+        b.addEventListener('click', () => {
+          stop();
+          show(phases[i]!.from);
+        }),
+      );
+      root.querySelector('[data-play]')!.addEventListener('click', () => {
+        stop();
+        if (reducedMotion()) return show(300);
+        let m = 0;
+        stop = every(40, () => {
+          // Slow down in the short phases so there is time to read them.
+          m += m < 30 ? 0.3 : m < 285 ? 3 : 0.12;
+          show(Math.min(300, Math.floor(m)));
+          if (m >= 300) stop();
+        });
+      });
+      show(0);
+    });
+  });
+</script>

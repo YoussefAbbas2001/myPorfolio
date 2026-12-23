@@ -23,7 +23,8 @@ Delete or replace the folders in `src/content/projects`, `labs`, `articles` and 
 template until the client's first entries exist (`npm run new:project "…"` etc. also creates templates).
 Remove `/learn/egx` if the client doesn't want the EGX guide: delete `src/content/egx-guide`, `src/i18n/egx`,
 `src/components/egx`, `src/lib/egx`, `src/pages/learn`, `src/layouts/GuideLayout.astro`, `src/styles/egx.css`,
-`tests/egx`, and its entry in `navigation.json` and the Labs page.
+`tests/egx`, `src/data/egx*.json`, `src/utils/egx.ts`, `scripts/new-egx-chapter.mjs`, its collections in `src/content.config.ts`
+and `public/admin/config.yml`, and its entry in `navigation.json` and the Labs page.
 
 ### 3. Look
 

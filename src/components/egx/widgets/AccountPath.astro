@@ -1,0 +1,186 @@
+---
+/** The road from "I'm curious" to "my account is open", one stop at a time. */
+import Figure from '../Figure.astro';
+import GIcon from '../GIcon.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const icons = ['search', 'phone', 'certificate', 'cash', 'check'] as const;
+const copy: Record<Lang, { title: string; next: string; again: string; care: string; stops: { name: string; text: string; care: string }[]; note: string }> = {
+  en: {
+    title: 'Mona opens an account: walk the road with her',
+    next: 'Next stop', again: 'Back to the start', care: 'Watch out',
+    stops: [
+      { name: 'Choose a broker', text: 'Mona makes a short list of three brokers, then looks each one up on the regulator’s website (the FRA) to see that it’s licensed.', care: 'If a company isn’t on the FRA’s list, stop there. A nice app or a famous face in an ad is not a licence.' },
+      { name: 'Apply', text: 'She fills in the application, in the app or at the branch, photographs her national ID and signs the contract.', care: 'Read the page about fees before you sign. Ask about every line you don’t understand.' },
+      { name: 'Get your code', text: 'The broker asks for her “unified code”. It’s her personal number in the market, and it stays the same with any broker.', care: 'You need one code for life, not one per broker. If you ever had one, tell the new broker.' },
+      { name: 'Add money', text: 'She sends a small amount from a bank account in her own name to the account the broker gives her.', care: 'Never send money to a person’s wallet or private account. It goes to the company, from an account in your name.' },
+      { name: 'Ready', text: 'The money shows up and she can place her first order. She doesn’t rush. She spends the first days just looking around the app.', care: 'Nobody loses anything by waiting a week. Pressure to buy “today” is a bad sign.' },
+    ],
+    note: 'How long each step takes and which papers you need differ from one broker to another, so ask before you start.',
+  },
+  ar: {
+    title: 'منى بتفتح حساب: امشي معاها الطريق',
+    next: 'المحطة الجاية', again: 'من الأول', care: 'خلّي بالك',
+    stops: [
+      { name: 'اختار شركة سمسرة', text: 'منى كتبت أسامي تلات شركات، ودوّرت على كل واحدة في موقع الرقابة المالية عشان تتأكد إنها مرخّصة.', care: 'لو الشركة مش في كشف الرقابة المالية، اقف هنا. أبليكيشن شكله حلو أو حد مشهور في إعلان مش معناه إن فيه ترخيص.' },
+      { name: 'قدّم الطلب', text: 'ملت الطلب، من الأبليكيشن أو من الفرع، وصوّرت بطاقتها ومضت العقد.', care: 'اقرا صفحة العمولات قبل ما تمضي، واسأل عن أي سطر مش فاهمه.' },
+      { name: 'طلّع الكود', text: 'الشركة طلّعتلها “الكود الموحد”. ده رقمها الشخصي في السوق، وبيفضل زي ما هو مع أي شركة.', care: 'ليك كود واحد طول العمر، مش كود لكل شركة. لو كان عندك كود قبل كده، قول للشركة الجديدة.' },
+      { name: 'حط فلوس', text: 'حوّلت مبلغ صغير من حساب بنك باسمها للحساب اللي الشركة قالتلها عليه.', care: 'عمرك ما تبعت فلوس على محفظة حد أو حسابه الشخصي. الفلوس بتروح للشركة، ومن حساب باسمك إنت.' },
+      { name: 'جاهزة', text: 'الفلوس ظهرت وبقت تقدر تبعت أول أمر. بس منى مش مستعجلة، وقعدت أول كام يوم تتفرج على الأبليكيشن وبس.', care: 'محدش بيخسر حاجة لو استنى أسبوع. لو حد بيزقّك تشتري “النهارده”، دي علامة وحشة.' },
+    ],
+    note: 'مدة كل خطوة والورق المطلوب بيختلفوا من شركة للتانية، فاسأل قبل ما تبدأ.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-path>
+    <ol class="ap__road">
+      {
+        c.stops.map((s, i) => (
+          <li>
+            <button type="button" data-stop={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="ap__dot"><GIcon name={icons[i]!} size={24} /></span>
+              <span>{s.name}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <div aria-live="polite">
+      {
+        c.stops.map((s, i) => (
+          <div class="g-panel ap__text" data-text hidden={i > 0}>
+            <p>{s.text}</p>
+            <p class="ap__care"><GIcon name="warning" size={18} /><span><strong>{c.care}:</strong> {s.care}</span></p>
+          </div>
+        ))
+      }
+    </div>
+    <div class="w-btns"><button type="button" class="m-btn" data-next data-again={c.again} data-label={c.next}>{c.next}</button></div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .ap__road {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    margin: 0 !important;
+    padding: 0 !important;
+    list-style: none !important;
+  }
+  .ap__road li {
+    position: relative;
+    margin: 0;
+    padding: 0;
+  }
+  .ap__road li + li::before {
+    content: '';
+    position: absolute;
+    top: 27px;
+    inset-inline: calc(-50% + 30px) calc(50% + 30px);
+    height: 5px;
+    border-radius: 3px;
+    background: linear-gradient(var(--g-up), var(--g-up)) no-repeat var(--g-surface-3);
+    background-size: 0 100%;
+    background-position: left;
+    transition: background-size 0.5s var(--g-ease);
+  }
+  [dir='rtl'] .ap__road li + li::before {
+    background-position: right;
+  }
+  .ap__road li:global(.is-past)::before {
+    background-size: 100% 100%;
+  }
+  .ap__road button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--g-text-2);
+    font: inherit;
+    font-size: clamp(0.72rem, 0.6rem + 0.5vw, 0.95rem);
+    line-height: 1.35;
+    cursor: pointer;
+  }
+  .ap__dot {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--g-surface-3);
+    transition:
+      background-color 0.4s 0.15s,
+      transform 0.4s 0.15s var(--g-ease-emph);
+  }
+  @media (max-width: 560px) {
+    .ap__dot {
+      width: 46px;
+      height: 46px;
+    }
+    .ap__road li + li::before {
+      top: 21px;
+      inset-inline: calc(-50% + 24px) calc(50% + 24px);
+    }
+  }
+  .ap__road :global(.is-past) .ap__dot {
+    background: var(--g-up-soft);
+    color: var(--g-up);
+  }
+  .ap__road [aria-pressed='true'] {
+    color: var(--g-text);
+    font-weight: 620;
+  }
+  .ap__road [aria-pressed='true'] .ap__dot {
+    background: var(--g-gold);
+    color: #241600;
+    transform: translateY(-5px);
+  }
+  .ap__text p {
+    margin: 0 0 0.8rem;
+  }
+  .ap__text .ap__care {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .ap__care :global(svg) {
+    flex: none;
+    margin-top: 0.25em;
+    color: var(--g-down);
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-path]').forEach((root) => {
+      const stops = [...root.querySelectorAll<HTMLElement>('[data-stop]')];
+      const texts = [...root.querySelectorAll<HTMLElement>('[data-text]')];
+      const next = root.querySelector<HTMLElement>('[data-next]')!;
+      let at = 0;
+      const go = (i: number) => {
+        at = i;
+        stops.forEach((s, k) => {
+          s.setAttribute('aria-pressed', String(k === at));
+          s.parentElement!.classList.toggle('is-past', k <= at);
+        });
+        texts.forEach((t, k) => (t.hidden = k !== at));
+        next.textContent = (at === stops.length - 1 ? next.dataset.again : next.dataset.label)!;
+      };
+      stops.forEach((s, i) => s.addEventListener('click', () => go(i)));
+      next.addEventListener('click', () => go((at + 1) % stops.length));
+      go(0);
+    });
+  });
+</script>

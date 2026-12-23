@@ -45,10 +45,11 @@ html[data-guide] {
   --g-font: 'Readex Pro Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --g-body-size: 1.125rem;
   --g-body-leading: 1.7;
-  --g-measure: 66ch;
   --g-ease: cubic-bezier(0.2, 0, 0, 1);
   --g-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
   --g-topbar: 64px;
+  /* The course fills the window; only this side gap is left, and it grows a little with the screen. */
+  --g-gutter: clamp(1rem, 3vw, 4rem);
 }
 
 html[data-guide].dark {
@@ -82,7 +83,15 @@ html[data-guide].dark {
 html[data-guide][lang^='ar'] {
   --g-body-size: 1.1875rem;
   --g-body-leading: 1.95;
-  --g-measure: 62ch;
+}
+
+@media (min-width: 1700px) {
+  html[data-guide] {
+    --g-body-size: 1.2rem;
+  }
+  html[data-guide][lang^='ar'] {
+    --g-body-size: 1.3rem;
+  }
 }
 
 html[data-guide] body {
@@ -439,9 +448,9 @@ html[data-guide] :focus-visible {
   align-items: center;
   gap: 0.75rem;
   height: 100%;
-  max-width: 1240px;
+  max-width: 132rem;
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: var(--g-gutter);
 }
 .g-brand {
   display: inline-flex;
@@ -475,14 +484,10 @@ html[data-guide] :focus-visible {
 /* ---------- Containers ---------- */
 
 .g-wrap {
-  max-width: 1240px;
+  width: 100%;
+  max-width: 132rem;
   margin-inline: auto;
-  padding-inline: 20px;
-}
-@media (min-width: 640px) {
-  .g-wrap {
-    padding-inline: 32px;
-  }
+  padding-inline: var(--g-gutter);
 }
 
 /* ---------- Figures (the interactive blocks) ---------- */
@@ -582,13 +587,6 @@ html.dark[data-guide] .g-panel {
 
 .g-prose {
   color: var(--g-text);
-}
-.g-prose > * {
-  max-width: var(--g-measure);
-}
-.g-prose > .g-figure,
-.g-prose > .g-wide {
-  max-width: none;
 }
 .g-prose p {
   margin-block: 0 1.15em;
@@ -708,6 +706,146 @@ html.dark[data-guide] .g-panel {
 }
 .g-pop__def {
   margin: 0;
+}
+
+/* ---------- Answer buttons (Quiz and Check) ---------- */
+
+.qz__opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--g-outline);
+  border-radius: var(--g-r-m);
+  background: var(--g-raised);
+  color: var(--g-text);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.45;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+html.dark[data-guide] .qz__opt {
+  background: var(--g-surface-2);
+}
+.qz__opt:hover:not([disabled]) {
+  border-color: var(--g-primary);
+}
+.qz__opt[disabled] {
+  cursor: default;
+}
+.qz__opt .qz__letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--g-surface-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+html[data-guide] .qz__opt.is-right {
+  border-color: var(--g-up);
+  background: var(--g-up-soft);
+}
+.qz__opt.is-right .qz__letter {
+  background: var(--g-up);
+  color: var(--g-surface);
+}
+html[data-guide] .qz__opt.is-wrong {
+  border-color: var(--g-down);
+  background: var(--g-down-soft);
+}
+.qz__opt.is-wrong .qz__letter {
+  background: var(--g-down);
+  color: var(--g-surface);
+}
+
+/* ---------- Building blocks for figures (w-*) ---------- */
+
+.w-cols {
+  display: grid;
+  gap: 1.1rem clamp(1.1rem, 2.5vw, 2.5rem);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+}
+.w-stack {
+  display: grid;
+  gap: 0.9rem;
+  align-content: start;
+}
+.w-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.w-slider {
+  display: block;
+}
+/* The figure's conclusion, in a sentence that updates as you play. */
+.g-figure .w-say {
+  margin: 0;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--g-r-m);
+  background: var(--g-primary-container);
+  color: var(--g-on-primary-container);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.w-say strong {
+  color: inherit;
+}
+.g-figure .w-hint {
+  margin: 0;
+  color: var(--g-text-2);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+.w-stats {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+/* A labelled bar. Set --v from 0 to 1, and --c for its colour. */
+.w-bar {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.92rem;
+}
+.w-bar__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  line-height: 1.4;
+}
+.w-bar__top b {
+  font-weight: 620;
+}
+.w-bar__track {
+  height: 18px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--g-surface-3);
+}
+.w-bar__fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--v, 0) * 100%);
+  border-radius: 6px;
+  background: var(--c, var(--g-primary));
+  transition: width 0.45s var(--g-ease);
+}
+.w-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  direction: ltr;
 }
 
 /* ---------- Motion ---------- */

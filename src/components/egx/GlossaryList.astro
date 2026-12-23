@@ -1,17 +1,14 @@
 ---
 /** The words a chapter introduced, with the term in both languages and a filter box. */
 import GIcon from './GIcon.astro';
-import { glossary } from '@/i18n/egx/glossary';
-import { chapterExtras } from '@/i18n/egx/chapters';
+import { chapterOfPage } from '@/utils/egx';
 import { langFromPath, langMeta, otherLang, type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
 
-interface Props {
-  chapter: string;
-}
 const lang = langFromPath(Astro.url.pathname);
 const other = otherLang(lang);
-const keys = chapterExtras[Astro.props.chapter]?.glossaryKeys ?? [];
+const { practice } = await chapterOfPage(Astro.url.pathname);
+const words = practice[lang].words.map((w, i) => ({ ...w, alt: practice[other].words[i]!.term }));
 const filter: Record<Lang, string> = { en: 'Find a word', ar: 'دوّر على كلمة' };
 const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', ar: 'مفيش كلمة زي كده. جرّب حروف أقل.' };
 ---
@@ -27,20 +24,17 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
   </div>
   <dl class="gl__list">
     {
-      keys.map((k) => {
-        const e = glossary[k];
-        return (
-          <div class="gl__item" data-text={`${e.term.en} ${e.term.ar} ${e.def[lang]}`.toLowerCase()}>
-            <dt>
-              <span class="gl__term">{e.term[lang]}</span>
-              <span class="gl__alt" lang={langMeta[other].tag} dir={langMeta[other].dir}>
-                {e.term[other]}
-              </span>
-            </dt>
-            <dd>{e.def[lang]}</dd>
-          </div>
-        );
-      })
+      words.map((w) => (
+        <div class="gl__item" data-text={`${w.term} ${w.alt} ${w.def}`.toLowerCase()}>
+          <dt>
+            <span class="gl__term">{w.term}</span>
+            <span class="gl__alt" lang={langMeta[other].tag} dir={langMeta[other].dir}>
+              {w.alt}
+            </span>
+          </dt>
+          <dd>{w.def}</dd>
+        </div>
+      ))
     }
   </dl>
   <p class="gl__none" data-none hidden>{none[lang]}</p>

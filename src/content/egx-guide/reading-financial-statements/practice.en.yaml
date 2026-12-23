@@ -1,0 +1,123 @@
+words:
+  - key: revenue
+    term: revenue (sales)
+    def: All the money customers paid for what the company sold, before any costs.
+  - key: netProfit
+    term: net profit
+    def: What’s left for the owners after every cost, interest and tax.
+  - key: margin
+    term: profit margin
+    def: How much profit is left out of every EGP 100 of sales.
+  - key: assets
+    term: assets
+    def: 'Everything the company has: cash, shops, machines, goods.'
+  - key: liabilities
+    term: liabilities
+    def: Everything the company owes to others.
+  - key: equity
+    term: equity
+    def: What would be left for the owners if every debt were paid today.
+  - key: cashFlow
+    term: cash flow
+    def: The real money going in and out of the company’s box.
+checks:
+  - id: busy-shop
+    q: Sales doubled and profit fell. How is that possible?
+    options:
+      - It isn’t, someone made a mistake
+      - Costs grew faster than sales
+      - The share price fell
+    correct: 2
+    why: Maybe lentils got more expensive, or the shop sold with big discounts. A crowd at the door isn’t profit.
+  - id: whose-money
+    q: A company has EGP 10 million of assets and EGP 7 million of debts. What belongs to the owners?
+    options:
+      - EGP 10 million
+      - EGP 3 million
+      - EGP 17 million
+    correct: 2
+    why: 'What it has, minus what it owes: 10 − 7 = 3.'
+  - id: missing-cash
+    q: Profit has risen for three years, but no cash is coming in. What do you do?
+    options:
+      - Buy quickly before others notice
+      - 'Look for the reason: maybe customers aren’t paying'
+      - Ignore it, profit is what counts
+    correct: 2
+    why: There may be a good explanation, like a new factory. But find it before you put money in.
+sorts:
+  - id: which-page
+    title: Which page do you open?
+    boxes:
+      - Income statement
+      - Balance sheet
+      - Cash flow
+    items:
+      - text: How much did the company sell this year?
+        box: 1
+        why: Sales are the first line of the income statement.
+      - text: How much does it owe the banks?
+        box: 2
+        why: Debts are on the balance sheet.
+      - text: Did real money come in, or only promises?
+        box: 3
+        why: That’s the whole job of the cash flow statement.
+      - text: What was left as profit in the end?
+        box: 1
+        why: It’s the last line.
+      - text: What does the company own?
+        box: 2
+        why: Assets are one of the two sides of the balance sheet.
+orders:
+  - id: top-to-bottom
+    title: From the first line to the last
+    steps:
+      - Sales
+      - Minus the cost of the food
+      - Minus wages and rent
+      - Minus interest on the loan
+      - Minus tax
+      - Net profit
+quiz:
+  - q: A company sells for EGP 200 million and makes a net profit of EGP 20 million. What’s its margin?
+    options:
+      - 10%
+      - 20%
+      - 180%
+    correct: 1
+    why: 20 ÷ 200 = 10%. Ten pounds are left from every hundred.
+  - q: What does the balance sheet show?
+    options:
+      - What the company has and what it owes on one particular day
+      - Tomorrow’s share price
+      - How many customers came in
+    correct: 1
+    why: It’s a photograph. The income statement is more like a film of the whole year.
+  - q: The company borrows EGP 5 million to build a shop. What happens to the owners’ part?
+    options:
+      - It rises by 5 million
+      - It doesn’t change
+      - It falls by 5 million
+    correct: 2
+    why: A new shop on one side, a new debt on the other.
+  - q: A company made a big profit because it sold its head office. What do you think?
+    options:
+      - It’ll earn the same every year
+      - That happens once, so I look at the profit without it
+      - Profit is profit
+    correct: 2
+    why: You can’t sell the same building twice.
+  - q: Why can a profitable company run out of money?
+    options:
+      - Because customers haven’t paid yet and the bills are due now
+      - It can’t
+      - Because its shares fell
+    correct: 1
+    why: Wages are paid in cash, and a profit on paper won’t cover them.
+  - q: What’s the best way to read these numbers?
+    options:
+      - One number from one year
+      - Several years in a row, next to similar companies
+      - Only what a famous person says about them
+    correct: 2
+    why: One year can be luck, good or bad. Several years tell a story.

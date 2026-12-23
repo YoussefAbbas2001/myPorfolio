@@ -1,0 +1,154 @@
+---
+/** The course drawn as a price chart: each point is a chapter you can open, and finished ones turn green. */
+import { url } from '@/utils';
+import { formatNumber, guidePath, langMeta, type Lang } from '@/i18n/egx';
+import type { Chapter } from '@/utils/egx';
+
+interface Props {
+  lang: Lang;
+  chapters: Chapter[];
+}
+const { lang, chapters } = Astro.props;
+const label: Record<Lang, { chart: string; first: string }> = {
+  en: { chart: 'The chapters of the course, drawn as a rising chart', first: 'You are here' },
+  ar: { chart: 'فصول الكورس مرسومة زي شارت طالع', first: 'إنت هنا' },
+};
+const W = 720;
+const H = 420;
+// A climb with a few honest dips, like a real chart. Repeats if there are more chapters than steps.
+const wobble = [0, 34, 8, 44, 18, 6, 40, 10, 30, 4, 26, 0];
+const rtl = langMeta[lang].dir === 'rtl';
+const points = chapters.map((c, i) => {
+  const p = chapters.length > 1 ? i / (chapters.length - 1) : 0;
+  const x = 40 + p * (W - 80);
+  return { c, x: rtl ? W - x : x, y: H - 70 - p * (H - 130) + (i === 0 || i === chapters.length - 1 ? 0 : wobble[i % wobble.length]! - 20) };
+});
+const line = points.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
+const area = points.length ? `${line}L${points.at(-1)!.x.toFixed(1)} ${H - 24}L${points[0]!.x.toFixed(1)} ${H - 24}Z` : '';
+---
+
+<div class="jc">
+  <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label[lang].chart}>
+    {[0, 1, 2, 3].map((i) => <line x1="16" x2={W - 16} y1={H - 24 - i * 100} y2={H - 24 - i * 100} class="jc__grid" />)}
+    <path d={area} class="jc__area"></path>
+    <path d={line} class="jc__line" pathLength="1"></path>
+    {
+      points.map(({ c, x, y }, i) => {
+        const dot = (
+          <>
+            <title>{c.text[lang].data.title}</title>
+            <circle cx={x} cy={y} r="19" />
+            <text x={x} y={y + 6} text-anchor="middle">
+              {formatNumber(lang, c.number)}
+            </text>
+          </>
+        );
+        const style = `animation-delay:${(0.25 + i * 0.11).toFixed(2)}s;transform-origin:${x}px ${y}px`;
+        return c.published ? (
+          <a href={url(guidePath(lang, c.slug))} class="jc__dot" data-dot={c.slug} style={style}>
+            {dot}
+          </a>
+        ) : (
+          <g class="jc__dot is-soon" style={style}>
+            {dot}
+          </g>
+        );
+      })
+    }
+    {points[0] && <text x={points[0].x} y={points[0].y + 42} text-anchor={rtl ? 'end' : 'start'} class="jc__here" dx={rtl ? 18 : -18}>{label[lang].first}</text>}
+  </svg>
+</div>
+
+<style>
+  .jc {
+    border-radius: var(--g-r-xl);
+    background: var(--g-surface-1);
+    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
+    overflow: hidden;
+  }
+  @media (max-width: 999px) {
+    .jc {
+      margin-top: 2.5rem;
+    }
+  }
+  .jc svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    direction: ltr;
+  }
+  .jc__grid {
+    stroke: var(--g-outline);
+    stroke-dasharray: 3 6;
+  }
+  .jc__line {
+    fill: none;
+    stroke: var(--g-primary);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: jc-draw 1.7s var(--g-ease) both;
+  }
+  @keyframes jc-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .jc__area {
+    fill: var(--g-primary);
+    opacity: 0.09;
+    animation: jc-fade 1s 1.2s both;
+  }
+  @keyframes jc-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .jc__dot {
+    animation: jc-pop 0.45s var(--g-ease-emph) both;
+  }
+  @keyframes jc-pop {
+    from {
+      transform: scale(0);
+    }
+  }
+  .jc__dot circle {
+    fill: var(--g-gold);
+    stroke: var(--g-surface-1);
+    stroke-width: 4;
+    transition: fill 0.2s;
+  }
+  .jc__dot text {
+    fill: #241600;
+    font-size: 16px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  a.jc__dot:hover circle,
+  a.jc__dot:focus-visible circle {
+    stroke: var(--g-primary);
+  }
+  .jc__dot.is-soon circle {
+    fill: var(--g-surface-3);
+  }
+  .jc__dot.is-done circle {
+    fill: var(--g-up);
+  }
+  .jc__dot.is-done text {
+    fill: var(--g-surface);
+  }
+  .jc__here {
+    fill: var(--g-text-2);
+    font-size: 15px;
+  }
+</style>
+
+<script>
+  import { doneChapters, onPageLoad } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    const done = new Set(doneChapters());
+    document.querySelectorAll<SVGElement>('[data-dot]').forEach((dot) => dot.classList.toggle('is-done', done.has(dot.dataset.dot!)));
+  });
+</script>

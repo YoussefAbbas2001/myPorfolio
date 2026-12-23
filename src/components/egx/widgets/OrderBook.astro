@@ -1,0 +1,197 @@
+---
+/** Send a buy order into a small, made-up order book and watch which sellers it meets. */
+import Figure from '../Figure.astro';
+import Slider from '../Slider.astro';
+import { formatEGP, formatNumber, langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const asks = [{ price: 12.2, qty: 300 }, { price: 12.1, qty: 200 }, { price: 12.05, qty: 100 }];
+const bids = [{ price: 11.95, qty: 150 }, { price: 11.9, qty: 250 }, { price: 11.8, qty: 400 }];
+const copy: Record<Lang, Record<'title' | 'sellers' | 'buyers' | 'gap' | 'price' | 'shares' | 'type' | 'market' | 'limit' | 'qty' | 'max' | 'send' | 'reset' | 'start' | 'full' | 'part' | 'none' | 'note', string>> = {
+  en: {
+    title: 'Send your first order (nothing here is real)',
+    sellers: 'People selling', buyers: 'People buying', gap: 'The gap between them', price: 'Price', shares: 'Shares',
+    type: 'Kind of order', market: 'Buy now at any price', limit: 'Buy, but not above my price', qty: 'How many shares', max: 'My highest price',
+    send: 'Send the order', reset: 'Start over',
+    start: 'Pick a kind of order, then send it.',
+    full: 'You got all {filled} shares and paid {cost}. That’s {avg} per share on average.',
+    part: 'You got {filled} shares at {avg} on average. The other {left} are waiting in line at your price, until someone agrees to sell or you cancel.',
+    none: 'Nothing yet. Nobody is selling at your price, so your order is waiting in line.',
+    note: 'Ask for 600 shares “at any price” and see how you climb from the cheapest seller to the most expensive. Then try the same order with a highest price. With shares that few people trade, setting your price protects you from surprises.',
+  },
+  ar: {
+    title: 'ابعت أول أمر ليك (كله تمثيل)',
+    sellers: 'ناس بتبيع', buyers: 'ناس بتشتري', gap: 'الفرق اللي بينهم', price: 'السعر', shares: 'عدد الأسهم',
+    type: 'نوع الأمر', market: 'اشتري دلوقتي بأي سعر', limit: 'اشتري، بس مش أعلى من سعري', qty: 'عايز كام سهم', max: 'أعلى سعر هدفعه',
+    send: 'ابعت الأمر', reset: 'من الأول',
+    start: 'اختار نوع الأمر، وبعدين ابعته.',
+    full: 'جبت الـ{filled} سهم كلهم ودفعت {cost}، يعني السهم وقف عليك بـ{avg} في المتوسط.',
+    part: 'جبت {filled} سهم بمتوسط {avg}. والـ{left} الباقيين واقفين في الطابور بسعرك، لحد ما حد يرضى يبيع أو إنت تلغي.',
+    none: 'لسه مفيش. محدش بيبيع بالسعر بتاعك، فأمرك واقف في الطابور.',
+    note: 'اطلب 600 سهم “بأي سعر” وشوف إزاي بتطلع من أرخص بيّاع لحد أغلى بيّاع. وبعدها جرّب نفس الأمر وحدد أعلى سعر. في الأسهم اللي ناس قليلة بتتعامل عليها، تحديد السعر بيحميك من المفاجآت.',
+  },
+};
+const c = copy[lang];
+const most = Math.max(...asks.map((a) => a.qty), ...bids.map((b) => b.qty));
+---
+
+<Figure title={c.title}>
+  <div class="w-cols" data-book data-asks={JSON.stringify(asks)} data-copy={JSON.stringify(c)}>
+    <div class="ob">
+      <p class="ob__head"><span>{c.price}</span><span>{c.shares}</span></p>
+      <p class="ob__side g-down">{c.sellers}</p>
+      {
+        asks.map((a) => (
+          <p class="ob__row is-ask" data-ask={a.price} style={`--v:${a.qty / most}`}>
+            <bdi>{formatEGP(lang, a.price, 2)}</bdi>
+            <bdi data-left>{formatNumber(lang, a.qty)}</bdi>
+          </p>
+        ))
+      }
+      <p class="ob__gap">{c.gap}: <bdi>{formatEGP(lang, asks.at(-1)!.price - bids[0]!.price, 2)}</bdi></p>
+      {
+        bids.map((b) => (
+          <p class="ob__row is-bid" style={`--v:${b.qty / most}`}>
+            <bdi>{formatEGP(lang, b.price, 2)}</bdi>
+            <bdi>{formatNumber(lang, b.qty)}</bdi>
+          </p>
+        ))
+      }
+      <p class="ob__side g-up">{c.buyers}</p>
+    </div>
+    <div class="w-stack">
+      <div class="m-seg" role="group" aria-label={c.type}>
+        <button type="button" data-kind="market" aria-pressed="true">{c.market}</button>
+        <button type="button" data-kind="limit" aria-pressed="false">{c.limit}</button>
+      </div>
+      <Slider name="qty" label={c.qty} min={50} max={600} step={50} value={200} />
+      <div data-max hidden><Slider name="max" label={c.max} min={11.9} max={12.3} step={0.05} value={12.05} unit="price" /></div>
+      <div class="w-btns">
+        <button type="button" class="m-btn m-btn--gold" data-send>{c.send}</button>
+        <button type="button" class="m-btn m-btn--text" data-reset>{c.reset}</button>
+      </div>
+      <p class="w-say" data-say aria-live="polite">{c.start}</p>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  :global(.g-figure) .ob p {
+    margin: 0;
+  }
+  .ob__head,
+  .ob__row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.45rem 0.8rem;
+  }
+  .ob__head,
+  .ob__side {
+    color: var(--g-text-2);
+    font-size: 0.85rem;
+  }
+  .ob__side {
+    padding: 0.2rem 0.8rem;
+    font-weight: 600;
+  }
+  .ob__row {
+    position: relative;
+    isolation: isolate;
+    margin-block: 3px !important;
+    overflow: hidden;
+    border-radius: 8px;
+    font-weight: 560;
+    font-variant-numeric: tabular-nums;
+  }
+  .ob__row::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    width: calc(var(--v) * 100%);
+    background: var(--g-up-soft);
+    border-radius: 8px;
+    transition: width 0.5s var(--g-ease);
+  }
+  .ob__row.is-ask::before {
+    background: var(--g-down-soft);
+  }
+  .ob__row:global(.is-hit) {
+    animation: ob-hit 0.6s;
+  }
+  @keyframes ob-hit {
+    30% {
+      background: var(--g-gold);
+    }
+  }
+  .ob__gap {
+    margin-block: 0.4rem !important;
+    padding: 0.4rem;
+    border-block: 1px dashed var(--g-outline-strong);
+    font-size: 0.88rem;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import { formatEGP, formatNumber } from '@/i18n/egx';
+  import { fillBuy, type BookLevel } from '@/lib/egx/finance';
+  import { choices, fillText, onLeave, onPageLoad, pageLang, readData, reducedMotion, sliders } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-book]').forEach((root) => {
+      const asks = readData<BookLevel[]>(root, 'asks');
+      const c = readData<Record<string, string>>(root);
+      const lang = pageLang();
+      const most = 400;
+      const say = root.querySelector<HTMLElement>('[data-say]')!;
+      const send = root.querySelector<HTMLButtonElement>('[data-send]')!;
+      let kind = 'market';
+      let timers: number[] = [];
+      const setRow = (price: number, qty: number) => {
+        const row = root.querySelector<HTMLElement>(`[data-ask="${price}"]`)!;
+        row.style.setProperty('--v', String(qty / most));
+        row.querySelector('[data-left]')!.textContent = formatNumber(lang, qty);
+        return row;
+      };
+      const reset = () => {
+        timers.forEach(clearTimeout);
+        timers = [];
+        asks.forEach((a) => setRow(a.price, a.qty).classList.remove('is-hit'));
+        send.disabled = false;
+        say.textContent = c.start!;
+      };
+      const read = sliders(root, reset);
+      choices(root, 'kind', (k) => {
+        kind = k;
+        root.querySelector<HTMLElement>('[data-max]')!.hidden = k !== 'limit';
+        reset();
+      });
+      send.addEventListener('click', () => {
+        reset();
+        send.disabled = true;
+        const v = read();
+        const { fills, filled, cost } = fillBuy(asks, v.qty!, kind === 'limit' ? v.max! + 1e-9 : Infinity);
+        const wait = reducedMotion() ? 0 : 650;
+        fills.forEach((f, i) => {
+          timers.push(window.setTimeout(() => setRow(f.price, asks.find((a) => a.price === f.price)!.qty - f.qty).classList.add('is-hit'), wait * i));
+        });
+        timers.push(
+          window.setTimeout(() => {
+            const text = filled === 0 ? c.none! : filled < v.qty! ? c.part! : c.full!;
+            say.textContent = fillText(text, {
+              filled: formatNumber(lang, filled),
+              left: formatNumber(lang, v.qty! - filled),
+              cost: formatEGP(lang, cost, 2),
+              avg: formatEGP(lang, filled ? cost / filled : 0, 2),
+            });
+          }, wait * fills.length),
+        );
+      });
+      root.querySelector('[data-reset]')!.addEventListener('click', reset);
+      onLeave(() => timers.forEach(clearTimeout));
+    });
+  });
+</script>

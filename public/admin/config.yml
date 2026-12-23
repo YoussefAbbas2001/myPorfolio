@@ -25,6 +25,12 @@ slug:
   encoding: ascii
   clean_accents: true
 
+# Only the EGX course uses two languages. Its files end in .en or .ar, next to each other.
+i18n:
+  structure: multiple_files
+  locales: [en, ar]
+  default_locale: en
+
 collections:
   # ---------------------------------------------------------------- Articles
   - name: articles
@@ -574,6 +580,231 @@ collections:
       - { name: tags, label: Tags, widget: list, required: false }
       - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+
+  # ---------------------------------------------------------------- EGX course (/learn/egx)
+  # One folder per chapter: src/content/egx-guide/<slug>/ with index.<lang>.mdx (the text) and
+  # practice.<lang>.yaml (words, games and quizzes). Create a chapter with: npm run new:chapter "Title"
+  - name: egx-chapters
+    label: 'EGX course: chapter text'
+    label_singular: Chapter
+    description: The text of each chapter at /learn/egx, English and Arabic side by side.
+    folder: src/content/egx-guide
+    path: '{{slug}}/index'
+    media_folder: ''
+    public_folder: ''
+    extension: mdx
+    format: frontmatter
+    i18n: true
+    create: false
+    delete: false
+    identifier_field: title
+    summary: '{{chapter}}. {{title}}'
+    sortable_fields: { fields: [chapter, title], default: { field: chapter, direction: ascending } }
+    editor: { preview: false }
+    fields:
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: summary, label: One line for the list of chapters, widget: text, i18n: true, hint: 'Max 200 characters.' }
+      - { name: description, label: Intro under the title, widget: text, i18n: true, hint: 'Max 200 characters. Also used in link previews.' }
+      - name: part
+        label: Part of the course
+        widget: select
+        i18n: duplicate
+        options:
+          - { label: 1. The basics, value: 1 }
+          - { label: 2. Your first steps, value: 2 }
+          - { label: 3. Understanding companies, value: 3 }
+          - { label: 4. Investing wisely, value: 4 }
+      - { name: chapter, label: Chapter number, widget: number, value_type: int, min: 1, i18n: duplicate, hint: 'Two chapters cannot have the same number.' }
+      - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1, i18n: duplicate }
+      - { name: objectives, label: "By the end, you'll be able to…", widget: list, i18n: true, field: { name: objective, label: Point, widget: string, i18n: true } }
+      - name: presenter
+        label: Who explains this chapter
+        widget: object
+        required: false
+        i18n: true
+        hint: 'Add this when a friend writes or explains the chapter. Without it, the chapter is yours.'
+        fields:
+          - { name: name, label: Name, widget: string, i18n: true }
+          - { name: link, label: Link to their page, widget: string, required: false, i18n: true, hint: 'A full address starting with https://' }
+          - { name: about, label: One line about them, widget: string, required: false, i18n: true }
+      - name: videos
+        label: Videos (shown as links)
+        widget: list
+        required: false
+        i18n: true
+        summary: '{{fields.title}}'
+        fields:
+          - { name: title, label: Title, widget: string, i18n: true }
+          - { name: url, label: Link, widget: string, i18n: true }
+      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, i18n: duplicate }
+      - { name: ticker, label: Show the pretend price strip, widget: boolean, required: false, i18n: duplicate }
+      - { name: draft, label: 'Draft (listed as "coming soon")', widget: boolean, required: false, i18n: duplicate }
+      - name: body
+        label: Text
+        widget: richtext
+        # Raw only: the visual mode doesn't know the course's figures (<IndexBasket /> and friends).
+        modes: [raw]
+        i18n: true
+        hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure or a game. `<Check id="…" />`, `<SortGame id="…" />` and `<OrderGame id="…" />` show the one with that id from "quizzes and games".'
+
+  - name: egx-practice
+    label: 'EGX course: quizzes and games'
+    label_singular: Chapter
+    description: The key words, myths, games and quiz of each chapter. The numbers of the right answers are shared by both languages.
+    folder: src/content/egx-guide
+    path: '{{slug}}/practice'
+    extension: yaml
+    format: yaml
+    i18n: true
+    create: false
+    delete: false
+    summary: '{{slug}}'
+    editor: { preview: false }
+    fields:
+      - name: words
+        label: Key words
+        label_singular: Word
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.term}}'
+        fields:
+          - { name: key, label: Key, widget: string, i18n: duplicate, hint: 'Used in the text as `<Term k="key">word</Term>`. Each key belongs to one chapter.' }
+          - { name: term, label: Word, widget: string, i18n: true }
+          - { name: def, label: What it means, widget: text, i18n: true }
+      - name: myths
+        label: Myths
+        label_singular: Myth
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.myth}}'
+        hint: 'Shown where the text has `<MythCards />`.'
+        fields:
+          - { name: myth, label: What people say, widget: text, i18n: true }
+          - { name: truth, label: The truth, widget: text, i18n: true }
+      - name: checks
+        label: Quick questions inside the text
+        label_singular: Question
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.q}}'
+        fields:
+          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Small letters and dashes. The text shows it with `<Check id="…" />`.' }
+          - { name: q, label: Question, widget: text, i18n: true }
+          - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
+          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
+          - { name: why, label: Explanation, widget: text, i18n: true }
+      - name: sorts
+        label: Sorting games
+        label_singular: Game
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.title}}'
+        fields:
+          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<SortGame id="…" />`.' }
+          - { name: title, label: Title, widget: string, i18n: true }
+          - { name: boxes, label: Boxes, widget: list, i18n: true, min: 2, max: 4, field: { name: box, label: Box, widget: string, i18n: true } }
+          - name: items
+            label: Things to sort
+            label_singular: Thing
+            widget: list
+            i18n: true
+            collapsed: true
+            summary: '{{fields.text}}'
+            fields:
+              - { name: text, label: Text, widget: text, i18n: true }
+              - { name: box, label: Number of the right box, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first box above.' }
+              - { name: why, label: Explanation, widget: text, i18n: true }
+      - name: orders
+        label: Put-in-order games
+        label_singular: Game
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.title}}'
+        fields:
+          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<OrderGame id="…" />`.' }
+          - { name: title, label: Title, widget: string, i18n: true }
+          - { name: steps, label: 'Steps, in the right order', widget: list, i18n: true, min: 3, field: { name: step, label: Step, widget: string, i18n: true }, hint: 'The site shuffles them.' }
+      - name: quiz
+        label: Quiz at the end
+        label_singular: Question
+        widget: list
+        required: false
+        i18n: true
+        collapsed: true
+        summary: '{{fields.q}}'
+        hint: 'These questions also feed the final quiz of the whole course.'
+        fields:
+          - { name: q, label: Question, widget: text, i18n: true }
+          - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
+          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
+          - { name: why, label: Explanation, widget: text, i18n: true }
+
+  - name: egx-site
+    label: 'EGX course: front page and numbers'
+    editor: { preview: false }
+    files:
+      - name: numbers
+        label: Numbers that change (inflation, fees, taxes)
+        file: src/data/egx-facts.json
+        description: Change a number once here and every chapter that uses it follows.
+        fields:
+          - name: facts
+            label: Numbers
+            label_singular: Number
+            widget: list
+            collapsed: true
+            summary: '{{fields.label}}: {{fields.value}} ({{fields.asOf}})'
+            fields:
+              - { name: key, label: Key, widget: string, hint: 'Used in the text as `<Fact k="key" />`. Changing it breaks the text that uses it.' }
+              - { name: label, label: What it is, widget: string }
+              - { name: value, label: Value, widget: number, value_type: float }
+              - name: unit
+                label: Unit
+                widget: select
+                options:
+                  - { label: '%', value: percent }
+                  - { label: EGP, value: egp }
+                  - { label: Plain number, value: number }
+              - { name: asOf, label: As of, widget: string, hint: 'Year and month, e.g. 2026-11' }
+              - { name: source, label: Source, widget: string }
+      - name: front
+        label: Front page text
+        file: src/data/egx-course.json
+        fields:
+          - name: en
+            label: English
+            widget: object
+            collapsed: true
+            fields: &egxfront
+              - { name: guideName, label: Name of the course, widget: string }
+              - { name: guideTagline, label: Tagline, widget: string }
+              - { name: heroTitle, label: Big title, widget: string }
+              - { name: heroTitle2, label: 'Second line, in bold', widget: string }
+              - { name: heroLead, label: Intro, widget: text }
+              - { name: curriculumTitle, label: 'Chapters: title', widget: string }
+              - { name: curriculumLead, label: 'Chapters: intro', widget: text }
+              - { name: audienceTitle, label: 'Who is it for: title', widget: string }
+              - { name: audienceText, label: 'Who is it for: text', widget: text }
+              - { name: notAdviceTitle, label: 'Not advice: title', widget: string }
+              - { name: notAdviceText, label: 'Not advice: text', widget: text }
+              - { name: writtenBy, label: Credit line, widget: text }
+              - { name: howItems, label: The four points under the title, widget: list, field: { name: item, label: Point, widget: string } }
+              - { name: parts, label: Names of the four parts, widget: list, min: 4, max: 4, field: { name: part, label: Part, widget: string } }
+          - name: ar
+            label: Arabic
+            widget: object
+            collapsed: true
+            fields: *egxfront
 
   # ---------------------------------------------------------------- Site data
   - name: site

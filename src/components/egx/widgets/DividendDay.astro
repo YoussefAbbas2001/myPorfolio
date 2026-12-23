@@ -1,0 +1,106 @@
+---
+/** A dividend is not free money: the share price steps down by about the dividend. Step through the days. */
+import Figure from '../Figure.astro';
+import { formatEGP, langFromPath, type Lang } from '@/i18n/egx';
+import { fact } from '@/lib/egx/facts';
+
+const lang = langFromPath(Astro.url.pathname);
+const SHARES = 100;
+const before = 20;
+const dividend = 1;
+const tax = SHARES * dividend * (fact('dividendTax').value / 100);
+const money = (n: number) => formatEGP(lang, n);
+// What Mona has at each step: shares at the current price, dividend on its way, cash in hand.
+const states = [
+  { shares: SHARES * before, due: 0, cash: 0 },
+  { shares: SHARES * (before - dividend), due: SHARES * dividend, cash: 0 },
+  { shares: SHARES * (before - dividend), due: 0, cash: SHARES * dividend - tax },
+];
+const copy: Record<Lang, { title: string; shares: string; due: string; cash: string; steps: { name: string; text: string }[]; note: string }> = {
+  en: {
+    title: 'What happens on dividend day',
+    shares: 'Value of the shares', due: 'Dividend on its way', cash: 'Cash in hand',
+    steps: [
+      { name: '1. The day before', text: `Mona has ${SHARES} shares at ${money(before)} each. The company will pay a dividend of ${money(dividend)} per share. Anyone who owns the share today gets it.` },
+      { name: '2. The cut-off day', text: `From this morning, whoever buys the share doesn’t get this dividend. So the share opens about ${money(dividend)} cheaper. Mona lost nothing: the ${money(SHARES * dividend)} is on its way to her.` },
+      { name: '3. The money arrives', text: `The dividend lands in her account, after a ${fact('dividendTax').value}% tax. She has ${money(SHARES * dividend - tax)} in cash and still owns her ${SHARES} shares.` },
+    ],
+    note: 'Look at the length of the whole bar. It hardly changes. Buying a share a day before the dividend just to “catch” it doesn’t make you richer. In real life the price also moves for other reasons on the same day, so the drop is never this neat.',
+  },
+  ar: {
+    title: 'بيحصل إيه يوم الكوبون؟',
+    shares: 'قيمة الأسهم', due: 'كوبون في السكة', cash: 'كاش في الإيد',
+    steps: [
+      { name: '1. اليوم اللي قبلها', text: `منى معاها ${SHARES} سهم، السهم بـ${money(before)}. والشركة هتوزّع كوبون ${money(dividend)} على كل سهم. أي حد معاه السهم النهارده هياخده.` },
+      { name: '2. أول يوم من غير كوبون', text: `من النهارده الصبح، اللي يشتري السهم مش هياخد الكوبون ده. عشان كده السهم بيفتح أرخص بحوالي ${money(dividend)}. منى مخسرتش حاجة: الـ${money(SHARES * dividend)} في السكة ليها.` },
+      { name: '3. الفلوس وصلت', text: `الكوبون نزل في حسابها بعد ضريبة ${fact('dividendTax').value}%. بقى معاها ${money(SHARES * dividend - tax)} كاش، ولسه معاها الـ${SHARES} سهم.` },
+    ],
+    note: 'بص على طول الشريط كله، مش بيتغير تقريبًا. يعني لو اشتريت السهم قبل الكوبون بيوم عشان “تلحقه”، مش هتغتني. وفي الحقيقة السعر بيتحرك في نفس اليوم لأسباب تانية كمان، فالنزلة عمرها ما بتبقى بالظبط كده.',
+  },
+};
+const c = copy[lang];
+const keys = ['shares', 'due', 'cash'] as const;
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-dividend data-states={JSON.stringify(states)}>
+    <div class="m-seg" role="group" aria-label={c.title}>
+      {c.steps.map((s, i) => <button type="button" data-step={i} aria-pressed={i === 0 ? 'true' : 'false'}>{s.name}</button>)}
+    </div>
+    <div class="dd__bar" aria-hidden="true">{keys.map((k) => <span class={`dd__${k}`} data-seg={k} />)}</div>
+    <div class="w-stats">
+      {keys.map((k) => <div class="g-stat"><span class="g-stat__label"><i class={`dd__key dd__${k}`}></i> {c[k]}</span><span class="g-stat__value" data-value={k} /></div>)}
+    </div>
+    <div aria-live="polite">{c.steps.map((s, i) => <p class="w-say" data-text hidden={i > 0}>{s.text}</p>)}</div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .dd__bar {
+    display: flex;
+    height: 64px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--g-surface-3);
+  }
+  .dd__bar span {
+    width: calc(var(--v, 0) * 100%);
+    transition: width 0.7s var(--g-ease);
+  }
+  .dd__shares {
+    background: var(--g-primary);
+  }
+  .dd__due {
+    background: repeating-linear-gradient(45deg, var(--g-gold) 0 8px, var(--g-gold-container) 8px 16px);
+  }
+  .dd__cash {
+    background: var(--g-gold);
+  }
+  .dd__key {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+</style>
+
+<script>
+  import { formatEGP } from '@/i18n/egx';
+  import { choices, onPageLoad, pageLang, readData } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-dividend]').forEach((root) => {
+      const states = readData<Record<string, number>[]>(root, 'states');
+      const show = (i: number) => {
+        const s = states[i]!;
+        const all = Object.values(states[0]!).reduce((a, b) => a + b, 0);
+        root.querySelectorAll<HTMLElement>('[data-seg]').forEach((el) => el.style.setProperty('--v', String(s[el.dataset.seg!]! / all)));
+        root.querySelectorAll<HTMLElement>('[data-value]').forEach((el) => (el.textContent = formatEGP(pageLang(), s[el.dataset.value!]!)));
+        root.querySelectorAll<HTMLElement>('[data-text]').forEach((p, k) => (p.hidden = k !== i));
+      };
+      choices(root, 'step', (i) => show(Number(i)));
+      show(0);
+    });
+  });
+</script>

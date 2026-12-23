@@ -1,0 +1,134 @@
+---
+/** Guess where a chart goes next. After five guesses it admits that the chart was drawn by flipping a coin. */
+import Figure from '../Figure.astro';
+import { langFromPath, type Lang } from '@/i18n/egx';
+
+const lang = langFromPath(Astro.url.pathname);
+const copy: Record<Lang, Record<'title' | 'ask' | 'up' | 'down' | 'right' | 'wrong' | 'end' | 'again' | 'chart' | 'note', string>> = {
+  en: {
+    title: 'Can you guess where the chart goes next?',
+    ask: 'Guess {n} of 5. Study the chart. Will the next move be up or down?', up: 'Up', down: 'Down',
+    right: 'You got that one.', wrong: 'It went the other way.',
+    end: 'You got {n} out of 5. Now the secret: this isn’t a share. The computer flipped a coin for every step. Did you see trends and patterns anyway? Everybody does.',
+    again: 'Try with a new chart', chart: 'A line that moves up and down',
+    note: 'Our eyes are built to find shapes, even in clouds. So when a line “clearly” looks like it’s about to rise, remember this game before you put money on it.',
+  },
+  ar: {
+    title: 'تقدر تخمّن الشارت رايح فين؟',
+    ask: 'التخمين {n} من 5. بص كويس على الشارت. الحركة الجاية فوق ولا تحت؟', up: 'فوق', down: 'تحت',
+    right: 'جبتها.', wrong: 'راح الناحية التانية.',
+    end: 'جبت {n} من 5. ودلوقتي السر: ده مش سهم أصلًا. الكمبيوتر كان بيرمي عملة في كل خطوة. ومع كده شفت اتجاهات وأشكال، صح؟ كلنا بنشوفها.',
+    again: 'جرّب شارت جديد', chart: 'خط بيطلع وينزل',
+    note: 'عنينا متعودة تلاقي أشكال، حتى في السحاب. فلما تشوف خط “واضح” إنه هيطلع، افتكر اللعبة دي قبل ما تحط فلوس عليه.',
+  },
+};
+const c = copy[lang];
+---
+
+<Figure title={c.title}>
+  <div class="w-stack" data-coin data-copy={JSON.stringify(c)}>
+    <svg class="w-chart cc" viewBox="0 0 800 240" role="img" aria-label={c.chart}>
+      <polyline data-line></polyline>
+      <circle r="7" data-dot></circle>
+    </svg>
+    <p class="w-say" data-say aria-live="polite"></p>
+    <div class="w-btns">
+      <button type="button" class="m-btn m-btn--tonal" data-guess="1">↑ {c.up}</button>
+      <button type="button" class="m-btn m-btn--tonal" data-guess="-1">↓ {c.down}</button>
+      <button type="button" class="m-btn m-btn--outline" data-again hidden>{c.again}</button>
+    </div>
+  </div>
+  <p slot="note">{c.note}</p>
+</Figure>
+
+<style>
+  .cc {
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-2);
+  }
+  .cc polyline {
+    fill: none;
+    stroke: var(--g-primary);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+  .cc circle {
+    fill: var(--g-gold);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { every, fillText, onPageLoad, pageLang, readData, reducedMotion } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    document.querySelectorAll<HTMLElement>('[data-coin]').forEach((root) => {
+      const c = readData<Record<string, string>>(root);
+      const n = (x: number) => formatNumber(pageLang(), x);
+      const say = root.querySelector<HTMLElement>('[data-say]')!;
+      const again = root.querySelector<HTMLElement>('[data-again]')!;
+      const guesses = [...root.querySelectorAll<HTMLButtonElement>('[data-guess]')];
+      let walk: number[] = [];
+      let round = 0;
+      let right = 0;
+      const flip = () => walk.push(walk.at(-1)! + (Math.random() < 0.5 ? -1 : 1));
+      const draw = () => {
+        const lo = Math.min(...walk);
+        const span = Math.max(8, Math.max(...walk) - lo);
+        const point = (v: number, i: number): [number, number] => [20 + (i / 95) * 760, 220 - ((v - lo) / span) * 200];
+        root.querySelector('[data-line]')!.setAttribute('points', walk.map((v, i) => point(v, i).join(',')).join(' '));
+        const [x, y] = point(walk.at(-1)!, walk.length - 1);
+        const dot = root.querySelector('[data-dot]')!;
+        dot.setAttribute('cx', String(x));
+        dot.setAttribute('cy', String(y));
+      };
+      const start = () => {
+        walk = [0];
+        round = 0;
+        right = 0;
+        for (let i = 0; i < 40; i++) flip();
+        guesses.forEach((b) => ((b.hidden = false), (b.disabled = false)));
+        again.hidden = true;
+        say.textContent = fillText(c.ask!, { n: n(1) });
+        draw();
+      };
+      guesses.forEach((b) =>
+        b.addEventListener('click', () => {
+          guesses.forEach((g) => (g.disabled = true));
+          const from = walk.at(-1)!;
+          let steps = 0;
+          // An odd number of flips, so the line always ends above or below where it was.
+          const finish = () => {
+            const ok = Math.sign(walk.at(-1)! - from) === Number(b.dataset.guess);
+            if (ok) right++;
+            round++;
+            const verdict = ok ? c.right! : c.wrong!;
+            if (round < 5) {
+              say.textContent = `${verdict} ${fillText(c.ask!, { n: n(round + 1) })}`;
+              guesses.forEach((g) => (g.disabled = false));
+            } else {
+              say.textContent = `${verdict} ${fillText(c.end!, { n: n(right) })}`;
+              guesses.forEach((g) => (g.hidden = true));
+              again.hidden = false;
+            }
+          };
+          if (reducedMotion()) {
+            for (; steps < 11; steps++) flip();
+            draw();
+            return finish();
+          }
+          const stop = every(70, () => {
+            flip();
+            draw();
+            if (++steps === 11) {
+              stop();
+              finish();
+            }
+          });
+        }),
+      );
+      again.addEventListener('click', start);
+      start();
+    });
+  });
+</script>
