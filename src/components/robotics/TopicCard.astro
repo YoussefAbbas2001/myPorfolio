@@ -46,7 +46,7 @@ const outside = { target: '_blank', rel: 'noopener' };
       {
         topic.videos.map((v, i) => (
           <a class="tc__video" href={v.url} {...outside} title={v.title}>
-            <Icon name="play" size={18} /> {guide.training.name} session{topic.videos.length > 1 && ` ${i + 1}`}
+            <Icon name="play" size={18} /> {topic.videos.length > 1 ? `Watch session ${i + 1}` : 'Watch the session'}
           </a>
         ))
       }

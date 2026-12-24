@@ -841,7 +841,7 @@ collections:
           - { label: Camera, value: camera }
           - { label: Arm, value: arm }
           - { label: Connections, value: network }
-      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears above its topics.' }
+      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears under its topics.' }
       - name: topics
         label: Topics
         label_singular: Topic
@@ -889,7 +889,7 @@ collections:
         label: Who wrote this topic
         widget: object
         required: false
-        hint: 'Only when a friend wrote it. Without it, the page says it is written by Claude.'
+        hint: 'Only when a friend wrote it. Their name shows under the title.'
         fields:
           - { name: name, label: Name, widget: string }
           - { name: link, label: Link to their page, widget: string, required: false, hint: 'A full address starting with https://' }
@@ -1142,8 +1142,8 @@ collections:
         file: src/data/robotics-guide.json
         fields:
           - { name: showTrainingRobots, label: Show the parts about M.I.A. robots, widget: boolean, default: false, hint: 'Everything between <TrainingRobots> and </TrainingRobots> in the topics.' }
-          - name: writer
-            label: Who writes the topics
+          - name: assistant
+            label: Made using (last line of every page)
             widget: object
             fields:
               - { name: name, label: Name, widget: string }
@@ -1155,7 +1155,7 @@ collections:
               - { name: name, label: Name, widget: string }
               - { name: link, label: Link, widget: string }
           - name: training
-            label: Thanks to the training team
+            label: Thanks to the training team (front page)
             widget: object
             fields:
               - { name: name, label: Name, widget: string }

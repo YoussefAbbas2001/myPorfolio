@@ -405,7 +405,7 @@ const roboticsTopics = defineCollection({
       /** A picture of the training team's own robot. Keep its <Photo> inside <TrainingRobots>, which can hide it. */
       trainingRobot: z.boolean().default(false),
     })).default([]),
-    /** Our own video, the main one above the text. A YouTube link works. Leave it out until the video is online. */
+    /** Our own video, the main one under the text. A YouTube link works. Leave it out until the video is online. */
     video: z.url().optional(),
     /** Recorded sessions of the training team, shown beside our own video. */
     videos: z.array(video).default([]),

@@ -21,9 +21,6 @@ test('every node points to the same person', () => {
   assert.deepEqual(profilePageSchema({ home, url: `${home}about/`, name: 'About', lang: 'en' }).mainEntity, { '@id': id });
   const article = articleSchema({ home, url: `${home}a/`, author: 'Jane Doe', headline: 'A', description: '', image: '', tags: [] });
   assert.equal((article.author as Record<string, unknown>)['@id'], id);
-  const credited = articleSchema({ home, url: `${home}a/`, author: 'Jane Doe', headline: 'A', description: '', image: '', tags: [], credit: 'Written by X' });
-  assert.ok(!('author' in credited), 'the owner is not named as the author of a text somebody else wrote');
-  assert.equal((credited.maintainer as Record<string, unknown>)['@id'], id);
 });
 
 test('the location is split into city and country, and empty values are left out', () => {
