@@ -1,0 +1,82 @@
+checks:
+  - id: who-is-wrong
+    q: "You told the robot: drive there, close the hand, lift, drive back. It brings you air. What went wrong?"
+    options:
+      - "A step was missing in the plan"
+      - "The hand is broken"
+      - "The robot didn't listen"
+    correct: 1
+    why: "It did all four orders. Nobody said \"lower the arm\", so it closed its hand above the cup."
+  - id: small-enough
+    q: "Which of these is small enough for a robot?"
+    options:
+      - "Lower the arm"
+      - "Clean the kitchen"
+      - "Find the cup and take it"
+    correct: 1
+    why: "One motor, one move. The other two hide many moves and questions, so you have to cut them again."
+  - id: why-lost
+    q: "A robot always turns right at a wall. Why does it get lost in a corridor that bends to the left?"
+    options:
+      - "It turns right twice, so it looks back the way it came"
+      - "Its distance sensor can't see walls on the left"
+      - "It needs a stronger motor for left turns"
+    correct: 1
+    why: "The right side is a wall too, so it turns right again and drives home. Its plan has no way to turn left."
+  - id: way-out
+    q: "Your plan says: \"If I don't have the cup, try again.\" The table is empty. What does the robot do?"
+    options:
+      - "It tries for ever"
+      - "It notices that the table is empty and comes home"
+      - "It tries twice and stops"
+    correct: 1
+    why: "The answer is \"no\" every time, and \"no\" always sends it back. Count the tries, and give the loop a way out."
+quiz:
+  - id: first-move
+    q: "You want a robot that waters your plants. What do you do first?"
+    options:
+      - "Cut the task into pieces that are one move or one question"
+      - "Buy a pump and see what it can do"
+      - "Start typing the program"
+    correct: 1
+    why: "The pieces tell you which moves and questions there are. From them you know the parts, and then the program."
+  - id: diamond
+    q: "Which of these belongs into a diamond?"
+    options:
+      - "Is the battery low?"
+      - "Drive to the charger"
+      - "Stop both motors"
+    correct: 1
+    why: "A diamond asks, and the answer is yes or no. The other two are things to do, so they go into boxes."
+  - id: arrow-back
+    q: "You forget the arrow back to the top of the chart. What does the robot do?"
+    options:
+      - "It asks once, moves once and stops"
+      - "It drives until it finds the table"
+      - "It turns in circles"
+    correct: 1
+    why: "Without the arrow, the chart ends after one round. The way back is what makes it look again."
+  - id: works-once
+    q: "Your robot found the table in your room. Is the plan finished?"
+    options:
+      - "Not yet: try a room and a start that could break it"
+      - "Yes, it works"
+      - "Yes, if it works a second time in the same room"
+    correct: 1
+    why: "The same room asks the same questions. A new corner, a dead end or an empty table shows what the plan forgot."
+  - id: empty-hand
+    q: "Where do you put the question \"Do I have the cup?\""
+    options:
+      - "Right after the robot lifts its arm"
+      - "At the start, before it drives"
+      - "At the end, when it is back at the sofa"
+    correct: 1
+    why: "Ask right after the move that can fail. At the sofa it is too late, because the cup is still in the kitchen."
+  - id: same-piece
+    q: "\"Go to the sofa\" needs the same steps as \"Go to the table\". What do you do in the program?"
+    options:
+      - "Write the steps once, and use them with two goals"
+      - "Copy the steps and change them a little"
+      - "Leave one of them out"
+    correct: 1
+    why: "That is a function. If you find a mistake in it, you repair it in one place."

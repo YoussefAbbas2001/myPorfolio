@@ -1,0 +1,452 @@
+---
+/** The reader completes a flowchart. A robot runs it in four rooms, and the chart and its code light up on the way. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const questions = [['wall', 'Wall ahead?'], ['right', 'Right side free?'], ['left', 'Left side free?']];
+const actions = [['forward', 'Go forward'], ['turnRight', 'Turn right'], ['turnLeft', 'Turn left']];
+const rooms = [['right', 'Room 1'], ['left', 'Room 2'], ['zigzag', 'Room 3'], ['deadEnd', 'Room 4']];
+---
+
+<Lab id="chart" title="Build a flowchart and run it" hint="Choose what goes into each shape. Can one chart find the table in all four rooms?" alt="A small orange robot, seen from above, in a room with walls. A table with a cup is somewhere behind a corner." ratio={1.4}>
+  <div slot="stage" class="under">
+    <div class="rooms" role="group" aria-label="The room">
+      {rooms.map(([k, name], i) => <button type="button" value={k} data-room aria-pressed={i ? 'false' : 'true'}>{name} <span data-tick></span></button>)}
+    </div>
+    <pre class="code wide" data-code tabindex="0" aria-label="The same plan as code"></pre>
+  </div>
+  <div class="chart">
+    <div class="ask" data-shape="table"><span>At the table?</span></div>
+    <i class="side">yes</i>
+    <div class="do stop" data-shape="stop">Stop</div>
+    <i class="down">no</i>
+    <label class="ask" data-shape="first">
+      <select data-part="first" aria-label="First question">{questions.map(([v, name]) => <option value={v}>{name}</option>)}</select>
+    </label>
+    <i class="side">no</i>
+    <label class="do" data-shape="ifNo">
+      <select data-part="ifNo" aria-label="If the first answer is no">{actions.map(([v, name]) => <option value={v}>{name}</option>)}</select>
+    </label>
+    <i class="down">yes</i>
+    <label class="ask" data-shape="second">
+      <select data-part="second" aria-label="Second question"><option value="none">+ Ask more</option>{questions.map(([v, name]) => <option value={v}>{name}</option>)}</select>
+    </label>
+    <i class="side" data-second>yes</i>
+    <label class="do" data-shape="ifYes" data-second>
+      <select data-part="ifYes" aria-label="If the second answer is yes">{actions.map(([v, name]) => <option value={v}>{name}</option>)}</select>
+    </label>
+    <i class="down"><span data-second>no</span></i>
+    <label class="do last" data-shape="otherwise">
+      <select data-part="otherwise" aria-label="Otherwise">{actions.map(([v, name]) => <option value={v}>{name}</option>)}</select>
+    </label>
+    <p class="loop">↺ then back to the top</p>
+  </div>
+  <button type="button" class="go" data-go>Run it</button>
+  <p class="say" data-say aria-live="polite"></p>
+  <pre class="code narrow" data-code tabindex="0" aria-label="The same plan as code"></pre>
+  <Out slot="outs" k="rounds" label="Times round the chart" />
+  <Out slot="outs" k="rooms" label="Rooms solved with this chart" />
+</Lab>
+
+<style>
+  .under {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 0.9rem;
+  }
+  .rooms {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.95rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+    color: var(--r-ink);
+  }
+  [data-tick] {
+    color: var(--r-good);
+    font-weight: 800;
+  }
+  .code {
+    overflow-x: auto;
+    min-height: 21rem;
+    margin: 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    font-family: var(--r-code);
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  /* On a phone the chart comes right after the room, and the code last. */
+  .wide {
+    display: none;
+  }
+  @container (min-width: 52rem) {
+    .wide {
+      display: block;
+    }
+    .narrow {
+      display: none;
+    }
+  }
+  .code :global(span) {
+    display: block;
+    width: fit-content;
+    padding-inline: 0.3em;
+    border-radius: 0.3em;
+  }
+  .code :global([data-on]) {
+    background: color-mix(in oklab, var(--r-signal-fill) 34%, transparent);
+  }
+  .chart {
+    --ask: #5db2f7;
+    --do: #ffc94d;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) 2.6rem minmax(0, 1fr);
+    align-items: center;
+    max-width: 25rem;
+    width: 100%;
+    margin-inline: auto;
+    color: #10202f;
+    font-weight: 700;
+  }
+  .ask,
+  .do {
+    display: grid;
+    place-items: center;
+    min-height: 3rem;
+    text-align: center;
+  }
+  /* A question is a diamond, pulled wide so that its words fit. */
+  .ask {
+    min-height: 4rem;
+    background: var(--ask);
+    clip-path: polygon(14% 0, 86% 0, 100% 50%, 86% 100%, 14% 100%, 0 50%);
+  }
+  .do {
+    border-radius: 0.5rem;
+    background: var(--do);
+  }
+  .stop {
+    border-radius: 2rem;
+    background: #48c78e;
+  }
+  .chart [data-on] {
+    background: var(--r-signal-fill);
+  }
+  .chart [data-shape='second']:has(option[value='none']:checked) {
+    background: var(--r-raised);
+    color: var(--r-ink-2);
+  }
+  .chart [data-hide] {
+    visibility: hidden;
+  }
+  select {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0 0.3rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+    appearance: none;
+  }
+  .ask select {
+    width: 80%;
+  }
+  /* A small arrow says that this shape can be changed. */
+  label {
+    position: relative;
+    cursor: pointer;
+  }
+  label::after {
+    content: '';
+    position: absolute;
+    bottom: 0.45rem;
+    border: 0.28rem solid transparent;
+    border-top-color: currentcolor;
+    border-bottom: 0;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  select:focus-visible {
+    outline: 3px solid #10202f;
+    outline-offset: -5px;
+  }
+  option {
+    background: #ffffff;
+    color: #10202f;
+  }
+  .chart i {
+    color: var(--r-ink-2);
+    font-size: 0.92rem;
+    font-style: normal;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+  }
+  .side::after,
+  .down::after {
+    display: block;
+    color: var(--r-ink-3);
+    font-weight: 700;
+  }
+  .side::after {
+    content: '→';
+  }
+  .down::after {
+    content: '↓';
+  }
+  .down {
+    grid-column: 1 / -1;
+    width: calc((100% - 2.6rem) * 1.25 / 2.25);
+    padding-block: 0.2rem;
+  }
+  .last {
+    grid-column: 1;
+  }
+  .loop {
+    grid-column: 2 / -1;
+    margin: 0;
+    padding-inline-start: 0.7rem;
+    color: var(--r-ink-2);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .go {
+    justify-self: center;
+    min-width: 9rem;
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+  }
+  .say {
+    min-height: 6rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { looksAt, mazes, program, run, type Chart, type MazeName, type Run, type Shape, type Spot } from '@/lib/robotics/flowchart';
+  import { drawCrash, drawRobot, loopColour, type View } from '@/lib/robotics/rover-scene';
+
+  /** Seconds that the chart rests on a question, and on an action. */
+  const ask = 0.3;
+  const act = 0.55;
+  /** The side of one square of a room, in metres. */
+  const square = 0.52;
+  const endings: Record<Run['end'], string> = {
+    table: 'It is at the table!',
+    bumped: 'Bump. The chart said "go forward", and there was a wall. The robot did what the chart said.',
+    lost: 'It is lost. It has been in this place before, looking the same way, so it will do the same things again, for ever.',
+  };
+  let chart: Chart;
+  let room: MazeName = 'right';
+  let now: Run | undefined;
+  let clock = 0;
+  let last = 0;
+  let ended = 0;
+  let solved = new Set<MazeName>();
+  let light: (shape?: Shape) => void = () => {};
+  let finish: () => void = () => {};
+
+  /** Where the run is: which round, which shape of it, and how far through that shape. */
+  const moment = ({ rounds }: Run) => {
+    let left = clock;
+    for (const [i, { path }] of rounds.entries()) {
+      for (const [j, shape] of path.entries()) {
+        const long = j === path.length - 1 ? act : ask;
+        if (left < long) return { i, shape, u: left / long, action: j === path.length - 1 };
+        left -= long;
+      }
+    }
+    return undefined;
+  };
+
+  defineLab(
+    'chart',
+    (f) => {
+      const { ctx, w, h, c, t, out } = f;
+      const maze = mazes[room];
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const playing = now && !ended;
+      if (playing) clock += dt;
+      if (ended) ended += dt;
+      let at: Spot = maze.start;
+      let to: Spot = at;
+      let u = 0;
+      let round = 0;
+      let looking: Spot | undefined;
+      let shape: Shape | undefined;
+      if (now) {
+        const m = ended ? undefined : moment(now);
+        if (m) {
+          round = m.i + 1;
+          at = to = m.i ? now.rounds[m.i - 1]!.to : maze.start;
+          shape = m.shape;
+          if (m.action) [to, u] = [now.rounds[m.i]!.to, m.u];
+          else if (shape === 'first' || shape === 'second') {
+            const q = chart[shape];
+            if (q !== 'none') looking = { ...at, ...looksAt(at, q) };
+          }
+        } else {
+          round = now.rounds.length;
+          at = to = now.rounds.at(-1)!.to;
+          if (!ended) {
+            ended = 0.001;
+            finish();
+          }
+        }
+      }
+      light(shape);
+
+      const size = Math.min((w - 16) / maze.w, (h - 16) / maze.h);
+      const [left, top] = [(w - size * maze.w) / 2, (h - size * maze.h) / 2];
+      ctx.fillStyle = c.ink3;
+      ctx.beginPath();
+      ctx.roundRect(left, top, size * maze.w, size * maze.h, 12);
+      ctx.fill();
+      ctx.fillStyle = c.surface;
+      for (let y = 0; y < maze.h; y++) for (let x = 0; x < maze.w; x++) if (!maze.wall(x, y)) ctx.fillRect(left + x * size - 0.5, top + y * size - 0.5, size + 1, size + 1);
+      ctx.fillStyle = c.line;
+      for (let y = 0; y < maze.h; y++) for (let x = 0; x < maze.w; x++) {
+        if (maze.wall(x, y)) continue;
+        ctx.beginPath();
+        ctx.arc(left + (x + 0.5) * size, top + (y + 0.5) * size, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (looking) {
+        ctx.fillStyle = loopColour.sense;
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.roundRect(left + looking.x * size + 3, top + looking.y * size + 3, size - 6, size - 6, 8);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      // The table with the cup, from above.
+      const [tx, ty] = [left + (maze.table.x + 0.5) * size, top + (maze.table.y + 0.5) * size];
+      for (const [r, color] of [[0.44, '#c99a63'], [0.38, '#dcb27d'], [0.15, '#2f7fc4'], [0.105, '#10202f']] as const) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(tx, ty, r * size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const e = u * u * (3 - 2 * u);
+      const quarter = ((to.heading - at.heading + 5) % 4) - 1;
+      const bump = now?.rounds.at(-1)?.end === 'bumped' && round === now.rounds.length ? 0.16 * (ended ? 1 : e) : 0;
+      const a = ((at.heading + quarter * e) * Math.PI) / 2;
+      const pose = { x: (at.x + 0.5 + (to.x - at.x) * e + Math.cos(a) * bump) * square, y: (at.y + 0.5 + (to.y - at.y) * e + Math.sin(a) * bump) * square, a };
+      const view: View = { X: (x) => left + (x / square) * size, Y: (y) => top + (y / square) * size, k: size / square };
+      drawRobot(f, view, pose, { rolled: pose.x + pose.y });
+      if (ended && bump) drawCrash(f, view, pose, reducedMotion() ? 1 : ended);
+      out('rounds', String(round));
+      out('rooms', `${solved.size} of ${Object.keys(mazes).length}`, solved.size === Object.keys(mazes).length ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const selects = [...root.querySelectorAll<HTMLSelectElement>('[data-part]')];
+        const shapes = [...root.querySelectorAll<HTMLElement>('.chart [data-shape]')];
+        const rooms = [...root.querySelectorAll<HTMLButtonElement>('[data-room]')];
+        const codes = [...root.querySelectorAll<HTMLElement>('[data-code]')];
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+        let lit: Shape | undefined;
+        light = (shape) => {
+          if (shape === lit) return;
+          lit = shape;
+          shapes.forEach((el) => el.toggleAttribute('data-on', el.dataset.shape === shape));
+          codes.flatMap((code) => [...code.children]).forEach((el) => el.toggleAttribute('data-on', !!shape && (el as HTMLElement).dataset.shape === shape));
+        };
+        const ticks = () => rooms.forEach((b) => (b.querySelector('[data-tick]')!.textContent = solved.has(b.value as MazeName) ? '✓' : ''));
+        const rest = () => {
+          now = undefined;
+          clock = ended = 0;
+          go.textContent = 'Run it';
+        };
+        const read = () => {
+          chart = Object.fromEntries(selects.map((x) => [x.dataset.part, x.value])) as unknown as Chart;
+          root.querySelectorAll('[data-second]').forEach((el) => el.toggleAttribute('data-hide', chart.second === 'none'));
+          for (const code of codes) {
+            code.replaceChildren(
+              ...program(chart).map(({ shape, code: line }) => {
+                const el = document.createElement('span');
+                if (shape) el.dataset.shape = shape;
+                el.textContent = line;
+                return el;
+              }),
+            );
+          }
+          // A new chart has to prove itself in every room again.
+          solved = new Set();
+          ticks();
+          rest();
+        };
+        const start = () => {
+          used();
+          rest();
+          now = run(mazes[room], chart);
+          go.textContent = 'Run it again';
+          say.textContent = 'Follow the light through the chart.';
+          if (reducedMotion()) clock = Infinity;
+          redraw();
+        };
+        finish = () => {
+          const { end } = now!;
+          if (end === 'table') solved.add(room);
+          ticks();
+          const all = solved.size === rooms.length;
+          const rest = rooms.find((b) => !solved.has(b.value as MazeName));
+          say.textContent = all
+            ? 'All four rooms, with one chart. You never told it where the table is. It found out by asking.'
+            : `${endings[end]}${end === 'table' && rest ? ` Now try the same chart in ${rest.firstChild!.textContent!.trim()}.` : ''}`;
+        };
+        selects.forEach((x) =>
+          x.addEventListener('change', () => {
+            used();
+            read();
+            say.textContent = 'A new chart. Run it.';
+            redraw();
+          }),
+        );
+        rooms.forEach((b) =>
+          b.addEventListener('click', () => {
+            room = b.value as MazeName;
+            rooms.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            start();
+          }),
+        );
+        go.addEventListener('click', start);
+        room = 'right';
+        last = 0;
+        const first: Chart = { first: 'wall', ifNo: 'forward', second: 'none', ifYes: 'turnRight', otherwise: 'forward' };
+        selects.forEach((x) => (x.value = first[x.dataset.part as keyof Chart]));
+        read();
+        say.textContent = 'This chart is not finished: at a wall, it still says "go forward". Run it, then repair it.';
+      },
+    },
+  );
+</script>

@@ -1,0 +1,202 @@
+---
+/** A robot that does exactly what the reader says. Give it orders, one after another, and see what comes back. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const orders = [
+  ['drive', 'Drive to the table'],
+  ['back', 'Drive back'],
+  ['close', 'Close the hand'],
+  ['lift', 'Lift the arm'],
+  ['lower', 'Lower the arm'],
+] as const;
+---
+
+<Lab id="literal" title="It does what you say" hint="Give the robot a list of orders, then run it. Your goal is to get the cup." alt="A small orange robot with a lift arm stands beside a sofa. A cup stands on a low table on the other side of the room." ratio={2.2}>
+  <div>
+    <p class="label" id="literal-orders">Add an order</p>
+    <div class="orders" role="group" aria-labelledby="literal-orders">
+      {orders.map(([k, name]) => <button type="button" value={k} data-order>{name}</button>)}
+    </div>
+  </div>
+  <div>
+    <p class="label" id="literal-list">Your list</p>
+    <ol class="list" data-list aria-labelledby="literal-list"></ol>
+  </div>
+  <div class="row">
+    <button type="button" class="go" data-go>Run the list</button>
+    <button type="button" data-undo>Remove the last</button>
+    <button type="button" data-clear>Clear</button>
+  </div>
+  <p class="say" data-say aria-live="polite"></p>
+  <Out slot="outs" k="orders" label="Orders" />
+  <Out slot="outs" k="result" label="Result" />
+</Lab>
+
+<style>
+  .label {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .orders,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .go {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+  }
+  .list {
+    min-height: 9.4rem;
+    margin: 0;
+    padding: 0.7rem 1rem 0.7rem 2.2rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    list-style: decimal;
+  }
+  .list :global(li) {
+    padding: 0.1rem 0.5rem;
+    border-radius: 0.3rem;
+  }
+  .list :global(li[data-on]) {
+    background: color-mix(in oklab, var(--r-signal-fill) 30%, transparent);
+  }
+  .say {
+    min-height: 4.4rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { begin, ending, obeyAll, type Ending, type Moment, type Order } from '@/lib/robotics/flowchart';
+  import { drawFetch } from '@/lib/robotics/fetch-scene';
+
+  const results: Record<Ending, [short: string, long: string]> = {
+    cup: ['The cup!', 'Your cup is here. Five small orders, and not one of them could be left out.'],
+    air: ['Air', 'It closed its hand, but the cup was not between its fingers. So it brings you air, and it is happy with that.'],
+    open: ['Nothing', 'It went there and came back. You never said that it should take something.'],
+    away: ['It never came back', 'It did the whole list, and now it waits at the table. Coming back was obvious to you. It was not on the list.'],
+    home: ['It never left', 'It did everything you said, right here beside the sofa.'],
+    knocked: ['Splash', 'The arm was still low while the robot drove, and the cup is on the floor. Look at where the arm was.'],
+  };
+  /** Seconds for one order. */
+  const pace = 0.95;
+  const most = 8;
+  let list: Order[] = [];
+  let moments: Moment[] = [begin];
+  let clock = 0;
+  let playing = false;
+  let last = 0;
+  let step: (now: number) => void = () => {};
+  let finish: () => void = () => {};
+
+  defineLab(
+    'literal',
+    (f) => {
+      const dt = Math.max(0, Math.min(0.05, f.t - last));
+      last = f.t;
+      if (playing) {
+        clock += dt / pace;
+        const now = Math.floor(clock);
+        if (clock >= moments.length - 1) finish();
+        else step(now);
+      }
+      const i = Math.min(moments.length - 1, Math.floor(clock));
+      const next = moments[i + 1] ?? moments[i]!;
+      const done = !playing && moments.length > 1 && clock >= moments.length - 1;
+      // An order takes most of its time, then there is a short rest.
+      drawFetch(f, moments[i]!, next, playing ? (clock - i) / 0.8 : 1, done ? 'Done!' : '');
+      f.out('orders', String(list.length));
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const box = root.querySelector<HTMLOListElement>('[data-list]')!;
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const result = root.querySelector<HTMLElement>('[data-out="result"]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+        const undo = root.querySelector<HTMLButtonElement>('[data-undo]')!;
+        const clear = root.querySelector<HTMLButtonElement>('[data-clear]')!;
+        const orders = [...root.querySelectorAll<HTMLButtonElement>('[data-order]')];
+        const mark = (now: number) => [...box.children].forEach((li, i) => li.toggleAttribute('data-on', i === now));
+        const show = (short: string, long: string, tone = '') => {
+          result.textContent = short;
+          result.dataset.tone = tone;
+          say.textContent = long;
+        };
+        const buttons = () => {
+          orders.forEach((b) => (b.disabled = playing || list.length >= most));
+          go.disabled = undo.disabled = clear.disabled = playing || !list.length;
+        };
+        const edit = (next: Order[]) => {
+          list = next;
+          moments = [begin];
+          clock = 0;
+          box.replaceChildren(
+            ...list.map((order) => {
+              const li = document.createElement('li');
+              li.textContent = orders.find((b) => b.value === order)!.textContent;
+              return li;
+            }),
+          );
+          show('…', list.length ? 'It will do these in this order, and nothing else.' : 'The list is empty. What should it do first?');
+          buttons();
+          redraw();
+        };
+        step = mark;
+        finish = () => {
+          playing = false;
+          clock = moments.length - 1;
+          mark(-1);
+          const end = ending(moments);
+          show(...results[end], end === 'cup' ? 'good' : 'bad');
+          buttons();
+        };
+        orders.forEach((b) =>
+          b.addEventListener('click', () => {
+            used();
+            edit([...list, b.value as Order]);
+          }),
+        );
+        undo.addEventListener('click', () => edit(list.slice(0, -1)));
+        clear.addEventListener('click', () => edit([]));
+        go.addEventListener('click', () => {
+          used();
+          moments = obeyAll(list);
+          clock = 0;
+          playing = true;
+          show('…', 'Running…');
+          buttons();
+          if (reducedMotion()) finish();
+          redraw();
+        });
+        last = 0;
+        playing = false;
+        // The list from the text. It looks complete.
+        edit(['drive', 'close', 'lift', 'back']);
+      },
+    },
+  );
+</script>

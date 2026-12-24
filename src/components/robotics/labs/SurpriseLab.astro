@@ -1,0 +1,114 @@
+---
+/** The plan is right, and something goes wrong. The reader chooses whether the robot checks its work, and how often it tries. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Seg from '../Seg.astro';
+---
+
+<Lab id="surprise" title="Did it work?" hint="Give the robot a surprise. Then find the plan that survives all three." alt="The small orange robot at the low table. It lowers its arm, closes its hand and lifts, and sometimes the hand is empty." ratio={2.2}>
+  <Seg k="surprise" label="What happens" value="slips" options={[['nothing', 'Nothing special'], ['slips', 'The cup slips once'], ['empty', 'There is no cup']]} />
+  <Seg k="care" label="After lifting the arm" value="trust" options={[['trust', 'Just drive home'], ['again', 'Ask "do I have it?" and try until yes'], ['three', 'Ask, and try 3 times at most']]} />
+  <button type="button" class="go" data-go>Run it</button>
+  <p class="say" data-say aria-live="polite"></p>
+  <Out slot="outs" k="tries" label="Tries" />
+  <Out slot="outs" k="result" label="Result" />
+</Lab>
+
+<style>
+  .go {
+    justify-self: start;
+    min-width: 8rem;
+    min-height: 2.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .say {
+    min-height: 5.8rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { fetch, type Care, type Fetch, type Surprise } from '@/lib/robotics/flowchart';
+  import { drawFetch } from '@/lib/robotics/fetch-scene';
+
+  const results: Record<Fetch['end'], [short: string, long: string]> = {
+    cup: ['The cup!', 'You have your cup.'],
+    air: ['Air', 'It drives home with an empty hand and doesn\'t know it. Nobody told it to look.'],
+    told: ['"No cup there"', 'It has no cup, but it came back and told you. That is a good result: now you know, and it is free for the next job.'],
+    stuck: ['Stuck for ever', 'It will still be trying tomorrow. A loop needs a way out.'],
+  };
+  /** Seconds for one move. */
+  const pace = 0.62;
+  let plan = fetch('trust', 'slips');
+  let clock = 0;
+  let last = 0;
+  let playing = false;
+  let finish: () => void = () => {};
+
+  defineLab(
+    'surprise',
+    (f) => {
+      const dt = Math.max(0, Math.min(0.05, f.t - last));
+      last = f.t;
+      const { moments, asks, end } = plan;
+      if (playing) {
+        clock += dt / pace;
+        if (clock >= moments.length - (end === 'stuck' ? 0 : 1)) finish();
+      }
+      const i = Math.min(moments.length - 1, Math.floor(clock));
+      const next = moments[i + 1] ?? moments[i]!;
+      const asked = asks.get(i + 1);
+      const over = !playing && clock > 0;
+      const say = over && end === 'told' ? 'No cup there!' : over && end !== 'stuck' ? 'Done!' : asked === undefined ? '' : asked ? 'Do I have it? Yes!' : 'Do I have it? No.';
+      drawFetch(f, moments[i]!, next, playing ? (clock - i) / 0.85 : 1, say);
+      const tries = moments.slice(0, i + 2).filter((m, j, all) => j > 0 && m.hand === 'closed' && all[j - 1]!.hand === 'open').length;
+      f.out('tries', String(clock ? tries : 0));
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const result = root.querySelector<HTMLElement>('[data-out="result"]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+        const chosen = (name: string) => root.querySelector<HTMLButtonElement>(`[data-seg="${name}"] [aria-pressed="true"]`)!.value;
+        const show = (short: string, long: string, tone = '') => {
+          result.textContent = short;
+          result.dataset.tone = tone;
+          say.textContent = long;
+        };
+        const ready = () => {
+          plan = fetch(chosen('care') as Care, chosen('surprise') as Surprise);
+          clock = 0;
+          playing = false;
+        };
+        const start = () => {
+          ready();
+          playing = true;
+          show('…', 'Running…');
+          if (reducedMotion()) finish();
+          redraw();
+        };
+        finish = () => {
+          playing = false;
+          clock = plan.moments.length - 1;
+          show(...results[plan.end], plan.end === 'cup' || plan.end === 'told' ? 'good' : 'bad');
+        };
+        root.addEventListener('choice', start);
+        go.addEventListener('click', () => {
+          used();
+          start();
+        });
+        last = 0;
+        ready();
+        show('…', 'The cup is wet, and it will slip once. This plan doesn\'t check anything. Run it.');
+      },
+    },
+  );
+</script>

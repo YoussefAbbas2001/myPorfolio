@@ -1,0 +1,144 @@
+---
+title: "Breaking a problem down"
+summary: "\"Bring me the cup\" is one sentence for you and a knot for a robot. Pull it into a flowchart, one question and one action at a time, and watch a robot follow it."
+minutes: 12
+updated: 2026-12-24
+goals:
+  - "Cut any big task until every piece is small enough for a machine"
+  - "Draw a plan as a flowchart, with questions, actions and a way back"
+  - "Find the case that breaks your plan before your robot does"
+videos:
+  - title: "Flowcharts and problem solving"
+    url: https://www.youtube.com/watch?v=oMjgf7bB9tk
+sources:
+  - title: "Arduino: the while loop, the arrow that goes back"
+    url: https://docs.arduino.cc/language-reference/en/structure/control-structure/while/
+  - title: "Arduino: a while loop that waits for a sensor, with a circuit to build"
+    url: https://docs.arduino.cc/built-in-examples/control-structures/WhileStatementConditional/
+---
+
+## Bring me the cup
+
+Your robot has wheels, an arm and a hand. Here are four clear orders. Run them, and look closely at what comes back.
+
+<LiteralLab />
+
+It did the whole list, and it did it perfectly. The mistake was in the list.
+
+A person fills in what you forgot. A robot can't. **It does what you say, not what you mean.** So before you can write a program, you have to find every step, even the ones that are too obvious to say.
+
+<Check id="who-is-wrong" />
+
+## Is this small enough?
+
+You don't find all the steps by thinking harder. You find them by asking one question about every piece: *is this small enough?*
+
+A piece is small enough when it is **one move** or **one question**. If it isn't, cut it, and ask again about each part.
+
+<KnotLab />
+
+Four cuts, and nothing is left that a motor or a sensor can't do. You never had to hold the whole problem in your head.
+
+Look at the last piece again. "Go to the sofa" is "Go to the table" with another goal. When you meet a piece that you have already solved, don't solve it twice. In a program, that is a **function**.
+
+<Check id="small-enough" />
+
+## Three shapes are enough
+
+"Pick up the cup" became a list: lower, close, lift. "Go to the table" can't be a list, because you don't know what stands in the way. The robot has to *ask* on its way.
+
+For that you draw a **flowchart**. It has three pieces:
+
+<Table>
+
+| Shape | It means | On the robot |
+| --- | --- | --- |
+| **Box** | Do something | A motor moves |
+| **Diamond** | Ask something. The answer is yes or no | A sensor looks |
+| **Arrow** | What comes next | The next line of the program |
+
+</Table>
+
+The most important arrow is the one that goes back to the top. With it, the robot asks again after every step, and a chart of five shapes can drive through a whole house.
+
+## Build it and run it
+
+Here is the chart for "Go to the table". One part of it is wrong. Repair it in Room 1, then try the same chart in the other rooms.
+
+<ChartLab />
+
+If you put "turn right" at the wall, Room 1 works and Room 2 doesn't. The robot is fine. The *plan* only knew one kind of corner.
+
+<details>
+<summary>Show a chart that works in all four rooms</summary>
+
+At a wall, ask one more question: **is the right side free?** If yes, turn right. If no, turn left. Everything else stays the same.
+
+In a dead end it turns left twice, and then the way out is in front of it. Nobody wrote a rule for dead ends. It comes for free, because the robot asks again after each turn.
+
+</details>
+
+That is how real programs grow. They start with a simple plan, meet a case that breaks it, and get one more question. So **look for that case yourself**: the other corner, the dead end, the start that looks the wrong way.
+
+<Note title="This chart is good, but it is not clever">
+
+It drives straight on until it meets a wall, so it can pass a side door and never see it. In a big house with many doors it could miss the table. A robot vacuum or a self-driving car keeps a map and searches for a path in it. That plan is longer, and it is made of the same three shapes.
+
+</Note>
+
+<Check id="why-lost" />
+
+## Did it work?
+
+Now the robot is at the table: lower, close, lift. This time the cup is wet.
+
+<SurpriseLab />
+
+Every move can fail. So after an important one, ask: **did it work?** And when the answer sends the robot back to try again, give it a way out too. Without one, a small problem becomes a robot that never stops.
+
+<Rule title="A plan in three sentences">
+
+Cut it until every piece is small. Ask yes or no. Check that it worked, and know when to stop.
+
+</Rule>
+
+<Check id="way-out" />
+
+## Your drawing is already a program
+
+Look at the code under the room again while the robot drives. The light is in the chart and in the code at the same moment, because they are the same thing:
+
+<Table>
+
+| In the chart | In the program |
+| --- | --- |
+| Box | A command: `turnRight();` |
+| Diamond | `if (wallAhead())` |
+| Arrow back to the top | `while (...)` |
+| A piece that you use twice | A function: `goTo(sofa);` |
+
+</Table>
+
+So draw first. A wrong arrow on paper costs you a second. The same mistake in a finished program can cost an evening.
+
+When your code becomes a knot, stop typing. Go back to the paper, find the piece that is still too big, and cut it.
+
+## Try it on your own robot
+
+Take one thing that you want your robot to do, and a sheet of paper:
+
+1. Write the task as **one sentence**.
+2. **Cut** it until every piece is one move or one question.
+3. Draw the pieces that depend on the world as a **flowchart**.
+4. Be the robot. Put your finger on the top and **follow the arrows** through a real room, and do only what they say.
+5. Look for a room, a start or an accident that **breaks** it. Add one question.
+
+Step 4 feels silly, and it finds more mistakes than any other.
+
+## Where to go next
+
+- **Look at what each piece needs.** Every question needs a sensor and every move needs a motor. That is the beginning of a parts list: [From requirements to parts](/learn/robotics/from-requirements-to-parts/).
+- **See where the pieces run:** [The anatomy of a robot](/learn/robotics/anatomy-of-a-robot/).
+- **Write them down as code:** [Programming and tools](/learn/robotics/programming/).
+
+A big problem is only a knot of small ones. **Cut, ask, check.**
