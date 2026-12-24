@@ -6,6 +6,7 @@ import '@fontsource-variable/atkinson-hyperlegible-mono';
 import '@/styles/global.css';
 import '@/styles/robotics.css';
 import BaseHead from '@/components/BaseHead.astro';
+import Icon from '@/components/Icon.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
 import AdminBar, { type EditTarget } from '@/components/AdminBar.astro';
 import { site } from '@/config/site';
@@ -36,10 +37,10 @@ const { title, description, module, topic, image, modifiedTime, edit, noindex } 
     <a href="#main" class="skip">Skip to content</a>
     <header class="bar">
       <div class="bar__in r-wrap">
-        <a class="bar__home" href={url(roboticsPath())}>Robotics reference</a>
+        <a class="bar__home" href={url(roboticsPath())}><Icon name="robot" size={22} /> Robotics reference</a>
         <nav aria-label="Reference">
-          <a href={`${url(roboticsPath())}#topics`}>All topics</a>
-          <a class="bar__site" href={url('/')}>{site.name}</a>
+          <a href={`${url(roboticsPath())}#topics`}><Icon name="list" size={18} /> All topics</a>
+          <a class="bar__site" href={url('/')}><Icon name="home" size={18} /> {site.name}</a>
           <ThemeToggle />
         </nav>
       </div>
@@ -84,6 +85,15 @@ const { title, description, module, topic, image, modifiedTime, edit, noindex } 
     color: inherit;
     text-decoration: none;
   }
+  .bar__home,
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .bar__home :global(svg) {
+    color: var(--r-signal);
+  }
   .bar__home {
     font-family: var(--r-display);
     font-stretch: 112%;
@@ -103,7 +113,7 @@ const { title, description, module, topic, image, modifiedTime, edit, noindex } 
     text-underline-offset: 0.25em;
   }
   @media (max-width: 640px) {
-    .bar__site {
+    nav .bar__site {
       display: none;
     }
   }

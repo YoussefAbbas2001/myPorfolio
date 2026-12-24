@@ -37,7 +37,7 @@ const editLinks = [
       /* Only shown in a browser that is signed in to /admin. */
       editLinks.map((l) => (
         <a class="m-btn m-btn--text" href={l.href} data-admin-only hidden data-astro-reload>
-          {l.label}
+          <GIcon name="pen" size={18} /> {l.label}
         </a>
       ))
     }
@@ -49,7 +49,7 @@ const editLinks = [
         <a class:list={['ce__next', !nextReady && 'is-soon']} href={nextReady ? url(guidePath(lang, next.slug)) : url(guidePath(lang)) + '#path'}>
           <span class="ce__kicker">{nextReady ? t.next : t.nextSoon}</span>
           <span class="ce__title">
-            <span class="ce__num g-num">{formatNumber(lang, next.number)}</span>
+            <span class="ce__num"><GIcon name={next.text[lang].data.icon} size={18} /></span>
             {next.text[lang].data.title}
           </span>
           <span class="ce__summary">{next.text[lang].data.summary}</span>
@@ -141,7 +141,9 @@ const editLinks = [
     line-height: 1.3;
   }
   .ce__num {
-    font-variation-settings: 'HEXP' 60;
+    display: inline-block;
+    margin-inline-end: 0.3rem;
+    vertical-align: -0.1em;
     opacity: 0.6;
   }
   .ce__summary {

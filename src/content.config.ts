@@ -18,6 +18,7 @@ import {
 import { normalizePartialDate } from './utils/dates';
 import { chapterProblem } from './lib/books/progress';
 import course from './data/egx-course.json';
+import { iconSet, type IconName } from './config/icon-set';
 import { robotParts } from './lib/robotics/outline';
 import { withoutBlankFields } from './lib/content/blank-fields';
 
@@ -115,6 +116,8 @@ const egxGuide = defineCollection({
     description: z.string().max(200),
     part: z.number().int().min(1).max(course.en.parts.length),
     chapter: z.number().int().positive(),
+    /** A name from config/icon-set.ts that stands for the chapter's idea. */
+    icon: z.enum(Object.keys(iconSet) as [IconName, ...IconName[]]).default('book'),
     minutes: z.number().int().positive(),
     /** "By the end, you'll be able to…" bullets shown in the chapter header. */
     objectives: z.array(z.string()).min(1),

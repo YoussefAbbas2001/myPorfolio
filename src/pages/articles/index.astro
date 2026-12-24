@@ -13,6 +13,7 @@ const copy = pageCopy('articles');
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-page pt-16 pb-10 sm:pt-24">
     <div class="page-header">
+      <Icon name="doc" size={28} class="title-icon" />
       <h1 class="page-title">{copy.heading}</h1>
       <p class="page-intro">{copy.intro}</p>
       <a href={url('/rss.xml')} class="btn btn-ghost mt-5 !px-3" title="Subscribe via RSS"><Icon name="rss" size={16} /> Subscribe via RSS</a>
@@ -34,7 +35,7 @@ const copy = pageCopy('articles');
         <div class="mt-4 flex flex-wrap justify-center gap-2">
           {tags.map((t) => (
             <a href={url(`/articles/tags/${t.slug}`)} class="chip transition hover:border-zinc-400 hover:text-zinc-900 dark:hover:border-zinc-600 dark:hover:text-zinc-100">
-              #{t.tag} <span class="ml-1 opacity-60">{t.count}</span>
+              <Icon name="tag" size={12} class="mr-1" /> {t.tag} <span class="ml-1 opacity-60">{t.count}</span>
             </a>
           ))}
         </div>

@@ -1,7 +1,7 @@
 import data from './interests.json';
 
 export interface Interest {
-  /** Icon name from components/Icon.astro: chart, book, globe, users, terminal, robot, play, ... */
+  /** Icon name from config/icon-set.ts: chart, book, globe, users, terminal, robot, ... */
   icon: string;
   title: string;
   text: string;

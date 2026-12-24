@@ -1,5 +1,6 @@
 ---
 /** A chapter's words in one row above its text. A tap opens the meaning. */
+import GIcon from './GIcon.astro';
 import { type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
 import type { Chapter } from '@/utils/egx';
@@ -15,7 +16,7 @@ const { words } = chapter.practice[lang];
 {
   words.length > 0 && (
     <section class="kw">
-      <h2>{ui[lang].keyWords}</h2>
+      <h2><GIcon name="key" size={17} /> {ui[lang].keyWords}</h2>
       <ul>
         {words.map((w) => (
           <li>
@@ -39,6 +40,9 @@ const { words } = chapter.practice[lang];
     margin-bottom: 2rem;
   }
   .kw h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     margin: 0;
     font-size: 0.9rem;
     font-weight: 600;

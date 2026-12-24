@@ -1,6 +1,8 @@
 import data from './skills.json';
 
 export interface SkillGroup {
+  /** Icon name from config/icon-set.ts. */
+  icon?: string;
   title: string;
   items: string[];
 }

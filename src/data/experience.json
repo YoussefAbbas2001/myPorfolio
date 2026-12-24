@@ -1,14 +1,17 @@
 {
   "highlights": [
     {
+      "icon": "calendar",
       "value": "3+",
       "label": "years building AI, robotics & video systems"
     },
     {
+      "icon": "brain",
       "value": "8",
       "label": "AI models I've helped train or deploy"
     },
     {
+      "icon": "robot",
       "value": "6",
       "label": "robotics systems I've participated in building"
     }

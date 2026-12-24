@@ -198,6 +198,8 @@ Every page is centered and symmetrical, in all three designs (portfolio, EGX gui
   other side: facts, links and key words go in the page itself, as one compact row or list.
 - **Extra detail opens on click.** Use `<details class="fold">` with a `chevronDown` icon in a `data-chevron` element, and leave the first one open.
 - **Little decoration.** One thin border at most, no shadows on cards, and no small label above a heading that says the same thing.
+- **Icons** say what a thing is before it is read. One meaning has one icon everywhere: the drawings are in `config/icon-set.ts`, and which one stands
+  for what is in `config/icons.ts` (or in the entry's own data). They always stand beside words, in the colour of the text or the accent. See ADR 0015.
 - **Running text, code, tables and form fields** stay aligned to the start of the line (the right side in Arabic), inside a centered column.
 
 ## 7. Guarding the design (fitness functions)
@@ -244,3 +246,4 @@ significant change.
 | [0012](adr/0012-robotics-reference-topics-that-stand-alone.md) | The robotics reference is made of topics that stand alone |
 | [0013](adr/0013-centered-symmetrical-pages.md) | Every page is centered and symmetrical |
 | [0014](adr/0014-index-and-full-width-text.md) | A slim index, full-width text, and details that open on click |
+| [0015](adr/0015-one-icon-per-meaning.md) | One icon set, and one icon per meaning |

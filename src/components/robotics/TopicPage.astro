@@ -7,6 +7,7 @@ import Quiz from './Quiz.astro';
 import { topicComponents } from './mdx';
 import type { OutlineModule, OutlineTopic } from '@/lib/robotics/outline';
 import type { Practice } from '@/lib/robotics/practice';
+import { partIcons } from '@/config/icons';
 import { formatDate, toEmbedUrl, url } from '@/utils';
 import { roboticsPath, type TopicEntry } from '@/utils/robotics';
 
@@ -29,19 +30,19 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   <article>
     <header class="th r-wrap">
       <div>
-        <a class="th__module" href={url(roboticsPath(module.slug))}>{module.title}</a>
+        <a class="th__module" href={url(roboticsPath(module.slug))}><Icon name={partIcons[module.part]} size={20} /> {module.title}</a>
         <h1 class="r-title">{data.title}</h1>
         <p class="th__lead">{data.summary}</p>
         <div class="th__meta">
-          <button type="button" class="r-btn r-btn--main" data-share={data.title}><Icon name="share" /> <span>Send this topic</span></button>
-          <span>{data.minutes} min read</span>
-          <span>Updated {formatDate(data.updated, 'short')}</span>
-          {data.presenter && <span>By {data.presenter.link ? <a href={data.presenter.link}>{data.presenter.name}</a> : data.presenter.name}</span>}
+          <button type="button" class="r-btn r-btn--main" data-share={data.title}><Icon name="send" /> <span>Send this topic</span></button>
+          <span class="th__fact"><Icon name="clock" /> {data.minutes} min read</span>
+          <span class="th__fact"><Icon name="calendar" /> Updated {formatDate(data.updated, 'short')}</span>
+          {data.presenter && <span class="th__fact"><Icon name="user" /> <span>By {data.presenter.link ? <a href={data.presenter.link}>{data.presenter.name}</a> : data.presenter.name}</span></span>}
         </div>
       </div>
       <div class="th__goals">
-        <p>After this you can</p>
-        <ul class="cards" style={`--wide:${data.goals.length === 4 ? 4 : Math.min(3, data.goals.length)}`}>{data.goals.map((g) => <li>{g}</li>)}</ul>
+        <p class="th__fact"><Icon name="target" size={20} /> After this you can</p>
+        <ul class="cards" style={`--wide:${data.goals.length === 4 ? 4 : Math.min(3, data.goals.length)}`}>{data.goals.map((g) => <li><Icon name="check" size={20} /> {g}</li>)}</ul>
       </div>
     </header>
 
@@ -72,17 +73,18 @@ const [previous, next] = [written[at - 1], written[at + 1]];
           {
             (data.videos.length > 0 || data.sources.length > 0) && (
               <section>
+                <Icon name="bookOpen" size={28} />
                 <h2 class="r-title">Go deeper</h2>
                 <ul class="end__links">
-                  {[...data.videos, ...data.sources].map((s) => <li><a href={s.url} target="_blank" rel="noopener">{s.title}</a></li>)}
+                  {[...data.videos.map((v) => ({ ...v, icon: 'play' })), ...data.sources.map((s) => ({ ...s, icon: 'link' }))].map((s) => <li><a href={s.url} target="_blank" rel="noopener"><Icon name={s.icon} /> {s.title}</a></li>)}
                 </ul>
               </section>
             )
           }
           <div class="end__nav">
             <button type="button" class="r-btn" data-done><Icon name="check" /> <span>Mark as read</span></button>
-            {previous && <a class="r-btn" href={url(roboticsPath(previous.slug))}>Previous: {previous.title}</a>}
-            {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next: {next.title}</a>}
+            {previous && <a class="r-btn" href={url(roboticsPath(previous.slug))}><Icon name="arrowLeft" /> Previous: {previous.title}</a>}
+            {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next: {next.title} <Icon name="arrowRight" /></a>}
           </div>
         </div>
       </div>
@@ -98,6 +100,9 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     padding-block: clamp(1.5rem, 5vh, 4rem) clamp(2.5rem, 6vh, 4.5rem);
   }
   .th__module {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     color: var(--r-signal);
     font-weight: 600;
     text-underline-offset: 0.25em;
@@ -124,6 +129,14 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     gap: 0.7rem 1.5rem;
     color: var(--r-ink-2);
   }
+  .th__fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .th__fact > :global(svg) {
+    color: var(--r-signal);
+  }
   .th__meta a {
     text-decoration: underline;
   }
@@ -142,6 +155,10 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     padding: 0;
     list-style: none;
     color: var(--r-ink-2);
+  }
+  .th__goals li :global(svg) {
+    margin: 0 auto 0.4rem;
+    color: var(--r-good);
   }
   .th__goals li {
     padding: 1rem 1.2rem;
@@ -218,6 +235,10 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .end > section {
     text-align: center;
   }
+  .end > section > :global(svg) {
+    margin: 0 auto 0.6rem;
+    color: var(--r-signal);
+  }
   .end h2 {
     font-size: 1.7rem;
   }
@@ -231,6 +252,9 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     margin: 0.5rem 0;
   }
   .end__links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     color: var(--r-measure);
     text-decoration: underline;
     text-underline-offset: 0.2em;

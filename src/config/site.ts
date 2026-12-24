@@ -24,7 +24,7 @@ export interface NavLink {
   href: string;
   /** One line shown under the label in dropdown menus. */
   description?: string;
-  /** Icon shown in dropdown menus (a name from components/Icon.astro). */
+  /** Icon shown beside the link (a name from config/icon-set.ts). */
   icon?: string;
   /** Small heading above the link in dropdown menus, e.g. "Courses". Links next to each other share one. */
   section?: string;
@@ -33,6 +33,7 @@ export interface NavLink {
 }
 export interface NavGroup {
   label: string;
+  icon?: string;
   /** One line shown at the top of the dropdown. */
   description?: string;
   children: NavLink[];

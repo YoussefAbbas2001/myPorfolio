@@ -1,4 +1,5 @@
 ---
+import { categoryIcons } from '@/config/icons';
 import { projectCategories } from '@/config/site';
 import { url, type WorkEntry } from '@/utils';
 import Icon from './Icon.astro';
@@ -16,7 +17,7 @@ const { title, summary, category, stack, period, type, video, links } = project.
   <div class="flex flex-1 flex-col p-6">
   <div class="mb-3 flex items-center justify-between gap-3 text-xs text-zinc-500">
     <span class="flex items-center gap-2">
-      <span class="font-medium text-accent-600 dark:text-accent-400">{projectCategories[category]}</span>
+      <span class="inline-flex items-center gap-1.5 font-medium text-accent-600 dark:text-accent-400"><Icon name={categoryIcons[category]} size={15} /> {projectCategories[category]}</span>
       {type === 'Freelance' && <span class="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">Freelance</span>}
     </span>
     <span class="flex items-center gap-2">
@@ -32,7 +33,7 @@ const { title, summary, category, stack, period, type, video, links } = project.
   </h3>
   <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{summary}</p>
   <div class="mt-auto flex items-end justify-between gap-3 pt-4 text-xs text-zinc-500">
-    <span>{stack.slice(0, 3).join(' · ')}</span>
+    <span class="flex min-w-0 items-center gap-1.5"><Icon name="layers" size={14} class="text-zinc-400" /> {stack.slice(0, 3).join(' · ')}</span>
     <span class="text-zinc-400">
       <Icon name="arrowUpRight" size={16} class="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-zinc-100" />
     </span>

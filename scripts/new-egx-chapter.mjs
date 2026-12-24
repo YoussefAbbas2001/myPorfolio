@@ -87,6 +87,7 @@ summary: ${c.summary}
 description: '${c.description}'
 part: 4 # 1 to 4, the names are in src/data/egx-course.json
 chapter: ${chapter}
+icon: book
 minutes: 15
 objectives:
   - ${c.objective}

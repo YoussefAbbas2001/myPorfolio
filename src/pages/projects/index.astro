@@ -1,7 +1,9 @@
 ---
 import { pageCopy } from '@/data/pages';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
+import { categoryIcons } from '@/config/icons';
 import { projectCategories, type ProjectCategory } from '@/config/site';
 import { getProjects } from '@/utils';
 
@@ -9,23 +11,24 @@ const projects = await getProjects();
 const counts = projects.reduce<Record<string, number>>((acc, p) => ((acc[p.data.category] = (acc[p.data.category] ?? 0) + 1), acc), {});
 const categories = (Object.keys(projectCategories) as ProjectCategory[]).filter((c) => counts[c]);
 const filterBtn =
-  'rounded-full border px-3 py-1.5 text-sm transition border-zinc-200 text-zinc-600 hover:border-zinc-400 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
+  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition border-zinc-200 text-zinc-600 hover:border-zinc-400 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:border-zinc-800 dark:text-zinc-400 dark:hover:border-zinc-600 dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
 const copy = pageCopy('projects');
 ---
 
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
+    <Icon name="folder" size={28} class="title-icon" />
     <h1 class="page-title">{copy.heading}</h1>
     <p class="page-intro">{copy.intro}</p>
     </div>
 
     <div class="mt-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter projects by category" data-filters>
-      <button type="button" class={filterBtn} data-filter="all" aria-pressed="true">All <span class="opacity-60">{projects.length}</span></button>
+      <button type="button" class={filterBtn} data-filter="all" aria-pressed="true"><Icon name="layers" size={15} /> All <span class="opacity-60">{projects.length}</span></button>
       {
         categories.map((c) => (
           <button type="button" class={filterBtn} data-filter={c} aria-pressed="false">
-            {projectCategories[c]} <span class="opacity-60">{counts[c]}</span>
+            <Icon name={categoryIcons[c]} size={15} /> {projectCategories[c]} <span class="opacity-60">{counts[c]}</span>
           </button>
         ))
       }

@@ -12,6 +12,7 @@ const copy = pageCopy('labs');
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
+      <Icon name="flask" size={28} class="title-icon" />
       <h1 class="page-title">{copy.heading}</h1>
       <p class="page-intro">{copy.intro}</p>
     </div>
@@ -19,7 +20,8 @@ const copy = pageCopy('labs');
 
   <section class="container-wide mb-10">
     <a href={url('/learn/egx')} class="card card-hover flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:justify-between sm:text-start">
-      <div>
+      <span class="icon-tile"><Icon name="chart" size={20} /></span>
+      <div class="flex-1">
         <p class="text-sm text-zinc-500">New, in English and العربية</p>
         <h2 class="mt-1 text-xl font-semibold tracking-tight">EGX, simply (البورصة ببساطة)</h2>
         <p class="mt-2 max-w-2xl text-zinc-600 dark:text-zinc-400">

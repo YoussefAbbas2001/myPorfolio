@@ -14,4 +14,4 @@ export interface ExperienceItem {
 /** Content lives in experience.json, editable in the admin at /admin. */
 export const experience: ExperienceItem[] = data.items;
 export const education: { school: string; degree: string; detail: string; year: string; logo?: string } = data.education;
-export const highlights: { value: string; label: string }[] = data.highlights;
+export const highlights: { icon?: string; value: string; label: string }[] = data.highlights;

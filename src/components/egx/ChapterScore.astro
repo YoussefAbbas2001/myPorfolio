@@ -1,5 +1,6 @@
 ---
 /** A live score of the questions in a chapter's text. It sits under the chapter's index, so it stays in view. */
+import GIcon from './GIcon.astro';
 import { type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
 import type { Chapter } from '@/utils/egx';
@@ -17,7 +18,7 @@ const total = checks.length + sorts.length + orders.length;
 {
   total > 0 && (
     <section class="sc" data-score-panel data-slug={chapter.slug} data-total={total} data-line={t.scoreLine}>
-      <h2>{t.yourScore}</h2>
+      <h2><GIcon name="target" size={16} /> {t.yourScore}</h2>
       <div class="sc__pips" aria-hidden="true">
         {Array.from({ length: total }, () => (
           <span />
@@ -35,6 +36,9 @@ const total = checks.length + sorts.length + orders.length;
     border-top: 1px solid var(--g-outline);
   }
   .sc h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
     margin: 0 0 0.6rem;
     font-size: 0.85rem;
     font-weight: 600;

@@ -103,7 +103,7 @@ export interface RelatedLink {
   href: string;
   title: string;
   summary: string;
-  kind: string;
+  kind: 'Project' | 'Lab' | 'Article' | 'Interactive guide';
 }
 
 /** Turn "/labs/ml-from-scratch" into a link card. A path that doesn't exist fails the build. */

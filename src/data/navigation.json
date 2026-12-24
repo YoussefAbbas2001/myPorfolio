@@ -2,18 +2,22 @@
   "items": [
     {
       "label": "About",
+      "icon": "user",
       "href": "/about"
     },
     {
       "label": "Projects",
+      "icon": "folder",
       "href": "/projects"
     },
     {
       "label": "Publications",
+      "icon": "microscope",
       "href": "/publications"
     },
     {
       "label": "Knowledge",
+      "icon": "library",
       "description": "My archive: what I've read and studied",
       "children": [
         {
@@ -32,7 +36,7 @@
         {
           "label": "Courses taken",
           "href": "/courses",
-          "icon": "play",
+          "icon": "graduation",
           "description": "Courses and lectures I've completed or am following",
           "collection": "courses"
         }
@@ -40,6 +44,7 @@
     },
     {
       "label": "Teaching",
+      "icon": "teach",
       "description": "Courses, labs and articles I make for you",
       "children": [
         {

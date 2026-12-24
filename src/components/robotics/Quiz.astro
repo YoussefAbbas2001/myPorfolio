@@ -1,5 +1,6 @@
 ---
 /** The quiz at the end of a topic, one question at a time. Added by the page when practice.yaml has a "quiz" list. */
+import Icon from '@/components/Icon.astro';
 import type { Question } from '@/lib/robotics/practice';
 interface Props {
   questions: Question[];
@@ -8,10 +9,11 @@ const { questions } = Astro.props;
 ---
 
 <section class="qz" data-quiz data-questions={JSON.stringify(questions)} aria-labelledby="quiz-title">
+  <Icon name="listChecks" size={28} class="qz__icon" />
   <h2 class="r-title" id="quiz-title">Test yourself</h2>
   <div data-intro>
     <p>{questions.length} questions. You see why after each answer.</p>
-    <button type="button" class="r-btn r-btn--main" data-start>Start the quiz</button>
+    <button type="button" class="r-btn r-btn--main" data-start><Icon name="play" /> Start the quiz</button>
   </div>
   <div data-stage hidden>
     <ol class="qz__dots" aria-hidden="true">{questions.map(() => <li></li>)}</ol>
@@ -23,7 +25,7 @@ const { questions } = Astro.props;
   <div data-result hidden>
     <p class="qz__score r-title" data-score tabindex="-1"></p>
     <p data-message></p>
-    <button type="button" class="r-btn" data-again>Try again</button>
+    <button type="button" class="r-btn" data-again><Icon name="reset" /> Try again</button>
   </div>
 </section>
 
@@ -34,6 +36,10 @@ const { questions } = Astro.props;
     background: var(--r-surface);
     font-size: 1.1rem;
     line-height: 1.55;
+  }
+  .qz :global(.qz__icon) {
+    margin: 0 auto 0.6rem;
+    color: var(--r-signal);
   }
   h2 {
     font-size: 1.7rem;

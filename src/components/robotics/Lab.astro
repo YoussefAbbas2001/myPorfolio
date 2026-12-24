@@ -3,6 +3,7 @@
  * The frame of an interactive figure: a canvas on one side, its controls and results on the other.
  * The drawing is in the figure's own file in labs/, through defineLab (src/lib/robotics/lab.ts).
  */
+import Icon from '@/components/Icon.astro';
 interface Props {
   /** The figure's name: used by defineLab and by the statistics. */
   id: string;
@@ -22,7 +23,7 @@ const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props
 
 <figure class="lab" data-lab={id} {...rest}>
   <figcaption>
-    <h3>{title}</h3>
+    <h3><Icon name="sliders" size={20} /> {title}</h3>
     <p>{hint}</p>
   </figcaption>
   <div class="lab__body">
@@ -51,9 +52,16 @@ const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props
     text-align: center;
   }
   h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
     margin: 0;
     font-size: 1.2rem;
     font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
   }
   figcaption p {
     margin: 0.25rem auto 0;

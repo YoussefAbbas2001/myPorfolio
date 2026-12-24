@@ -1,5 +1,6 @@
 ---
 /** One question in the middle of the text: <Check id="…" />, from the "checks" list of the topic's practice.yaml. */
+import Icon from '@/components/Icon.astro';
 import { topicOfPage } from '@/utils/robotics';
 interface Props {
   id: string;
@@ -11,7 +12,7 @@ if (!q) throw new Error(`Robotics reference: <Check id="${id}"> is not in the "c
 ---
 
 <section class="ck" data-check={id} data-correct={q.correct} aria-label="Check yourself">
-  <p class="ck__q">{q.q}</p>
+  <p class="ck__q"><Icon name="help" size={22} /> {q.q}</p>
   <div class="r-options">
     {q.options.map((o, i) => <button type="button" class="r-option" value={i + 1}>{o}</button>)}
   </div>
@@ -27,9 +28,15 @@ if (!q) throw new Error(`Robotics reference: <Check id="${id}"> is not in the "c
     font-size: 1.05rem;
   }
   .ck__q {
+    display: flex;
+    gap: 0.6rem;
     margin: 0 0 0.9rem;
     font-weight: 700;
     line-height: 1.45;
+  }
+  .ck__q :global(svg) {
+    margin-top: 0.1em;
+    color: var(--r-signal);
   }
   .ck__why {
     margin: 0.9rem 0 0;

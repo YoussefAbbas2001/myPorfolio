@@ -1,4 +1,5 @@
 ---
+import { categoryIcons } from '@/config/icons';
 import { projectCategories } from '@/config/site';
 import { Image } from 'astro:assets';
 import { url, type WorkEntry } from '@/utils';
@@ -14,13 +15,13 @@ const { cover, coverAlt, category, stack, title } = project.data;
 
 // A designed cover is generated for projects without an image, themed by category.
 const themes = {
-  ai: { from: 'from-emerald-500', to: 'to-cyan-600', icon: 'scan' },
-  robotics: { from: 'from-indigo-500', to: 'to-violet-700', icon: 'robot' },
-  video: { from: 'from-fuchsia-500', to: 'to-indigo-700', icon: 'play' },
-  simulation: { from: 'from-amber-500', to: 'to-rose-600', icon: 'plane' },
-  embedded: { from: 'from-sky-500', to: 'to-blue-700', icon: 'chip' },
-  networking: { from: 'from-teal-500', to: 'to-blue-700', icon: 'network' },
-  tools: { from: 'from-zinc-600', to: 'to-slate-900', icon: 'terminal' },
+  ai: { from: 'from-emerald-500', to: 'to-cyan-600' },
+  robotics: { from: 'from-indigo-500', to: 'to-violet-700' },
+  video: { from: 'from-fuchsia-500', to: 'to-indigo-700' },
+  simulation: { from: 'from-amber-500', to: 'to-rose-600' },
+  embedded: { from: 'from-sky-500', to: 'to-blue-700' },
+  networking: { from: 'from-teal-500', to: 'to-blue-700' },
+  tools: { from: 'from-zinc-600', to: 'to-slate-900' },
 } as const;
 const theme = themes[category];
 // Vary the pattern and angle per project so designed covers don't look identical.
@@ -62,7 +63,7 @@ const iconPos = ['-right-6 -bottom-8', 'right-6 -bottom-12', '-right-10 top-1/2 
         <div class:list={['absolute inset-0 opacity-20', pattern]} />
         <div class="absolute -top-16 -left-16 size-56 rounded-full bg-white/20 blur-3xl" />
         <div class:list={['absolute opacity-25 transition duration-500 group-hover:scale-105 group-hover:opacity-35', iconPos]}>
-          <Icon name={theme.icon} size={200} />
+          <Icon name={categoryIcons[category]} size={200} />
         </div>
         <div class="absolute top-4 left-4 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm">{projectCategories[category]}</div>
         <div class="absolute bottom-4 left-4 right-24 font-mono text-xs leading-relaxed text-white/85">{stack.slice(0, 3).join(' · ')}</div>

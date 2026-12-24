@@ -45,7 +45,7 @@ async function load(): Promise<Chapter[]> {
     };
     for (const l of langs) practiceProblems(p[l].data).forEach((x) => fail(`practice.${l}.yaml: ${x}`));
     parityProblems(p.en.data, p.ar.data).forEach((x) => fail(`practice.en.yaml and practice.ar.yaml don't match. ${x}`));
-    for (const key of ['chapter', 'part', 'draft'] as const) {
+    for (const key of ['chapter', 'part', 'icon', 'draft'] as const) {
       if (text.en.data[key] !== text.ar.data[key]) fail(`"${key}" is different in index.en.mdx and index.ar.mdx`);
     }
     const { chapter, part, draft } = text.en.data;

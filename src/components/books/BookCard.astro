@@ -6,6 +6,7 @@ import ShelfStage from '@/components/ShelfStage.astro';
 import RatingStars from './RatingStars.astro';
 import ReadingProgress from './ReadingProgress.astro';
 import { url } from '@/utils';
+import { statusIcons, topicIcons } from '@/config/icons';
 import { bookShelves } from '@/config/site';
 import { bookDate, progressOf, readingSummary, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
 import { partialDateStart } from '@/utils/dates';
@@ -42,7 +43,10 @@ const year = date?.slice(0, 4);
     <BookCover book={book} eager={eager} shelved />
   </ShelfStage>
   <div class="mt-4 flex flex-1 flex-col text-center">
-    <p class="truncate text-xs font-medium text-accent-600 dark:text-accent-400">{topicLabel(book)}</p>
+    <p class="flex items-center justify-center gap-1.5 text-xs font-medium text-accent-600 dark:text-accent-400">
+      <Icon name={topicIcons[topic]} size={14} />
+      <span class="truncate">{topicLabel(book)}</span>
+    </p>
     <h3 class="mt-1 text-base leading-snug font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
       <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none">
         {title}
@@ -52,8 +56,7 @@ const year = date?.slice(0, 4);
     <div class="mt-auto pt-3">
       <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-zinc-500">
         <span class:list={['inline-flex items-center gap-1.5', status === 'reading' && 'font-medium text-accent-700 dark:text-accent-400']}>
-          {status === 'reading' && <span class="size-1.5 rounded-full bg-accent-500" aria-hidden="true" />}
-          {status === 'finished' && <Icon name="check" size={14} class="text-accent-600 dark:text-accent-400" />}
+          <Icon name={statusIcons[status]} size={14} class:list={[status === 'finished' && 'text-accent-600 dark:text-accent-400']} />
           {status === 'finished' && year ? `Read ${year}` : summary.label}
         </span>
         {status !== 'want' && <RatingStars rating={rating} size={14} />}

@@ -1,6 +1,7 @@
 {
   "groups": [
     {
+      "icon": "brain",
       "title": "AI & Computer Vision",
       "items": [
         "PyTorch",
@@ -16,6 +17,7 @@
       ]
     },
     {
+      "icon": "robot",
       "title": "Robotics",
       "items": [
         "ROS",
@@ -30,6 +32,7 @@
       ]
     },
     {
+      "icon": "code",
       "title": "Languages & Frameworks",
       "items": [
         "Python",
@@ -44,6 +47,7 @@
       ]
     },
     {
+      "icon": "chip",
       "title": "Embedded",
       "items": [
         "STM32",
@@ -57,6 +61,7 @@
       ]
     },
     {
+      "icon": "container",
       "title": "MLOps & Deployment",
       "items": [
         "Docker",

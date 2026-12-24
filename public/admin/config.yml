@@ -615,6 +615,7 @@ collections:
           - { label: 3. Understanding companies, value: 3 }
           - { label: 4. Investing wisely, value: 4 }
       - { name: chapter, label: Chapter number, widget: number, value_type: int, min: 1, i18n: duplicate, hint: 'Two chapters cannot have the same number.' }
+      - { name: icon, label: Icon, widget: select, required: false, i18n: duplicate, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
       - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1, i18n: duplicate }
       - { name: objectives, label: "By the end, you'll be able to…", widget: list, i18n: true, field: { name: objective, label: Point, widget: string, i18n: true } }
       - name: presenter
@@ -1028,6 +1029,7 @@ collections:
             widget: list
             summary: '{{fields.value}} {{fields.label}}'
             fields:
+              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
               - { name: value, label: Number, widget: string }
               - { name: label, label: Label, widget: string }
           - name: items
@@ -1063,6 +1065,7 @@ collections:
             widget: list
             summary: '{{fields.title}}'
             fields:
+              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
               - { name: title, label: Group name, widget: string }
               - { name: items, label: Skills, widget: list }
 
@@ -1081,7 +1084,7 @@ collections:
               - name: icon
                 label: Icon
                 widget: select
-                options: [chart, book, globe, language, users, terminal, heart, robot, chip, play, plane, scan, search, rss, mail]
+                options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail]
               - { name: title, label: Title, widget: string }
               - { name: text, label: Short description, widget: text }
 
@@ -1096,6 +1099,7 @@ collections:
             summary: '{{fields.title}}'
             fields:
               - { name: id, label: ID, widget: string, hint: 'Short unique id, e.g. ai' }
+              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
               - { name: title, label: Group name, widget: string }
               - name: items
                 label: Certificates

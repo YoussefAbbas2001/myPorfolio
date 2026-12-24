@@ -44,11 +44,13 @@ import { url } from '@/utils';
   </section>
 
   <section class="container-page mt-8 sm:mt-12" data-reveal id="experience">
+    <Icon name="briefcase" size={28} class="title-icon" />
     <h2 class="section-title">Experience</h2>
     <div class="mt-8"><ExperienceList items={experience} /></div>
   </section>
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="education">
+    <Icon name="graduation" size={28} class="title-icon" />
     <h2 class="section-title">Education</h2>
     <div class="mx-auto mt-8 flex max-w-5xl items-center gap-4 border-y border-zinc-200 py-5 dark:border-zinc-800">
       <OrgLogo name={education.school} logo={education.logo} size="sm" />
@@ -56,16 +58,22 @@ import { url } from '@/utils';
         <p class="font-semibold text-zinc-900 dark:text-zinc-100">{education.degree}</p>
         <p class="text-sm text-zinc-500">{education.school} · {education.detail}</p>
       </div>
-      <p class="text-sm text-zinc-500">{education.year}</p>
+      <p class="flex items-center gap-1.5 text-sm text-zinc-500"><Icon name="calendar" size={15} /> {education.year}</p>
     </div>
   </section>
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="skills">
+    <Icon name="wrench" size={28} class="title-icon" />
     <h2 class="section-title">Skills</h2>
     <div class="cards mt-10 [--cols:1] [--gap:3rem] [--row-gap:2.5rem] sm:[--cols:2] lg:[--cols:3]">
       {
         skills.map((g) => (
           <div class="text-center">
+            {g.icon && (
+              <span class="icon-tile mb-4">
+                <Icon name={g.icon} size={20} />
+              </span>
+            )}
             <h3 class="font-semibold">{g.title}</h3>
             <p class="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-400">{g.items.join(' · ')}</p>
           </div>
@@ -75,13 +83,14 @@ import { url } from '@/utils';
   </section>
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="beyond-work">
+    <Icon name="heart" size={28} class="title-icon" />
     <h2 class="section-title">{interests.title}</h2>
     <p class="page-intro mx-auto max-w-2xl text-center">{interests.intro}</p>
     <div class="cards mt-10 [--cols:1] [--gap:3rem] sm:[--cols:2] lg:[--cols:3]">
       {
         interests.items.map((i) => (
           <div class="text-center">
-            <span class="inline-flex size-10 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:text-accent-400">
+            <span class="icon-tile">
               <Icon name={i.icon} size={20} />
             </span>
             <h3 class="mt-4 font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">{i.title}</h3>
@@ -93,6 +102,7 @@ import { url } from '@/utils';
   </section>
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="certificates">
+    <Icon name="award" size={28} class="title-icon" />
     <h2 class="section-title mb-8">Certificates</h2>
     <CertificateGallery />
   </section>

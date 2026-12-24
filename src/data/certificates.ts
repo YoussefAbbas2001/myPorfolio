@@ -9,6 +9,8 @@ export interface Certificate {
 
 export interface CertificateGroup {
   id: string;
+  /** Icon name from config/icon-set.ts. */
+  icon?: string;
   title: string;
   items: Certificate[];
 }

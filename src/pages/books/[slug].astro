@@ -8,6 +8,8 @@ import ShareButtons from '@/components/ShareButtons.astro';
 import Icon from '@/components/Icon.astro';
 import ChapterMap from '@/components/books/ChapterMap.astro';
 import ReadingProgress from '@/components/books/ReadingProgress.astro';
+import { kindIcons, shelfIcons, statusIcons, topicIcons } from '@/config/icons';
+import type { IconName } from '@/config/icon-set';
 import { bookStatuses, site } from '@/config/site';
 import { imageSrc, url } from '@/utils';
 import { coverColor, getBooks, isTechBook, progressOf, readingSummary, resolveRelated, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
@@ -38,17 +40,17 @@ const pageUrl = new URL(url(`/books/${book.id}`), Astro.site).href;
 
 const formats = { print: 'Print', ebook: 'E-book', audiobook: 'Audiobook', online: 'Free online book' } as const;
 const facts = [
-  d.status === 'finished' && d.finished && { label: 'Finished', value: formatPartialDate(d.finished) },
-  d.started && { label: 'Started', value: formatPartialDate(d.started) },
-  summary.days && { label: 'Time to read', value: `${summary.days} days` },
-  progress.source === 'chapters' && { label: progress.unitPlural.replace(/^./, (c) => c.toUpperCase()), value: `${progress.read} of ${progress.total} read` },
-  d.pages && { label: 'Pages', value: new Intl.NumberFormat('en-US').format(d.pages) },
-  (d.edition || d.published) && { label: 'Edition', value: [d.edition, d.published].filter(Boolean).join(', ') },
-  d.publisher && { label: 'Publisher', value: d.publisher },
-  d.format && { label: 'Format', value: formats[d.format] },
-  { label: 'Language', value: d.language },
-  d.isbn && { label: 'ISBN', value: d.isbn },
-].filter((f): f is { label: string; value: string } => !!f);
+  d.status === 'finished' && d.finished && { icon: 'check', label: 'Finished', value: formatPartialDate(d.finished) },
+  d.started && { icon: 'calendar', label: 'Started', value: formatPartialDate(d.started) },
+  summary.days && { icon: 'timer', label: 'Time to read', value: `${summary.days} days` },
+  progress.source === 'chapters' && { icon: 'bookmark', label: progress.unitPlural.replace(/^./, (c) => c.toUpperCase()), value: `${progress.read} of ${progress.total} read` },
+  d.pages && { icon: 'pages', label: 'Pages', value: new Intl.NumberFormat('en-US').format(d.pages) },
+  (d.edition || d.published) && { icon: 'editions', label: 'Edition', value: [d.edition, d.published].filter(Boolean).join(', ') },
+  d.publisher && { icon: 'building', label: 'Publisher', value: d.publisher },
+  d.format && { icon: 'book', label: 'Format', value: formats[d.format] },
+  { icon: 'language', label: 'Language', value: d.language },
+  d.isbn && { icon: 'barcode', label: 'ISBN', value: d.isbn },
+].filter((f): f is { icon: IconName; label: string; value: string } => !!f);
 
 const links = [
   d.links.website && { label: 'Book website', href: d.links.website, icon: 'link' },
@@ -100,10 +102,10 @@ const jsonLd = {
         </div>
         <div>
           <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <a href={url(isTechBook(book) ? `/books?shelf=${shelfOf(book)}` : '/books#beyond-tech')} class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white">{shelfLabel(book)}</a>
-            <span class="rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800">{topicLabel(book)}</span>
-            <span class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
-              {bookStatuses[d.status]}{summary.when && d.status !== 'finished' ? ` ${summary.when}` : ''}
+            <a href={url(isTechBook(book) ? `/books?shelf=${shelfOf(book)}` : '/books#beyond-tech')} class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white"><Icon name={shelfIcons[shelfOf(book)]} size={14} /> {shelfLabel(book)}</a>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800"><Icon name={topicIcons[d.topic]} size={14} /> {topicLabel(book)}</span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
+              <Icon name={statusIcons[d.status]} size={14} /> {bookStatuses[d.status]}{summary.when && d.status !== 'finished' ? ` ${summary.when}` : ''}
             </span>
           </div>
           <h1 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{d.title}</h1>
@@ -147,7 +149,9 @@ const jsonLd = {
       {
         facts.map((f) => (
           <div>
-            <dt class="text-xs text-zinc-500">{f.label}</dt>
+            <dt class="flex items-center justify-center gap-1.5 text-xs text-zinc-500">
+              <Icon name={f.icon} size={14} /> {f.label}
+            </dt>
             <dd class="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{f.value}</dd>
           </div>
         ))
@@ -160,6 +164,7 @@ const jsonLd = {
       {
         d.why && (
           <section aria-labelledby="why" class="mb-16 text-center">
+            <Icon name="help" size={28} class="title-icon" />
             <h2 id="why" class="text-2xl font-semibold tracking-tight">Why I picked it</h2>
             <p class="mx-auto mt-4 max-w-3xl leading-relaxed text-zinc-600 dark:text-zinc-400">{d.why}</p>
           </section>
@@ -169,6 +174,7 @@ const jsonLd = {
       {
         d.takeaways.length > 0 && (
           <section aria-labelledby="learned" class="mt-16 first:mt-0">
+            <Icon name="bulb" size={28} class="title-icon" />
             <h2 id="learned" class="text-center text-2xl font-semibold tracking-tight">What I learned</h2>
             <ul class="cards mt-6 [--cols:1] [--gap:1rem] sm:[--cols:2]">
               {d.takeaways.map((t) => (
@@ -211,12 +217,13 @@ const jsonLd = {
       {
         related.length > 0 && (
           <div class="w-full text-center">
+            <Icon name="link" size={28} class="title-icon" />
             <p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Related work</p>
             <ul class="cards mt-6 [--cols:1] [--gap:1rem] sm:[--cols:2]">
               {related.map((r) => (
                 <li>
                   <a href={url(r.href)} class="card card-hover group block h-full p-5">
-                    <span class="text-xs text-zinc-500">{r.kind}</span>
+                    <span class="mb-1 flex items-center justify-center gap-1.5 text-xs text-zinc-500"><Icon name={kindIcons[r.kind]} size={14} /> {r.kind}</span>
                     <span class="block text-sm font-medium text-zinc-900 group-hover:text-accent-600 dark:text-zinc-100 dark:group-hover:text-accent-400">{r.title}</span>
                     <span class="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-500">{r.summary}</span>
                   </a>
@@ -230,7 +237,7 @@ const jsonLd = {
         d.tags.length > 0 && (
           <div class="flex flex-wrap justify-center gap-1.5">
             {d.tags.map((t) => (
-              <span class="chip">{t}</span>
+              <span class="chip"><Icon name="tag" size={12} class="mr-1" /> {t}</span>
             ))}
           </div>
         )
@@ -248,7 +255,7 @@ const jsonLd = {
               <BookCover book={prev} />
             </div>
             <span class="min-w-0">
-              <span class="text-xs text-zinc-500">Previous</span>
+              <span class="flex items-center gap-1.5 text-xs text-zinc-500"><Icon name="arrowLeft" size={14} /> Previous</span>
               <span class="block truncate font-medium text-zinc-900 dark:text-zinc-100">{prev.data.title}</span>
             </span>
           </a>
@@ -258,7 +265,7 @@ const jsonLd = {
         {next && (
           <a href={url(`/books/${next.id}`)} class="card card-hover group flex min-w-0 items-center justify-end gap-4 p-4 text-right">
             <span class="min-w-0">
-              <span class="text-xs text-zinc-500">Next</span>
+              <span class="flex items-center justify-end gap-1.5 text-xs text-zinc-500">Next <Icon name="arrowRight" size={14} /></span>
               <span class="block truncate font-medium text-zinc-900 dark:text-zinc-100">{next.data.title}</span>
             </span>
             <div class="w-12 shrink-0">

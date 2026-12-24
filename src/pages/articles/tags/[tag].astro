@@ -28,7 +28,8 @@ const copy = pageCopy('articleTag', { tag });
       <Icon name="arrowLeft" size={16} /> All articles
     </a>
     <div class="page-header mt-6">
-      <h1 class="page-title">#{tag}</h1>
+      <Icon name="tag" size={28} class="title-icon" />
+      <h1 class="page-title">{tag}</h1>
       <p class="mt-2 text-zinc-500">{articles.length} {articles.length === 1 ? 'article' : 'articles'}</p>
     </div>
   </section>

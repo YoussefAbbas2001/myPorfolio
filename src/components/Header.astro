@@ -32,6 +32,7 @@ const tab = (active: boolean) => [
           isGroup(item) ? (
             <div class="relative" data-dropdown data-tab data-active={groupActive(item) ? '' : undefined}>
               <button type="button" class:list={tab(groupActive(item))} aria-expanded="false" aria-controls={`nav-menu-${i}`} data-dropdown-button>
+                {item.icon && <Icon name={item.icon} size={16} class="hidden opacity-70 xl:block" />}
                 {item.label}
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="opacity-60 transition-transform duration-200" data-chevron>
                   <path d="m6 9 6 6 6-6" />
@@ -60,6 +61,7 @@ const tab = (active: boolean) => [
             </div>
           ) : (
             <a href={url(item.href)} class:list={tab(isActive(item.href))} aria-current={isActive(item.href) ? 'page' : undefined} data-tab data-active={isActive(item.href) ? '' : undefined}>
+              {item.icon && <Icon name={item.icon} size={16} class="hidden opacity-70 xl:block" />}
               {item.label}
             </a>
           ),
@@ -91,7 +93,10 @@ const tab = (active: boolean) => [
           aria-current={isActive((item as NavLink).href) ? 'page' : undefined}
           class="flex items-center justify-between border-b border-zinc-100 py-4 text-2xl font-semibold tracking-tight text-zinc-900 aria-[current=page]:text-accent-600 dark:border-zinc-800/70 dark:text-zinc-50 dark:aria-[current=page]:text-accent-400"
         >
-          {item.label}
+          <span class="flex items-center gap-3.5">
+            {(item as NavLink).icon && <Icon name={(item as NavLink).icon!} size={22} class="text-accent-600 dark:text-accent-400" />}
+            {item.label}
+          </span>
           <Icon name="arrowRight" size={20} class="text-zinc-400" />
         </a>
       ))
@@ -99,7 +104,10 @@ const tab = (active: boolean) => [
     {
       nav.filter(isGroup).map((group) => (
         <div class="mt-7">
-          <p class="text-sm font-medium text-zinc-500">{group.label}</p>
+          <p class="flex items-center gap-2 text-sm font-medium text-zinc-500">
+            {group.icon && <Icon name={group.icon} size={17} />}
+            {group.label}
+          </p>
           <div class="mt-3 grid grid-cols-3 gap-2.5">
             {group.children.map((child) => (
               <a

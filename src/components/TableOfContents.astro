@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -10,7 +11,7 @@ const items = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3)
 {
   items.length >= 3 && (
     <nav aria-label="On this page" class="text-sm" data-toc>
-      <p class="eyebrow mb-3">On this page</p>
+      <p class="eyebrow mb-3 flex items-center gap-2"><Icon name="list" size={14} /> On this page</p>
       <ul class="space-y-2 border-l border-zinc-200 dark:border-zinc-800">
         {items.map((h) => (
           <li>

@@ -161,6 +161,14 @@ html.dark .astro-code span {
   .section-title {
     @apply text-center text-2xl font-semibold tracking-tight sm:text-3xl;
   }
+  /* The icon above a page or section title: the same one its link in the menu has. */
+  .title-icon {
+    @apply mx-auto mb-3 text-accent-600 dark:text-accent-400;
+  }
+  /* An icon on a tinted square, for lists of things where the icon is what tells them apart. */
+  .icon-tile {
+    @apply inline-flex size-10 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:text-accent-400;
+  }
   /* Vertical rhythm between page sections. */
   .section {
     @apply py-16 sm:py-24;
