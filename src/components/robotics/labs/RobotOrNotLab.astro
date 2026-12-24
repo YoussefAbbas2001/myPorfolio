@@ -1,0 +1,252 @@
+---
+/** Six machines to judge. The answer shows which parts of the loop each one has. */
+type Verdict = 'yes' | 'no' | 'open';
+interface Machine {
+  id: string;
+  name: string;
+  does: string;
+  has: [boolean, boolean, boolean];
+  verdict: Verdict;
+  label: string;
+  why: string;
+}
+const machines: Machine[] = [
+  { id: 'car', name: 'Remote-control car', does: 'Goes where your thumbs tell it to.', has: [false, false, true], verdict: 'no', label: 'Not a robot', why: 'You are its eyes and its brain. It only acts.' },
+  { id: 'vacuum', name: 'Robot vacuum', does: 'Cleans the room while you are out.', has: [true, true, true], verdict: 'yes', label: 'A robot', why: 'It sees the chair, chooses a way around it, and drives. The whole loop, without you.' },
+  { id: 'washer', name: 'Washing machine', does: 'Fills, heats, washes and spins.', has: [true, true, true], verdict: 'no', label: 'Usually not', why: 'It has a small loop for water and heat, but follows one fixed program and handles nothing in the world around it.' },
+  { id: 'door', name: 'Automatic door', does: 'Opens when you walk up to it.', has: [true, true, true], verdict: 'open', label: 'Engineers argue', why: 'It senses you, follows one rule and moves. The loop is there, but it is so simple that most people say no.' },
+  { id: 'arm', name: 'Factory arm', does: 'Welds the same car door all day.', has: [false, true, true], verdict: 'yes', label: 'A robot', why: 'It may feel only its own joints and repeat its moves. Engineers still call it a robot, because you can program it for any job. Many now have cameras too.' },
+  { id: 'drone', name: 'Camera drone', does: 'Hangs still in the wind. You only say where.', has: [true, true, true], verdict: 'yes', label: 'A robot', why: 'You choose the place. It feels every gust and corrects its motors by itself, hundreds of times a second.' },
+];
+const parts = ['Senses', 'Thinks', 'Acts'];
+---
+
+<figure class="rn" data-robot-or-not>
+  <figcaption>
+    <h3>Robot or not?</h3>
+    <p>Decide first. Then see which parts of the loop each machine has on its own.</p>
+  </figcaption>
+  <ul>
+    {
+      machines.map((m) => (
+        <li data-machine={m.id} data-verdict={m.verdict}>
+          <svg viewBox="0 0 120 80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            {m.id === 'car' && (
+              <>
+                <path d="M14 58h-4V44l16-4 12-16h32l16 16 22 4v14h-6M40 58h38" />
+                <circle cx="27" cy="58" r="9" />
+                <circle cx="91" cy="58" r="9" />
+                <path d="M44 40h34M34 24 24 6" />
+              </>
+            )}
+            {m.id === 'vacuum' && (
+              <>
+                <circle cx="60" cy="40" r="33" />
+                <circle cx="60" cy="34" r="9" />
+                <path d="M34 56q26 18 52 0M27 64l-9 8m9-8-1 11m1-11H16" />
+              </>
+            )}
+            {m.id === 'washer' && (
+              <>
+                <rect x="30" y="6" width="60" height="68" rx="6" />
+                <path d="M30 22h60M40 14h10" />
+                <circle cx="60" cy="48" r="18" />
+                <path d="M44 50q8-6 16 0t16 0" />
+              </>
+            )}
+            {m.id === 'door' && (
+              <>
+                <path d="M16 74V8h88v66M44 74V16M76 74V16M16 16h88" />
+                <path d="M34 46h-8m0 0 4-4m-4 4 4 4M86 46h8m0 0-4-4m4 4-4 4" />
+                <path d="M8 74h104" />
+              </>
+            )}
+            {m.id === 'arm' && (
+              <>
+                <path d="M24 74h36M34 74V60h16v14M42 56 56 24l32 10" />
+                <circle cx="42" cy="56" r="5" />
+                <circle cx="56" cy="24" r="5" />
+                <path d="M88 34v10m-8 12V46h16v10" />
+              </>
+            )}
+            {m.id === 'drone' && (
+              <>
+                <path d="M24 34h72M46 34v8q0 8 8 8h12q8 0 8-8v-8M24 34V24M96 34V24M8 24h32M80 24h32" />
+                <circle cx="60" cy="58" r="6" />
+              </>
+            )}
+          </svg>
+          <h4>{m.name}</h4>
+          <p class="does">{m.does}</p>
+          <div class="ask">
+            <button type="button" value="yes" aria-label={`${m.name}: robot`}>Robot</button>
+            <button type="button" value="no" aria-label={`${m.name}: not a robot`}>Not a robot</button>
+          </div>
+          <div class="answer" aria-live="polite">
+            <template>
+              <ol>{parts.map((p, i) => <li class:list={[!m.has[i] && 'off']}>{m.has[i] ? p : <s>{p}</s>}</li>)}</ol>
+              <p><strong>{m.label}.</strong> {m.why}</p>
+            </template>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="score" data-score aria-live="polite"></p>
+</figure>
+
+<style>
+  .rn {
+    container-type: inline-size;
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+    text-align: center;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  figcaption p {
+    margin: 0.25rem 0 0;
+    color: var(--r-ink-2);
+  }
+  ul {
+    display: grid;
+    gap: 1rem;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  @container (min-width: 36rem) {
+    ul {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @container (min-width: 56rem) {
+    ul {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  ul > li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 1.3rem 1.1rem;
+    border-radius: 0.8rem;
+    background: var(--r-bg);
+  }
+  svg {
+    width: 7.5rem;
+    color: var(--r-ink);
+  }
+  h4 {
+    margin: 0.7rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .does {
+    min-height: 2.9em;
+    margin: 0.15rem 0 0.6rem;
+    color: var(--r-ink-2);
+    text-wrap: balance;
+  }
+  .ask {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: var(--r-surface);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    color: var(--r-ink-2);
+    cursor: default;
+  }
+  button[data-mine] {
+    border-color: var(--r-signal);
+    color: var(--r-ink);
+  }
+  .answer p {
+    margin: 0.8rem 0 0;
+  }
+  .answer ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .answer ol li {
+    margin: 0;
+    padding: 0.15rem 0.75rem;
+    border: 1.5px solid transparent;
+    border-radius: 1rem;
+    background: #5db2f7;
+    color: #10202f;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .answer ol li:nth-child(2) {
+    background: #ffc94d;
+  }
+  .answer ol li:nth-child(3) {
+    background: #ff6b1a;
+  }
+  .answer ol li.off {
+    border: 1.5px dashed var(--r-ink-3);
+    background: none;
+    color: var(--r-ink-2);
+  }
+  .score {
+    margin: 1.2rem 0 0;
+    font-weight: 700;
+  }
+  .score:empty {
+    display: none;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-robot-or-not]').forEach((root) => {
+      const cards = [...root.querySelectorAll<HTMLElement>('[data-machine]')];
+      let answers = 0;
+      let same = 0;
+      cards.forEach((card) => {
+        const buttons = [...card.querySelectorAll('button')];
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            if (!answers) emit('figure', { id: 'robot-or-not' });
+            answers++;
+            // Where engineers argue, both answers are fine.
+            if (card.dataset.verdict === 'open' || card.dataset.verdict === b.value) same++;
+            b.dataset.mine = '';
+            buttons.forEach((x) => (x.disabled = true));
+            const answer = card.querySelector<HTMLElement>('.answer')!;
+            answer.append(answer.querySelector('template')!.content.cloneNode(true));
+            if (answers === cards.length) root.querySelector('[data-score]')!.textContent = `You agree with most engineers on ${same} of ${cards.length}.`;
+          }),
+        );
+      });
+    }),
+  );
+</script>

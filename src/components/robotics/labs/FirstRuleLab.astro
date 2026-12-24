@@ -1,0 +1,136 @@
+---
+/** The reader writes the first rule of a robot, runs it, and sees it as code. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="first-rule" title="Your robot's first rule" hint="Challenge: visit a third of the floor in one minute, without a bump. Time runs 4 times faster." alt="A robot drives around a room with two boxes and follows the rule that the reader wrote. The floor it has visited is coloured." ratio={1.75}>
+  <Slider k="near" label="If something is closer than" min={5} max={80} value={10} step={5} unit=" cm" />
+  <Seg k="then" label="then" value="turn" options={[['turn', 'turn'], ['back', 'go back'], ['stop', 'stop']]} />
+  <Seg k="other" label="otherwise" value="drive" options={[['drive', 'drive'], ['wait', 'wait']]} />
+  <pre class="code" aria-live="off"><span data-line="sense">int cm = look();</span>
+<span data-line="think">if (cm &lt; <b data-word="near">10</b>)</span> <span data-line="then"><b data-word="then">turn</b>();</span>
+<span data-line="think2">else</span>         <span data-line="other"><b data-word="other">drive</b>();</span></pre>
+  <Out slot="outs" k="floor" label="Floor visited" />
+  <Out slot="outs" k="time" label="Time" />
+  <Out slot="outs" k="result" label="Result" />
+</Lab>
+
+<style>
+  .code {
+    overflow-x: auto;
+    margin: 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    font-family: var(--r-code);
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+  .code span {
+    padding: 0.1em 0.3em;
+    border-radius: 0.3em;
+  }
+  .code b {
+    font-weight: 700;
+  }
+  .code [data-on] {
+    background: color-mix(in oklab, #ff6b1a 32%, transparent);
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { beam, covered, follow, look, startWalk, tile, type FirstRule, type Room } from '@/lib/robotics/rover';
+  import { drawBox, drawCrash, drawRobot, drawSight, floor, loopColour } from '@/lib/robotics/rover-scene';
+
+  const room: Room = { w: 3.8, h: 1.9, boxes: [{ x: 1.35, y: 0.55, size: 0.36 }, { x: 2.5, y: 1.3, size: 0.36 }] };
+  const start = { x: 0.4, y: 1.4, a: -0.35 };
+  const minute = 60;
+  const fast = 4;
+  let walk = startWalk(start);
+  let seed = 1;
+  let rolled = 0;
+  let ended = 0;
+  let last = 0;
+  let key = '';
+  let code: HTMLElement | undefined;
+  const restart = (next = seed) => {
+    seed = next;
+    walk = startWalk(start, seed);
+    rolled = ended = 0;
+  };
+  defineLab(
+    'first-rule',
+    (f) => {
+      const { ctx, h, n, s, t, out } = f;
+      const rule: FirstRule = { near: n.near! / 100, then: s.then as FirstRule['then'], other: s.other as FirstRule['other'] };
+      const now = Object.values(rule).join();
+      if (now !== key) {
+        key = now;
+        restart(1);
+        const word = (k: string, text: string) => {
+          const el = code?.querySelector(`[data-word="${k}"]`);
+          if (el) el.textContent = text;
+        };
+        word('near', String(n.near));
+        word('then', rule.then === 'back' ? 'goBack' : rule.then);
+        word('other', rule.other);
+      }
+      const calm = reducedMotion();
+      const over = () => walk.bumped || walk.time >= minute;
+      const advance = (time: number) => {
+        for (let left = time; left > 0 && !over(); left -= 1 / 60) {
+          const { x, y } = walk;
+          follow(walk, room, rule, 1 / 60);
+          rolled += Math.hypot(walk.x - x, walk.y - y) * (walk.move === 'back' ? -1 : 1);
+        }
+      };
+      if (calm) advance(minute + 1);
+      else {
+        const dt = Math.max(0, Math.min(0.05, t - last));
+        if (over()) ended += dt;
+        else advance(dt * fast);
+      }
+      last = t;
+      if (!calm && ended > 2.5) restart(seed + 1);
+
+      const v = floor(f, room, 6, h - 12);
+      const columns = Math.ceil(room.w / tile);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(v.X(0) + 1, v.Y(0) + 1, room.w * v.k - 2, room.h * v.k - 2, 9);
+      ctx.clip();
+      ctx.fillStyle = loopColour.act;
+      ctx.globalAlpha = 0.24;
+      ctx.beginPath();
+      for (const id of walk.been) ctx.rect(v.X((id % columns) * tile), v.Y(Math.floor(id / columns) * tile), tile * v.k + 0.5, tile * v.k + 0.5);
+      ctx.fill();
+      ctx.restore();
+      if (!over()) drawSight(f, v, walk, look(room, walk, beam, 9, 0.9), 0.9);
+      for (const b of room.boxes) drawBox(f, v, b);
+      drawRobot(f, v, walk, { rolled });
+      if (walk.bumped) drawCrash(f, v, walk, calm ? 1 : ended);
+
+      const line = over() ? '' : walk.move === rule.then ? 'then' : 'other';
+      code?.querySelectorAll<HTMLElement>('[data-line]').forEach((el) => el.toggleAttribute('data-on', el.dataset.line === line));
+      const part = covered(walk, room);
+      out('floor', `${Math.round(part * 100)}%`, part >= 1 / 3 ? 'good' : '');
+      out('time', `${Math.floor(walk.time)} s`);
+      if (walk.bumped) out('result', 'Bumped', 'bad');
+      else if (walk.time >= minute) out('result', part >= 1 / 3 ? 'You did it' : 'Safe, but shy', part >= 1 / 3 ? 'good' : '');
+      else out('result', walk.move === 'turn' ? 'Turning' : walk.move === 'drive' ? 'Driving' : walk.move === 'back' ? 'Backing up' : 'Standing still');
+    },
+    {
+      animate: true,
+      setup: ({ root }) => {
+        code = root.querySelector<HTMLElement>('.code')!;
+        last = 0;
+        key = '';
+      },
+    },
+  );
+</script>

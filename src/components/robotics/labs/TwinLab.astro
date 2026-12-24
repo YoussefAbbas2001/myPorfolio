@@ -1,0 +1,137 @@
+---
+/** The opening scene: two identical machines, one mission, and a box the reader drops in the way. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="twins" title="Drop a box in their way" hint="Both must reach the charging dock. Tap or drag anywhere on the floor, even while they drive." alt="Two rooms seen from above. In the top one a grey machine repeats recorded moves and drives into a cardboard box. In the bottom one an orange robot sees the same box and drives around it." ratio={1.36}>
+  <Seg k="box" label="The box" value="none" options={[['none', 'No box'], ['middle', 'In the middle'], ['late', 'Near the dock']]} />
+  <Out slot="outs" k="replay" label="Grey repeats its moves" />
+  <Out slot="outs" k="robot" label="Orange looks first" />
+</Lab>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drive, goodLoop, startTrip, touches, type Box, type Room, type Trip } from '@/lib/robotics/rover';
+  import { drawBox, drawCrash, drawDock, drawRobot, drawSight, drawTrail, floor, loopColour, type View } from '@/lib/robotics/rover-scene';
+
+  const size = { w: 3.8, h: 1.5 };
+  const start = { x: 0.35, y: size.h / 2, a: 0 };
+  const dock = { x: size.w - 0.36, y: size.h / 2 };
+  const places: Record<string, Box | undefined> = { middle: { x: 1.9, y: 0.8, size: 0.36 }, late: { x: 2.75, y: 0.68, size: 0.36 } };
+  interface Lane {
+    trip: Trip;
+    trail: { x: number; y: number }[];
+    rolled: number;
+    ended: number;
+  }
+  const lane = (): Lane => ({ trip: startTrip(start), trail: [], rolled: 0, ended: 0 });
+  let lanes = [lane(), lane()];
+  let views: View[] = [];
+  let box: Box | undefined;
+  let fell = -9;
+  let clock = 0;
+  let last = 0;
+  let round = 0;
+  let touched = false;
+  let press: ((value: string) => void) | undefined;
+
+  const advance = (dt: number) => {
+    const room: Room = { ...size, boxes: box ? [box] : [] };
+    clock += dt;
+    lanes.forEach((l, i) => {
+      const { x, y } = l.trip;
+      if (l.trip.end) return void (l.ended += dt);
+      drive(l.trip, room, dock, { ...goodLoop, sense: i === 1, think: i === 1 }, dt);
+      l.rolled += Math.hypot(l.trip.x - x, l.trip.y - y);
+      const before = l.trail.at(-1);
+      if (!before || Math.hypot(before.x - l.trip.x, before.y - l.trip.y) > 0.03) l.trail.push({ x: l.trip.x, y: l.trip.y });
+    });
+  };
+  const restart = () => {
+    lanes = [lane(), lane()];
+  };
+  /** Puts the box down, unless a robot is standing there. */
+  const place = (to: Box): boolean => {
+    const next = { ...to, x: Math.min(dock.x - 0.5, Math.max(start.x + 0.55, to.x)), y: Math.min(size.h - 0.2, Math.max(0.2, to.y)) };
+    if (lanes.some((l) => !l.trip.end && touches({ ...size, boxes: [next] }, l.trip))) return false;
+    if (!box) fell = clock;
+    box = next;
+    return true;
+  };
+
+  defineLab(
+    'twins',
+    (f) => {
+      const { h, t, c, out, text } = f;
+      const calm = reducedMotion();
+      if (calm) while (lanes.some((l) => !l.trip.end)) advance(1 / 60);
+      else advance(Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      if (!calm && lanes.every((l) => l.trip.end && l.ended > 1.8)) {
+        restart();
+        round++;
+        // The story tells itself once: a clear floor first, then the box.
+        if (!touched) press?.(round % 2 ? 'middle' : 'none');
+      }
+      const half = (h - 8) / 2;
+      views = lanes.map((l, i) => {
+        const v = floor(f, { ...size, boxes: [] }, i * (half + 8), half);
+        drawDock(f, v, dock, l.trip.end === 'dock');
+        drawTrail(f, v, l.trail, i ? loopColour.act : c.ink3);
+        if (i && !l.trip.end) drawSight(f, v, l.trip, l.trip.seen);
+        if (box) drawBox(f, v, box, calm ? 0 : 0.7 * Math.max(0, 1 - (clock - fell) / 0.28) ** 2);
+        const shake = l.trip.end === 'crash' && l.ended < 0.4 ? Math.sin(l.ended * 70) * 0.012 : 0;
+        drawRobot(f, v, { ...l.trip, x: l.trip.x + shake }, { blind: !i, rolled: l.rolled });
+        if (l.trip.end === 'crash') drawCrash(f, v, l.trip, calm ? 1 : l.ended);
+        text(i ? 'looks first' : 'repeats its moves', v.X(0) + 12, v.Y(0) + 21, { weight: 700, size: 14, color: c.ink2 });
+        return v;
+      });
+      lanes.forEach(({ trip }, i) => out(i ? 'robot' : 'replay', trip.end === 'dock' ? 'At the dock' : trip.end ? 'Crashed' : 'Driving', trip.end === 'dock' ? 'good' : trip.end ? 'bad' : ''));
+    },
+    {
+      animate: true,
+      setup: ({ root, canvas, redraw, used }) => {
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-seg="box"] button')];
+        const choose = (value: string) => {
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.value === value)));
+          box = undefined;
+          if (places[value]) place(places[value]);
+        };
+        press = choose;
+        touched = false;
+        round = last = 0;
+        box = undefined;
+        restart();
+        root.addEventListener('choice', (e) => {
+          touched = true;
+          restart();
+          choose((e as CustomEvent<{ value: string }>).detail.value);
+        });
+        canvas.style.cursor = 'grab';
+        // Up and down still scrolls the page on a phone. A tap puts the box where the finger is.
+        canvas.style.touchAction = 'pan-y';
+        const move = (e: PointerEvent) => {
+          const b = canvas.getBoundingClientRect();
+          const [px, py] = [e.clientX - b.left, e.clientY - b.top];
+          const v = views[py > b.height / 2 ? 1 : 0];
+          if (!v) return;
+          touched = true;
+          used();
+          buttons.forEach((x) => x.setAttribute('aria-pressed', 'false'));
+          if (reducedMotion()) restart();
+          place({ x: (px - v.X(0)) / v.k, y: (py - v.Y(0)) / v.k, size: 0.36 });
+          redraw();
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          if (lanes.every((l) => l.trip.end)) restart();
+          move(e);
+        });
+        canvas.addEventListener('pointermove', (e) => e.buttons && move(e));
+      },
+    },
+  );
+</script>

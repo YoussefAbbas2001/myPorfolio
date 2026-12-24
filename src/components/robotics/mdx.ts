@@ -9,6 +9,12 @@ import Rule from './Rule.astro';
 import Formula from './Formula.astro';
 import Table from './Table.astro';
 import Check from './Check.astro';
+import TwinLab from './labs/TwinLab.astro';
+import LoopLab from './labs/LoopLab.astro';
+import LookRateLab from './labs/LookRateLab.astro';
+import RobotOrNotLab from './labs/RobotOrNotLab.astro';
+import BodiesLab from './labs/BodiesLab.astro';
+import FirstRuleLab from './labs/FirstRuleLab.astro';
 import PinholeLab from './labs/PinholeLab.astro';
 import PickerLab from './labs/PickerLab.astro';
 import FovLab from './labs/FovLab.astro';
@@ -45,6 +51,12 @@ export const topicComponents = {
   Formula,
   Table,
   Check,
+  TwinLab,
+  LoopLab,
+  LookRateLab,
+  RobotOrNotLab,
+  BodiesLab,
+  FirstRuleLab,
   PinholeLab,
   PickerLab,
   FovLab,

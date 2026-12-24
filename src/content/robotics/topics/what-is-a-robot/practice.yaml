@@ -1,0 +1,75 @@
+checks:
+  - id: which-part
+    q: "Your robot prints \"box at 20 cm, turn left\" on the screen, and still drives into the box. Where do you look first?"
+    options:
+      - "Act: the motors, the driver and the battery"
+      - "Sense: the distance sensor"
+      - "Think: the rule in the code"
+    correct: 1
+    why: "It saw the box and it decided to turn, so those two parts work. The decision never reached the wheels."
+  - id: blind-distance
+    q: "A robot drives at 1 m/s and looks 5 times a second. How far does it go between two looks?"
+    options:
+      - "20 cm"
+      - "5 cm"
+      - "50 cm"
+    correct: 1
+    why: "1 m ÷ 5 = 0.2 m. Anything that appears in those 20 cm is a surprise."
+  - id: first-step
+    q: "All the parts are on your table. What do you do first?"
+    options:
+      - "Make the sensor print a distance"
+      - "Connect everything, then test it"
+      - "Write the whole program"
+    correct: 1
+    why: "One part at a time. If you connect everything and it fails, any of the parts could be the reason."
+quiz:
+  - id: definition
+    q: "What makes a machine a robot?"
+    options:
+      - "It senses, decides and acts, again and again"
+      - "It looks like a person"
+      - "It has motors and a battery"
+      - "It uses artificial intelligence"
+    correct: 1
+    why: "The loop is what counts. A robot can have any shape, and one simple rule is enough to begin."
+  - id: remote-car
+    q: "A remote-control car gets a camera, and you drive it while watching the picture. Who does the thinking?"
+    options:
+      - "You do"
+      - "The camera"
+      - "The motors"
+    correct: 1
+    why: "The camera helps you see, but every decision is still yours. Let the car stop by itself before a wall, and part of the thinking moves into the machine."
+  - id: no-sense
+    q: "The eye of a robot is covered with tape, and everything else works. What does it do?"
+    options:
+      - "It keeps driving and hits the box"
+      - "It sees the box and does nothing about it"
+      - "It knows what to do, but stands still"
+    correct: 1
+    why: "Without sensing it doesn't know that there is a box. The wheels are fine, so it drives."
+  - id: too-slow
+    q: "A robot sometimes hits things that its sensor can see. What can you change without buying a better sensor?"
+    options:
+      - "Look more often, or drive slower"
+      - "Use a bigger battery"
+      - "Make the robot heavier"
+    correct: 1
+    why: "Both make the distance between two looks shorter. A bigger battery or more weight doesn't."
+  - id: near-number
+    q: "Your robot turns away long before it reaches anything, and never gets through a doorway. What do you change?"
+    options:
+      - "Make the \"closer than\" number smaller"
+      - "Make the \"closer than\" number larger"
+      - "Remove the distance sensor"
+    correct: 1
+    why: "It reacts too early. A smaller number lets it come closer before it turns. Too small, and it starts to bump into things."
+  - id: driver
+    q: "Why do you put a motor driver between the board and the motors?"
+    options:
+      - "A pin of the board can't give the current that a motor needs"
+      - "The driver measures the distance"
+      - "The driver makes the program run faster"
+    correct: 1
+    why: "The board only says what to do. The driver takes the current for it from the battery."

@@ -1,0 +1,206 @@
+---
+title: "What is a robot, and how do I begin one?"
+summary: "Three words explain every robot: sense, think, act. Break the loop, fix it, then write the first rule of your own robot."
+minutes: 12
+updated: 2026-12-24
+goals:
+  - "Say what makes a machine a robot, in one sentence"
+  - "Look at any robot and find what senses, what thinks and what acts"
+  - "Start your first robot, with five parts and one rule"
+images:
+  - key: mark1
+    src: ../../../projects/mark1-rov/mark1-in-pool.webp
+    alt: "The Mark1 underwater robot in a pool"
+    caption: "Mark1, the underwater robot I worked on with my team. Eight thrusters act, eight cameras sense, and in its autonomous mission the loop runs without a pilot."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+videos:
+  - title: "Introduction to robotics (M.I.A. Robotics training session)"
+    url: https://www.youtube.com/watch?v=ixVDgCh9-5I
+sources:
+  - title: "ISO 8373: the official words of robotics"
+    url: https://standards.iteh.ai/catalog/standards/iso/45d6d293-56e4-47ad-b09f-b86c54d86371/iso-8373-2021
+  - title: "SparkFun: how to wire the TB6612FNG motor driver"
+    url: https://learn.sparkfun.com/tutorials/tb6612fng-hookup-guide/all
+  - title: "Random Nerd Tutorials: the HC-SR04 distance sensor"
+    url: https://randomnerdtutorials.com/complete-guide-for-ultrasonic-sensor-hc-sr04/
+  - title: "Wokwi: try an Arduino and a distance sensor in the browser"
+    url: https://docs.wokwi.com/parts/wokwi-hc-sr04
+---
+
+## Two machines, one mission
+
+These two machines have the same body, the same wheels and the same mission: reach the charging dock. Now put a box in their way.
+
+<TwinLab />
+
+The grey one plays back moves that somebody recorded. The orange one looks, decides and drives, again and again.
+
+The motors are the same. **The difference is the loop.**
+
+## Sense, think, act. Again.
+
+A robot does three things, and then starts over:
+
+1. **Sense.** It measures the world. *Something is 40 cm away.*
+2. **Think.** It decides what to do about it. *Turn left.*
+3. **Act.** It moves. *Left wheel slower, right wheel faster.*
+
+Moving changes what it sees, so it has to look again. That is why it is a loop and not a list.
+
+Take one part away and see what is left:
+
+<LoopLab />
+
+Three different failures, and you will meet all three on a real robot. When yours misbehaves, ask this first: did it not **see**, did it not **decide**, or did it not **move**?
+
+<Check id="which-part" />
+
+<Rule title="A robot in one sentence">
+
+A robot is a machine that senses the world, decides what to do, and acts on it, again and again.
+
+</Rule>
+
+<Note title="What the official definition says">
+
+ISO 8373, the international standard for the words of robotics, calls a robot a "programmed actuated mechanism with a degree of autonomy to perform locomotion, manipulation or positioning". In plain words: you can program it, it moves something, and it does part of the job by itself.
+
+</Note>
+
+## The loop has to be fast
+
+Between two looks, a robot drives blind. If it looks twice a second and drives at 0.6 m/s, it covers 30 cm without knowing what is there.
+
+<LookRateLab />
+
+You found two ways to save it: look more often, or drive slower. Real robots use both.
+
+<Check id="blind-distance" />
+
+## Robot or not?
+
+You have the test now. Use it on six machines:
+
+<RobotOrNotLab />
+
+The border is not sharp, and that is fine. Asking *what does it sense, what does it decide, what does it move?* tells you more about a machine than its name does.
+
+## One loop, many bodies
+
+A vacuum cleaner and a robot that walks look nothing alike. Inside, they do the same three things:
+
+<BodiesLab />
+
+So what you learn on a small robot with two wheels still counts when you work on an arm, a drone or an underwater robot.
+
+<Photo k="mark1" />
+
+## Write its first rule
+
+You don't need artificial intelligence to begin. You need one rule:
+
+**If something is close, turn. Otherwise, drive.**
+
+The number decides everything. Find a good one:
+
+<FirstRuleLab />
+
+Too small, and it hits things. Too large, and it is afraid of the whole room. Choosing that number is called **tuning**, and you will do it on every robot you build.
+
+## Now build it
+
+Your first robot needs five parts:
+
+<Table>
+
+| Part | Its job in the loop | A good first choice | Watch out for |
+| --- | --- | --- | --- |
+| Two motors with wheels | Act | A two-wheel robot kit: frame, two geared motors, wheels, and a small caster that keeps it level | A motor needs far more current than a pin of the board can give |
+| Motor driver | Act | TB6612FNG, up to 1.2 A for each motor | Its STBY pin must be high, or nothing moves |
+| Microcontroller | Think | Arduino Uno | It runs one program, over and over. That is your loop |
+| Distance sensor | Sense | HC-SR04, from 2 cm to 4 m | It sees a narrow cone, so it can miss a chair leg |
+| Battery | Feeds them all | Four AA cells for the motors, and a USB power bank for the board | Connect all the grounds together |
+
+</Table>
+
+Don't build it all at once. Make five small things, and each one has to work before you start the next:
+
+1. **See.** Print the distance on your screen. You can do this today without buying anything, in the free [Wokwi simulator](https://docs.wokwi.com/parts/wokwi-hc-sr04).
+2. **Decide.** Turn on a light when something is closer than 25 cm. That is already a full loop.
+3. **Move.** Spin one motor, then two. Keep the wheels off the table.
+4. **Drive.** Go forward for one second, then stop.
+5. **Close the loop.** Put your rule in, and set it down on the floor.
+
+This is the whole program. The three parts of the loop are easy to find:
+
+<details>
+<summary>Show the Arduino code</summary>
+
+```cpp
+// Motor driver TB6612FNG
+const int LEFT_1 = 2, LEFT_2 = 4, LEFT_SPEED = 5;
+const int RIGHT_1 = 7, RIGHT_2 = 8, RIGHT_SPEED = 6;
+const int STANDBY = 9;
+// Distance sensor HC-SR04
+const int TRIG = 10, ECHO = 11;
+
+const int NEAR_CM = 25;                    // the number you tune
+
+void setup() {
+  const int outputs[] = {LEFT_1, LEFT_2, LEFT_SPEED, RIGHT_1, RIGHT_2, RIGHT_SPEED, STANDBY, TRIG};
+  for (int pin : outputs) pinMode(pin, OUTPUT);
+  pinMode(ECHO, INPUT);
+  digitalWrite(STANDBY, HIGH);             // wake the driver up
+}
+
+// SENSE: send a click, and time how long its echo takes.
+int look() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long time = pulseIn(ECHO, HIGH, 25000);
+  if (time == 0) return 400;               // no echo: nothing is near
+  return time * 0.0343 / 2;                // there and back, so half
+}
+
+// ACT: from -255 (full speed back) to 255 (full speed ahead).
+void wheels(int left, int right) {
+  digitalWrite(LEFT_1, left > 0);
+  digitalWrite(LEFT_2, left < 0);
+  analogWrite(LEFT_SPEED, abs(left));
+  digitalWrite(RIGHT_1, right > 0);
+  digitalWrite(RIGHT_2, right < 0);
+  analogWrite(RIGHT_SPEED, abs(right));
+}
+
+void loop() {
+  int cm = look();                         // sense
+  if (cm < NEAR_CM) {                      // think
+    wheels(150, -150);                     // act: turn on the spot
+    delay(random(300, 900));               // not always the same turn
+  } else {
+    wheels(150, 150);                      // act: drive
+  }
+  delay(60);                               // let the last echo fade
+}
+```
+
+If a wheel turns the wrong way, swap the two wires of its motor.
+
+</details>
+
+<Check id="first-step" />
+
+## Where to go next
+
+Pick the part of the loop that made you curious:
+
+- **Sense:** [Digital filters](/learn/robotics/digital-filters/) for sensors that jump around, or [Choosing a camera](/learn/robotics/choosing-a-camera/) to give your robot real eyes.
+- **Think:** [Programming and tools](/learn/robotics/programming/) and [Embedded systems](/learn/robotics/embedded-systems/), with recorded sessions.
+- **Act:** [Electronics and power](/learn/robotics/electronics/), with recorded sessions on circuits, motors and batteries.
+
+And remember the only three words you need: **sense, think, act. Again.**

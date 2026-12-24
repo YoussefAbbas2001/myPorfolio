@@ -4,11 +4,6 @@ order: 1
 part: robot
 topics:
   - slug: what-is-a-robot
-    title: "What makes a machine a robot"
-    summary: "The sense, think, act loop, and the main kinds of robots."
-    videos:
-      - title: "Introduction to robotics"
-        url: https://www.youtube.com/watch?v=ixVDgCh9-5I
   - slug: anatomy-of-a-robot
     title: "The anatomy of a robot"
     summary: "Follow one command from the battery to the wheels, and see which part does what."
