@@ -1,0 +1,179 @@
+---
+/** One reading is a bell curve of places. How far do you dare to drive? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bell" title="How close to the cat?" hint="Drag the top of the bell, its side, or the stop sign. Then live through 100 evenings and count." alt="A robot drives towards a cat along a ruler. Above the ruler, a bell curve shows where the cat can be. The part of it that lies before the stopping point is red. Below, 100 dots show where the cat really was." ratio={1.15} tall>
+  <Slider k="middle" label="The sensor says" min={30} max={80} value={50} unit=" cm" />
+  <Slider k="spread" label="Give or take" min={1} max={15} value={5} unit=" cm" />
+  <Slider k="stop" label="The robot stops after" min={5} max={75} value={45} unit=" cm" />
+  <button type="button" data-again>Another 100 evenings</button>
+  <Out slot="outs" k="chance" label="Chance to bump the cat" />
+  <Out slot="outs" k="count" label="In these 100 evenings" />
+  <Out slot="outs" k="room" label="Room it leaves" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 1.5px solid var(--r-signal);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover {
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+  }
+  :global([data-lab='bell'] dl.lab__outs) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :global([data-lab='bell'] dl.lab__outs > div:last-child) {
+    grid-column: 1 / -1;
+  }
+  :global([data-lab='bell'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { bell, below, evenings } from '@/lib/robotics/maths';
+  import { dragging, drawCat, drawGrip } from '@/lib/robotics/maths-scene';
+  import { drawCarrier } from '@/lib/robotics/mission-scene';
+
+  const reach = 100;
+  let seed = 1;
+  let X = (cm: number) => cm;
+  let back = (px: number) => px;
+  let grips: { k: 'middle' | 'spread' | 'stop'; x: number; y: number }[] = [];
+  let held: (typeof grips)[number]['k'] = 'stop';
+  let middle = 50;
+  const percent = (p: number) => (p < 0.0005 ? 'under 0.1%' : p < 0.0995 ? `${(p * 100).toFixed(1)}%` : `${Math.round(p * 100)}%`);
+  defineLab(
+    'bell',
+    (f) => {
+      const { ctx, w, h, n, c, out, text } = f;
+      const [spread, stop] = [n.spread!, n.stop!];
+      middle = n.middle!;
+      const size = Math.min(110, w * 0.2, h * 0.24);
+      // Zero is the front of the robot when it looks. The robot itself needs room on the left.
+      const [left, right] = [size + 8, w - 16];
+      X = (cm) => left + (cm / reach) * (right - left);
+      back = (px) => ((px - left) / (right - left)) * reach;
+      const floor = h * 0.62;
+      const high = h * 0.42;
+      // A narrow bell is really much higher than a wide one. The root keeps both on the page.
+      const top = high * Math.min(1, Math.sqrt(2.6 / spread));
+      const Y = (cm: number) => floor - size * 0.02 - top * (bell(cm, middle, spread) / bell(middle, middle, spread));
+
+      const part = (from: number, to: number, color: string, alpha: number) => {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(X(from), floor);
+        for (let i = 0; i <= 80; i++) ctx.lineTo(X(from + ((to - from) * i) / 80), Y(from + ((to - from) * i) / 80));
+        ctx.lineTo(X(to), floor);
+        ctx.fill();
+        ctx.restore();
+      };
+      const line = Math.max(-2, Math.min(reach + 2, stop));
+      part(Math.min(line, middle - 4 * spread), line, c.bad, 0.85);
+      part(line, reach + 2, c.measure, 0.25);
+      ctx.strokeStyle = c.measure;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 200; i++) {
+        const cm = (i / 200) * (reach + 2);
+        if (Math.abs(cm - middle) < 4.5 * spread) ctx.lineTo(X(cm), Y(cm));
+      }
+      ctx.stroke();
+
+      // The floor, as a ruler.
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, 5);
+      for (let cm = 0; cm <= reach; cm += 10) {
+        ctx.fillRect(X(cm) - 1, floor, 2, cm % 50 ? 9 : 14);
+        if (cm % 20 === 0) text(cm === reach ? '1 m' : String(cm), X(cm), floor + 27, { size: 12.5, color: c.ink3, align: 'center' });
+      }
+      drawCat(f, X(middle) + size * 0.2, floor, size * 0.62);
+      // Where it starts, and where it will stand. Its front is what touches the cat.
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      drawCarrier(f, X(0) - size / 2, floor, size, { cup: false });
+      ctx.restore();
+      drawCarrier(f, X(stop) - size / 2, floor, size, { cup: false, turned: stop / 20 });
+      ctx.strokeStyle = c.bad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(X(stop), floor + 4);
+      ctx.lineTo(X(stop), floor - high - 26);
+      ctx.stroke();
+      const flag = X(stop) > w - 70 ? 'right' : 'left';
+      text('stop', X(stop) + (flag === 'left' ? 9 : -9), floor - high - 16, { size: 15, weight: 700, color: c.bad, align: flag });
+
+      const shoulder = middle + spread;
+      grips = [
+        { k: 'middle', x: X(middle), y: Y(middle) },
+        { k: 'spread', x: X(shoulder), y: Y(shoulder) },
+        { k: 'stop', x: X(stop), y: floor - high - 26 },
+      ];
+      for (const g of grips) drawGrip(f, g.x, g.y, g.k === 'stop' ? c.bad : c.measure, 8);
+
+      // One dot for each evening, piled up where the cat really was.
+      const real = evenings(middle, spread, seed);
+      const piles = new Map<number, number>();
+      const base = h - 6;
+      const r = Math.min(4.5, (right - left) / 130);
+      const wide = (r * 2 + 1) / ((right - left) / reach);
+      let bumps = 0;
+      for (const cm of real) {
+        const pile = Math.round(cm / wide);
+        const level = piles.get(pile) ?? 0;
+        piles.set(pile, level + 1);
+        if (cm < stop) bumps++;
+        ctx.fillStyle = cm < stop ? c.bad : c.measure;
+        ctx.beginPath();
+        ctx.arc(X(pile * wide), base - r - level * Math.min(r * 2 + 1, (h * 0.27) / 24), r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      text('100 evenings', 6, base - 4, { size: 13, color: c.ink3 });
+
+      const chance = below(stop, middle, spread);
+      out('chance', percent(chance), chance < 0.0015 ? 'good' : chance > 0.02 ? 'bad' : '');
+      out('count', bumps === 0 ? 'no bump' : bumps === 1 ? '1 bump' : `${bumps} bumps`);
+      const gap = middle - stop;
+      out('room', gap >= 0 ? `${gap} cm = ${(gap / spread).toFixed(1)} × ${spread} cm` : 'none');
+    },
+    {
+      setup: ({ root, canvas, set, redraw, used }) => {
+        root.querySelector('[data-again]')!.addEventListener('click', () => {
+          seed++;
+          used();
+          redraw();
+        });
+        dragging(
+          canvas,
+          (x, y) => {
+            const far = (g: (typeof grips)[number]) => Math.hypot(g.x - x, g.y - y);
+            const near = [...grips].sort((a, b) => far(a) - far(b))[0];
+            if (!near || far(near) > 40) return false;
+            held = near.k;
+            return true;
+          },
+          (x) => {
+            const cm = Math.round(back(x));
+            set(held, held === 'spread' ? Math.max(1, Math.min(15, cm - middle)) : held === 'middle' ? Math.max(30, Math.min(80, cm)) : Math.max(5, Math.min(75, cm)));
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

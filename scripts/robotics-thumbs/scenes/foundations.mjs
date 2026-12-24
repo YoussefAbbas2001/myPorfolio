@@ -1,5 +1,5 @@
 /** Start here: how a robot works. */
-import { arrow, backdrop, bolt, bubble, C, circle, crate, dots, fade, floor, group, H, line, many, oval, path, poly, rays, rect, ring, robot, shadow, text, tip, W, wheel } from '../parts.mjs';
+import { arrow, backdrop, bolt, bubble, C, circle, crate, dots, fade, floor, group, H, line, many, oval, path, poly, rays, rect, ring, robot, shadow, text, tip, topRobot, W, wheel } from '../parts.mjs';
 
 export default {
   // Shown for a topic that has no picture of its own yet.
@@ -53,5 +53,16 @@ export default {
     rect(414, 100, 66, 46, 7, C.yellow), bolt(447, 123, 0.5, C.ink), line('M447 50V98M343 50V74M343 314V350', C.steel, 7),
     circle(551, 122, 36, C.ink), ring(551, 122, 30, C.peach, 6), circle(551, 122, 17, C.sky), circle(554, 122, 8, C.ink), line('M551 50V84M500 336V350M500 206V218', C.steel, 7),
     path('M424 312V280C424 236 456 218 500 218S576 236 576 280V312Q576 336 500 336T424 312Z', C.orange), group('translate(466 246) rotate(-30)', oval(0, 0, 18, 8, C.peach)),
+  ],
+  // The robot on a metre grid, its arrow to the ball, a bell curve of where the ball can be, and one small matrix.
+  'the-maths-you-really-need': () => [
+    backdrop(C.violet), fade(0.2, many(10, (i) => rect(39 + i * 70, 0, 3, H, 0, C.white)), many(6, (i) => rect(0, 29 + i * 70, W, 3, 0, C.white))),
+    path(`M344 178C408 178 418 40 470 40S532 178 596 178Z`, C.yellow, { opacity: 0.92 }), line('M344 178H596', C.white, 6), line('M470 60V178', C.ink, 5, { 'stroke-dasharray': '2 12' }),
+    arrow(206, 302, 446, 178, C.orange, 17, 34),
+    line('M200 310H470V196', C.white, 6, { 'stroke-dasharray': '2 14' }),
+    circle(470, 160, 30, C.red), line('M448 142Q466 160 448 178M492 142Q474 160 492 178', C.white, 6),
+    topRobot(186, 312, 1.4, -27),
+    rect(40, 38, 214, 128, 20, C.white), line('M74 58H62V146H74M220 58H232V146H220', C.ink, 8), text(112, 95, '0', 44, C.rust), text(112, 141, '1', 44, C.rust), text(182, 95, '\u22121', 44, C.blue), text(182, 141, '0', 44, C.blue),
+    text(356, 356, '4', 42, C.white), text(506, 264, '2', 42, C.white),
   ],
 };
