@@ -1,0 +1,21 @@
+---
+/** The message on a topic that isn't written yet. The same words and icon wherever such a topic shows. */
+import Icon from '@/components/Icon.astro';
+---
+
+<span class="soon"><Icon name="clock" size={18} /> Lesson coming soon</span>
+
+<style>
+  .soon {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.95rem 0.3rem 0.7rem;
+    border-radius: 2rem;
+    background: #ffc94d;
+    color: #10202f;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+</style>

@@ -1,5 +1,6 @@
 ---
 /** Modules and topics share one level of addresses, so a topic's link stays the same when it moves to another module. */
+import ComingPage from '@/components/robotics/ComingPage.astro';
 import ModulePage from '@/components/robotics/ModulePage.astro';
 import TopicPage from '@/components/robotics/TopicPage.astro';
 import { getReference } from '@/utils/robotics';
@@ -8,11 +9,16 @@ export async function getStaticPaths() {
   const { modules, topics } = await getReference();
   return [
     ...modules.map((m) => ({ params: { slug: m.slug }, props: { kind: 'module' as const } })),
+    ...modules.flatMap((m) => m.topics.filter((t) => !t.written).map((t) => ({ params: { slug: t.slug }, props: { kind: 'coming' as const } }))),
     ...[...topics.keys()].map((slug) => ({ params: { slug }, props: { kind: 'topic' as const } })),
   ];
 }
 const { slug } = Astro.params;
 const { modules, topics } = await getReference();
+const home = modules.find((m) => m.slug === slug || m.topics.some((t) => t.slug === slug))!;
+const { kind } = Astro.props;
 ---
 
-{Astro.props.kind === 'module' ? <ModulePage module={modules.find((m) => m.slug === slug)!} /> : <TopicPage {...topics.get(slug!)!} />}
+{kind === 'module' && <ModulePage module={home} />}
+{kind === 'coming' && <ComingPage module={home} topic={home.topics.find((t) => t.slug === slug)!} />}
+{kind === 'topic' && <TopicPage {...topics.get(slug!)!} />}
