@@ -5,34 +5,34 @@ part: battery
 topics:
   - slug: circuit-basics
     title: "Circuit basics"
-    summary: "Voltage, current, resistance and the few laws you will use every day."
+    summary: "Voltage pushes, current flows, resistance limits. Learn the few laws you will use every day, and why an LED needs a resistor."
     videos:
       - title: "Circuits basics"
         url: https://www.youtube.com/watch?v=2rtmYZWknBs
   - slug: diodes
     title: "Diodes"
-    summary: "Rectifying, clamping, and protecting a board from a reversed battery."
+    summary: "A one-way street for current. Use it to turn AC into DC, to clamp a voltage spike, and to save your board from a battery plugged in backwards."
     videos:
       - title: "Diode and applications"
         url: https://www.youtube.com/watch?v=zNWIQSJy4iw
   - slug: transistors
     title: "Transistors as switches"
-    summary: "BJT or MOSFET, and how to drive a load from a logic pin."
+    summary: "A logic pin can't run a motor, but it can open the gate for one. Choose between BJT and MOSFET, and switch a heavy load from a tiny signal."
     videos:
       - title: "Transistors: BJT and MOSFET"
         url: https://www.youtube.com/watch?v=s-Fvhzcw2cc
   - slug: batteries
     title: "Batteries"
-    summary: "Chemistry, C rating, capacity and safe charging."
+    summary: "What the numbers on a pack really mean: chemistry, cells, capacity and C rating. Work out how long your robot runs, and charge it safely."
     videos:
       - title: "Batteries basics"
         url: https://www.youtube.com/watch?v=BkCDKD3FS2g
   - slug: buck-converters
     title: "Buck converters"
-    summary: "Step a battery down to 5 V without wasting it as heat."
+    summary: "Your battery gives 12 V and your computer wants 5 V. Step the voltage down by switching fast through a coil, instead of wasting the rest as heat."
     videos:
       - title: "Buck converters"
         url: https://www.youtube.com/watch?v=05W0myTA43Q
   - slug: motors-and-drivers
     title: "Motors and drivers"
-    summary: "DC, stepper, servo and brushless motors, and what drives each one."
+    summary: "DC, stepper, servo or brushless: how each one turns, what it is good at, and the driver that has to stand between it and your controller."

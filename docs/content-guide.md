@@ -249,6 +249,7 @@ which chapter and what is different, and the live site stays as it was.
 | Modules, their order, planned topics and their videos | `src/content/robotics/modules/<module>.yaml` | Robotics: modules and planned topics |
 | The text, pictures, videos and links of a topic | `src/content/robotics/topics/<slug>/index.mdx` | Robotics: topic text |
 | Its questions and quiz | `practice.yaml` in the same folder | Robotics: questions and quizzes |
+| The picture on a topic's card | `src/content/robotics/thumbs/<slug>.svg`, see below | code only |
 | An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
 | The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
 
@@ -263,6 +264,15 @@ npm run dev                                                # http://localhost:43
 The command moves the title, the summary and the videos out of the module file into the new folder. Write the text, then remove
 `draft: true`. Until then the live site keeps listing it as planned, with its videos. To move a topic to another module, move its
 line in the module files. Its address stays the same.
+
+### The picture on a topic's card
+
+Each topic has a 640 × 400 picture named after it in `src/content/robotics/thumbs/`. The name is the topic's slug, so the picture follows
+the topic when it moves to another module. A topic without one shows `_default.svg`.
+
+- **Drawn:** add a scene to a file in `scripts/robotics-thumbs/scenes/`, then run `npm run thumbs <slug>`. The shapes, colours and the orange
+  robot are in `parts.mjs`. Show the idea of the topic in one glance, and don't edit the `.svg`: the next run replaces it.
+- **Your own:** save it as `<slug>.webp` or `<slug>.png`, and delete the `.svg` and its scene.
 
 ### What you can put in a topic
 

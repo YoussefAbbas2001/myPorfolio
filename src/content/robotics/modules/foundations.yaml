@@ -6,13 +6,13 @@ topics:
   - slug: what-is-a-robot
   - slug: anatomy-of-a-robot
     title: "The anatomy of a robot"
-    summary: "Follow one command from the battery to the wheels, and see which part does what."
+    summary: "Lift the shell and look inside. Follow one command from the battery, through the board and the driver, to the wheels, and see which part does what."
   - slug: breaking-down-a-problem
     title: "Breaking a problem down"
-    summary: "Turn a task into a flowchart, then into steps a machine can follow."
+    summary: "A big task feels like a knot. Pull it into a flowchart, one question and one action at a time, until every step is small enough for a machine to follow."
     videos:
       - title: "Flowcharts and problem solving"
         url: https://www.youtube.com/watch?v=oMjgf7bB9tk
   - slug: from-requirements-to-parts
     title: "From requirements to parts"
-    summary: "Decide what the robot must do before you buy anything."
+    summary: "Decide what the robot must do before you buy anything. Turn speed, weight, run time and budget into a parts list you can defend."
