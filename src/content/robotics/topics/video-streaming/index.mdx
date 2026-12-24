@@ -398,7 +398,7 @@ A fan inside a closed case only moves the hot air around. Lead the heat to the m
 
 ## Build one yourself
 
-These commands need only FFmpeg, a camera at `/dev/video0` and a network. Replace the addresses with yours. Without a camera, use a test picture: put `-re -f lavfi -i testsrc2=size=1280x720:rate=30` in place of everything from `-f v4l2` to `/dev/video0`. I ran the sending, receiving and server parts that way.
+These commands need only FFmpeg, a camera at `/dev/video0` and a network. Replace the addresses with yours. Without a camera, use a test picture: put `-re -f lavfi -i testsrc2=size=1280x720:rate=30` in place of everything from `-f v4l2` to `/dev/video0`. The sending, receiving and server parts of this chapter were tested that way, with FFmpeg 6.1 and MediaMTX 1.15.
 
 ### 1. From the robot to a player, with RTP
 
@@ -461,7 +461,7 @@ A server in the middle has one more advantage. The robot sends each video **once
 
 ### 4. A hardware encoder, with GStreamer
 
-On a Jetson with a hardware encoder, the chip can unpack the camera's MJPEG and compress it again as H.264. The processor stays cool. This pipeline comes from the documentation of the lab, and I had no Jetson here to run it again:
+On a Jetson with a hardware encoder, the chip can unpack the camera's MJPEG and compress it again as H.264. The processor stays cool. This pipeline comes from the documentation of the lab. It was not tested again for this lesson, because that needs a Jetson:
 
 ```bash
 gst-launch-1.0 v4l2src device=/dev/video0 ! image/jpeg,width=1280,height=720,framerate=30/1 ! \
