@@ -31,6 +31,7 @@ const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')
 
 <style>
   .fq {
+    text-align: center;
     padding-top: 2.5rem;
   }
   .fq__back {
@@ -45,6 +46,11 @@ const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')
   .fq h1 {
     margin: 1.2rem 0 0.6rem;
     font-size: clamp(2.2rem, 1.5rem + 3vw, 4rem);
+  }
+  .fq > :global(.g-figure) {
+    max-width: 64rem;
+    margin-inline: auto;
+    text-align: start;
   }
   .fq > p {
     margin: 0;

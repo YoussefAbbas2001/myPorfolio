@@ -25,10 +25,10 @@ const sections = [
   {
     sections.map((s) => (
       <section class="container-wide mb-14">
-        <h2 class="mb-5 text-lg font-semibold tracking-tight">
+        <h2 class="mb-5 text-center text-lg font-semibold tracking-tight">
           {s.title} <span class="font-normal text-zinc-400">({s.items.length})</span>
         </h2>
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {s.items.map((course) => (
             <CourseCard course={course} />
           ))}

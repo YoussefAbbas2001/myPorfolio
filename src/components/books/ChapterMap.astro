@@ -22,7 +22,7 @@ const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: 
 {
   p.source === 'chapters' && p.total && (
     <section aria-labelledby="chapters" class="mt-16 first:mt-0">
-      <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex flex-col items-center gap-2 text-center">
         <h2 id="chapters" class="text-2xl font-semibold tracking-tight">{Unit}</h2>
         <p class="text-sm text-zinc-500">
           {p.label} read
@@ -31,7 +31,7 @@ const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: 
       </div>
       {
         rows.length > 0 ? (
-          <ol class:list={['mt-6 grid gap-2', titles.length ? 'sm:grid-cols-2 2xl:grid-cols-3' : 'grid-cols-[repeat(auto-fill,minmax(3rem,1fr))]']}>
+          <ol class:list={['mt-6', titles.length ? 'cards [--cols:1] [--gap:0.5rem] sm:[--cols:2] xl:[--cols:3]' : 'flex flex-wrap justify-center gap-2']}>
             {rows.map((r) =>
               titles.length ? (
                 <li
@@ -50,7 +50,7 @@ const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: 
               ) : (
                 <li
                   class:list={[
-                    'grid h-11 place-items-center rounded-lg font-mono text-sm',
+                    'grid h-11 w-12 place-items-center rounded-lg font-mono text-sm',
                     r.done ? 'bg-accent-500 text-white dark:text-zinc-950' : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-900',
                   ]}
                   title={`${p.unit} ${r.n}: ${r.done ? 'read' : 'not read yet'}`}
@@ -62,7 +62,7 @@ const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: 
             )}
           </ol>
         ) : (
-          <div class="mt-6 max-w-xl">
+          <div class="mx-auto mt-6 max-w-xl">
             <div class="flex h-2 gap-[2px]" aria-hidden="true">
               {Array.from({ length: Math.min(p.total, 60) }, (_, i) => (
                 <span class:list={['h-full flex-1 first:rounded-l-full last:rounded-r-full', i < Math.round((p.read / p.total!) * Math.min(p.total!, 60)) ? 'bg-accent-500' : 'bg-zinc-200 dark:bg-zinc-800']} />

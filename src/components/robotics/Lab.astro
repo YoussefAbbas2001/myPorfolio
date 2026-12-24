@@ -20,7 +20,7 @@ interface Props {
 const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props;
 ---
 
-<figure class="lab r-wide" data-lab={id} {...rest}>
+<figure class="lab" data-lab={id} {...rest}>
   <figcaption>
     <h3>{title}</h3>
     <p>{hint}</p>
@@ -48,6 +48,7 @@ const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props
   }
   figcaption {
     padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 0;
+    text-align: center;
   }
   h3 {
     margin: 0;
@@ -55,7 +56,7 @@ const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props
     font-weight: 700;
   }
   figcaption p {
-    margin: 0.25rem 0 0;
+    margin: 0.25rem auto 0;
     max-width: 44rem;
     color: var(--r-ink-2);
   }

@@ -19,7 +19,7 @@ const copy = pageCopy('labs');
   </section>
 
   <section class="container-wide mb-10">
-    <a href={url('/learn/egx')} class="card card-hover flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+    <a href={url('/learn/egx')} class="card card-hover flex flex-col items-center gap-4 p-6 text-center sm:flex-row sm:justify-between sm:text-start">
       <div>
         <p class="text-sm text-zinc-500">New, in English and العربية</p>
         <h2 class="mt-1 text-xl font-semibold tracking-tight">EGX, simply (البورصة ببساطة)</h2>
@@ -32,7 +32,7 @@ const copy = pageCopy('labs');
   </section>
 
   <section class="container-wide">
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
       {labs.map((l) => <ProjectCard project={l} />)}
     </div>
   </section>

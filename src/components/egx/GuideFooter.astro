@@ -42,19 +42,16 @@ const year = new Date().getFullYear();
   }
   .g-footer__inner {
     display: grid;
+    justify-items: center;
     gap: 2rem;
     padding-block: 2.5rem 3rem;
-  }
-  @media (min-width: 800px) {
-    .g-footer__inner {
-      grid-template-columns: 1fr 2fr;
-    }
+    text-align: center;
   }
   .g-footer__brand p {
     margin: 0.6rem 0 0;
   }
   .g-footer__note p {
-    margin: 0 0 0.75rem;
+    margin: 0 auto 0.75rem;
     max-width: 70ch;
   }
   .g-footer__note strong {
@@ -64,6 +61,7 @@ const year = new Date().getFullYear();
   .g-footer__links {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem 1.25rem;
   }
   .g-footer__links a {

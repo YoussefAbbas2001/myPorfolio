@@ -1,5 +1,5 @@
 ---
-/** A topic: its sections on the left, the text in the middle, and the quiz and the next topic under it. */
+/** A topic: the text in the middle of the window, between its sections on one side and its margin notes on the other. */
 import { render } from 'astro:content';
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import Icon from '@/components/Icon.astro';
@@ -41,7 +41,7 @@ const [previous, next] = [written[at - 1], written[at + 1]];
       </div>
       <div class="th__goals">
         <p>After this you can</p>
-        <ul>{data.goals.map((g) => <li>{g}</li>)}</ul>
+        <ul class="cards" style={`--wide:${data.goals.length === 4 ? 4 : Math.min(3, data.goals.length)}`}>{data.goals.map((g) => <li>{g}</li>)}</ul>
       </div>
     </header>
 
@@ -52,7 +52,7 @@ const [previous, next] = [written[at - 1], written[at + 1]];
           {practice.quiz.length > 0 && <li><a href="#quiz-title">Test yourself</a></li>}
         </ol>
       </nav>
-      <div>
+      <div class="tb__main">
         {
           data.video && (
             <iframe
@@ -93,7 +93,8 @@ const [previous, next] = [written[at - 1], written[at + 1]];
 <style>
   .th {
     display: grid;
-    gap: 2rem clamp(2rem, 5vw, 6rem);
+    gap: 2.5rem;
+    text-align: center;
     padding-block: clamp(1.5rem, 5vh, 4rem) clamp(2.5rem, 6vh, 4.5rem);
   }
   .th__module {
@@ -109,7 +110,7 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem);
   }
   .th__lead {
-    margin: 1.1rem 0 1.5rem;
+    margin: 1.1rem auto 1.5rem;
     max-width: 44rem;
     color: var(--r-ink-2);
     font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
@@ -119,6 +120,7 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.7rem 1.5rem;
     color: var(--r-ink-2);
   }
@@ -126,48 +128,72 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     text-decoration: underline;
   }
   .th__goals {
-    align-self: end;
     font-size: 1.08rem;
     line-height: 1.5;
   }
   .th__goals p {
-    margin: 0 0 0.4rem;
+    margin: 0 0 0.9rem;
     font-weight: 700;
   }
   .th__goals ul {
-    margin: 0;
-    padding-inline-start: 1.2rem;
-    list-style: disc;
+    --gap: 1rem;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
     color: var(--r-ink-2);
   }
   .th__goals li {
-    margin: 0.3rem 0;
+    padding: 1rem 1.2rem;
+    border-radius: 0.8rem;
+    background: var(--r-surface);
   }
-  .th__goals li::marker {
-    color: var(--r-signal);
+  @media (min-width: 640px) {
+    .th__goals ul {
+      --cols: 2;
+    }
   }
   @media (min-width: 1000px) {
-    .th {
-      grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 1fr);
+    .th__goals ul {
+      --cols: var(--wide);
     }
   }
   .rail {
     display: none;
   }
-  .tb > div {
+  .tb__main {
     min-width: 0;
   }
-  @media (min-width: 1200px) {
+  /* Both sides have the same width, so the text is in the middle of the window. */
+  @media (min-width: 1280px) {
     .tb {
+      --side: 12rem;
       display: grid;
-      grid-template-columns: 13.5rem minmax(0, 1fr);
-      gap: clamp(2rem, 3.5vw, 4.5rem);
+      grid-template-columns: minmax(var(--side), 1fr) minmax(0, 64rem) minmax(var(--side), 1fr);
+      column-gap: clamp(2rem, 3vw, 4rem);
+    }
+    .tb__main,
+    .tb__main > .r-prose {
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+    .tb__main {
+      grid-column: 2 / -1;
+      align-content: start;
+    }
+    .tb__main > .r-prose {
+      grid-column: 1 / -1;
     }
     .rail {
       display: block;
       position: sticky;
       top: 6rem;
       align-self: start;
+    }
+  }
+  @media (min-width: 1500px) {
+    .tb {
+      --side: 14rem;
     }
   }
   .rail ol {
@@ -194,7 +220,6 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .film {
     display: block;
     width: 100%;
-    max-width: 60rem;
     aspect-ratio: 16 / 9;
     margin-bottom: 3rem;
     border: 0;
@@ -205,6 +230,9 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     display: grid;
     gap: 3rem;
     margin-top: 3.5rem;
+  }
+  .end > section {
+    text-align: center;
   }
   .end h2 {
     font-size: 1.7rem;
@@ -226,6 +254,7 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .end__nav {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.8rem;
   }
 </style>

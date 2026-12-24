@@ -8,6 +8,9 @@ import { getReference, roboticsPath } from '@/utils/robotics';
 
 const { modules } = await getReference();
 const ready = modules.find((m) => m.topics.some((t) => t.written)) ?? modules[0]!;
+// The names stand on both sides of the robot.
+const half = Math.ceil(modules.length / 2);
+const sides = [modules.slice(0, half), modules.slice(half)];
 const status = (m: (typeof modules)[number]) => {
   const written = m.topics.filter((t) => t.written).length;
   return written ? `${written} ${written === 1 ? 'topic' : 'topics'} to read` : m.topics.some((t) => t.videos.length) ? 'Videos' : 'Planned';
@@ -20,20 +23,22 @@ const status = (m: (typeof modules)[number]) => {
     <div class="hero__text">
       <h1 class="r-title">Robotics, one topic at a time</h1>
       <p>Every part of this robot is a module. Each topic stands on its own, so you can read just the one you need, or send it to a friend.</p>
-      <ul>
-        {
-          modules.map((m) => (
+    </div>
+    <div class="hero__robot" data-cloud-anchor></div>
+    {
+      sides.map((side) => (
+        <ul>
+          {side.map((m) => (
             <li>
               <a href={url(roboticsPath(m.slug))} data-part={m.part}>
                 <span>{m.title}</span>
                 <small>{status(m)}</small>
               </a>
             </li>
-          ))
-        }
-      </ul>
-    </div>
-    <div class="hero__robot" data-cloud-anchor></div>
+          ))}
+        </ul>
+      ))
+    }
   </section>
 
   <section class="all r-wrap" id="topics" aria-labelledby="all-title">
@@ -51,7 +56,7 @@ const status = (m: (typeof modules)[number]) => {
             <h3><a href={url(roboticsPath(m.slug))}>{m.title}</a></h3>
             <p>{m.summary}</p>
           </div>
-          <ul>{m.topics.map((t) => <TopicLine topic={t} />)}</ul>
+          <ul class="cards">{m.topics.map((t) => <TopicLine topic={t} />)}</ul>
         </section>
       ))
     }
@@ -63,27 +68,24 @@ const status = (m: (typeof modules)[number]) => {
   .hero {
     position: relative;
     display: grid;
-    gap: 0 3rem;
+    column-gap: 2rem;
   }
   .hero__text {
     position: relative;
-    display: contents;
+    padding-top: clamp(1rem, 4vh, 3rem);
+    text-align: center;
   }
   h1 {
-    position: relative;
     font-size: clamp(2.3rem, 1.5rem + 3vw, 4.1rem);
-    padding-top: clamp(1rem, 4vh, 3.5rem);
   }
   .hero__text > p {
-    position: relative;
-    margin: 1rem 0 0;
-    max-width: 34rem;
+    margin: 1rem auto 0;
+    max-width: 38rem;
     color: var(--r-ink-2);
     font-size: 1.15rem;
     line-height: 1.55;
   }
   .hero__robot {
-    order: 1;
     height: 46svh;
     min-height: 19rem;
     touch-action: pan-y;
@@ -91,7 +93,6 @@ const status = (m: (typeof modules)[number]) => {
   }
   .hero ul {
     position: relative;
-    order: 2;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -120,28 +121,38 @@ const status = (m: (typeof modules)[number]) => {
     font-weight: 400;
     white-space: nowrap;
   }
+  /* The robot in the middle, and the names on both sides facing it. */
   @media (min-width: 1000px) {
     .hero {
-      grid-template-columns: minmax(25rem, 0.72fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
       min-height: calc(100svh - 4rem);
     }
     .hero__text {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding-bottom: 2rem;
+      grid-column: 1 / -1;
     }
-    h1 {
-      padding-top: 0;
-    }
+    .hero__robot,
     .hero ul {
-      margin-top: clamp(1rem, 3.5vh, 2.4rem);
-    }
-    .hero li a {
-      padding-block: clamp(0.34rem, 1.05vh, 0.8rem);
+      grid-row: 2;
     }
     .hero__robot {
+      grid-column: 2;
       height: auto;
+      min-height: 26rem;
+    }
+    .hero ul {
+      align-self: center;
+    }
+    .hero li a {
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.1rem;
+      padding-block: clamp(0.4rem, 1.2vh, 0.85rem);
+      text-align: end;
+    }
+    .hero ul:last-of-type li a {
+      align-items: flex-start;
+      text-align: start;
     }
   }
 
@@ -150,14 +161,17 @@ const status = (m: (typeof modules)[number]) => {
   }
   .all__head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1.2rem 3rem;
-    margin-bottom: 1.5rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    margin-bottom: 2.5rem;
+    text-align: center;
   }
   h2 {
     font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem);
+  }
+  .all__none {
+    text-align: center;
   }
   label {
     display: grid;
@@ -179,14 +193,10 @@ const status = (m: (typeof modules)[number]) => {
   }
   .mod {
     display: grid;
-    gap: 1rem 3rem;
-    padding-block: 2.2rem;
+    gap: 1.8rem;
+    padding-block: 2.6rem;
+    text-align: center;
     border-top: 1px solid var(--r-line);
-  }
-  @media (min-width: 900px) {
-    .mod {
-      grid-template-columns: minmax(16rem, 1fr) minmax(0, 2.4fr);
-    }
   }
   h3 {
     margin: 0;
@@ -205,18 +215,27 @@ const status = (m: (typeof modules)[number]) => {
     text-underline-offset: 0.2em;
   }
   .mod p {
-    margin: 0.5rem 0 0;
-    max-width: 26rem;
+    margin: 0.5rem auto 0;
+    max-width: 40rem;
     color: var(--r-ink-2);
     line-height: 1.5;
   }
   .mod ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-    gap: 1.3rem 2.5rem;
+    --gap: 2.5rem;
+    --row-gap: 1.6rem;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  @media (min-width: 640px) {
+    .mod ul {
+      --cols: 2;
+    }
+  }
+  @media (min-width: 1000px) {
+    .mod ul {
+      --cols: 3;
+    }
   }
   [hidden] {
     display: none !important;

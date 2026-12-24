@@ -34,7 +34,7 @@ const copy = pageCopy('projects');
   </section>
 
   <section class="container-wide">
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-grid>
+    <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]" data-grid>
       {projects.map((p) => <ProjectCard project={p} compact />)}
     </div>
   </section>

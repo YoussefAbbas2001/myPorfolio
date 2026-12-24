@@ -94,19 +94,13 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
 <style>
   .chh {
     padding-top: 2.5rem;
-  }
-  @media (min-width: 1000px) {
-    .chh {
-      display: grid;
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      gap: 2.5rem clamp(2rem, 4vw, 5rem);
-      align-items: end;
-    }
+    text-align: center;
   }
   .chh__crumbs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 0.5rem;
     font-size: 0.88rem;
     color: var(--g-text-2);
@@ -121,6 +115,7 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
   }
   .chh__num {
     display: flex;
+    flex-direction: column;
     align-items: center;
     gap: 0.8rem;
     margin: 2rem 0 0.6rem;
@@ -147,7 +142,8 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     font-size: clamp(2.1rem, 1.4rem + 3vw, 3.6rem);
   }
   .chh__lead {
-    margin: 1.1rem 0 0;
+    max-width: 60ch;
+    margin: 1.1rem auto 0;
     font-size: 1.2rem;
     line-height: 1.6;
     color: var(--g-text-2);
@@ -155,6 +151,7 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
   .chh__meta {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.5rem;
     margin-top: 1.2rem;
   }
@@ -169,8 +166,10 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     color: var(--g-text-2);
   }
   .chh__goals {
-    margin-top: 1.8rem;
-    padding: 1.1rem 1.3rem;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1.8rem auto 0;
+    padding: 1.1rem 1.8rem;
     border-radius: var(--g-r-l);
     background: var(--g-surface-1);
     border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
@@ -185,6 +184,7 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     padding-inline-start: 1.2rem;
     font-size: 0.97rem;
     line-height: 1.6;
+    text-align: start;
   }
   .chh__goals li {
     margin: 0.25rem 0;
@@ -200,14 +200,11 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     gap: clamp(28px, 3vw, 56px);
     margin-top: 1rem;
   }
-  @media (min-width: 1100px) {
-    .chb {
-      grid-template-columns: 220px minmax(0, 1fr);
-    }
-  }
+  /* Both sides have the same width, so the text is in the middle of the window. */
   @media (min-width: 1400px) {
     .chb {
-      grid-template-columns: 230px minmax(0, 1fr) clamp(230px, 16vw, 320px);
+      --side: clamp(230px, 16vw, 320px);
+      grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
     }
   }
   .chb__prose {

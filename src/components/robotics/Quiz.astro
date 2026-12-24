@@ -38,6 +38,11 @@ const { questions } = Astro.props;
   h2 {
     font-size: 1.7rem;
   }
+  h2,
+  [data-intro],
+  [data-result] {
+    text-align: center;
+  }
   [data-intro] p,
   [data-message] {
     margin: 0.5rem 0 1.2rem;
@@ -45,6 +50,7 @@ const { questions } = Astro.props;
   }
   .qz__dots {
     display: flex;
+    justify-content: center;
     gap: 0.4rem;
     margin: 1rem 0 1.2rem;
     padding: 0;
@@ -67,18 +73,13 @@ const { questions } = Astro.props;
   }
   .qz__q {
     margin: 0 0 1rem;
-    max-width: 47rem;
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.4;
     outline: none;
   }
-  .r-options {
-    max-width: 47rem;
-  }
   .qz__why {
     margin: 1rem 0 0;
-    max-width: 47rem;
   }
   [data-next] {
     margin-top: 1.2rem;
