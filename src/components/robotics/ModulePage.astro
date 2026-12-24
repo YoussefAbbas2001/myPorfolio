@@ -4,6 +4,7 @@ import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import Icon from '@/components/Icon.astro';
 import RobotCloud from './RobotCloud.astro';
 import TopicCard from './TopicCard.astro';
+import Videos from './Videos.astro';
 import type { OutlineModule } from '@/lib/robotics/outline';
 import { partIcons } from '@/config/icons';
 import { url } from '@/utils';
@@ -26,6 +27,7 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
       <RobotCloud part={module.part} zoom />
       <div data-cloud-anchor></div>
     </div>
+    {module.video && <div class="mp__film"><Videos title={module.title} film={module.video} /></div>}
     <ul class="cards" data-count={module.topics.length}>{module.topics.map((t) => <TopicCard topic={t} heading="h2" />)}</ul>
     {next && <a class="r-btn" href={url(roboticsPath(next.slug))}><Icon name={partIcons[next.part]} /> Next module: {next.title} <Icon name="arrowRight" /></a>}
   </section>
@@ -57,6 +59,10 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
     margin-block: 0.5rem 1.5rem;
     overflow: clip;
     mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+  .mp__film {
+    margin: 0 auto 3rem;
+    max-width: 56rem;
   }
   [data-cloud-anchor] {
     position: absolute;

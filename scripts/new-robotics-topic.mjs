@@ -47,6 +47,7 @@ const front = {
   minutes: 10,
   updated: new Date().toISOString().slice(0, 10),
   goals: ['What the reader can do afterwards'],
+  ...(planned.video ? { video: planned.video } : {}),
   ...(planned.videos?.length ? { videos: planned.videos } : {}),
   sources: [],
   draft: true,

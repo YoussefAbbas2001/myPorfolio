@@ -16,6 +16,7 @@ images:
     credit: "M.I.A. Robotics, Mark1 ROV"
     source: https://youssefabbas.com/projects/mark1-rov/
     license: "from the Mark1 project"
+    trainingRobot: true
   - key: compare
     src: ./filterha-compare.webp
     alt: "The compare page of Filterha: a table of filters ranked by their error"
@@ -30,8 +31,9 @@ images:
     credit: "Filterha"
     source: https://github.com/YoussefAbbas2001/Filterha
     license: "MIT"
+video: https://www.youtube.com/watch?v=UYQcOK6o8Gw
 videos:
-  - title: "Filters basics (M.I.A. Robotics training session)"
+  - title: "Filters basics"
     url: https://www.youtube.com/watch?v=GcD_I-sWTj4
 sources:
   - title: "Filterha: the Python library, app and course behind this page"
@@ -296,9 +298,15 @@ float a = tau / (tau + dt);
 tilt = a * (tilt + gyroRate * dt) + (1 - a) * accelTilt;
 ```
 
+<TrainingRobots>
+
 <Photo k="mark1" />
 
-[Mark1](/projects/mark1-rov/) used a Kalman filter to fuse the IMU of its ZED camera with an MPU6050 and a BNO055. To choose *where* in a system to join sensors, read [late vs. early sensor fusion](/articles/late-vs-early-sensor-fusion/).
+[Mark1](/projects/mark1-rov/) used a Kalman filter to fuse the IMU of its ZED camera with an MPU6050 and a BNO055.
+
+</TrainingRobots>
+
+To choose *where* in a system to join sensors, read [late vs. early sensor fusion](/articles/late-vs-early-sensor-fusion/).
 
 <Check id="tau" />
 

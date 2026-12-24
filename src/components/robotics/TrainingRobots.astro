@@ -1,0 +1,9 @@
+---
+/**
+ * Wraps text or pictures about the training team's own robots: <TrainingRobots>…</TrainingRobots>
+ * Everything inside shows only while "showTrainingRobots" is on in src/data/robotics-guide.json.
+ */
+import guide from '@/data/robotics-guide.json';
+---
+
+{guide.showTrainingRobots && <slot />}

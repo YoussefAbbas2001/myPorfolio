@@ -19,7 +19,7 @@ test('a wrong answer number and a repeated id are reported', () => {
 for (const slug of topics) {
   test(`${slug}: every question, picture and figure in the text exists, and none is forgotten`, () => {
     const text = read(`topics/${slug}/index.mdx`);
-    const front = parse(text.split('---')[1]!) as { images?: { key: string; src: string }[] };
+    const front = parse(text.split('---')[1]!) as { images?: { key: string; src: string; trainingRobot?: boolean }[] };
     const practice = practiceOf(slug);
     assert.deepEqual(practiceProblems(practice), []);
     assert.ok(practice.quiz.length > 0, 'the quiz is empty');
@@ -27,9 +27,13 @@ for (const slug of topics) {
     const shown = [...text.matchAll(/<Check id="([^"]+)"/g)].map((m) => m[1]!).sort();
     assert.deepEqual(shown, practice.checks.map((c) => c.id).sort());
 
-    for (const { key, src } of front.images ?? []) {
+    // What is left when the training team's robots are hidden (src/data/robotics-guide.json).
+    const without = text.split(/^---$/m).slice(2).join('---').replace(/<TrainingRobots>[\s\S]*?<\/TrainingRobots>/g, '');
+    assert.doesNotMatch(without, /mark1/i, 'text about Mark1 belongs inside <TrainingRobots>');
+    for (const { key, src, trainingRobot } of front.images ?? []) {
       assert.ok(existsSync(new URL(`topics/${slug}/${src}`, base)), `${src} is missing`);
       assert.ok(text.includes(`"${key}"`), `the picture "${key}" is never shown`);
+      assert.equal(!without.includes(`"${key}"`), trainingRobot ?? false, `the picture "${key}" needs both trainingRobot and <TrainingRobots>, or neither`);
     }
     for (const m of text.matchAll(/<([A-Z]\w*Lab)\b/g)) {
       assert.ok(existsSync(new URL(`../../components/robotics/labs/${m[1]}.astro`, base)), `<${m[1]} /> does not exist`);

@@ -22,6 +22,7 @@ images:
     credit: "M.I.A. Robotics, Mark1 ROV"
     source: https://youssefabbas.com/projects/mark1-rov/
     license: "from the Mark1 project"
+    trainingRobot: true
 sources:
   - title: "OpenCV: ArUco and AprilTag detection"
     url: https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html
@@ -46,9 +47,13 @@ To turn it into a position, you need **one more fact**. There are three common o
 2. **A known plane.** The ball lies on the floor and you know how high the camera is, so the ray meets the floor in exactly one point.
 3. **A known size.** You know how large the object is, so its size in the picture gives the distance. This is how tags work.
 
-Sometimes you don't need a position at all:
+Sometimes you don't need a position at all.
+
+<TrainingRobots>
 
 <Photo k="mark1" />
+
+</TrainingRobots>
 
 To centre a target, steer until its offset from the middle is zero. This is called **visual servoing**, and it even forgives a poor calibration.
 
