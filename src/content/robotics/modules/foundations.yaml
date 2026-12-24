@@ -5,8 +5,6 @@ part: robot
 topics:
   - slug: what-is-a-robot
   - slug: anatomy-of-a-robot
-    title: "The anatomy of a robot"
-    summary: "Lift the shell and look inside. Follow one command from the battery, through the board and the driver, to the wheels, and see which part does what."
   - slug: breaking-down-a-problem
     title: "Breaking a problem down"
     summary: "A big task feels like a knot. Pull it into a flowchart, one question and one action at a time, until every step is small enough for a machine to follow."

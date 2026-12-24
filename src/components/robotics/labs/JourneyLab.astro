@@ -1,0 +1,393 @@
+---
+/** One order on its way from the stick to the floor. Seven stops, and at each one it has another shape. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+const stops = [
+  ['Stick', 'Your thumb tilts it. Inside, two small sensors turn the tilt into a number.'],
+  ['Radio', 'The number flies across the room as ones and zeros.'],
+  ['Board', 'The program reads the number and switches a pin on and off, very fast. The longer it is on, the more it asks for.'],
+  ['Driver', 'The same pulse goes in weak and comes out strong, because the battery is behind it now.'],
+  ['Motor', 'Current becomes turning. Very fast, but you could stop it with two fingers.'],
+  ['Gears', 'They trade speed for strength: 48 times slower, and almost 48 times stronger.'],
+  ['Wheel', 'It pushes the floor back, so the robot goes forward. The order has arrived.'],
+];
+---
+
+<Lab id="journey" title="Follow one order" hint="Step through the seven stops. Then change the push and see what changes at each one." alt="Seven stops in a row: stick, radio, board, driver, motor, gears and wheel. Under them, a moving drawing of the order at the chosen stop." ratio={1.6}>
+  <Slider k="push" label="How far you push the stick" min={0} max={100} value={60} step={5} unit="%" />
+  <div class="go">
+    <button type="button" data-go="-1">Back</button>
+    <button type="button" class="next" data-go="1">Next stop</button>
+  </div>
+  <div class="say" aria-live="polite">
+    {stops.map(([name, words], i) => <p data-stop={i} hidden={i > 0}><strong>{i + 1}. {name}.</strong> {words}</p>)}
+  </div>
+  <Out slot="outs" k="shape" label="The order is now" />
+  <Out slot="outs" k="strong" label="How strong" />
+</Lab>
+
+<style>
+  .go {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.6rem;
+  }
+  button {
+    min-height: 2.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+  }
+  .say {
+    min-height: 7.6rem;
+    font-size: 1.08rem;
+  }
+  .say p {
+    margin: 0;
+  }
+  :global([data-lab='journey'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { arrow, defineLab, type Frame } from '@/lib/robotics/lab';
+  import { command, type Command } from '@/lib/robotics/anatomy';
+  import { lineColour } from '@/lib/robotics/anatomy-scene';
+  import { loopColour } from '@/lib/robotics/rover-scene';
+
+  const names = ['Stick', 'Radio', 'Board', 'Driver', 'Motor', 'Gears', 'Wheel'];
+  const { message, power } = lineColour;
+  const { act } = loopColour;
+  /** The colour of the way after each stop: a message, then power, then movement. */
+  const way = [message, message, message, power, act, act];
+  let stop = 0;
+  /** Where the bead is. It runs after `stop`. */
+  let bead = 0;
+  let last = 0;
+  /** Turns of the motor since the page opened. A slower number than the real one, or it would only flicker. */
+  let turned = 0;
+
+  interface Area {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }
+  const disc = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  /** A square pulse that runs to the left, like on an oscilloscope. */
+  const pulse = ({ ctx, t, c }: Frame, a: Area, duty: number, color: string, width: number) => {
+    const period = Math.min(110, a.w / 3.4);
+    const base = a.y + a.h;
+    ctx.save();
+    ctx.strokeStyle = c.line;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(a.x, base);
+    ctx.lineTo(a.x + a.w, base);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.rect(a.x, a.y - 10, a.w, a.h + 20);
+    ctx.clip();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    for (let x = a.x - ((t * 45) % period); x < a.x + a.w; x += period) {
+      if (duty <= 0) {
+        ctx.lineTo(x, base);
+        ctx.lineTo(x + period, base);
+        continue;
+      }
+      ctx.lineTo(x, duty < 1 ? base : a.y);
+      ctx.lineTo(x, a.y);
+      ctx.lineTo(x + period * duty, a.y);
+      ctx.lineTo(x + period * duty, duty < 1 ? base : a.y);
+      ctx.lineTo(x + period, duty < 1 ? base : a.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+  const gear = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, teeth: number, a: number, color: string, hole: string) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const [p, q] = [(i / teeth) * Math.PI * 2, (0.25 / teeth) * Math.PI * 2];
+      const tooth = Math.min(9, r * 0.35);
+      ctx.lineTo(Math.cos(p - q * 1.3) * r, Math.sin(p - q * 1.3) * r);
+      ctx.lineTo(Math.cos(p - q * 0.7) * (r + tooth), Math.sin(p - q * 0.7) * (r + tooth));
+      ctx.lineTo(Math.cos(p + q * 0.7) * (r + tooth), Math.sin(p + q * 0.7) * (r + tooth));
+      ctx.lineTo(Math.cos(p + q * 1.3) * r, Math.sin(p + q * 1.3) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    disc(ctx, r * 0.62, 0, r * 0.13, hole);
+    disc(ctx, 0, 0, r * 0.2, hole);
+    ctx.restore();
+  };
+
+  const scenes: ((f: Frame, a: Area, o: Command, push: number) => void)[] = [
+    // The stick, tilted.
+    ({ ctx, c, text }, a, _o, push) => {
+      const [x, y] = [a.x + a.w / 2, a.y + a.h * 0.86];
+      const long = a.h * 0.62;
+      const tilt = push * 0.5;
+      ctx.strokeStyle = c.line;
+      ctx.setLineDash([3, 7]);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y - long);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = message;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, long * 0.6, -Math.PI / 2, -Math.PI / 2 + tilt);
+      ctx.stroke();
+      const [tx, ty] = [x + Math.sin(tilt) * long, y - Math.cos(tilt) * long];
+      ctx.strokeStyle = c.ink2;
+      ctx.lineWidth = Math.max(8, a.h * 0.07);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      disc(ctx, tx, ty, a.h * 0.15, act);
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.roundRect(x - a.h * 0.42, y - a.h * 0.06, a.h * 0.84, a.h * 0.18, 10);
+      ctx.fill();
+      text(`${Math.round(push * 100)}%`, x + long * 0.75, y - long * 0.42, { size: 22, weight: 700, color: c.ink });
+    },
+    // Ones and zeros in the air.
+    ({ ctx, c, t, w, text }, a, o) => {
+      const y = a.y + a.h * 0.55;
+      const [left, right] = [a.x + a.w * 0.08, a.x + a.w * 0.92];
+      for (const [x, side] of [[left, 1], [right, -1]] as const) {
+        ctx.strokeStyle = c.ink2;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(x, y + a.h * 0.32);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        disc(ctx, x, y, 8, message);
+        if (side < 0) continue;
+        ctx.strokeStyle = message;
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 3; i++) {
+          const u = (t * 0.6 + i / 3) % 1;
+          ctx.globalAlpha = 1 - u;
+          ctx.beginPath();
+          ctx.arc(x, y, 14 + u * a.w * 0.2, -0.7, 0.7);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      const size = Math.min(30, a.w / 17);
+      const gap = size * 1.05;
+      const travel = right - left - gap * 8 - 40;
+      const from = left + 26 + Math.max(0, travel) * ((t * 0.35) % 1);
+      [...o.bits].forEach((bit, i) => {
+        const x = from + i * gap;
+        ctx.fillStyle = bit === '1' ? message : c.raised;
+        ctx.beginPath();
+        ctx.roundRect(x, y - size * 0.75, size * 0.92, size * 1.5, 5);
+        ctx.fill();
+        text(bit, x + size * 0.46, y + 1, { size: size * 0.8, weight: 700, align: 'center', base: 'middle', color: bit === '1' ? '#10202f' : c.ink2 });
+      });
+      text(`${o.number} in ones and zeros`, a.x + a.w / 2, a.y + a.h * 0.16, { size: w < 460 ? 15 : 18, weight: 650, align: 'center', color: c.ink });
+    },
+    // A pin that switches.
+    (f, a, o) => {
+      f.text(`On for ${Math.round(o.duty * 100)}% of the time`, a.x + a.w / 2, a.y + a.h * 0.16, { size: f.w < 460 ? 15 : 18, weight: 650, align: 'center', color: f.c.ink });
+      pulse(f, { x: a.x + a.w * 0.12, y: a.y + a.h * 0.42, w: a.w * 0.82, h: a.h * 0.4 }, o.duty, message, 3);
+      f.text('5 V', a.x + a.w * 0.1, a.y + a.h * 0.42, { align: 'right', base: 'middle', size: 14 });
+      f.text('0 V', a.x + a.w * 0.1, a.y + a.h * 0.82, { align: 'right', base: 'middle', size: 14 });
+    },
+    // The same pulse twice: weak in, strong out.
+    (f, a, o) => {
+      const left = a.x + a.w * 0.04;
+      const size = f.w < 460 ? 14 : 16;
+      f.text('In, from the board: hardly any current', left, a.y + a.h * 0.1, { size, weight: 600, color: f.c.ink });
+      pulse(f, { x: left, y: a.y + a.h * 0.2, w: a.w * 0.92, h: a.h * 0.18 }, o.duty, message, 2);
+      f.text('Out, from the battery: up to 1.2 A', left, a.y + a.h * 0.56, { size, weight: 600, color: f.c.ink });
+      pulse(f, { x: left, y: a.y + a.h * 0.67, w: a.w * 0.92, h: a.h * 0.24 }, o.duty, power, 10);
+    },
+    // A small motor, very fast.
+    ({ ctx, c, text }, a, o) => {
+      const [x, y] = [a.x + a.w * 0.42, a.y + a.h * 0.52];
+      const r = a.h * 0.26;
+      ctx.fillStyle = c.ink3;
+      ctx.beginPath();
+      ctx.roundRect(x - r * 2.2, y - r, r * 3, r * 2, 14);
+      ctx.fill();
+      ctx.fillStyle = '#ffc94d';
+      ctx.fillRect(x - r * 1.7, y - r, r * 0.3, r * 2);
+      ctx.fillStyle = c.ink2;
+      ctx.fillRect(x + r * 0.8, y - 5, r * 0.9, 10);
+      ctx.save();
+      ctx.translate(x + r * 1.9, y);
+      ctx.scale(0.32, 1);
+      ctx.strokeStyle = act;
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 2; i++) {
+        const from = turned * Math.PI * 2 + i * Math.PI;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.75, from, from + (o.motorRpm ? 2.2 : 0.4));
+        ctx.stroke();
+      }
+      ctx.restore();
+      text(`${Math.round(o.motorRpm).toLocaleString('en-US')} turns a minute`, a.x + a.w / 2, a.y + a.h * 0.1, { size: 18, weight: 650, align: 'center', color: c.ink });
+      text(o.motorRpm ? 'fast, but weak' : 'it only hums', a.x + a.w / 2, a.y + a.h * 0.96, { size: 16, align: 'center' });
+    },
+    // A small gear turns a big one.
+    ({ ctx, c, w, text }, a, o) => {
+      const big = a.h * 0.36;
+      const small = big * 0.24;
+      const y = a.y + a.h * 0.56;
+      const x = a.x + a.w * 0.56;
+      gear(ctx, x, y, big, 28, turned / 8, act, c.bg);
+      gear(ctx, x - big - small - 9, y, small, 7, -turned / 2, '#ffc94d', '#10202f');
+      const size = w < 460 ? 14 : 17;
+      text(`${Math.round(o.wheelRpm)} turns a minute, and strong`, a.x + a.w / 2, a.y + a.h * 0.08, { size: size + 1, weight: 650, align: 'center', color: c.ink });
+      text('from the', x - big - small * 2 - 24, y - 9, { size, align: 'right' });
+      text('motor', x - big - small * 2 - 24, y + 11, { size, align: 'right' });
+      text('wheel', x + big + 18, y + 5, { size });
+    },
+    // The wheel on the floor.
+    ({ ctx, c, w, text }, a, o) => {
+      const r = a.h * 0.33;
+      const [x, y] = [a.x + a.w * 0.45, a.y + a.h * 0.54];
+      const ground = y + r;
+      const angle = turned / 8;
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(a.x, ground);
+      ctx.lineTo(a.x + a.w, ground);
+      const gap = 44;
+      const shift = (((angle * r) % gap) + gap) % gap;
+      for (let m = a.x - shift + gap; m < a.x + a.w; m += gap) {
+        ctx.moveTo(m, ground);
+        ctx.lineTo(m - 9, ground + 11);
+      }
+      ctx.stroke();
+      disc(ctx, x, y, r, '#3d4c5b');
+      disc(ctx, x, y, r * 0.62, '#9fb0bf');
+      ctx.strokeStyle = '#3d4c5b';
+      ctx.lineWidth = r * 0.12;
+      for (let i = 0; i < 3; i++) {
+        const b = angle + (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(x - Math.cos(b) * r * 0.55, y - Math.sin(b) * r * 0.55);
+        ctx.lineTo(x + Math.cos(b) * r * 0.55, y + Math.sin(b) * r * 0.55);
+        ctx.stroke();
+      }
+      disc(ctx, x, y, r * 0.16, '#10202f');
+      if (o.speed) {
+        ctx.strokeStyle = act;
+        ctx.lineWidth = 6;
+        arrow(ctx, x + r + 16, y, x + r + 16 + a.w * 0.22 * o.duty + 12, y, 14);
+      }
+      text(o.speed ? `${o.speed.toFixed(2)} m every second` : 'Not enough to move', a.x + a.w / 2, a.y + a.h * 0.08, { size: w < 460 ? 15 : 18, weight: 650, align: 'center', color: c.ink });
+    },
+  ];
+  const shape = (o: Command, push: number): [string, string] =>
+    (
+      [
+        [`a tilt of ${Math.round(push * 100)}%`, 'one thumb'],
+        [`the number ${o.number}`, 'a whisper'],
+        [`a pulse, ${Math.round(o.duty * 100)}% on`, '0.02 A at most'],
+        [`a strong pulse, ${Math.round(o.duty * 100)}% on`, 'up to 1.2 A'],
+        o.motorRpm ? ['a fast spin', 'two fingers stop it'] : ['a hum', 'too weak to turn'],
+        o.wheelRpm ? ['a slow spin', 'almost 48 times more'] : ['nothing yet', 'too weak to turn'],
+        o.speed ? [`${o.speed.toFixed(2)} m/s`, 'it moves the robot'] : ['nothing yet', 'too weak to turn'],
+      ] as [string, string][]
+    )[stop]!;
+
+  defineLab(
+    'journey',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const push = n.push! / 100;
+      const o = command(push);
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      turned += dt * 5 * (o.motorRpm ? o.duty : 0);
+      bead = reducedMotion() ? stop : bead + Math.sign(stop - bead) * Math.min(Math.abs(stop - bead), dt * 3);
+
+      // The seven stops.
+      const small = w < 460;
+      const y = small ? 26 : 36;
+      const edge = small ? 24 : 48;
+      const x = (i: number) => edge + ((w - 2 * edge) * i) / 6;
+      for (let i = 0; i < 6; i++) {
+        ctx.strokeStyle = i < bead ? way[i]! : c.line;
+        ctx.lineWidth = i < bead ? [3, 3, 3, 10, 6, 6][i]! : 3;
+        ctx.beginPath();
+        ctx.moveTo(x(i), y);
+        ctx.lineTo(x(i + 1), y);
+        ctx.stroke();
+      }
+      names.forEach((name, i) => {
+        const here = i === stop;
+        disc(ctx, x(i), y, here ? 15 : 11, i <= bead + 0.01 ? way[Math.max(0, i - 1)]! : c.raised);
+        text(String(i + 1), x(i), y + 1, { size: here ? 16 : 13, weight: 750, align: 'center', base: 'middle', color: i <= bead + 0.01 ? '#10202f' : c.ink2 });
+        if (!small || here) text(name, x(i), y + 34, { size: 15, weight: here ? 750 : 500, align: i === 0 && small ? 'left' : i === 6 && small ? 'right' : 'center', color: here ? c.ink : c.ink2 });
+      });
+      if (Math.abs(bead - stop) > 0.02) {
+        disc(ctx, x(bead), y, 9, '#ffffff');
+        disc(ctx, x(bead), y, 6, act);
+      }
+      const top = y + 48;
+      scenes[stop]!(f, { x: 14, y: top, w: w - 28, h: h - top - 14 }, o, push);
+      const [is, strong] = shape(o, push);
+      out('shape', is);
+      out('strong', strong);
+    },
+    {
+      animate: true,
+      still: 0.6,
+      setup: ({ root, canvas, redraw, used }) => {
+        stop = bead = last = 0;
+        const [back, next] = [root.querySelector<HTMLButtonElement>('[data-go="-1"]')!, root.querySelector<HTMLButtonElement>('[data-go="1"]')!];
+        const go = (to: number) => {
+          stop = to;
+          back.disabled = stop === 0;
+          next.textContent = stop === 6 ? 'Send another order' : 'Next stop';
+          root.querySelectorAll<HTMLElement>('[data-stop]').forEach((p) => (p.hidden = Number(p.dataset.stop) !== stop));
+          redraw();
+        };
+        back.addEventListener('click', () => (go(Math.max(0, stop - 1)), used()));
+        next.addEventListener('click', () => (go((stop + 1) % 7), used()));
+        canvas.addEventListener('click', (e) => {
+          const box = canvas.getBoundingClientRect();
+          if (e.clientY - box.top > 76) return;
+          go(Math.max(0, Math.min(6, Math.round(((e.clientX - box.left) / box.width) * 7 - 0.5))));
+          used();
+        });
+        go(0);
+      },
+    },
+  );
+</script>

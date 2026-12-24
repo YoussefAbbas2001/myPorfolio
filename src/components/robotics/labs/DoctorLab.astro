@@ -1,0 +1,268 @@
+---
+/** Robots that don't move. Test five places, name the broken part, and use as few tests as you can. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const tests = [
+  { k: 'hears', letter: 'A', q: 'Does the board hear a number?' },
+  { k: 'pulse', letter: 'B', q: 'Does the pulse reach the driver?' },
+  { k: 'power', letter: 'C', q: 'Does the battery reach the driver?' },
+  { k: 'out', letter: 'D', q: 'Does the driver send power out?' },
+  { k: 'spins', letter: 'E', q: 'Does the motor itself spin?' },
+];
+const faults = [
+  { k: 'radio', name: 'The radio is silent' },
+  { k: 'signal', name: 'A loose wire from board to driver' },
+  { k: 'supply', name: 'A loose wire from battery to driver' },
+  { k: 'asleep', name: 'The driver is asleep' },
+  { k: 'wire', name: 'A loose wire from driver to motor' },
+  { k: 'gears', name: 'A broken gear' },
+];
+---
+
+<Lab id="doctor" title="The robot doctor" hint="You push the stick and nothing moves. Test first, then say what is broken." alt="A plan of a broken robot, from the radio through the board and the driver to the motor and its wheel, with five places to test, A to E." ratio={1.7}>
+  <div slot="stage" class="first">
+    <p class="label" id="doctor-tests">1. Test a place</p>
+    <div class="tests" role="group" aria-labelledby="doctor-tests">
+      {tests.map((x) => <button type="button" value={x.k} data-test><b>{x.letter}</b> <span>{x.q}</span> <em data-answer></em></button>)}
+    </div>
+  </div>
+  <div>
+    <p class="label" id="doctor-faults">2. What is broken?</p>
+    <div class="faults" role="group" aria-labelledby="doctor-faults">
+      {faults.map((x) => <button type="button" value={x.k} data-fault>{x.name}</button>)}
+    </div>
+  </div>
+  <p class="say" data-say aria-live="polite"></p>
+  <button type="button" class="next" data-next hidden>Next patient</button>
+  <Out slot="outs" k="patient" label="Patient" />
+  <Out slot="outs" k="tests" label="Tests used" />
+  <Out slot="outs" k="healed" label="Healed" />
+</Lab>
+
+<style>
+  .label {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .first {
+    margin-top: 1.2rem;
+  }
+  .tests,
+  .faults {
+    display: grid;
+    gap: 0.35rem;
+  }
+  @container (min-width: 40rem) {
+    .tests {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  [data-test] {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.7rem;
+    align-items: center;
+  }
+  [data-test] b {
+    display: grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 50%;
+    background: var(--r-raised);
+  }
+  em {
+    font-style: normal;
+    font-weight: 700;
+  }
+  [data-result='yes'] em {
+    color: var(--r-good);
+  }
+  [data-result='no'] em {
+    color: var(--r-bad);
+  }
+  [data-fault][data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  [data-fault][data-mark='wrong'] {
+    border-style: dashed;
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+  .say {
+    min-height: 4.4rem;
+    margin: 0;
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    text-align: center;
+  }
+  .next[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { shuffle } from '@/lib/robotics/browser';
+  import { defineLab, type Frame } from '@/lib/robotics/lab';
+  import { contradiction, faults, passes, suspects, type Fault, type Test } from '@/lib/robotics/anatomy';
+  import { between, drawAxle, drawNode, drawWheel, messageLine, plan, powerLine } from '@/lib/robotics/anatomy-scene';
+
+  const letters: Record<Test, string> = { hears: 'A', pulse: 'B', power: 'C', out: 'D', spins: 'E' };
+  const cure: Record<Fault, string> = {
+    radio: 'The radio had lost its partner. You pair them again, and the numbers come back.',
+    signal: 'One thin wire had come out of the board. You push it back in.',
+    supply: 'The driver heard every order, but had no power to give. You fix the thick wire.',
+    asleep: 'Its STBY pin was low, so the driver slept with everything it needs around it. You wake it up.',
+    wire: 'The power stopped just before the motor. You fasten the last wire.',
+    gears: 'The motor was fine all along. You change the gear, and the wheel turns again.',
+  };
+  let queue: Fault[] = [];
+  let fault: Fault = 'supply';
+  let done: Test[] = [];
+  let patient = 1;
+  let healed = 0;
+  let cured = false;
+  let turned = 0;
+  let last = 0;
+
+  /** A test place on the plan: its letter, then its answer. */
+  const probe = ({ ctx, c, text }: Frame, [x, y]: [number, number], test: Test) => {
+    const known = done.includes(test);
+    const fine = passes(fault, test);
+    ctx.fillStyle = known ? (fine ? c.good : c.bad) : c.bg;
+    ctx.strokeStyle = known ? c.bg : c.ink;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    text(known ? (fine ? '✓' : '✗') : letters[test], x, y + 1, { size: 15, weight: 750, align: 'center', base: 'middle', color: known ? c.bg : c.ink });
+  };
+
+  defineLab(
+    'doctor',
+    (f) => {
+      const { t, out } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      if (cured) turned += dt * 0.9;
+      const p = plan(f);
+      const { radio, board, driver, motor, battery } = p.at;
+      // A line only shows what the reader knows: it runs where a test passed, and everywhere after the cure.
+      const known = (test: Test) => cured || (done.includes(test) && passes(fault, test));
+      const middle = (battery[1] + driver[1]) / 2;
+      const [cx] = battery;
+      messageLine(f, [radio, board], { on: known('hears') });
+      messageLine(f, [board, driver], { on: known('pulse') });
+      powerLine(f, [[cx, battery[1]], [cx, middle], [driver[0], middle], driver], { on: known('power'), strength: 0.5 });
+      powerLine(f, [driver, motor], { on: known('out'), strength: 0.5 });
+      drawAxle(f, p, !cured);
+      for (const node of ['radio', 'board', 'driver', 'motor', 'battery'] as const) drawNode(f, p, node);
+      drawWheel(f, p, turned);
+      if (!cured) {
+        probe(f, between(p, 'radio', 'board'), 'hears');
+        probe(f, between(p, 'board', 'driver'), 'pulse');
+        probe(f, [driver[0], middle], 'power');
+        probe(f, between(p, 'driver', 'motor'), 'out');
+        probe(f, between(p, 'motor', 'wheel'), 'spins');
+      }
+      out('patient', String(patient));
+      out('tests', `${done.length} of 5`);
+      out('healed', String(healed), healed ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: ({ root, redraw, used }) => {
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+        const testButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-test]')];
+        const faultButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-fault]')];
+        const admit = () => {
+          if (!queue.length) queue = shuffle(faults.filter((x) => x !== fault));
+          fault = queue.shift()!;
+          done = [];
+          cured = false;
+          next.hidden = true;
+          say.textContent = 'Which test tells you the most? You can guess at any time.';
+          testButtons.forEach((b) => {
+            b.disabled = false;
+            delete b.dataset.result;
+            b.querySelector('[data-answer]')!.textContent = '';
+          });
+          faultButtons.forEach((b) => {
+            b.disabled = false;
+            delete b.dataset.mark;
+          });
+          redraw();
+        };
+        testButtons.forEach((b) =>
+          b.addEventListener('click', () => {
+            const test = b.value as Test;
+            done.push(test);
+            const fine = passes(fault, test);
+            b.disabled = true;
+            b.dataset.result = fine ? 'yes' : 'no';
+            b.querySelector('[data-answer]')!.textContent = fine ? 'Yes' : 'No';
+            const left = suspects(fault, done).length;
+            say.textContent = left === 1 ? 'Only one cause fits all your tests now. Which one?' : `${left} causes still fit your tests.`;
+            used();
+            redraw();
+          }),
+        );
+        faultButtons.forEach((b) =>
+          b.addEventListener('click', () => {
+            const guess = b.value as Fault;
+            used();
+            if (guess !== fault) {
+              const against = contradiction(fault, guess, done);
+              b.dataset.mark = 'wrong';
+              b.disabled = true;
+              say.textContent = against ? `That can't be it. Look at test ${letters[against]} again.` : 'It could have been, but no. You had not tested enough to know.';
+              return;
+            }
+            const lucky = suspects(fault, done).length > 1;
+            cured = true;
+            healed++;
+            b.dataset.mark = 'right';
+            [...testButtons, ...faultButtons].forEach((x) => (x.disabled = true));
+            say.textContent = `Healed! ${cure[fault]}${lucky ? ' A lucky guess, though: your tests had not proved it yet.' : ''}`;
+            next.hidden = false;
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          patient++;
+          admit();
+        });
+        patient = 1;
+        healed = turned = last = 0;
+        // The first three are always the same, from the clearest to the most surprising.
+        queue = ['supply', 'gears', 'radio'];
+        admit();
+      },
+    },
+  );
+</script>

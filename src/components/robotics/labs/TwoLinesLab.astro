@@ -1,0 +1,113 @@
+---
+/** A thin line for the message, a thick one for the power. What happens when a motor hangs on a pin of the board? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="two-lines" title="Two lines, one meeting point" hint="Connect the motor straight to the board. Then block the wheel with your hand." alt="A plan of the robot. A thin green line runs from the radio to the board and the driver. A thick red line runs from the battery through the driver to the motor." ratio={1.7}>
+  <Seg k="to" label="The motor is connected to" value="driver" options={[['driver', 'the driver'], ['pin', 'a pin of the board']]} />
+  <Slider k="load" label="How hard the wheel is to turn" min={0} max={100} value={20} step={5} unit="%" />
+  <Out slot="outs" k="asks" label="The motor asks for" />
+  <Out slot="outs" k="gives" label="It can safely get" />
+  <Out slot="outs" k="result" label="What happens" />
+</Lab>
+
+<style>
+  :global([data-lab='two-lines'] dl.lab__outs > div:last-child) {
+    grid-column: 1 / -1;
+    min-height: 4.6rem;
+  }
+  :global([data-lab='two-lines'] dl.lab__outs > div:last-child dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { asks, limit } from '@/lib/robotics/anatomy';
+  import { drawAxle, drawNode, drawWheel, lineColour, messageLine, plan, powerLine } from '@/lib/robotics/anatomy-scene';
+  let turned = 0;
+  let last = 0;
+
+  defineLab(
+    'two-lines',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const load = n.load! / 100;
+      const amps = asks(load);
+      const pin = s.to === 'pin';
+      const safe = pin ? limit.pin : limit.driver;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const hot = !pin && amps > safe;
+      if (!pin && !hot) turned += dt * 1.1 * (1 - load);
+
+      const p = plan(f);
+      const { radio, board, driver, motor, battery } = p.at;
+      const lane = battery[1];
+      const turn = (from: number, to: readonly [number, number]): [number, number][] => [[from, lane], [from, (lane + to[1] + p.half[1]) / 2], [to[0], (lane + to[1] + p.half[1]) / 2], [to[0], to[1]]];
+      powerLine(f, turn(battery[0] + 10, driver), { on: !pin, strength: amps / 1.5 });
+      // The board eats too, but only a little.
+      powerLine(f, turn(battery[0] - 10, board), { strength: 0.1 });
+      messageLine(f, [radio, board]);
+      if (pin) {
+        const over = board[1] - p.half[1] - 16;
+        messageLine(f, [[board[0], board[1]], [board[0], over], [motor[0], over], [motor[0], motor[1]]]);
+      } else {
+        messageLine(f, [board, driver]);
+        powerLine(f, [driver, motor], { strength: amps / 1.5 });
+      }
+      drawAxle(f, p);
+      drawNode(f, p, 'radio');
+      drawNode(f, p, 'board');
+      drawNode(f, p, 'driver', pin);
+      drawNode(f, p, 'motor');
+      drawNode(f, p, 'battery');
+      drawWheel(f, p, turned);
+      // Smoke, from whoever has to give more than it can.
+      const from = pin ? board : hot ? driver : undefined;
+      if (from) {
+        for (let i = 0; i < 6; i++) {
+          const u = (t * 0.45 + i / 6) % 1;
+          ctx.globalAlpha = (1 - u) * 0.6;
+          ctx.fillStyle = c.ink3;
+          ctx.beginPath();
+          ctx.arc(from[0] + Math.sin(i * 2.4 + u * 4) * 12, from[1] - p.half[1] - u * h * 0.17, 5 + u * 11, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = c.bad;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(from[0] - p.half[0] - 4, from[1] - p.half[1] - 4, p.half[0] * 2 + 8, p.half[1] * 2 + 8, 12);
+        ctx.stroke();
+      }
+      const size = w < 460 ? 13 : 15;
+      const y = h - 14;
+      ctx.fillStyle = lineColour.message;
+      ctx.beginPath();
+      ctx.arc(18, y - 24, 5, 0, Math.PI * 2);
+      ctx.fill();
+      text('message', 32, y - 19, { size, color: c.ink });
+      ctx.fillStyle = lineColour.power;
+      ctx.fillRect(9, y - 6, 18, 9);
+      text('power', 32, y + 3, { size, color: c.ink });
+
+      const show = (a: number) => `${Number(a.toFixed(2))} A`;
+      out('asks', show(amps), amps > safe ? 'bad' : '');
+      out('gives', show(safe));
+      if (pin) out('result', `The wheel stands still. It asks a pin for ${Math.round(amps / safe)} times too much, and that can kill the board.`, 'bad');
+      else if (hot) out('result', 'Too much for the driver. It gets hot and switches itself off.', 'bad');
+      else out('result', load > 0.5 ? 'It still turns, slowly. The battery works hard.' : 'It turns, and the board stays cool.', 'good');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: () => {
+        turned = last = 0;
+      },
+    },
+  );
+</script>

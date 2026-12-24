@@ -1,0 +1,82 @@
+checks:
+  - id: which-part
+    q: "Which part takes a weak order and lets a strong current through?"
+    options:
+      - "The motor driver"
+      - "The board"
+      - "The battery"
+    correct: 1
+    why: "The board gives the order, and the battery has the strength. The driver is the only part that touches both."
+  - id: after-driver
+    q: "You turn the wheel by hand and feel that it is strong. Then you hold the axle of the bare motor, before the gears. What is different there?"
+    options:
+      - "It spins much faster, and you can stop it easily"
+      - "It spins slower, and it is stronger"
+      - "It is the same"
+    correct: 1
+    why: "Gears of 1 to 48 make the wheel 48 times slower than the motor, and almost 48 times stronger."
+  - id: blocked-wheel
+    q: "The robot is stuck against a wall, and the program still says \"drive\". What happens to the current?"
+    options:
+      - "It goes up"
+      - "It goes down to zero"
+      - "It stays the same"
+    correct: 1
+    why: "A blocked motor asks for the most current of all, 1.5 A for this one. That heats the motor and the driver, so a good program notices and stops."
+  - id: half
+    q: "You test the wires between the driver and the motor. The power is there, but the wheel stands still. Where do you look now?"
+    options:
+      - "At the motor, its wire and the gears"
+      - "At the radio"
+      - "At the program on the board"
+    correct: 1
+    why: "Power came out of the driver, so the whole way before it works. Only what comes after is left."
+quiz:
+  - id: who-pushes
+    q: "Where does the strength that moves the robot come from?"
+    options:
+      - "From the battery"
+      - "From your thumb on the stick"
+      - "From the board"
+    correct: 1
+    why: "The stick and the board only carry the message. Everything that pushes comes out of the battery."
+  - id: order-of-parts
+    q: "In which order does a command pass through the robot?"
+    options:
+      - "Radio, board, driver, motor, gears, wheel"
+      - "Radio, driver, board, gears, motor, wheel"
+      - "Board, radio, motor, driver, gears, wheel"
+    correct: 1
+    why: "First it is heard, then understood, then made strong. After that it turns fast, then slowly and with force."
+  - id: half-push
+    q: "The board sends 255 for full speed. What does it send for half speed?"
+    options:
+      - "About 128, a pulse that is on half of the time"
+      - "255, but with half the voltage"
+      - "2, because half is one of two"
+    correct: 1
+    why: "Half of 255 is about 128. The pin is still fully on or fully off, but it is on for only half of the time."
+  - id: pin
+    q: "A friend connects a motor straight to a pin of the Arduino, to save a part. What do you say?"
+    options:
+      - "The motor asks for far more than a pin can give, and the board can die"
+      - "Good idea, it only turns slower"
+      - "It works if the wheel is in the air"
+    correct: 1
+    why: "Even with nothing to push, this motor asks for 8 times what a pin is made for. A driver costs less than a new board."
+  - id: remove-stick
+    q: "You replace the joystick with a distance sensor, so that the robot drives alone. What has to change after the board?"
+    options:
+      - "Nothing"
+      - "The driver"
+      - "The motors and the gears"
+    correct: 1
+    why: "The board still sends the same kind of pulse. The driver doesn't know if a thumb or a sensor was behind it."
+  - id: diagnosis
+    q: "The board hears the stick, and the pulse reaches the driver. The battery reaches the driver too. But no power comes out. What is the problem?"
+    options:
+      - "The driver: it sleeps or it is broken"
+      - "The motor"
+      - "The radio"
+    correct: 1
+    why: "Everything that the driver needs goes in, and nothing comes out. On a TB6612FNG, look at the STBY pin first."

@@ -15,6 +15,11 @@ import LookRateLab from './labs/LookRateLab.astro';
 import RobotOrNotLab from './labs/RobotOrNotLab.astro';
 import BodiesLab from './labs/BodiesLab.astro';
 import FirstRuleLab from './labs/FirstRuleLab.astro';
+import StickLab from './labs/StickLab.astro';
+import OpenLab from './labs/OpenLab.astro';
+import JourneyLab from './labs/JourneyLab.astro';
+import TwoLinesLab from './labs/TwoLinesLab.astro';
+import DoctorLab from './labs/DoctorLab.astro';
 import PinholeLab from './labs/PinholeLab.astro';
 import PickerLab from './labs/PickerLab.astro';
 import FovLab from './labs/FovLab.astro';
@@ -57,6 +62,11 @@ export const topicComponents = {
   RobotOrNotLab,
   BodiesLab,
   FirstRuleLab,
+  StickLab,
+  OpenLab,
+  JourneyLab,
+  TwoLinesLab,
+  DoctorLab,
   PinholeLab,
   PickerLab,
   FovLab,

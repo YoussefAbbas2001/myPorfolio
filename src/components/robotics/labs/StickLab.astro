@@ -1,0 +1,281 @@
+---
+/**
+ * A joystick and the small robot, seen from above. With `eye`, the robot's own eye can take the joystick's place,
+ * and a strip under the room shows that the rest of the way stays the same.
+ */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+interface Props {
+  eye?: boolean;
+}
+const { eye = false } = Astro.props;
+---
+
+<Lab
+  id={eye ? 'pilot' : 'stick'}
+  title={eye ? 'Who gives the order?' : 'Push the stick'}
+  hint={eye ? 'Drive around the box yourself, then let the eye take over. Watch the line under the room.' : 'Drag the stick, or use the arrow keys, and park the robot on the charging dock.'}
+  alt={eye ? 'The robot crosses a room with a box in it. Under the room, a line runs from the joystick or the eye through the board and the driver to the motors.' : 'A small robot in a room, seen from above. It drives the way you push the stick.'}
+  ratio={eye ? 1.5 : 1.75}
+>
+  {eye && <Seg k="pilot" label="The order comes from" value="you" options={[['you', 'Your stick'], ['eye', 'Its eye']]} />}
+  <div class="pad" data-pad tabindex="0" role="application" aria-label="Joystick. Use the arrow keys to drive.">
+    <i data-knob aria-hidden="true"></i>
+  </div>
+  {
+    eye ? (
+      <Fragment slot="outs">
+        <Out k="who" label="Who decides" />
+        <Out k="docks" label="Docks reached" />
+      </Fragment>
+    ) : (
+      <Fragment slot="outs">
+        <Out k="finger" label="Your thumb moved" />
+        <Out k="robot" label="The robot moved" />
+        <Out k="docks" label="Docks reached" />
+      </Fragment>
+    )
+  }
+</Lab>
+
+<style>
+  .pad {
+    position: relative;
+    justify-self: center;
+    width: 9.5rem;
+    aspect-ratio: 1;
+    border: 2px solid var(--r-line);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--r-raised) 0 38%, var(--r-bg) 39%);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transition: opacity 0.2s;
+  }
+  .pad:active {
+    cursor: grabbing;
+  }
+  .pad[data-off] {
+    opacity: 0.35;
+  }
+  .pad i {
+    position: absolute;
+    inset: 28%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ff9a5c, #ff6b1a 60%);
+    box-shadow: 0 0.35rem 0.8rem rgb(16 32 47 / 0.35);
+    transform: translate(calc(var(--x, 0) * 2.6rem), calc(var(--y, 0) * 2.6rem));
+  }
+  :global([data-lab='pilot'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab, type Frame } from '@/lib/robotics/lab';
+  import { messageLine, powerLine } from '@/lib/robotics/anatomy-scene';
+  import { drive, goodLoop, startTrip, touches, type Pose, type Room } from '@/lib/robotics/rover';
+  import { drawBox, drawDock, drawRobot, drawSight, drawThought, drawTrail, floor, loopColour } from '@/lib/robotics/rover-scene';
+
+  /** How far the thumb goes from the middle of a real stick to its edge, in centimetres. */
+  const travel = 1.5;
+  const keys: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+
+  function define(id: 'stick' | 'pilot'): void {
+    const own = id === 'pilot';
+    const room: Room = { w: 3.8, h: 1.9, boxes: own ? [{ x: 1.9, y: 0.98, size: 0.4 }] : [] };
+    const start: Pose = { x: 0.4, y: own ? 0.95 : 1.4, a: 0 };
+    const docks = own ? [{ x: 3.4, y: 0.95 }, { x: 0.4, y: 0.95 }] : [{ x: 3.1, y: 0.5 }, { x: 0.6, y: 0.45 }, { x: 3.3, y: 1.45 }, { x: 1.9, y: 0.95 }];
+    const calm = reducedMotion();
+    const stick = { x: 0, y: 0 };
+    let trip = startTrip(start);
+    let trail: Pose[] = [];
+    let dock = 0;
+    let found = 0;
+    let finger = 0;
+    let moved = 0;
+    let rolled = 0;
+    let parked = 0;
+    let last = 0;
+    let pilot = 'you';
+    let pad: HTMLElement | undefined;
+    const reset = () => {
+      trip = startTrip(start);
+      trail = [];
+      stick.x = stick.y = dock = found = finger = moved = rolled = parked = last = 0;
+    };
+    const step = (dt: number) => {
+      if (trip.end) {
+        // A short rest on the dock, then the next one.
+        parked += dt;
+        if (parked < 1.2) return;
+        parked = 0;
+        dock = (dock + 1) % docks.length;
+        trip = startTrip({ x: trip.x, y: trip.y, a: trip.a });
+        trail = [];
+      }
+      const { x, y } = trip;
+      const goal = docks[dock]!;
+      if (pilot === 'eye') drive(trip, room, goal, { ...goodLoop, speed: 0.55 }, dt);
+      else {
+        const go = -stick.y * 0.75 * dt;
+        trip.a += stick.x * 2.6 * dt * (stick.y > 0.3 ? -1 : 1);
+        const next = { x: trip.x + Math.cos(trip.a) * go, y: trip.y + Math.sin(trip.a) * go };
+        if (!touches(room, next)) Object.assign(trip, next);
+        trip.heading = trip.a;
+        trip.seen = [];
+        if (Math.hypot(goal.x - trip.x, goal.y - trip.y) < 0.13) trip.end = 'dock';
+      }
+      // The eye never drives into anything from a free place, but a reader can leave it right against the box.
+      if (trip.end === 'crash') {
+        trip = startTrip({ ...start, a: dock ? Math.PI : 0, x: docks[(dock + 1) % docks.length]!.x });
+        trail = [];
+        return;
+      }
+      if (trip.end === 'dock') found++;
+      const far = Math.hypot(trip.x - x, trip.y - y);
+      moved += far;
+      rolled += far * (pilot === 'you' && stick.y > 0 ? -1 : 1);
+      if (far) trail.push({ x: trip.x, y: trip.y, a: 0 });
+    };
+
+    /** Stick or eye, then board, driver and motors. */
+    const strip = (f: Frame, top: number, height: number) => {
+      const { ctx, w, c, text } = f;
+      const y = top + height / 2;
+      const small = w < 460;
+      const x = [0.1, 0.4, 0.66, 0.91].map((part) => part * w);
+      const half = Math.min(56, w * 0.088);
+      const lift = Math.min(19, height * 0.27);
+      const busy = pilot === 'eye' ? !trip.end : Math.hypot(stick.x, stick.y) > 0.05;
+      const from = (up: number, on: boolean) => messageLine(f, [[x[0]! + half, y + up], [(x[0]! + x[1]!) / 2, y + up], [(x[0]! + x[1]!) / 2 + 8, y], [x[1]! - half, y]], { on });
+      const mine = pilot === 'you';
+      from(mine ? lift : -lift, false);
+      from(mine ? -lift : lift, busy);
+      messageLine(f, [[x[1]! + half, y], [x[2]! - half, y]], { on: busy });
+      powerLine(f, [[x[2]! + half, y], [x[3]! - half, y]], { on: busy });
+      const box = (name: string, cx: number, cy: number, tall: number, fill: string, ink: string, dim = false) => {
+        ctx.save();
+        ctx.globalAlpha = dim ? 0.35 : 1;
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.roundRect(cx - half, cy - tall, half * 2, tall * 2, 7);
+        ctx.fill();
+        text(name, cx, cy + 1, { size: small ? 12.5 : 15, weight: 700, align: 'center', base: 'middle', color: ink });
+        ctx.restore();
+      };
+      box('Stick', x[0]!, y - lift, lift * 0.82, c.raised, c.ink, !mine);
+      box('Eye', x[0]!, y + lift, lift * 0.82, loopColour.sense, '#10202f', mine);
+      box('Board', x[1]!, y, lift * 1.2, loopColour.think, '#10202f');
+      box('Driver', x[2]!, y, lift * 1.2, '#b4263a', '#ffffff');
+      box('Motors', x[3]!, y, lift * 1.2, loopColour.act, '#10202f');
+    };
+
+    defineLab(
+      id,
+      (f) => {
+        const { h, s, out } = f;
+        if (own && s.pilot !== pilot) {
+          pilot = s.pilot!;
+          stick.x = stick.y = 0;
+          trip = startTrip({ x: trip.x, y: trip.y, a: trip.a });
+          trail = [];
+          pad?.toggleAttribute('data-off', pilot === 'eye');
+          pad?.style.setProperty('--x', '0');
+          pad?.style.setProperty('--y', '0');
+          // Without motion, show the whole trip of the eye at once.
+          if (calm && pilot === 'eye') for (let i = 0; i < 1500 && !trip.end; i++) step(1 / 60);
+        }
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (!(calm && pilot === 'eye')) step(dt);
+
+        const low = own ? Math.max(70, h * 0.24) : 0;
+        const v = floor(f, room, 6, h - 12 - low);
+        drawDock(f, v, docks[dock]!, trip.end === 'dock');
+        drawTrail(f, v, trail, loopColour.act);
+        if (pilot === 'eye' && !trip.end) drawSight(f, v, trip, trip.seen);
+        for (const b of room.boxes) drawBox(f, v, b);
+        if (pilot === 'eye' && !trip.end) drawThought(f, v, trip, trip.heading);
+        drawRobot(f, v, trip, { rolled });
+        if (own) strip(f, h - low, low - 4);
+
+        out('finger', `${Math.round(finger)} cm`);
+        out('robot', `${moved.toFixed(1)} m`);
+        out('docks', String(found), found ? 'good' : '');
+        out('who', pilot === 'you' ? 'You. It only acts.' : 'Its board. Now it is a robot.');
+      },
+      {
+        animate: true,
+        setup: ({ root, redraw, used }) => {
+          reset();
+          pilot = 'you';
+          pad = root.querySelector<HTMLElement>('[data-pad]')!;
+          const el = pad;
+          let running = false;
+          // With reduced motion the figure stands still, except while the reader drives.
+          const run = () => {
+            if (!calm || running) return;
+            running = true;
+            last = performance.now();
+            const loop = () => {
+              redraw();
+              running = Math.hypot(stick.x, stick.y) > 0;
+              if (running) requestAnimationFrame(loop);
+            };
+            requestAnimationFrame(loop);
+          };
+          const move = (x: number, y: number) => {
+            if (pilot === 'eye') return;
+            const size = Math.max(1, Math.hypot(x, y));
+            const [nx, ny] = [x / size, y / size];
+            finger += Math.hypot(nx - stick.x, ny - stick.y) * travel;
+            stick.x = nx;
+            stick.y = ny;
+            el.style.setProperty('--x', String(nx));
+            el.style.setProperty('--y', String(ny));
+            if (nx || ny) {
+              used();
+              run();
+            }
+          };
+          const point = (e: PointerEvent) => {
+            const box = el.getBoundingClientRect();
+            const reach = box.width * 0.36;
+            move((e.clientX - box.left - box.width / 2) / reach, (e.clientY - box.top - box.height / 2) / reach);
+          };
+          el.addEventListener('pointerdown', (e) => {
+            el.setPointerCapture(e.pointerId);
+            point(e);
+          });
+          el.addEventListener('pointermove', (e) => el.hasPointerCapture(e.pointerId) && point(e));
+          for (const name of ['pointerup', 'pointercancel'] as const) el.addEventListener(name, () => move(0, 0));
+          const down = new Set<string>();
+          const press = () => {
+            const sum = [...down].reduce<[number, number]>((a, k) => [a[0] + keys[k]![0], a[1] + keys[k]![1]], [0, 0]);
+            move(...sum);
+          };
+          el.addEventListener('keydown', (e) => {
+            if (!(e.key in keys)) return;
+            e.preventDefault();
+            if (down.has(e.key)) return;
+            down.add(e.key);
+            press();
+          });
+          el.addEventListener('keyup', (e) => {
+            if (down.delete(e.key)) press();
+          });
+          el.addEventListener('blur', () => {
+            down.clear();
+            move(0, 0);
+          });
+        },
+      },
+    );
+  }
+  define('stick');
+  define('pilot');
+</script>
