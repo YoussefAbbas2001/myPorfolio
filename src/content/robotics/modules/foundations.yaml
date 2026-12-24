@@ -6,9 +6,4 @@ topics:
   - slug: what-is-a-robot
   - slug: anatomy-of-a-robot
   - slug: breaking-down-a-problem
-    title: "Breaking a problem down"
-    summary: "A big task feels like a knot. Pull it into a flowchart, one question and one action at a time, until every step is small enough for a machine to follow."
-    videos:
-      - title: "Flowcharts and problem solving"
-        url: https://www.youtube.com/watch?v=oMjgf7bB9tk
   - slug: from-requirements-to-parts

@@ -1,0 +1,193 @@
+---
+/** A big task as a knot. The reader cuts every piece that is still too big, and the knot becomes a line of small steps. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="knot" title="Pull the knot apart" hint="Tap every piece that is still too big. Leave the small ones alone." alt="A tangled red thread. With every cut it gets looser, until it is a straight line with one bead for each small step." ratio={3.1}>
+  <div slot="stage" class="pieces" data-pieces role="group" aria-label="The pieces of the task, in order"></div>
+  <p class="say" data-say aria-live="polite"></p>
+  <button type="button" class="again" data-again hidden>Tie it up again</button>
+  <Out slot="outs" k="pieces" label="Pieces" />
+  <Out slot="outs" k="big" label="Still too big" />
+</Lab>
+
+<style>
+  .pieces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-content: start;
+    min-height: 11rem;
+    margin-top: 1rem;
+  }
+  .pieces :global(button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.7rem;
+    padding: 0.35rem 0.95rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .pieces :global(button:hover) {
+    border-color: var(--r-ink-3);
+  }
+  .pieces :global(button[data-small]) {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 14%, transparent);
+  }
+  .pieces :global(b) {
+    color: var(--r-ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .say {
+    min-height: 7.5rem;
+    margin: 0;
+    padding-inline-start: 0.9rem;
+    border-inline-start: 4px solid var(--r-signal-fill);
+    font-size: 1.1rem;
+  }
+  .again {
+    justify-self: start;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.95rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .again[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { cut, cutsNeeded, pieces, task, tooBig } from '@/lib/robotics/flowchart';
+  import { loopColour } from '@/lib/robotics/rover-scene';
+
+  let plan = [task];
+  /** Small pieces that the reader has tapped, or all of them at the end. */
+  let known = new Set<string>();
+  let cuts = 0;
+  /** How loose the thread is drawn now, on its way to `cuts / cutsNeeded`. */
+  let loose = 0;
+  let last = 0;
+
+  /** The thread at `u`, 0 to 1: a tangle around the middle that turns into a straight line. */
+  const thread = (u: number, loose: number, w: number, h: number, t: number): [number, number] => {
+    const line = w * (0.05 + 0.9 * u);
+    // Its two ends always hang out of the knot.
+    const inside = Math.min(1, Math.min(u, 1 - u) / 0.12);
+    const a = u * Math.PI * 2;
+    const r = Math.min(h * 0.4, w * 0.23);
+    const x = w / 2 + r * 1.7 * (0.62 * Math.sin(a * 5 + 0.4) + 0.38 * Math.cos(a * 8 + 1));
+    const y = r * (0.66 * Math.cos(a * 6 + 1.2) + 0.34 * Math.sin(a * 9));
+    const tight = (1 - loose) * inside * inside * (3 - 2 * inside);
+    const wave = Math.sin(u * 20 + t * 1.4) * h * 0.02 * loose;
+    return [line + (x - line) * tight, h / 2 + y * tight + wave];
+  };
+
+  defineLab(
+    'knot',
+    ({ ctx, w, h, t, c, out, text }) => {
+      const goal = cuts / cutsNeeded;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      loose = reducedMotion() ? goal : loose + (goal - loose) * Math.min(1, dt * 4);
+      const points = Array.from({ length: 361 }, (_, i) => thread(i / 360, loose, w, h, t));
+      // A thin edge in the colour of the paper shows which part of the thread is on top.
+      for (let i = 0; i < 360; i += 6) {
+        for (const [color, width] of [[c.bg, 11], ['#e5484d', 6]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.lineCap = color === c.bg ? 'butt' : 'round';
+          ctx.beginPath();
+          for (const p of points.slice(i, i + 7)) ctx.lineTo(...p);
+          ctx.stroke();
+        }
+      }
+      if (loose < 0.12) return numbers();
+      ctx.globalAlpha = Math.min(1, (loose - 0.12) * 5);
+      plan.forEach((id, i) => {
+        const [x, y] = thread((i + 1) / (plan.length + 1), loose, w, h, t);
+        const big = tooBig(id);
+        ctx.fillStyle = big ? '#e5484d' : loopColour.think;
+        ctx.strokeStyle = c.bg;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, big ? 21 : 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        text(String(i + 1), x, y + 1, { size: big ? 18 : 15, weight: 750, color: big ? '#ffffff' : '#10202f', align: 'center', base: 'middle' });
+      });
+      numbers();
+      function numbers() {
+        const big = plan.filter(tooBig).length;
+        out('pieces', String(plan.length));
+        out('big', String(big), big ? 'bad' : 'good');
+      }
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const box = root.querySelector<HTMLElement>('[data-pieces]')!;
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const again = root.querySelector<HTMLButtonElement>('[data-again]')!;
+        const show = (focus = -1) => {
+          box.replaceChildren(
+            ...plan.map((id, i) => {
+              const b = document.createElement('button');
+              const number = document.createElement('b');
+              number.textContent = String(i + 1);
+              b.type = 'button';
+              b.append(number, pieces[id]!.text);
+              b.toggleAttribute('data-small', known.has(id));
+              b.addEventListener('click', () => tap(id, i));
+              return b;
+            }),
+          );
+          (box.children[focus] as HTMLElement | undefined)?.focus();
+          redraw();
+        };
+        const tap = (id: string, i: number) => {
+          used();
+          const { text, by, parts } = pieces[id]!;
+          if (!parts) {
+            known.add(id);
+            say.textContent = `"${text}" is small enough. ${by}.`;
+            return show(i);
+          }
+          plan = cut(plan, id);
+          cuts++;
+          const done = cuts === cutsNeeded;
+          if (done) known = new Set(plan);
+          say.textContent = done
+            ? 'The knot is gone. Nine small pieces are left, and each one is a single move, a single question, or something you have already solved.'
+            : `Cut. "${text}" is ${parts.length} pieces now. Is one of them still too big?`;
+          again.hidden = !done;
+          show(i);
+        };
+        const tie = () => {
+          plan = [task];
+          known = new Set();
+          cuts = 0;
+          say.textContent = 'One sentence for you. For a robot, a knot. Could one motor do this in one move? No? Then cut it.';
+          again.hidden = true;
+          show();
+        };
+        again.addEventListener('click', tie);
+        last = loose = 0;
+        tie();
+      },
+    },
+  );
+</script>

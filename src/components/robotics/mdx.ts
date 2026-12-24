@@ -26,6 +26,10 @@ import MissionLab from './labs/MissionLab.astro';
 import JourneyLab from './labs/JourneyLab.astro';
 import TwoLinesLab from './labs/TwoLinesLab.astro';
 import DoctorLab from './labs/DoctorLab.astro';
+import LiteralLab from './labs/LiteralLab.astro';
+import KnotLab from './labs/KnotLab.astro';
+import ChartLab from './labs/ChartLab.astro';
+import SurpriseLab from './labs/SurpriseLab.astro';
 import PinholeLab from './labs/PinholeLab.astro';
 import PickerLab from './labs/PickerLab.astro';
 import FovLab from './labs/FovLab.astro';
@@ -79,6 +83,10 @@ export const topicComponents = {
   JourneyLab,
   TwoLinesLab,
   DoctorLab,
+  LiteralLab,
+  KnotLab,
+  ChartLab,
+  SurpriseLab,
   PinholeLab,
   PickerLab,
   FovLab,
