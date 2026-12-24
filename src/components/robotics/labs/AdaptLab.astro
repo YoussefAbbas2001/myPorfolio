@@ -1,0 +1,43 @@
+---
+/** The link gets bad for a while. Does the sender notice? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="adapt" title="When the link gets weaker" hint="From second 8 to 22 the link is bad. See what happens to a sender that doesn't care, and to one that listens." alt="Above, the bitrate of the video against what the link can carry. Below, the delay of each new packet." ratio={1.25} tall>
+  <Seg k="follow" label="The encoder …" value="no" options={[['no', 'always sends 6 Mbit/s'], ['yes', 'follows the link']]} />
+  <Slider k="worst" label="The weak link still carries" min={1} max={8} value={3} step={0.5} unit=" Mbit/s" digits={1} />
+  <Slider k="queue" label="Longest queue in the router" min={50} max={3000} value={1000} step={50} unit=" ms" />
+  <Out slot="outs" k="delay" label="Longest wait" />
+  <Out slot="outs" k="dropped" label="Thrown away" />
+  <Out slot="outs" k="rate" label="Quality in the bad time" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { followLink } from '@/lib/robotics/streaming';
+  defineLab('adapt', (f) => {
+    const { w, h, n, s, c, out, text } = f;
+    const all = followLink({ follow: s.follow === 'yes', worst: n.worst!, queueMs: n.queue! });
+    const top = legend(f, [['The link carries', c.ink3, 'dash'], ['Video sent', c.measure, 'line'], ['Waiting time', c.bad, 'line']]);
+    const mid = h * 0.54;
+    const a = plot(f, { box: { x: 6, y: top + 20, w: w - 12, h: mid - top - 20 }, x: [0, 32], y: [0, 11], xTicks: [], yTicks: [0, 5, 10] });
+    text('Mbit/s', a.inner.x, top + 13, { size: 13 });
+    const drawAt = (values: number[], style: Parameters<typeof a.line>[2]) => a.line(values, 0.1, style);
+    drawAt(all.map((m) => m.capacity), { color: c.ink3, dash: [6, 6], width: 2 });
+    drawAt(all.map((m) => m.rate), { color: c.measure, width: 3 });
+    const worst = Math.max(...all.map((m) => m.delay));
+    const b = plot(f, { box: { x: 6, y: mid + 20, w: w - 12, h: h - mid - 24 }, x: [0, 32], y: [0, Math.max(200, worst * 1.1)], xUnit: ' s' });
+    text('Extra delay in ms', b.inner.x, mid + 13, { size: 13 });
+    b.band(all.map(() => 0), all.map((m) => m.delay), 0.1, c.bad);
+    b.line(all.map((m) => m.delay), 0.1, { color: c.bad });
+    const lost = all.reduce((sum, m) => sum + m.dropped, 0) / all.reduce((sum, m) => sum + m.rate * 0.1, 0);
+    const bad = all.filter((m) => m.t >= 10 && m.t < 22);
+    out('delay', worst >= 1000 ? `${(worst / 1000).toFixed(1)} s` : `${Math.round(worst)} ms`, worst > 300 ? 'bad' : worst < 120 ? 'good' : '');
+    out('dropped', lost < 0.001 ? 'Nothing' : `${Math.round(lost * 100) || '<1'}%`, lost > 0.005 ? 'bad' : 'good');
+    out('rate', `${(bad.reduce((sum, m) => sum + m.rate, 0) / bad.length).toFixed(1)} Mbit/s`);
+  });
+</script>

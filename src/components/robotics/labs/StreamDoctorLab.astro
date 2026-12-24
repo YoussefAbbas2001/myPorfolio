@@ -1,0 +1,271 @@
+---
+/** Find the guilty stage of a broken stream by measuring one stage after the other. */
+import Icon from '@/components/Icon.astro';
+import { cases, stages } from '@/lib/robotics/streaming-cases';
+---
+
+<section class="sd" data-stream-doctor aria-labelledby="sd-title">
+  <header>
+    <h3 id="sd-title"><Icon name="search" size={20} /> Who slows down the stream?</h3>
+    <p>Listen to the driver, and look at the four numbers. Then measure as few stages as you need, and name the guilty one.</p>
+  </header>
+  <script type="application/json" data-cases set:html={JSON.stringify(cases)} />
+  <p class="sd__story" data-story></p>
+  <dl class="sd__four">
+    {[['delay', 'Delay'], ['rate', 'Bitrate'], ['fps', 'On the screen (fps)'], ['loss', 'Lost packets']].map(([k, label]) => <div><dt>{label}</dt><dd data-four={k}></dd></div>)}
+  </dl>
+  <ol class="sd__stages">
+    {
+      stages.map((name, i) => (
+        <li data-stage={i}>
+          <strong>{name}</strong>
+          <span data-reading>?</span>
+          <button type="button" data-measure={i} aria-label={`Measure: ${name}`}>Measure</button>
+          <button type="button" data-accuse={i} aria-label={`Guilty: ${name}`}>Guilty!</button>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="sd__end">
+    <p data-verdict aria-live="polite"></p>
+    <button type="button" data-next hidden>Next stream</button>
+  </div>
+  <p class="sd__score" data-score></p>
+</section>
+
+<style>
+  .sd {
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+    container-type: inline-size;
+  }
+  header {
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
+  }
+  header p {
+    margin: 0.25rem auto 0;
+    max-width: 44rem;
+    color: var(--r-ink-2);
+  }
+  .sd__story {
+    margin: 1.3rem auto 1rem;
+    max-width: 44rem;
+    font-size: 1.15rem;
+    font-weight: 600;
+    text-align: center;
+    text-wrap: balance;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+  }
+  dl div {
+    padding: 0.6rem 0.85rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+  }
+  dt {
+    color: var(--r-ink-2);
+    font-size: 0.95rem;
+  }
+  dd {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  ol {
+    display: grid;
+    gap: 0.6rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 0.4rem 0.5rem;
+    align-items: center;
+    margin: 0;
+    padding: 0.7rem 0.85rem;
+    border: 2px solid transparent;
+    border-radius: 0.6rem;
+    background: var(--r-raised);
+  }
+  li strong {
+    grid-column: 1;
+  }
+  li span {
+    grid-column: 1;
+    min-height: 1.45em;
+    color: var(--r-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  li [data-measure] {
+    grid-area: 1 / 2 / 3;
+  }
+  li [data-accuse] {
+    grid-area: 1 / 3 / 3;
+  }
+  li[data-open] span {
+    color: var(--r-ink);
+    font-weight: 600;
+  }
+  li[data-state='right'] {
+    border-color: var(--r-good);
+  }
+  li[data-state='wrong'] {
+    border-color: var(--r-bad);
+  }
+  @container (min-width: 60rem) {
+    ol {
+      grid-template-columns: repeat(6, 1fr);
+    }
+    li {
+      grid-template-columns: 1fr;
+      text-align: center;
+    }
+    li span {
+      min-height: 2.9em;
+    }
+    li [data-measure],
+    li [data-accuse] {
+      grid-area: auto;
+    }
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.3rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: var(--r-surface);
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover:enabled {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  [data-next] {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+  }
+  .sd__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 1.5rem;
+    margin-top: 1rem;
+    min-height: 4.6rem;
+  }
+  .sd__end p {
+    flex: 1 1 20rem;
+    margin: 0;
+  }
+  .sd__score {
+    margin: 0.6rem 0 0;
+    color: var(--r-ink-2);
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  import type { Case } from '@/lib/robotics/streaming-cases';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-stream-doctor]').forEach((root) => {
+      const cases = JSON.parse(root.querySelector('[data-cases]')!.textContent!) as Case[];
+      const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+      const items = [...root.querySelectorAll<HTMLElement>('[data-stage]')];
+      const next = $<HTMLButtonElement>('[data-next]');
+      let at = 0;
+      let measured = 0;
+      let tries = 0;
+      let solved = 0;
+      let used = false;
+      const use = () => {
+        if (!used) emit('figure', { id: 'stream-doctor' });
+        used = true;
+      };
+      const nameOf = (li: HTMLElement) => li.querySelector('strong')!.textContent!;
+      const score = () => ($('[data-score]').textContent = `Stream ${at + 1} of ${cases.length}. Solved at the first try: ${solved}.`);
+      const open = () => {
+        const now = cases[at]!;
+        measured = tries = 0;
+        $('[data-story]').textContent = now.story;
+        for (const k of ['delay', 'rate', 'fps', 'loss'] as const) $(`[data-four="${k}"]`).textContent = now[k];
+        $('[data-verdict]').textContent = '';
+        next.hidden = true;
+        items.forEach((li) => {
+          delete li.dataset.open;
+          delete li.dataset.state;
+          li.querySelector('[data-reading]')!.textContent = '?';
+          li.querySelectorAll('button').forEach((b) => (b.disabled = false));
+        });
+        score();
+      };
+      const show = (li: HTMLElement, i: number) => {
+        li.dataset.open = '';
+        li.querySelector('[data-reading]')!.textContent = cases[at]!.readings[i]!;
+        li.querySelector<HTMLButtonElement>('[data-measure]')!.disabled = true;
+      };
+      items.forEach((li, i) => {
+        li.querySelector('[data-measure]')!.addEventListener('click', () => {
+          use();
+          measured++;
+          show(li, i);
+        });
+        li.querySelector('[data-accuse]')!.addEventListener('click', () => {
+          use();
+          const now = cases[at]!;
+          tries++;
+          if (nameOf(li) !== now.guilty) {
+            li.dataset.state = 'wrong';
+            show(li, i);
+            li.querySelector<HTMLButtonElement>('[data-accuse]')!.disabled = true;
+            $('[data-verdict]').textContent = `Not the ${nameOf(li).toLowerCase()}. Measure another stage.`;
+            return;
+          }
+          if (tries === 1) solved++;
+          li.dataset.state = 'right';
+          items.forEach(show);
+          items.forEach((x) => (x.querySelector<HTMLButtonElement>('[data-accuse]')!.disabled = true));
+          const count = measured === 1 ? '1 measurement' : `${measured} measurements`;
+          $('[data-verdict]').textContent = `Yes, the ${now.guilty.toLowerCase()}, after ${count}. ${now.why} The cure: ${now.fix}`;
+          next.textContent = at + 1 < cases.length ? 'Next stream' : 'Start again';
+          next.hidden = false;
+          score();
+        });
+      });
+      next.addEventListener('click', () => {
+        if (at + 1 === cases.length) solved = 0;
+        at = (at + 1) % cases.length;
+        open();
+      });
+      open();
+    }),
+  );
+</script>

@@ -1,0 +1,148 @@
+---
+/** Experiments with a real stream, to tick off. The ticks stay on this device. */
+import Icon from '@/components/Icon.astro';
+/** Title, points, what to do, what a good result is. */
+const missions: [string, number, string, string][] = [
+  ['How late is it?', 15, 'Take ten photos of the clock above and its video. Write down the median and the worst.', 'Median up to 150 ms, worst up to 250 ms.'],
+  ['The truth about the cable', 15, 'Run iperf3 in both directions through the real cable, for 30 seconds each. Read ethtool on both ends.', 'All video together needs at most 70% of what you measured.'],
+  ['The hidden pictures', 30, 'Measure the delay with the encoder\'s defaults, and again with zero latency.', 'You can say how many pictures the encoder kept.'],
+  ['The long run', 30, 'Measure the delay after 1, 5, 10 and 20 minutes.', 'All four are the same.'],
+  ['The camera switch', 15, 'Film the screen with your phone while you change the camera. Count the pictures until the new one appears.', 'Under one second, every time.'],
+  ['Lose some packets', 30, 'Add 0.5%, 1% and 2% loss with tc on the table. Note how long the damage stays.', 'You know at which loss you can\'t drive any more.'],
+  ['Pull the plug', 30, 'Pull the network cable for one second, then for ten. Touch nothing else.', 'The picture says LOST, and comes back by itself.'],
+  ['Does the screen tell the truth?', 15, 'Freeze the sender with kill -STOP, and look at the program. Go on with kill -CONT.', 'STALE appears within half a second.'],
+  ['Thirty minutes closed', 30, 'Close the case, stream everything, and log the temperature each minute.', 'No slowing down, and the same delay at the end.'],
+  ['The eye test', 30, 'Hold a page with letters in different sizes at 1 metre. Read it through the video, not with your eyes.', 'You can read the smallest thing that your job needs.'],
+  ['The blind test', 50, 'Let three people do the same task with 100 ms, 250 ms and 500 ms more delay. Don\'t tell them which is which.', 'You know the delay at which your own drivers start to fail.'],
+  ['All cameras at once', 50, 'Start every camera at the same moment, and look at the traffic in steps of 10 ms.', 'No peak that fills the link.'],
+];
+const total = missions.reduce((sum, m) => sum + m[1], 0);
+---
+
+<section class="ms" data-missions={total} aria-labelledby="ms-title">
+  <header>
+    <h3 id="ms-title"><Icon name="flask" size={20} /> Twelve experiments with your own stream</h3>
+    <p>Before each one, write down what you expect. That is where you learn the most.</p>
+  </header>
+  <div class="ms__list">
+    {
+      missions.map(([title, points, todo, good], i) => (
+        <label>
+          <input type="checkbox" data-mission={i} data-points={points} />
+          <span>
+            <strong>{title}</strong> <em>{points} points</em>
+            <span>{todo}</span>
+            <span class="ms__good">Good: {good}</span>
+          </span>
+        </label>
+      ))
+    }
+  </div>
+  <p class="ms__state" data-state aria-live="polite">0 of {total} points</p>
+</section>
+
+<style>
+  .ms {
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+    container-type: inline-size;
+  }
+  header {
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
+  }
+  header p {
+    margin: 0.25rem auto 0;
+    max-width: 44rem;
+    color: var(--r-ink-2);
+  }
+  .ms__list {
+    display: grid;
+    gap: 0.6rem;
+    margin-top: 1.2rem;
+  }
+  @container (min-width: 48rem) {
+    .ms__list {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.85rem;
+    align-items: start;
+    padding: 0.8rem 1rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    cursor: pointer;
+  }
+  label:has(:checked) {
+    background: color-mix(in oklab, var(--r-good) 17%, var(--r-bg));
+  }
+  label span span {
+    display: block;
+    color: var(--r-ink-2);
+  }
+  label span .ms__good {
+    margin-top: 0.25rem;
+    color: var(--r-ink);
+  }
+  em {
+    float: right;
+    color: var(--r-ink-2);
+    font-style: normal;
+  }
+  input {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0.05rem 0 0;
+    accent-color: var(--r-good);
+  }
+  .ms__state {
+    margin: 1.1rem 0 0;
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad, store } from '@/lib/robotics/browser';
+  const KEY = 'robotics:stream-missions';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-missions]').forEach((root) => {
+      const boxes = [...root.querySelectorAll<HTMLInputElement>('[data-mission]')];
+      const total = Number(root.dataset.missions);
+      const ticked = store.get<string[]>(KEY, []);
+      let used = false;
+      const show = () => {
+        const points = boxes.filter((b) => b.checked).reduce((sum, b) => sum + Number(b.dataset.points), 0);
+        const rank = points === total ? 'You could write this lesson.' : points >= 200 ? 'Stream engineer.' : points >= 90 ? 'You know your stream better than most people.' : points ? 'A good start.' : '';
+        root.querySelector('[data-state]')!.textContent = `${points} of ${total} points. ${rank}`;
+      };
+      boxes.forEach((b) => {
+        b.checked = ticked.includes(b.dataset.mission!);
+        b.addEventListener('change', () => {
+          if (!used) emit('figure', { id: 'stream-missions' });
+          used = true;
+          store.set(KEY, boxes.filter((x) => x.checked).map((x) => x.dataset.mission));
+          show();
+        });
+      });
+      show();
+    }),
+  );
+</script>

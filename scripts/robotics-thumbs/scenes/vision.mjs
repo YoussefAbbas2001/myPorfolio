@@ -1,5 +1,5 @@
 /** Cameras and computer vision. */
-import { arrow, backdrop, C, circle, clip, cone, crate, eye, fade, floor, group, H, lens, line, many, oval, path, plane, poly, range, rays, rect, ring, robot, shadow, text, through, tip, W } from '../parts.mjs';
+import { arrow, backdrop, C, circle, clip, cone, crate, dots, eye, fade, floor, group, H, lens, line, many, oval, path, plane, poly, range, rays, rect, ring, robot, shadow, text, through, tip, W } from '../parts.mjs';
 
 const tree = (x, y, s) => group(`translate(${x} ${y}) scale(${s})`, rect(-9, -60, 18, 60, 4, C.boxDark), circle(0, -104, 46, C.green), circle(-30, -78, 32, C.green), circle(30, -78, 32, C.green), circle(-14, -92, 7, C.red), circle(20, -112, 7, C.red), circle(24, -76, 7, C.red));
 const ball = (x, y, r, fill) => circle(x, y, r, fill) + oval(x - r * 0.35, y - r * 0.4, r * 0.24, r * 0.16, C.white, { opacity: 0.8 });
@@ -88,6 +88,16 @@ export default {
       ...[[-1, 416], [1, 540]].map(([d, x]) => line(`M${x} 262L${x + d * 18} 254M${x} 280L${x + d * 20} 284`, C.white, 6)),
     ];
   },
+  // A picture travels as packets from the robot to the driver's screen. One of them doesn't make it.
+  'video-streaming': () => [
+    backdrop(C.blue), floor(318, C.deep), robot(118, 330, 0.92, { look: [1, 0] }),
+    dots('M212 206C286 100 350 100 424 172', C.pale, 6, 15),
+    ...[[238, 172, -38], [296, 126, -14], [358, 124, 14]].map(([x, y, a], i) => group(`translate(${x} ${y}) rotate(${a})`, rect(-27, -20, 54, 40, 6, C.white, { stroke: C.ink, 'stroke-width': 4 }), rect(-27, -20, 54, 11, 4, C.orange), text(0, 14, i + 1, 23, C.ink))),
+    group('translate(318 262) rotate(24)', rect(-27, -20, 54, 40, 6, C.red, { stroke: C.ink, 'stroke-width': 4 }), text(0, 11, '4', 25, C.white)), line('M286 206L292 220M318 196V212M350 206L344 220', C.pale, 5),
+    rect(398, 134, 224, 156, 14, C.ink), rect(410, 146, 200, 132, 6, C.sky), poly([[410, 278], [492, 206], [528, 206], [610, 278]], C.grey), line('M510 212V222M510 236V250M510 264V276', C.yellow, 6),
+    crate(448, 256, 38), crate(572, 256, 38), rect(476, 290, 68, 26, 0, C.ink), rect(446, 312, 128, 12, 6, C.ink),
+    rect(420, 156, 74, 26, 6, C.red), circle(434, 169, 5, C.white), text(465, 177, 'LIVE', 21, C.white),
+  ],
   // Deep water steals the red. The lamp gives it back.
   'light-and-water': () => [
     `<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#4fb6ee"/><stop offset=".5" stop-color="#1d6fb8"/><stop offset="1" stop-color="#0b2d57"/></linearGradient>`,
