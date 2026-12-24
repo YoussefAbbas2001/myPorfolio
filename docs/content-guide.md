@@ -262,7 +262,7 @@ npm run dev                                                # http://localhost:43
 ```
 
 The command moves the title, the summary and the videos out of the module file into the new folder. Write the text, then remove
-`draft: true`. Until then the live site keeps listing it as planned, with its videos. To move a topic to another module, move its
+`draft: true`. Until then its card says "Lesson coming soon", and its page shows the summary, its videos and lessons that are ready. To move a topic to another module, move its
 line in the module files. Its address stays the same.
 
 ### The picture on a topic's card

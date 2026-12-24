@@ -15,7 +15,7 @@ const half = Math.ceil(modules.length / 2);
 const sides = [modules.slice(0, half), modules.slice(half)];
 const status = (m: (typeof modules)[number]) => {
   const written = m.topics.filter((t) => t.written).length;
-  return written ? `${written} ${written === 1 ? 'topic' : 'topics'} to read` : m.topics.some((t) => t.videos.length) ? 'Videos' : 'Planned';
+  return written ? `${written} ${written === 1 ? 'topic' : 'topics'} to read` : m.topics.some((t) => t.videos.length) ? 'Videos now, lessons soon' : 'Coming soon';
 };
 ---
 

@@ -1,0 +1,152 @@
+---
+/** A topic that isn't written yet: says so, shows its recorded sessions, and offers lessons that are ready. */
+import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import ComingSoon from './ComingSoon.astro';
+import TopicCard from './TopicCard.astro';
+import { topicThumb } from './thumbs';
+import type { OutlineModule, OutlineTopic } from '@/lib/robotics/outline';
+import { toEmbedUrl, url } from '@/utils';
+import { getReference, roboticsPath } from '@/utils/robotics';
+
+interface Props {
+  topic: OutlineTopic;
+  module: OutlineModule;
+}
+const { topic, module } = Astro.props;
+const { modules } = await getReference();
+// Lessons from the same module first, then from the start of the reference.
+const ready = [...new Set([...module.topics, ...modules.flatMap((m) => m.topics)])].filter((t) => t.written).slice(0, 3);
+const several = topic.videos.length > 1;
+---
+
+<RoboticsLayout title={topic.title} description={topic.summary} module={module.slug} edit={{ collection: 'robotics-modules', id: module.slug }} noindex>
+  <article class="cp r-wrap">
+    <header>
+      <a class="cp__module" href={url(roboticsPath(module.slug))}>{module.title}</a>
+      <h1 class="r-title">{topic.title}</h1>
+      <ComingSoon />
+      <p class="cp__now">
+        This lesson isn't written yet.
+        {topic.videos.length > 0 ? ` Until it is, you can watch the recorded ${several ? 'sessions' : 'session'} below.` : ' Here is what it will be about.'}
+      </p>
+    </header>
+    <div class="cp__what">
+      <img src={topicThumb(topic.slug)} alt="" width="640" height="400" />
+      <p>{topic.summary}</p>
+    </div>
+    {
+      topic.videos.length > 0 && (
+        <section class:list={['cp__films', several && 'cp__films--two']} aria-label={several ? 'Recorded sessions' : 'Recorded session'}>
+          {topic.videos.map((v) => (
+            <figure>
+              <iframe
+                src={toEmbedUrl(v.url)}
+                title={v.title}
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+                referrerpolicy="strict-origin-when-cross-origin"
+              />
+              <figcaption><a href={v.url} target="_blank" rel="noopener">{v.title} on YouTube</a></figcaption>
+            </figure>
+          ))}
+        </section>
+      )
+    }
+    <section class="cp__ready">
+      <h2 class="r-title">Ready to read now</h2>
+      <ul class="cards">{ready.map((t) => <TopicCard topic={t} heading="h3" />)}</ul>
+      <a class="r-btn" href={`${url(roboticsPath())}#topics`}>See all topics</a>
+    </section>
+  </article>
+</RoboticsLayout>
+
+<style>
+  .cp {
+    padding-block: clamp(1.5rem, 5vh, 4rem) 3rem;
+    text-align: center;
+  }
+  .cp__module {
+    color: var(--r-signal);
+    font-weight: 600;
+    text-underline-offset: 0.25em;
+  }
+  .cp__module:hover {
+    text-decoration: underline;
+  }
+  h1 {
+    margin-block: 0.6rem 1.2rem;
+    font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem);
+  }
+  .cp__now {
+    margin: 1rem auto 0;
+    max-width: 38rem;
+    font-size: 1.2rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .cp__what {
+    margin: 2.2rem auto 0;
+    max-width: 40rem;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 1rem;
+  }
+  .cp__what p {
+    margin: 1.2rem 0 0;
+    color: var(--r-ink-2);
+    font-size: 1.12rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .cp__films {
+    display: grid;
+    gap: 2rem 1.6rem;
+    margin: 3rem auto 0;
+    max-width: 56rem;
+  }
+  figure {
+    margin: 0;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--r-surface);
+  }
+  figcaption {
+    margin-top: 0.7rem;
+  }
+  figcaption a {
+    color: var(--r-measure);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .cp__ready {
+    margin-top: clamp(3.5rem, 9vh, 5.5rem);
+  }
+  h2 {
+    font-size: clamp(1.6rem, 1.3rem + 1vw, 2.1rem);
+  }
+  ul {
+    --gap: 1.6rem;
+    margin: 1.8rem auto 2.2rem;
+    max-width: 84rem;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 800px) {
+    .cp__films--two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 84rem;
+    }
+    ul {
+      --cols: 3;
+    }
+  }
+</style>

@@ -1,9 +1,10 @@
 ---
 /**
  * One topic as a card: its picture, its name and what it is about.
- * The whole card opens the text of a written topic, or the video of a planned one. A topic with neither is only announced.
+ * The whole card opens the topic's page. A topic that isn't written yet says so, and its page shows the video until the text is ready.
  */
 import Icon from '@/components/Icon.astro';
+import ComingSoon from './ComingSoon.astro';
 import type { OutlineTopic } from '@/lib/robotics/outline';
 import { url } from '@/utils';
 import { roboticsPath } from '@/utils/robotics';
@@ -11,12 +12,10 @@ import { topicThumb } from './thumbs';
 interface Props {
   topic: OutlineTopic;
   /** The heading level that follows the heading above the cards. */
-  heading?: 'h2' | 'h4';
+  heading?: 'h2' | 'h3' | 'h4';
 }
 const { topic, heading: Heading = 'h4' } = Astro.props;
-const [video] = topic.videos;
 const outside = { target: '_blank', rel: 'noopener' };
-const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? { href: video.url, ...outside } : undefined;
 ---
 
 <li class="tc" data-search={`${topic.title} ${topic.summary} ${topic.videos.map((v) => v.title).join(' ')}`.toLowerCase()} data-topic-card={topic.slug}>
@@ -24,10 +23,11 @@ const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? {
     <img src={topicThumb(topic.slug)} alt="" width="640" height="400" loading="lazy" decoding="async" />
   </div>
   <div class="tc__text">
-    <Heading class="tc__name">{link ? <a class="tc__link" {...link}>{topic.title}</a> : topic.title}</Heading>
+    {!topic.written && <ComingSoon />}
+    <Heading class="tc__name"><a class="tc__link" href={url(roboticsPath(topic.slug))}>{topic.title}</a></Heading>
     <p>{topic.summary}</p>
     <div class="tc__foot">
-      {topic.written && <span class="tc__read">Read, {topic.minutes} min</span>}
+      {topic.written && <span class="tc__read"><Icon name="book" size={18} /> Read, {topic.minutes} min</span>}
       {
         topic.written && (
           <span class="tc__done" hidden>
@@ -42,7 +42,6 @@ const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? {
           </a>
         ))
       }
-      {!link && <span class="tc__later">Planned</span>}
     </div>
   </div>
 </li>
@@ -124,6 +123,7 @@ const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? {
     color: var(--r-signal);
     font-weight: 700;
   }
+  .tc__read,
   .tc__done,
   .tc__video {
     display: inline-flex;
@@ -146,17 +146,21 @@ const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? {
   .tc__video:hover {
     text-decoration: underline;
   }
-  .tc__later {
-    color: var(--r-ink-3);
+  /* The message sits on the edge of the picture, where the eye goes next. */
+  .tc__text > :global(.soon) {
+    position: relative;
+    align-self: center;
+    margin: -2.15rem 0 0.75rem;
+    border: 3px solid var(--r-surface);
   }
-  .tc:has(.tc__link):hover {
+  .tc:hover {
     border-color: var(--r-signal);
   }
   @media (prefers-reduced-motion: no-preference) {
     img {
       transition: transform 0.35s ease-out;
     }
-    .tc:has(.tc__link):hover img {
+    .tc:hover img {
       transform: scale(1.035);
     }
   }
