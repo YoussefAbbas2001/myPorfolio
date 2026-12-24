@@ -1,0 +1,85 @@
+---
+/** How much each past sample counts, for a moving average and for exponential smoothing. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="memory" title="What does the filter remember?" hint="Each bar shows how much one past sample counts in the answer right now. Switch between the two filters: same delay, very different memory." alt="A noisy signal moves to the left. Bars under it show the weight of each past sample in the filter's current output." ratio={1.75}>
+  <Seg k="kind" label="Filter" value="sma" options={[['sma', 'Moving average'], ['ema', 'Exponential']]} />
+  <Slider k="n" label="Window" min={2} max={40} value={12} unit=" samples" />
+  <Out slot="outs" k="alpha" label="Same as alpha" />
+  <Out slot="outs" k="noise" label="Noise that is left" />
+  <Out slot="outs" k="delay" label="Average delay" />
+  <Out slot="outs" k="ram" label="Numbers to store" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { alphaFromWindow, random } from '@/lib/robotics/filters';
+  const dt = 0.1;
+  const shown = 60;
+  /** A square wave with rounded corners: something that stays, then moves. */
+  const truth = (i: number) => Math.tanh(4 * Math.sin((i * dt * 2 * Math.PI) / 7)) * 0.8;
+  defineLab(
+    'memory',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const size = n.n!;
+      const alpha = alphaFromWindow(size);
+      const weight = (age: number) => (s.kind === 'sma' ? (age < size ? 1 / size : 0) : alpha * (1 - alpha) ** age);
+      const now = Math.floor(t / dt);
+      const first = now - shown - 160;
+      const all = Array.from({ length: shown + 161 }, (_, j) => truth(first + j) + 0.28 * random((first + j) * 7331 + 5).gauss());
+      const filtered = (end: number) => {
+        let sum = 0;
+        for (let age = 0; age < 120; age++) sum += weight(age) * all[end - age]!;
+        return sum;
+      };
+      const line = Array.from({ length: shown + 1 }, (_, j) => filtered(160 + j));
+      const top = legend(f, [['Sensor', c.ink3, 'dots'], ['Real value', c.ink2, 'dash'], ['Filter', c.signal, 'line']]);
+      const upper = h * 0.6;
+      const p = plot(f, { box: { x: 4, y: top, w: w - 8, h: upper - top + 20 }, x: [-shown, 0], y: [-1.8, 1.8], xTicks: [], yTicks: [-1, 0, 1] });
+      p.line(Array.from({ length: shown + 1 }, (_, j) => truth(now - shown + j)), 1, { color: c.ink2, width: 1.5, dash: [5, 5] });
+      const most = weight(0);
+      for (let j = 0; j <= shown; j++) {
+        const strength = weight(shown - j) / most;
+        ctx.globalAlpha = 0.25 + 0.75 * strength;
+        ctx.fillStyle = strength > 0.02 ? c.measure : c.ink3;
+        ctx.beginPath();
+        ctx.arc(p.X(j - shown), p.Y(all[160 + j]!), 2 + 2.2 * strength, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      p.line(line, 1, { color: c.signal, width: 3 });
+      ctx.fillStyle = c.signal;
+      ctx.beginPath();
+      ctx.arc(p.X(0), p.Y(line.at(-1)!), 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      const base = h - 26;
+      const tall = base - upper - 30;
+      const bar = Math.max(2, p.inner.w / shown - 2);
+      for (let age = 0; age <= shown; age++) {
+        const height = Math.min(1, weight(age) / Math.max(0.085, most)) * tall;
+        if (height < 0.6) continue;
+        ctx.fillStyle = c.measure;
+        ctx.beginPath();
+        ctx.roundRect(p.X(-age) - bar / 2, base - height, bar, height, [3, 3, 0, 0]);
+        ctx.fill();
+      }
+      ctx.fillStyle = c.line;
+      ctx.fillRect(p.inner.x, base, p.inner.w, 1.5);
+      text('How much each sample counts', p.inner.x, upper + 24, { size: 13.5 });
+      text('older', p.inner.x, h - 8, { size: 13 });
+      text('now', p.inner.x + p.inner.w, h - 8, { size: 13, align: 'right' });
+      out('alpha', alpha.toFixed(2));
+      out('noise', `${(Math.sqrt(1 / size) * 100).toFixed(0)}%`);
+      out('delay', `${((size - 1) / 2).toFixed(1)} samples`);
+      out('ram', s.kind === 'sma' ? String(size) : '1', s.kind === 'sma' ? '' : 'good');
+    },
+    { animate: true, still: 26 },
+  );
+</script>

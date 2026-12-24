@@ -1,0 +1,152 @@
+---
+/** Every filter tuned on the same problem, then ranked on data it has not seen. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="race" title="Race them on your problem" hint="Each filter tries many settings on one recording, keeps its best ones, and is judged on a second recording. No filter wins everywhere, so pick the problem that looks like yours." alt="A chart of the winning filter on the chosen problem, and bars that rank seven filters by their error." ratio={1.05} tall>
+  <Seg k="task" label="Problem" value="drive" options={[['drive', 'Robot drives and brakes'], ['spikes', 'Distance with false echoes'], ['level', 'Slow temperature'], ['hand', 'Hand rests, then moves']]} />
+  <Slider k="noise" label="Sensor noise" min={50} max={300} value={100} unit="%" step={10} />
+  <Out slot="outs" k="who" label="Winner" />
+  <Out slot="outs" k="how" label="Its best settings" />
+  <Out slot="outs" k="cut" label="Error removed" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { latest, legend, plot } from '@/lib/robotics/plot';
+  import { butterworth, ema, ghFilter, kalman, median, movingAverage, oneEuro, random, rmse, runSections } from '@/lib/robotics/filters';
+
+  const dt = 0.05;
+  const count = 320;
+  const smoothStep = (p: number) => p ** 3 * (10 - 15 * p + 6 * p * p);
+  interface Task {
+    noise: number;
+    spikes?: boolean;
+    unit: string;
+    truth: (seed: number) => number[];
+  }
+  const tasks: Record<string, Task> = {
+    drive: {
+      noise: 0.25,
+      unit: ' m',
+      truth: (seed) => {
+        const r = random(seed);
+        const speeds = Array.from({ length: 5 }, () => -0.4 + r.uniform() * 1.6);
+        let [x, v] = [2, speeds[0]!];
+        return Array.from({ length: count }, (_, i) => {
+          const want = speeds[Math.floor(i / 64)]!;
+          v += Math.max(-1.2 * dt, Math.min(1.2 * dt, want - v));
+          return (x += v * dt);
+        });
+      },
+    },
+    spikes: {
+      noise: 0.05,
+      spikes: true,
+      unit: ' m',
+      truth: (seed) => {
+        const r = random(seed);
+        const levels = Array.from({ length: 4 }, () => 0.8 + r.uniform() * 2.2);
+        return Array.from({ length: count }, (_, i) => levels[Math.floor(i / 80)]!);
+      },
+    },
+    level: {
+      noise: 0.8,
+      unit: ' °C',
+      truth: (seed) => {
+        const a = random(seed).uniform() * 6;
+        return Array.from({ length: count }, (_, i) => 24 + 1.2 * Math.sin(i * dt * 0.35 + a) + 0.4 * Math.sin(i * dt * 0.8 + 2 * a));
+      },
+    },
+    hand: {
+      noise: 0.012,
+      unit: ' m',
+      truth: (seed) => {
+        const r = random(seed);
+        const stops = Array.from({ length: 6 }, () => 0.1 + r.uniform() * 0.6);
+        return Array.from({ length: count }, (_, i) => {
+          const k = Math.floor(i / 64);
+          return stops[k]! + (stops[k + 1]! - stops[k]!) * smoothStep(Math.min(1, (i % 64) / 12));
+        });
+      },
+    },
+  };
+  /** Settings to try: every combination of the lists. */
+  type Run = (z: number[], a: number, b: number) => number[];
+  const steps = (from: number, to: number, n: number) => Array.from({ length: n }, (_, i) => from * (to / from) ** (i / (n - 1)));
+  const windows = [1, 2, 3, 5, 7, 9, 12, 15, 21, 31, 45];
+  const racers: { name: string; a: number[]; b: number[]; run: Run; say: (a: number, b: number) => string }[] = [
+    { name: 'Moving average', a: windows, b: [0], run: (z, n) => movingAverage(z, n), say: (n) => `${n} samples` },
+    { name: 'Median', a: windows.filter((n) => n % 2), b: [0], run: (z, n) => median(z, n), say: (n) => `${n} samples` },
+    { name: 'Exponential', a: steps(0.02, 1, 24), b: [0], run: (z, a) => ema(z, a), say: (a) => `alpha ${a.toFixed(2)}` },
+    { name: 'Butterworth 2', a: steps(0.1, 9, 24), b: [0], run: (z, f) => runSections(butterworth(f, 1 / dt, 2), z), say: (f) => `${f.toFixed(1)} Hz` },
+    { name: 'One Euro', a: steps(0.05, 6, 12), b: [0, ...steps(0.05, 50, 10)], run: (z, f, b) => oneEuro(z, dt, f, b), say: (f, b) => `${f.toFixed(2)} Hz, beta ${b.toFixed(1)}` },
+    { name: 'g-h', a: steps(0.02, 0.95, 14), b: [0, ...steps(0.0005, 0.6, 12)], run: (z, g, h) => ghFilter(z, dt, g, h), say: (g, h) => `g ${g.toFixed(2)}, h ${h.toFixed(3)}` },
+    { name: 'Kalman', a: steps(0.00001, 50, 22), b: steps(0.2, 5, 4), run: (z, q, r) => kalman(z, dt, q, r * r * 0.04).x, say: (q) => `Q ${q.toPrecision(1)}` },
+  ];
+  const record = (task: Task, seed: number, k: number) => {
+    const truth = task.truth(seed);
+    const r = random(seed + 500);
+    const z = truth.map((x) => {
+      const [e, chance, far] = [r.gauss(), r.uniform(), r.uniform()];
+      return task.spikes && chance < 0.06 ? 0.2 + far * 3.6 : x + e * task.noise * k;
+    });
+    return { truth, z };
+  };
+  function race(task: Task, k: number) {
+    const train = record(task, 21, k);
+    const test = record(task, 22, k);
+    const raw = rmse(test.z, test.truth);
+    const results = racers.map(({ name, a, b, run, say }) => {
+      let best = { e: Infinity, a: 0, b: 0 };
+      for (const p of a) {
+        for (const q of b) {
+          const e = rmse(run(train.z, p, q), train.truth);
+          if (e < best.e) best = { e, a: p, b: q };
+        }
+      }
+      const x = run(test.z, best.a, best.b);
+      return { name, x, error: rmse(x, test.truth), settings: say(best.a, best.b) };
+    });
+    return { ...test, raw, results: results.sort((p, q) => p.error - q.error) };
+  }
+  const races = latest<ReturnType<typeof race>>();
+  defineLab('race', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const task = tasks[s.task!]!;
+    const { truth, z, raw, results } = races(`${s.task} ${n.noise}`, () => race(task, n.noise! / 100));
+    const winner = results[0]!;
+    const top = legend(f, [['Sensor', c.ink3, 'dots'], ['Truth', c.ink2, 'dash'], [winner.name, c.signal, 'line']]);
+    const mid = h * 0.47;
+    const [low, high] = [Math.min(...truth), Math.max(...truth)];
+    const room = (high - low) * 0.28;
+    const p = plot(f, { box: { x: 4, y: top, w: w - 8, h: mid - top }, x: [0, count * dt], y: [low - room, high + room], xUnit: ' s', yUnit: task.unit });
+    p.dots(z, dt, c.ink3, 2);
+    p.line(truth, dt, { color: c.ink2, width: 2, dash: [6, 6] });
+    p.line(winner.x, dt, { color: c.signal, width: 3 });
+
+    const rows = [...results, { name: 'No filter', error: raw }];
+    const names = Math.min(150, w * 0.34);
+    const row = (h - mid - 34) / rows.length;
+    text('Average error, shorter is better', 14, mid + 22, { size: 13.5 });
+    const most = Math.max(...rows.map((x) => x.error));
+    rows.forEach(({ name, error }, i) => {
+      const y = mid + 32 + i * row;
+      const long = Math.max(3, (error / most) * (w - names - 84));
+      text(name, 14 + names, y + row / 2, { align: 'right', base: 'middle', color: i ? c.ink2 : c.ink, weight: i ? 500 : 700, size: w < 480 ? 12 : 14 });
+      ctx.fillStyle = i === 0 ? c.signal : c.ink3;
+      ctx.globalAlpha = i === 0 ? 1 : 0.55;
+      ctx.beginPath();
+      ctx.roundRect(24 + names, y + row * 0.16, long, row * 0.68, [0, 4, 4, 0]);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      text(error.toPrecision(2), 32 + names + long, y + row / 2, { base: 'middle', color: c.ink, size: 13 });
+    });
+    out('who', winner.name);
+    out('how', winner.settings);
+    out('cut', `${Math.round((1 - winner.error / raw) * 100)}%`, 'good');
+  });
+</script>

@@ -1,0 +1,138 @@
+---
+/** Your own hand as the signal: a One Euro filter against fixed smoothing. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="hand" title="Filter your own hand" hint="Drag inside the picture. We add camera noise to your movement, like a hand tracker does. Hold still and look at the jitter, then move fast and look at the delay." alt="A target that moves, the noisy detections around it, and the filtered point that follows it." ratio={1.7}>
+  <Seg k="kind" label="Filter" value="ema" options={[['none', 'None'], ['ema', 'Fixed smoothing'], ['euro', 'One Euro']]} />
+  <Slider k="noise" label="Camera noise" min={0} max={16} value={6} unit=" px" />
+  <Slider k="cut" label="Cutoff at rest" min={0.3} max={10} value={1} unit=" Hz" digits={1} log />
+  <Slider k="beta" label="beta, react to speed (One Euro)" min={0} max={0.05} value={0.02} step={0.001} digits={3} />
+  <Out slot="outs" k="jitter" label="Jitter at rest" />
+  <Out slot="outs" k="lag" label="Behind when moving" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend } from '@/lib/robotics/plot';
+  import { oneEuroFilter, random } from '@/lib/robotics/filters';
+  const dt = 1 / 60;
+  type Point = [number, number];
+  let pointer: Point | undefined;
+  let box = { w: 1, h: 1 };
+  let last = 0;
+  let clock = 0;
+  let key = '';
+  let hand: Point = [0, 0];
+  let smooth: ((p: Point) => Point) | undefined;
+  let trail: { real: Point; seen: Point; out: Point }[] = [];
+  let rest = { sum: 0, count: 0 };
+  let lag = 0;
+  const r = random(3);
+  /** Without a hand, the target visits five places and rests at each one. */
+  const demo = (t: number): Point => {
+    const stops: Point[] = [[0.22, 0.65], [0.72, 0.35], [0.8, 0.75], [0.4, 0.3], [0.5, 0.78]];
+    const k = Math.floor(t / 2);
+    const p = Math.min(1, (t % 2) / 0.55);
+    const e = p ** 3 * (10 - 15 * p + 6 * p * p);
+    const [a, b] = [stops[k % 5]!, stops[(k + 1) % 5]!];
+    return [(a[0] + (b[0] - a[0]) * e) * box.w, (a[1] + (b[1] - a[1]) * e) * box.h];
+  };
+  defineLab(
+    'hand',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out } = f;
+      box = { w, h };
+      const now = [s.kind, n.cut, n.beta].join();
+      if (now !== key || !smooth) {
+        key = now;
+        const [fx, fy] = [0, 1].map(() => oneEuroFilter(s.kind === 'none' ? 1e6 : n.cut!, s.kind === 'euro' ? n.beta! : 0));
+        smooth = ([x, y]) => [fx!(x, dt), fy!(y, dt)];
+        const from = trail.at(-1)?.out;
+        if (from) smooth(from);
+        rest = { sum: 0, count: 0 };
+        lag = 0;
+      }
+      // Screens refresh at different rates. The filter always runs at 60 Hz.
+      clock += trail.length ? Math.min(0.1, t - last) : 2.4;
+      last = t;
+      while (clock >= dt) {
+        clock -= dt;
+        const at = trail.length ? t : t - clock;
+        const target = pointer ?? demo(at + 40);
+        const speed = Math.hypot(target[0] - hand[0], target[1] - hand[1]) / dt;
+        hand = target;
+        const seen: Point = [hand[0] + n.noise! * r.gauss(), hand[1] + n.noise! * r.gauss()];
+        const filtered = smooth(seen);
+        trail.push({ real: hand, seen, out: filtered });
+        if (trail.length > 90) trail.shift();
+        const off = Math.hypot(filtered[0] - hand[0], filtered[1] - hand[1]);
+        const before = trail.at(-40);
+        if (speed > 60) lag = Math.max(lag * 0.995, off);
+        else if (before && Math.hypot(before.real[0] - hand[0], before.real[1] - hand[1]) < 1) {
+          rest.sum = rest.sum * 0.98 + off * off;
+          rest.count = rest.count * 0.98 + 1;
+        }
+      }
+      legend(f, [['Your hand', c.ink2, 'dash'], ['What the camera sees', c.ink3, 'dots'], ['Filtered', c.signal, 'line']]);
+      ctx.fillStyle = c.ink3;
+      trail.slice(-45).forEach(({ seen }, i) => {
+        ctx.globalAlpha = 0.1 + (0.6 * i) / 45;
+        ctx.beginPath();
+        ctx.arc(seen[0], seen[1], 3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 3.5;
+      for (let i = 1; i < trail.length; i++) {
+        ctx.globalAlpha = i / trail.length;
+        ctx.beginPath();
+        ctx.moveTo(...trail[i - 1]!.out);
+        ctx.lineTo(...trail[i]!.out);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const end = trail.at(-1)!;
+      ctx.strokeStyle = c.ink2;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.arc(end.real[0], end.real[1], 20, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = c.signal;
+      ctx.beginPath();
+      ctx.arc(end.out[0], end.out[1], 9, 0, Math.PI * 2);
+      ctx.fill();
+      const jitter = rest.count > 5 ? Math.sqrt(rest.sum / rest.count) : NaN;
+      out('jitter', Number.isNaN(jitter) ? 'hold still' : `± ${jitter.toFixed(1)} px`, jitter < 2.5 ? 'good' : jitter > 5 ? 'bad' : '');
+      out('lag', lag ? `${lag.toFixed(0)} px` : 'move fast', lag > 60 ? 'bad' : lag && lag < 25 ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: ({ canvas, redraw, used }) => {
+        canvas.style.cursor = 'crosshair';
+        // Up and down still scrolls the page on a phone.
+        canvas.style.touchAction = 'pan-y';
+        const move = (e: PointerEvent) => {
+          const b = canvas.getBoundingClientRect();
+          pointer = [e.clientX - b.left, e.clientY - b.top];
+          used();
+          redraw();
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+          canvas.setPointerCapture(e.pointerId);
+          rest = { sum: 0, count: 0 };
+          lag = 0;
+          move(e);
+        });
+        canvas.addEventListener('pointermove', (e) => (e.buttons || e.pointerType === 'mouse') && move(e));
+        for (const name of ['pointerleave', 'pointercancel']) canvas.addEventListener(name, () => (pointer = undefined));
+      },
+    },
+  );
+</script>

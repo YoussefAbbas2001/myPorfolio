@@ -7,7 +7,7 @@ import Quiz from './Quiz.astro';
 import { topicComponents } from './mdx';
 import type { OutlineModule, OutlineTopic } from '@/lib/robotics/outline';
 import type { Practice } from '@/lib/robotics/practice';
-import { formatDate, url } from '@/utils';
+import { formatDate, toEmbedUrl, url } from '@/utils';
 import { roboticsPath, type TopicEntry } from '@/utils/robotics';
 
 interface Props {
@@ -53,6 +53,19 @@ const [previous, next] = [written[at - 1], written[at + 1]];
         </ol>
       </nav>
       <div>
+        {
+          data.video && (
+            <iframe
+              class="film"
+              src={toEmbedUrl(data.video)}
+              title={`Video: ${data.title}`}
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"
+            />
+          )
+        }
         <div class="r-prose" data-prose><Content components={topicComponents} /></div>
         <div class="end">
           {practice.quiz.length > 0 && <Quiz questions={practice.quiz} />}
@@ -177,6 +190,16 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     border-color: var(--r-signal-fill);
     color: var(--r-ink);
     font-weight: 600;
+  }
+  .film {
+    display: block;
+    width: 100%;
+    max-width: 60rem;
+    aspect-ratio: 16 / 9;
+    margin-bottom: 3rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--r-surface);
   }
   .end {
     display: grid;

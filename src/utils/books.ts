@@ -108,14 +108,20 @@ export interface RelatedLink {
 
 /** Turn "/labs/ml-from-scratch" into a link card. A path that doesn't exist fails the build. */
 export async function resolveRelated(entry: { id: string; data: { related: string[] } }): Promise<RelatedLink[]> {
-  const kinds = { projects: 'Project', labs: 'Lab', articles: 'Article' } as const;
+  const kinds = {
+    projects: ['projects', 'Project'],
+    labs: ['labs', 'Lab'],
+    articles: ['articles', 'Article'],
+    'learn/robotics': ['roboticsTopics', 'Interactive guide'],
+  } as const;
   return Promise.all(
     entry.data.related.map(async (path) => {
-      const [, collection, id] = path.split('/') as ['', keyof typeof kinds, string];
-      const target = await getEntry(collection, id);
+      const at = path.lastIndexOf('/');
+      const [collection, kind] = kinds[path.slice(1, at) as keyof typeof kinds];
+      const target = await getEntry(collection, path.slice(at + 1));
       if (!target) throw new Error(`"${entry.id}" links to ${path}, which doesn't exist`);
       const data = target.data as { title: string; summary?: string; description?: string };
-      return { href: path, title: data.title, summary: data.summary ?? data.description ?? '', kind: kinds[collection] };
+      return { href: path, title: data.title, summary: data.summary ?? data.description ?? '', kind };
     }),
   );
 }

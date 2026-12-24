@@ -39,6 +39,9 @@ const folderEntries = (base: string) =>
  */
 const imageField = (image: SchemaContext['image']) => z.union([z.url(), z.string().startsWith('/'), image()]);
 
+/** Paths of my projects, labs, articles or robotics topics connected to an entry, e.g. /labs/ml-from-scratch */
+const relatedPaths = z.array(z.string().regex(/^\/(projects|labs|articles|learn\/robotics)\/[a-z0-9-]+$/)).default([]);
+
 /** Shared by projects and labs, so both use the same page layout and cards. */
 const workSchema = ({ image }: SchemaContext) =>
   entry(z.object({
@@ -226,8 +229,8 @@ const books = defineCollection({
       why: z.string().optional(),
       /** Who I'd recommend it to. */
       audience: z.string().optional(),
-      /** My projects, labs or articles connected to the book, e.g. /labs/ml-from-scratch */
-      related: z.array(z.string().regex(/^\/(projects|labs|articles)\/[a-z0-9-]+$/)).default([]),
+      /** My projects, labs, articles or robotics topics connected to the book, e.g. /labs/ml-from-scratch */
+      related: relatedPaths,
       links: z
         .object({
           website: z.url().optional(),
@@ -249,8 +252,6 @@ const books = defineCollection({
     })),
 });
 
-/** Paths of my projects, labs or articles connected to an entry, e.g. /labs/ml-from-scratch */
-const relatedPaths = z.array(z.string().regex(/^\/(projects|labs|articles)\/[a-z0-9-]+$/)).default([]);
 const takeaways = z.array(z.object({ title: z.string(), text: z.string() })).default([]);
 
 /** Courses I watch: one folder per course, courses/<slug>/index.mdx. All shown on /courses. */
@@ -395,6 +396,8 @@ const roboticsTopics = defineCollection({
       source: z.url().optional(),
       license: z.string(),
     })).default([]),
+    /** My own video about the topic, shown above the text. A YouTube link works. Leave it out until the video is online. */
+    video: z.url().optional(),
     videos: z.array(video).default([]),
     /** Where to read more. */
     sources: z.array(z.object({ title: z.string(), url: z.url() })).default([]),

@@ -118,7 +118,7 @@ npm run book:cover effective-cpp
 Open the saved image and check it's the right cover and edition. If neither has a good one, save the
 publisher's image as `cover.webp` and set `cover: ./cover.webp` and `coverSource: <page it came from>` yourself.
 A book without a cover gets a drawn one labelled "Placeholder cover".
-- `related: [/labs/ml-from-scratch]` links your own projects, labs or articles. A wrong path stops the build.
+- `related: [/labs/ml-from-scratch]` links your own projects, labs, articles or robotics topics (`/learn/robotics/digital-filters`). A wrong path stops the build.
 - Anything under the frontmatter becomes the "My notes" section.
 
 ## Add a course or a paper
@@ -276,7 +276,8 @@ line in the module files. Its address stays the same.
 | `<Formula … />`, `<Table>…</Table>` | A formula with its symbols explained, and a table |
 | `<FovLab />`, `<PickerLab />`, … | The interactive figures. The full list is in `src/components/robotics/mdx.ts` |
 
-The quiz at the end, the links and the videos appear by themselves. Look at `topics/choosing-a-camera/index.mdx` for an example of
+The quiz at the end, the links and the videos appear by themselves. For your own video about the topic, add its YouTube link at the
+top of the file as `video: https://youtu.be/…` and it plays above the text. Look at `topics/choosing-a-camera/index.mdx` for an example of
 each.
 
 ### Keep it true

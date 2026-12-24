@@ -1,0 +1,144 @@
+---
+/** A Bayes filter in twelve cells: a lost robot finds itself with a door sensor and a map. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="hallway" title="Find the lost robot" hint="The robot knows the map of this round corridor, but not where it is. Look for a door, drive one step, look again. The bars are its belief. How many steps until it is sure?" alt="A corridor of twelve cells with three doors and a robot. Bars under the cells show how likely the robot thinks each cell is." ratio={1.7}>
+  <div class="acts">
+    <button type="button" class="r-btn r-btn--main" data-act="look">Look for a door</button>
+    <button type="button" class="r-btn" data-act="drive">Drive one cell</button>
+    <button type="button" class="r-btn" data-act="reset">Get lost again</button>
+  </div>
+  <Slider k="trust" label="Sensor is right" min={50} max={100} value={90} unit="%" />
+  <Slider k="sure" label="Wheels don't slip" min={40} max={100} value={90} unit="%" />
+  <Out slot="outs" k="said" label="Last event" />
+  <Out slot="outs" k="best" label="Best guess" />
+  <Out slot="outs" k="sure" label="How sure" />
+</Lab>
+
+<style>
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { bayesMove, bayesSense } from '@/lib/robotics/filters';
+  const cells = 12;
+  const doors = Array.from({ length: cells }, (_, i) => [1, 2, 7].includes(i));
+  const even = () => Array.from({ length: cells }, () => 1 / cells);
+  let belief = even();
+  let shown = even();
+  let robot = 6;
+  let robotShown = 6;
+  let said = 'Nothing yet';
+  let settings: Record<string, number> = {};
+  defineLab(
+    'hallway',
+    ({ ctx, w, h, n, c, out, text }) => {
+      settings = n;
+      shown = shown.map((v, i) => v + (belief[i]! - v) * 0.16);
+      const step = ((robot - robotShown + cells * 1.5) % cells) - cells / 2;
+      robotShown = Math.abs(step) < 0.01 ? robot : (robotShown + step * 0.16 + cells) % cells;
+      const pad = 14;
+      const cell = (w - pad * 2) / cells;
+      const floor = h * 0.4;
+      const wall = h * 0.09;
+      ctx.fillStyle = c.surface;
+      ctx.fillRect(pad, wall, w - pad * 2, floor - wall);
+      doors.forEach((d, i) => {
+        const x = pad + i * cell;
+        if (d) {
+          ctx.fillStyle = c.measure;
+          ctx.globalAlpha = 0.85;
+          ctx.beginPath();
+          ctx.roundRect(x + cell * 0.18, wall + (floor - wall) * 0.2, cell * 0.64, (floor - wall) * 0.8, [5, 5, 0, 0]);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = c.bg;
+          ctx.beginPath();
+          ctx.arc(x + cell * 0.7, wall + (floor - wall) * 0.62, Math.min(3.5, cell * 0.06), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (i) {
+          ctx.fillStyle = c.line;
+          ctx.fillRect(x, floor, 1, h - floor - 26);
+        }
+        text(String(i + 1), x + cell / 2, h - 8, { align: 'center', size: 13 });
+      });
+      ctx.fillStyle = c.ink3;
+      ctx.fillRect(pad, floor, w - pad * 2, 3);
+
+      const size = Math.min(46, cell * 0.8);
+      const rx = pad + (robotShown + 0.5) * cell;
+      ctx.fillStyle = c.ink;
+      ctx.strokeStyle = c.surface;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(rx - size / 2, floor - size * 0.78, size, size * 0.52, 5);
+      ctx.stroke();
+      ctx.fill();
+      for (const dx of [-0.27, 0.27]) {
+        ctx.beginPath();
+        ctx.arc(rx + size * dx, floor - size * 0.17, size * 0.17, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fill();
+      }
+
+      const base = h - 26;
+      const tall = base - floor - 34;
+      const best = belief.indexOf(Math.max(...belief));
+      shown.forEach((v, i) => {
+        const height = Math.max(2, v * tall);
+        ctx.fillStyle = c.signal;
+        ctx.globalAlpha = i === best && belief[best]! > 0.1 ? 1 : 0.55;
+        ctx.beginPath();
+        ctx.roundRect(pad + i * cell + cell * 0.12, base - height, cell * 0.76, height, [4, 4, 0, 0]);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (belief[i]! > 0.07) text(`${Math.round(belief[i]! * 100)}%`, pad + (i + 0.5) * cell, base - height - 7, { align: 'center', color: c.ink, weight: 700, size: cell > 44 ? 14 : 11 });
+      });
+      const top = belief[best]!;
+      out('said', said);
+      out('best', top > 0.1 ? `Cell ${best + 1}` : 'No idea');
+      out('sure', `${Math.round(top * 100)}%`, top > 0.8 ? (best === robot ? 'good' : 'bad') : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const act = (name?: string) => {
+          if (name === 'look') {
+            const right = Math.random() < settings.trust! / 100;
+            const seen = right ? doors[robot]! : !doors[robot];
+            belief = bayesSense(belief, doors, seen, Math.min(0.999, settings.trust! / 100));
+            said = `${seen ? 'Saw a door' : 'Saw a wall'}${right ? '' : ' (wrong!)'}`;
+          } else if (name === 'drive') {
+            const sure = settings.sure! / 100;
+            const luck = Math.random();
+            const moved = luck < sure ? 1 : luck < (1 + sure) / 2 ? 0 : 2;
+            robot = (robot + moved) % cells;
+            belief = bayesMove(belief, sure);
+            said = ['Slipped, stayed', 'Drove one cell', 'Slid two cells'][moved]!;
+          } else {
+            belief = even();
+            robot = Math.floor(Math.random() * cells);
+            said = 'Nothing yet';
+          }
+          used();
+          // Without animation there is only one frame, so it has to show the final state.
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            shown = [...belief];
+            robotShown = robot;
+          }
+          redraw();
+        };
+        root.querySelectorAll<HTMLElement>('[data-act]').forEach((b) => b.addEventListener('click', () => act(b.dataset.act)));
+      },
+    },
+  );
+</script>

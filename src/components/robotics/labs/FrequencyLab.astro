@@ -1,0 +1,100 @@
+---
+/** A drone's gyro: slow movement plus motor vibration, a filter chosen by frequency, and what sampling too slowly does. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="frequency" title="Silence the motors" hint="The drone tilts twice a second. The motors shake the gyro much faster. Move the cutoff between the two. Then sample at 100 Hz and watch where the vibration goes." alt="Above, a gyro signal over one second before and after a filter. Below, how much the filter keeps at every frequency, with marks for the movement and the vibration." ratio={1.3} tall>
+  <Seg k="kind" label="Filter" value="lp1" options={[['lp1', 'Simple low-pass'], ['b2', 'Butterworth 2'], ['b4', 'Butterworth 4'], ['notch', 'Notch']]} />
+  <Seg k="fs" label="Sample rate" value="1000" options={[['1000', '1000 Hz'], ['500', '500 Hz'], ['100', '100 Hz']]} />
+  <Slider k="cut" label="Cutoff (or notch centre)" min={2} max={300} value={150} unit=" Hz" log />
+  <Slider k="vib" label="Motor vibration" min={20} max={240} value={98} unit=" Hz" />
+  <Out slot="outs" k="left" label="Vibration that is left" />
+  <Out slot="outs" k="delay" label="Delay of the movement" />
+  <Out slot="outs" k="looks" label="Vibration looks like" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { alias, butterworth, lowPass1, notch, random, response, runSections, type Section } from '@/lib/robotics/filters';
+  const move = 2;
+  defineLab('frequency', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const fs = Number(s.fs);
+    const cut = Math.min(n.cut!, fs * 0.49);
+    const make: Record<string, () => Section[]> = {
+      lp1: () => lowPass1(cut, fs),
+      b2: () => butterworth(cut, fs, 2),
+      b4: () => butterworth(cut, fs, 4),
+      notch: () => notch(cut, fs, 1.5),
+    };
+    const filter = make[s.kind!]!();
+    const r = random(8);
+    // One second before the window lets the filter settle.
+    const z = Array.from({ length: 2 * fs + 1 }, (_, i) => {
+      const t = i / fs - 1;
+      return 60 * Math.sin(2 * Math.PI * move * t) + 45 * Math.sin(2 * Math.PI * n.vib! * t + 0.7) + 3 * r.gauss();
+    });
+    const y = runSections(filter, z).slice(fs);
+    const top = legend(f, [['Gyro', c.ink3, 'line'], ['Real movement', c.ink2, 'dash'], ['Filtered', c.signal, 'line']]);
+    const mid = h * 0.52;
+    const p = plot(f, { box: { x: 12, y: top, w: w - 24, h: mid - top }, x: [0, 1], y: [-120, 120], yTicks: [-100, 0, 100], xUnit: ' s', yUnit: '°/s' });
+    p.line(z.slice(fs), 1 / fs, { color: c.ink3, width: 1.2, alpha: 0.75 });
+    p.line(Array.from({ length: 201 }, (_, i) => 60 * Math.sin((2 * Math.PI * move * i) / 200)), 1 / 200, { color: c.ink2, width: 2, dash: [6, 6] });
+    p.line(y, 1 / fs, { color: c.signal, width: 3 });
+
+    const q = plot(f, { box: { x: 12, y: mid + 30, w: w - 24, h: h - mid - 30 }, x: [1, 500], y: [0, 1.1], xLog: true, xTicks: [1, 2, 5, 10, 20, 50, 100, 200, 500].filter((_, i) => w > 480 || i % 2 === 0), yTicks: [0, 0.5, 1], xUnit: ' Hz' });
+    text('How much the filter keeps', q.inner.x, mid + 26, { size: 13.5 });
+    // Nothing above half the sample rate exists after sampling.
+    if (fs < 1000) {
+      ctx.fillStyle = c.raised;
+      ctx.globalAlpha = 0.75;
+      ctx.fillRect(q.X(fs / 2), q.inner.y, q.X(500) - q.X(fs / 2), q.inner.h);
+      ctx.globalAlpha = 1;
+      if (q.X(500) - q.X(fs / 2) > 120) text('cannot be sampled', q.X(fs / 2) + 8, q.inner.y + 18, { size: 13 });
+    }
+    ctx.strokeStyle = c.signal;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= 240; i++) {
+      const hz = 500 ** (i / 240);
+      if (hz <= fs / 2) ctx.lineTo(q.X(hz), q.Y(response(filter, hz, fs).gain));
+    }
+    ctx.stroke();
+    const seen = alias(n.vib!, fs);
+    const mark = (hz: number, name: string, color: string, high: number) => {
+      const at = q.X(Math.max(1, hz));
+      ctx.strokeStyle = ctx.fillStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(at, q.Y(0));
+      ctx.lineTo(at, q.Y(high));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(at, q.Y(response(filter, Math.max(0.001, hz), fs).gain), 5, 0, Math.PI * 2);
+      ctx.fill();
+      const right = at < w * 0.6;
+      text(name, at + (right ? 7 : -7), q.Y(high) + 10, { align: right ? 'left' : 'right', color, weight: 700, size: 13.5 });
+    };
+    mark(move, 'movement', c.good, 0.66);
+    if (seen !== n.vib) {
+      ctx.strokeStyle = c.bad;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(q.X(n.vib!), q.Y(0));
+      ctx.lineTo(q.X(n.vib!), q.Y(0.3));
+      ctx.lineTo(q.X(Math.max(1, seen)), q.Y(0.3));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    mark(seen, 'vibration', c.bad, 0.44);
+    const left = response(filter, Math.max(0.001, seen), fs).gain;
+    const { delay } = response(filter, move, fs);
+    out('left', `${(left * 100).toFixed(left < 0.1 ? 1 : 0)}%`, left < 0.15 ? 'good' : left > 0.5 ? 'bad' : '');
+    out('delay', `${(delay * 1000).toFixed(1)} ms`, delay > 0.02 ? 'bad' : '');
+    out('looks', `${Math.round(seen)} Hz`, seen !== n.vib ? 'bad' : '');
+  });
+</script>

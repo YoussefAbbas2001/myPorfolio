@@ -1,0 +1,48 @@
+---
+/** One Kalman update: a prediction and a measurement become one belief. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="belief" title="Two opinions, one better answer" hint="A narrow hill means very sure, a wide one means unsure. Make the sensor worse and the answer moves to the prediction. Notice that the answer is always narrower than both." alt="Three bell curves over a position axis: the prediction, the sensor reading, and the combined belief between them." ratio={1.75}>
+  <Slider k="p" label="Prediction may be off by" min={5} max={60} value={30} unit=" cm" />
+  <Slider k="r" label="Sensor may be off by" min={5} max={60} value={20} unit=" cm" />
+  <Slider k="z" label="Sensor says" min={0.5} max={3.5} value={2.6} step={0.05} unit=" m" digits={2} />
+  <Out slot="outs" k="gain" label="Kalman gain" />
+  <Out slot="outs" k="x" label="New belief" />
+  <Out slot="outs" k="sd" label="May be off by" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { joinBeliefs } from '@/lib/robotics/filters';
+  const bell = (x: number, mean: number, sd: number) => Math.exp(-0.5 * ((x - mean) / sd) ** 2) / (sd * Math.sqrt(2 * Math.PI));
+  defineLab('belief', (f) => {
+    const { ctx, w, h, n, c, out } = f;
+    const prior = { mean: 1.8, sd: n.p! / 100 };
+    const sensor = { mean: n.z!, sd: n.r! / 100 };
+    const joined = joinBeliefs(prior, sensor);
+    const top = legend(f, [['Prediction', c.measure, 'line'], ['Sensor', c.ink3, 'line'], ['Combined', c.signal, 'line']]);
+    const high = Math.max(1.6, bell(0, 0, joined.sd) * 1.08);
+    const p = plot(f, { box: { x: -24, y: top, w: w + 20, h: h - top }, x: [0, 4], y: [0, high], yTicks: [0], xTicks: [0, 1, 2, 3, 4], xUnit: ' m' });
+    const hills = [[prior, c.measure, 2.5], [sensor, c.ink3, 2.5], [joined, c.signal, 3.5]] as const;
+    for (const [b, color, width] of hills) {
+      const values = Array.from({ length: 401 }, (_, i) => bell(i / 100, b.mean, b.sd));
+      p.band(values.map(() => 0), values, 0.01, color, b === joined ? 0.25 : 0.1);
+      p.line(values, 0.01, { color, width });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(p.X(b.mean), p.Y(0));
+      ctx.lineTo(p.X(b.mean), p.Y(bell(0, 0, b.sd)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    out('gain', joined.gain.toFixed(2));
+    out('x', `${joined.mean.toFixed(2)} m`);
+    out('sd', `${(joined.sd * 100).toFixed(0)} cm`, 'good');
+  });
+</script>

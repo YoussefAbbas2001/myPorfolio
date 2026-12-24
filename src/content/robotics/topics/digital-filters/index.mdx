@@ -1,0 +1,431 @@
+---
+title: "Digital filters"
+summary: "Clean up a noisy sensor, from a moving average to a Kalman filter. Twelve live experiments, and code you can put on your robot."
+minutes: 30
+updated: 2026-12-24
+goals:
+  - "Recognise what is wrong with a signal, and pick a filter that fixes it"
+  - "Trade noise against delay on purpose, not by luck"
+  - "Write a moving average, median, exponential, g-h and Kalman filter"
+  - "Fuse two sensors that are each wrong in a different way"
+images:
+  - key: mark1
+    src: ../../../projects/mark1-rov/mark1-in-pool.webp
+    alt: "The Mark1 underwater robot in a pool"
+    caption: "The Mark1 ROV. A Kalman filter fuses three motion sensors to reduce drift."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+  - key: compare
+    src: ./filterha-compare.webp
+    alt: "The compare page of Filterha: a table of filters ranked by their error"
+    caption: "Filterha tunes every filter on your data and ranks them. Savitzky-Golay wins here because it may look into the future, which a robot can't."
+    credit: "Filterha"
+    source: https://github.com/YoussefAbbas2001/Filterha
+    license: "MIT"
+  - key: kalman-lab
+    src: ./filterha-kalman-lab.webp
+    alt: "The Kalman lab of Filterha: three bell curves and the numbers of one update"
+    caption: "The Kalman lab in Filterha shows the numbers behind every single update."
+    credit: "Filterha"
+    source: https://github.com/YoussefAbbas2001/Filterha
+    license: "MIT"
+videos:
+  - title: "Filters basics (M.I.A. Robotics training session)"
+    url: https://www.youtube.com/watch?v=GcD_I-sWTj4
+sources:
+  - title: "Filterha: the Python library, app and course behind this page"
+    url: https://github.com/YoussefAbbas2001/Filterha
+  - title: "Kalman and Bayesian Filters in Python, Roger R. Labbe Jr. (free, runs in the browser)"
+    url: https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python
+  - title: "The 1€ filter: paper, code and a demo"
+    url: https://cristal.univ-lille.fr/~casiez/1euro
+  - title: "PX4: how a flight controller filters its gyro"
+    url: https://docs.px4.io/main/en/config_mc/filter_tuning.html
+  - title: "PX4: the extended Kalman filter that flies the drone"
+    url: https://docs.px4.io/main/en/advanced_config/tuning_the_ecl_ekf.html
+---
+
+## Your sensor is lying
+
+Put a robot in front of a wall and don't move it. Read the distance ten times. You get ten different numbers, and the wall didn't move.
+
+Every sensor does this. What changes is *how* it is wrong, and that decides which filter can help:
+
+<NoiseLab />
+
+A **filter** takes the readings and gives you a better guess of the real value. A **digital** filter does it in code, one reading at a time.
+
+<Note title="Before you filter">
+
+Fix what you can in hardware first. A loose cable, a sensor bolted next to a motor, or a missing capacitor is easier to fix with a screwdriver than with maths.
+
+</Note>
+
+<Check id="drift" />
+
+## Every filter costs time
+
+The simplest filter is to average the last few readings. Random errors point both ways, so they cancel out. Why not average a hundred of them?
+
+Because old readings describe where the robot *was*.
+
+<BrakeLab />
+
+- **One sample:** a single unlucky reading triggers the brakes, so the robot stops in a different place every time.
+- **A few samples:** it stops in nearly the same place.
+- **Many samples:** it still believes the wall is far away, and hits it.
+
+<Rule title="The rule behind every filter">
+
+More smoothing means less noise and more delay. You can't escape it, but you can choose the point that suits your robot.
+
+</Rule>
+
+An average over N samples leaves 1/√N of the noise and delays the signal by (N − 1) ÷ 2 samples. To halve the noise you need four times the samples, and you wait about four times as long.
+
+<Check id="delay" />
+
+## Two averages worth knowing
+
+A **moving average** gives the last N readings the same weight and forgets everything older. **Exponential smoothing** (EMA) never forgets completely. Each reading just counts a little less than the one after it.
+
+<MemoryLab />
+
+The exponential filter needs one line of code and stores one number. That makes it the default on small microcontrollers:
+
+```cpp
+float smooth = 0;
+
+void loop() {
+  smooth += alpha * (analogRead(A0) - smooth);   // alpha from 0 to 1. Small means smooth and slow
+}
+```
+
+Read it as: *move a fraction alpha of the way towards the new reading.* You will meet this same line three more times on this page.
+
+<Note title="Start with a real reading">
+
+If `smooth` starts at 0, your robot thinks it's touching the wall for the first second. Set it to the first reading instead.
+
+</Note>
+
+## Spikes need a median
+
+An ultrasonic sensor sometimes misses its echo and reports 4 m, or hears another robot and reports 10 cm. An average mixes that nonsense into the answer. A **median** sorts the last few readings and takes the middle one, so a wild value ends up at the edge and is ignored.
+
+<SpikeLab />
+
+A window of 5 survives two bad readings. A median also keeps a sudden step sharp, where an average turns it into a ramp.
+
+```cpp
+float median5(float z) {
+  static float last[5];
+  static int count = 0;
+  last[count++ % 5] = z;
+
+  float s[5];
+  int n = count < 5 ? count : 5;
+  for (int i = 0; i < n; i++) {              // copy and sort
+    int j = i;
+    for (; j > 0 && s[j - 1] > last[i]; j--) s[j] = s[j - 1];
+    s[j] = last[i];
+  }
+  return s[n / 2];
+}
+```
+
+<Rule>
+
+Spikes first, noise second. Put a short median in front, then any smoother behind it.
+
+</Rule>
+
+<Check id="spike" />
+
+## Think in frequencies
+
+A drone tilts a few times per second. Its motors shake the gyro a hundred times per second. The two are mixed in one signal, but they live at different **frequencies**, and that is enough to separate them.
+
+A **low-pass** filter keeps slow changes and removes fast ones. The **cutoff** is the frequency where it starts to bite. A **notch** removes one frequency and leaves the rest alone.
+
+<FrequencyLab />
+
+- **Butterworth 4 cuts harder** than the simple low-pass at the same cutoff, and delays the movement more.
+- **The notch is nearly free.** If you know exactly where the noise is, you remove it with very little delay. Move the vibration away, though, and it stops helping.
+- **At 100 Hz the vibration moves.** It shows up as a slow 2 Hz wobble, right on top of the real movement. No filter can separate them now. This is **aliasing**.
+
+<Rule title="Sample first, filter second">
+
+A digital filter only sees what was sampled. Sample at more than twice the fastest vibration, or let the sensor's own low-pass remove it before sampling.
+
+</Rule>
+
+The popular MPU-6050 has that low-pass built in, and it shows the price nicely. You choose the bandwidth of the gyro, and get the delay with it:
+
+| Bandwidth | 256 Hz | 98 Hz | 42 Hz | 20 Hz | 10 Hz | 5 Hz |
+| --- | --- | --- | --- | --- | --- | --- |
+| Delay | 1.0 ms | 2.8 ms | 4.8 ms | 8.3 ms | 13.4 ms | 18.6 ms |
+
+The cutoff turns into an alpha like this, so the simple low-pass is the same line of code as before:
+
+<Formula of="alpha = dt ÷ (dt + 1 ÷ (2π × cutoff))" where={{ dt: 'time between two readings, in seconds', cutoff: 'in Hz' }} />
+
+<Check id="alias" />
+
+## Predict, then correct
+
+All the filters so far only look back. But you know something about your robot: if it was driving at half a metre per second, it is probably still doing that. So:
+
+1. **Predict** where it should be now.
+2. Take the reading and look at the **surprise**, the difference between the two.
+3. **Correct** a part of it.
+
+The **g-h filter** (also called alpha-beta) does exactly this, and it corrects two things: the position by a fraction *g*, and the speed by a fraction *h*.
+
+<GhLab />
+
+With *h* at 0, the filter doesn't know about speed and trails behind. With a good *h* it learns the speed, and **the delay disappears while the robot drives steadily**. It bought that by assuming the speed stays the same, so it pays when the speed changes: it overshoots.
+
+```cpp
+struct GH {
+  float g = 0.2, h = 0.02;
+  float x = 0, v = 0;             // position and speed
+
+  float update(float z, float dt) {
+    x += v * dt;                  // predict
+    if (isnan(z)) return x;       // no reading: trust the prediction
+    float surprise = z - x;
+    x += g * surprise;            // correct the position
+    v += h * surprise / dt;       // correct the speed
+    return x;
+  }
+};
+```
+
+You also get a clean speed for free, which is much better than subtracting two noisy positions.
+
+<Note title="Where g and h come from">
+
+Pick *g* by eye, then start with h = g² ÷ (2 − g). This is the Benedict-Bordner rule from radar tracking in 1962. For g = 0.2 it gives 0.022.
+
+</Note>
+
+<Check id="ramp" />
+
+## How sure are you?
+
+A g-h filter gives you a number. It can't tell you whether that number is good. For that, keep **every possible answer and how likely it is**. This is a **Bayes filter**, and it is easiest to see with a lost robot:
+
+<HallwayLab />
+
+Two things happen again and again:
+
+- **Looking makes the belief sharper.** Cells that fit what the sensor saw become more likely.
+- **Driving makes it blurrier.** Wheels slip, so every move adds doubt.
+
+One look can't tell three doors apart. Looking, driving and looking again can, because only one place fits the whole story. Set the sensor to 50% and nothing helps any more: a sensor that is right half of the time tells you nothing.
+
+This is how real robots find themselves on a map. The [AU DEBI robot](/projects/au-debi-autonomous-robot/) used a particle filter, which plays the same game with LiDAR and many moving guesses in place of twelve cells.
+
+<Check id="blur" />
+
+## The Kalman filter
+
+Twelve cells are easy. For a position in millimetres you would need thousands. The Kalman filter uses a shortcut: it describes the whole belief with **one bell curve**, so it only stores two numbers, the best guess and how far off it may be.
+
+When a reading arrives, there are two opinions: the prediction and the sensor. This is how they become one:
+
+<BeliefLab />
+
+The share that goes to the sensor is the **Kalman gain**:
+
+<Formula of="K = P ÷ (P + R)" where={{ P: 'how unsure the prediction is (variance)', R: 'how unsure the sensor is (variance)' }} />
+
+A sure prediction gives a small K, and the sensor is almost ignored. An unsure prediction gives a K near 1, and the sensor wins. In code:
+
+```cpp
+struct Kalman1 {
+  float q = 0.01, r = 1;   // how much the value moves, how noisy the sensor is
+  float x = 0, p = 1e6;    // best guess, and how unsure we are
+
+  float update(float z) {
+    p += q;                // predict: time passed, so we are less sure
+    float k = p / (p + r); // whom to trust
+    x += k * (z - x);      // correct
+    p *= 1 - k;            // now we are more sure
+    return x;
+  }
+};
+```
+
+Look at the line that corrects `x`. It is the exponential filter again, but with an alpha that **the filter works out by itself** at every step.
+
+Add the speed to the belief and you can follow a robot, even where the sensor is blind:
+
+<KalmanLab />
+
+**R** belongs to the sensor. Hold the robot still, record a few hundred readings and take their variance. **Q** says how much the robot may surprise you, and it's the one you tune:
+
+- **Q too small:** smooth and stubborn. It doesn't believe that the robot turned.
+- **Q too large:** it follows every bit of noise.
+
+<Rule title="Is your filter honest?">
+
+Compare each surprise with the size the filter expected. On average, surprise² ÷ expected² should be close to 1. Far above 1 means the filter is too confident, and that is the dangerous kind of wrong.
+
+</Rule>
+
+<Check id="gain" />
+
+## Two bad sensors make a good one
+
+A balancing robot must know its tilt. It has two sensors, and both fail alone:
+
+- The **gyro** measures how fast you turn. It is smooth, but you add up every tiny error, so the angle drifts away.
+- The **accelerometer** feels where down is. It never drifts, but every bump shakes it.
+
+One is good at fast changes and the other at slow ones. So take each where it is good:
+
+<TiltLab />
+
+The **complementary filter** is one line. The Kalman version also works out the gyro's bias and removes it:
+
+```cpp
+float a = tau / (tau + dt);
+tilt = a * (tilt + gyroRate * dt) + (1 - a) * accelTilt;
+```
+
+<Photo k="mark1" />
+
+[Mark1](/projects/mark1-rov/) used a Kalman filter to fuse the IMU of its ZED camera with an MPU6050 and a BNO055. To choose *where* in a system to join sensors, read [late vs. early sensor fusion](/articles/late-vs-early-sensor-fusion/).
+
+<Check id="tau" />
+
+## A filter for hands
+
+Some signals change character. A hand rests, and you see every bit of jitter. Then it moves fast, and you see every bit of delay. One fixed cutoff can't suit both.
+
+The **One Euro filter** raises its cutoff when the signal moves fast. Try it on yourself:
+
+<HandLab />
+
+Tune it in two steps, as its authors suggest. Set beta to 0, hold still, and lower the cutoff until the jitter is gone. Then move fast, and raise beta until the delay is gone. Google's MediaPipe offers this filter to smooth its hand and body points.
+
+## Which one do I need?
+
+Don't argue about it, measure it:
+
+<RaceLab />
+
+Change the problem and the winner changes. That is the honest answer to "which filter is best?".
+
+<Table>
+
+| Your signal | Start with | Why |
+| --- | --- | --- |
+| Slow value with random noise | Exponential | One line, one number to tune |
+| Sudden wrong readings | Median of 5 | Ignores them completely |
+| Vibration at a known frequency | Notch, or a low-pass well below it | Removes only what you don't want |
+| Something that moves steadily | g-h | No delay at constant speed, and you get the speed |
+| Missing readings, several sensors, or you need to know how sure you are | Kalman | It is built for exactly this |
+| Tilt from an IMU | Complementary, then Kalman | Gyro for fast, accelerometer for slow |
+| A hand, a face, a joystick | One Euro | Calm at rest, quick in motion |
+| Lost on a map | Particle filter | Can believe in several places at once |
+
+</Table>
+
+You find these filters all over real machines:
+
+- **Drones.** PX4 runs notch filters and a low-pass on the gyro. Its documentation says a 30 Hz cutoff costs about 8 ms and a 120 Hz one about 1.9 ms, because a late gyro makes a drone unstable. An extended Kalman filter behind it estimates attitude, speed, position, wind, and the biases of the IMU itself.
+- **ROS robots.** The `robot_localization` package fuses wheels, IMU and GPS with an extended or an unscented Kalman filter.
+
+<Note title="Extended and unscented?">
+
+A plain Kalman filter needs straight-line maths. Angles and rotations aren't. The **extended** version replaces the curve with a straight line at the current guess. The **unscented** version sends a few test points through the real curve.
+
+</Note>
+
+## Now you try
+
+[Filterha](https://github.com/YoussefAbbas2001/Filterha) is the library behind this page. The figures here give the same numbers as its Python code. Install it, and you can repeat everything on your own data:
+
+```bash
+git clone https://github.com/YoussefAbbas2001/Filterha.git
+cd Filterha
+pip install -e ".[app]"
+streamlit run app/streamlit_app.py    # the app, or skip this and use Python
+```
+
+### 1. Guess the winner
+
+A temperature sensor has noise, spikes and missing readings. Before you run this, write down which filter you expect to win.
+
+```python
+import filterha as fh
+
+t, z, truth, scenario = fh.load_scenario("temperature")
+
+for r in fh.auto_select(z, truth, scenario.dt, causal_only=True)[:4]:
+    print(f"{r.label:28s} error {r.metrics['rmse']:.3f} °C  lag {r.metrics['lag']} samples")
+```
+
+<details>
+<summary>Show the answer</summary>
+
+The median, because of the spikes. `causal_only=True` keeps only the filters that can run live on a robot.
+
+```text
+Median filter                error 0.085 °C  lag 2 samples
+Exponential smoothing (EMA)  error 0.110 °C  lag 4 samples
+First-order low-pass (RC)    error 0.110 °C  lag 4 samples
+Kalman · constant (random walk) error 0.111 °C  lag 4 samples
+```
+
+The second and third are the same filter with different knobs. That's why they tie.
+
+</details>
+
+### 2. Tune without knowing the truth
+
+On a real robot nobody tells you the true position. So let the filter predict the next reading, and choose the settings that predict best.
+
+```python
+t, z, truth, scenario = fh.load_scenario("robot")
+
+cheat = fh.tune("gh", z, truth, scenario.dt)                     # knows the truth
+fair = fh.tune("gh", z, dt=scenario.dt, objective="prediction")  # only sees the sensor
+
+for name, r in [("with truth", cheat), ("without", fair)]:
+    x = fh.create("gh", **r.params).run(z, scenario.dt)
+    print(f"{name:12s} g={r.params['g']:.3f} h={r.params['h']:.4f} error {fh.evaluate(x, z, truth)['rmse']:.3f} m")
+```
+
+<details>
+<summary>Show the answer</summary>
+
+Without the truth you lose less than a centimetre. The sensor's own noise here is 50 cm.
+
+```text
+with truth   g=0.089 h=0.0087 error 0.124 m
+without      g=0.054 h=0.0059 error 0.133 m
+```
+
+</details>
+
+### 3. Do it on your own sensor
+
+1. Print the time and the reading of any sensor over serial, 20 times per second. Record 20 seconds while nothing moves, then 20 seconds while something does.
+2. Save it as a CSV file and open it in the app under **Upload CSV**.
+3. The variance of the first part is your **R**. Use the second part to compare filters.
+4. Put the winner on the robot, and measure the delay again. Your loop adds some too.
+
+<Photo k="compare" wide />
+
+<Photo k="kalman-lab" />
+
+## Where to go from here
+
+- **Read the book that started this for me.** [Kalman and Bayesian Filters in Python](/books/kalman-and-bayesian-filters-in-python/) is free, and every chapter is a notebook you can run. The corridor and the order of ideas on this page follow its first chapters.
+- **See the code.** [Filterha](/labs/filterha/) has 14 filters, an app and a ten-chapter course.
+- **Clean up pictures too.** The kernels in [image processing](/learn/robotics/image-processing/) are the same idea in two dimensions.
