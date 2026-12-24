@@ -37,6 +37,13 @@ test('modules are ordered, and a written topic brings its own title', () => {
   assert.equal(first!.topics[1]!.videos.length, 1);
 });
 
+test('our own video comes from the topic, or from the module file while the topic is planned', () => {
+  const planned = module({ video: 'm', topics: [{ slug: 'lens', video: 'old', videos: [] }, { slug: 'later', title: 'Later', video: 'l', videos: [] }] });
+  const [first] = buildOutline([planned], [{ ...lens, video: 'new' }]);
+  assert.equal(first!.video, 'm');
+  assert.deepEqual(first!.topics.map((t) => t.video), ['new', 'l']);
+});
+
 test('a draft topic counts as planned unless drafts are shown', () => {
   const draft = { ...lens, draft: true };
   assert.equal(buildOutline([module()], [draft])[0]!.topics[0]!.written, false);

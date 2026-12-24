@@ -252,6 +252,7 @@ which chapter and what is different, and the live site stays as it was.
 | The picture on a topic's card | `src/content/robotics/thumbs/<slug>.svg`, see below | code only |
 | An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
 | The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
+| Who writes the guide, the thanks to M.I.A. Robotics, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
 
 ### Write a planned topic
 
@@ -286,9 +287,18 @@ the topic when it moves to another module. A topic without one shows `_default.s
 | `<Formula … />`, `<Table>…</Table>` | A formula with its symbols explained, and a table |
 | `<FovLab />`, `<PickerLab />`, … | The interactive figures. The full list is in `src/components/robotics/mdx.ts` |
 
-The quiz at the end, the links and the videos appear by themselves. For your own video about the topic, add its YouTube link at the
-top of the file as `video: https://youtu.be/…` and it plays above the text. Look at `topics/choosing-a-camera/index.mdx` for an example of
+The quiz at the end, the links and the videos appear by themselves.
+
+Videos sit above the text. `video:` takes the YouTube link of our own Robots Made Clear video, which is the large one. `videos:` lists
+the recorded M.I.A. Robotics sessions, which stand beside it. A planned topic takes the same two fields in its module file, and a module
+takes `video:` for a film about all of it. Look at `topics/choosing-a-camera/index.mdx` for an example of
 each.
+
+### The robots of M.I.A. Robotics
+
+Text and pictures about their robots sit between `<TrainingRobots>` and `</TrainingRobots>`, and their pictures have `trainingRobot: true`
+in `images:`. They are hidden now. Set `showTrainingRobots` to `true` in `src/data/robotics-guide.json` to bring all of them back.
+Write the text around them so that it also reads well without them.
 
 ### Keep it true
 

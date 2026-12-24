@@ -100,7 +100,13 @@ edges = cv.Canny(cv.GaussianBlur(grey, (5, 5), 0), 60, 160)
 
 Classical tools run in a few milliseconds on a small computer, need no training data, and you can see why they fail. Use them when **you control the light and the background**: a line on the floor, a coloured ball on a field, parts on a conveyor.
 
-Switch to a neural network when things vary in ways you can't list. On [Mark1](/projects/mark1-rov/), the team tested colour and shape methods for finding a red square under water. YOLOv8 was much more reliable there, because water changes the colours from metre to metre.
+Switch to a neural network when things vary in ways you can't list. Under water, for example, the same red looks different from metre to metre, so one colour threshold can't find it everywhere.
+
+<TrainingRobots>
+
+On [Mark1](/projects/mark1-rov/), the team tested colour and shape methods for finding a red square under water. YOLOv8 was much more reliable there.
+
+</TrainingRobots>
 
 <Rule>
 

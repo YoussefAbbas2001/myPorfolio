@@ -18,13 +18,15 @@ export interface ModuleFile {
   summary: string;
   order: number;
   part: RobotPart;
-  topics: { slug: string; title?: string; summary?: string; videos: Video[] }[];
+  video?: string;
+  topics: { slug: string; title?: string; summary?: string; video?: string; videos: Video[] }[];
 }
 export interface TopicFile {
   slug: string;
   title: string;
   summary: string;
   minutes: number;
+  video?: string;
   videos: Video[];
   draft: boolean;
 }
@@ -36,6 +38,9 @@ export interface OutlineTopic {
   /** Written topics have a page. Planned ones are only listed, with their videos. */
   written: boolean;
   minutes?: number;
+  /** Our own video, the main one. */
+  video?: string;
+  /** Recorded sessions of the training team, shown beside it. */
   videos: Video[];
 }
 export interface OutlineModule {
@@ -43,6 +48,7 @@ export interface OutlineModule {
   title: string;
   summary: string;
   part: RobotPart;
+  video?: string;
   topics: OutlineTopic[];
 }
 
@@ -78,6 +84,7 @@ export function buildOutline(modules: ModuleFile[], topics: TopicFile[], showDra
       title: m.title,
       summary: m.summary,
       part: m.part,
+      video: m.video,
       topics: m.topics.map((t): OutlineTopic => {
         const file = files.get(t.slug);
         return {
@@ -87,6 +94,7 @@ export function buildOutline(modules: ModuleFile[], topics: TopicFile[], showDra
           summary: file?.summary ?? t.summary ?? '',
           written: !!file && (showDrafts || !file.draft),
           minutes: file?.minutes,
+          video: file?.video ?? t.video,
           videos: file?.videos.length ? file.videos : t.videos,
         };
       }),

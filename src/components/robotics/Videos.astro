@@ -1,0 +1,94 @@
+---
+/**
+ * The videos of a topic or module: our own film large, and the recorded training sessions beside it.
+ * Without a film of our own, the sessions take the space.
+ */
+import guide from '@/data/robotics-guide.json';
+import type { Video } from '@/lib/robotics/outline';
+import { toEmbedUrl } from '@/utils';
+
+interface Props {
+  title: string;
+  /** Our own video. */
+  film?: string;
+  sessions?: Video[];
+}
+const { title, film, sessions = [] } = Astro.props;
+const { channel, training } = guide;
+const all = [
+  ...(film ? [{ url: film, title, by: channel, main: true }] : []),
+  ...sessions.map((s) => ({ ...s, by: training, main: false })),
+];
+---
+
+{
+  all.length > 0 && (
+    <section class:list={['vs', film && sessions.length > 0 && 'vs--beside', !film && sessions.length > 1 && 'vs--two']} aria-label="Videos">
+      {all.map((v) => (
+        <figure class:list={[v.main && 'vs__main']}>
+          <iframe
+            src={toEmbedUrl(v.url)}
+            title={`${v.by.name}: ${v.title}`}
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+          />
+          <figcaption>
+            <strong>{v.main ? 'Watch the lesson' : v.title}</strong>
+            <span>{v.main ? 'By' : 'Training session by'} <a href={v.by.link} target="_blank" rel="noopener">{v.by.name}</a></span>
+          </figcaption>
+        </figure>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  .vs {
+    display: grid;
+    gap: 2rem 1.6rem;
+    text-align: center;
+  }
+  figure {
+    min-width: 0;
+    margin: 0;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--r-surface);
+  }
+  figcaption {
+    display: grid;
+    margin-top: 0.7rem;
+    line-height: 1.45;
+  }
+  span {
+    color: var(--r-ink-2);
+  }
+  a {
+    color: var(--r-measure);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  @media (min-width: 800px) {
+    .vs--two {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* Our film on the left, over the height of every session on its right. */
+    .vs--beside {
+      grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .vs--beside .vs__main {
+      grid-row: 1 / span 9;
+    }
+    .vs--beside figure:not(.vs__main) {
+      grid-column: 2;
+    }
+  }
+</style>
