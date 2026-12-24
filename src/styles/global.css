@@ -64,16 +64,24 @@
     width: calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols) - 0.02px);
     min-width: 0;
   }
-  /* Long reads: the text in the middle of the window, between two side columns of the same width. */
-  .with-rails {
+  /* Long reads: a slim index, then the text over the whole remaining width, centered together in the window.
+     Pages too short for an index (no [data-toc]) show the text alone. */
+  .with-index {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 3rem clamp(2rem, 3.5vw, 4rem);
+    gap: 3rem clamp(2rem, 3.5vw, 3.5rem);
+    max-width: 82rem;
   }
-  @media (min-width: 80rem) {
-    .with-rails {
-      --rail: clamp(13rem, 16vw, 20rem);
-      grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+  .with-index > aside {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    .with-index:has([data-toc]) {
+      max-width: 98rem;
+      grid-template-columns: clamp(11rem, 13vw, 13rem) minmax(0, 1fr);
+    }
+    .with-index:has([data-toc]) > aside {
+      display: block;
     }
   }
   .link {
@@ -95,10 +103,26 @@
     @apply font-mono text-xs tracking-wider text-zinc-500 uppercase dark:text-zinc-500;
   }
   .card {
-    @apply rounded-2xl border border-zinc-200/80 bg-white shadow-sm shadow-zinc-900/[0.03] transition dark:border-zinc-800/80 dark:bg-zinc-900/40 dark:shadow-none;
+    @apply rounded-2xl border border-zinc-200/80 bg-white transition dark:border-zinc-800/80 dark:bg-zinc-900/40;
   }
   .card-hover {
-    @apply hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-lg hover:shadow-zinc-900/5 dark:hover:border-zinc-700 dark:hover:shadow-black/30;
+    @apply hover:border-accent-500/60 dark:hover:border-accent-400/50;
+  }
+  /* A <details> row: a title that opens its text in place. */
+  .fold > summary {
+    @apply cursor-pointer list-none rounded-lg;
+  }
+  .fold > summary::-webkit-details-marker {
+    display: none;
+  }
+  .fold > summary [data-chevron] {
+    @apply shrink-0 text-zinc-400 transition;
+  }
+  .fold > summary:hover [data-chevron] {
+    @apply text-accent-600 dark:text-accent-400;
+  }
+  .fold[open] > summary [data-chevron] {
+    transform: rotate(180deg);
   }
 }
 
@@ -144,6 +168,23 @@ html.dark .astro-code span {
   /* A full-width tinted band to separate key sections. */
   .band {
     @apply border-y border-zinc-200/70 bg-zinc-50/70 dark:border-zinc-800/60 dark:bg-zinc-900/25;
+  }
+}
+
+/* Folds slide open where the browser supports it, and simply open where it doesn't. */
+@supports (interpolate-size: allow-keywords) {
+  .fold {
+    interpolate-size: allow-keywords;
+  }
+  .fold::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.25s ease,
+      content-visibility 0.25s allow-discrete;
+  }
+  .fold[open]::details-content {
+    height: auto;
   }
 }
 

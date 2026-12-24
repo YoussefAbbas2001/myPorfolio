@@ -16,7 +16,6 @@ const copy = pageCopy('projects');
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
-    <p class="eyebrow mb-2">{copy.eyebrow}</p>
     <h1 class="page-title">{copy.heading}</h1>
     <p class="page-intro">{copy.intro}</p>
     </div>
@@ -35,7 +34,7 @@ const copy = pageCopy('projects');
 
   <section class="container-wide">
     <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]" data-grid>
-      {projects.map((p) => <ProjectCard project={p} compact />)}
+      {projects.map((p) => <ProjectCard project={p} />)}
     </div>
   </section>
 </BaseLayout>

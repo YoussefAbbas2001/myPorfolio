@@ -1,41 +1,61 @@
 ---
-/** A side remark. It sits beside the paragraph on wide screens, and under it on narrow ones. */
+/** A side remark that opens in place, so it takes one line until the reader wants it. */
 interface Props {
-  title?: string;
+  title: string;
 }
 const { title } = Astro.props;
 ---
 
-<aside class="nt">
-  {title && <p class="nt__title">{title}</p>}
-  <slot />
-</aside>
+<details class="nt">
+  <summary>{title}</summary>
+  <div class="nt__text"><slot /></div>
+</details>
 
 <style>
   .nt {
-    margin: 0 0 1.6rem;
-    padding-inline-start: 1rem;
-    border-inline-start: 3px solid var(--r-line);
-    color: var(--r-ink-2);
-    font-size: 1rem;
-    line-height: 1.55;
+    margin: 0.2rem 0 1.6rem;
+    border-radius: 0.8rem;
+    background: var(--r-surface);
+    font-size: 1.05rem;
+    line-height: 1.6;
   }
-  .nt :global(p) {
+  .nt summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1.2rem;
+    border-radius: inherit;
+    color: var(--r-ink);
+    list-style: none;
+  }
+  .nt summary::-webkit-details-marker {
+    display: none;
+  }
+  .nt summary::after {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--r-signal);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .nt[open] summary::after {
+    transform: translateY(25%) rotate(225deg);
+  }
+  .nt summary:hover {
+    color: var(--r-signal);
+  }
+  .nt__text {
+    padding: 0 1.2rem 1rem;
+    color: var(--r-ink-2);
+  }
+  .nt__text :global(p) {
     margin: 0 0 0.5em;
   }
-  .nt :global(p:last-child) {
+  .nt__text :global(p:last-child) {
     margin-bottom: 0;
-  }
-  .nt__title {
-    color: var(--r-ink);
-    font-weight: 700;
-  }
-  @media (min-width: 1500px) {
-    .nt {
-      grid-column: 2 !important;
-      /* Runs down beside the next paragraphs too, so a long note leaves no gap in the text. */
-      grid-row: span 3;
-      margin-top: 0.3rem;
-    }
   }
 </style>

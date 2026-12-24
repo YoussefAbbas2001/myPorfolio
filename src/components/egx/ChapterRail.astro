@@ -4,15 +4,18 @@
  * Smaller ones: a floating "Sections" button that opens a bottom sheet with the same list.
  */
 import type { MarkdownHeading } from 'astro';
+import ChapterScore from './ChapterScore.astro';
 import GIcon from './GIcon.astro';
 import { formatNumber, type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
+import type { Chapter } from '@/utils/egx';
 
 interface Props {
   lang: Lang;
   headings: MarkdownHeading[];
+  chapter: Chapter;
 }
-const { lang, headings } = Astro.props;
+const { lang, headings, chapter } = Astro.props;
 const t = ui[lang];
 const items = headings.filter((h) => h.depth === 2);
 ---
@@ -34,6 +37,7 @@ const items = headings.filter((h) => h.depth === 2);
     }
   </ol>
   </div>
+  <ChapterScore lang={lang} chapter={chapter} />
 </nav>
 
 <button type="button" class="m-btn m-btn--tonal cr__fab" data-sheet-open aria-haspopup="dialog">
@@ -72,7 +76,7 @@ const items = headings.filter((h) => h.depth === 2);
     overflow-y: auto;
     padding-bottom: 1rem;
   }
-  @media (min-width: 1400px) {
+  @media (min-width: 1100px) {
     .cr {
       display: block;
     }
@@ -165,7 +169,7 @@ const items = headings.filter((h) => h.depth === 2);
     z-index: 35;
     box-shadow: var(--g-shadow-2);
   }
-  @media (min-width: 1400px) {
+  @media (min-width: 1100px) {
     .cr__fab {
       display: none;
     }

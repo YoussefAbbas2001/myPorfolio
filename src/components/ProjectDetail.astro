@@ -33,89 +33,83 @@ const meta = [
 ---
 
 <BaseLayout title={title} description={summary} image={project.data.cover} edit={{ collection: project.collection, id: project.id }}>
-  <article class="container-page pt-10 sm:pt-14">
-    <a href={url(back.href)} class="mx-auto flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
-      <Icon name="arrowLeft" size={16} /> {back.label}
-    </a>
+  <div class="container-page with-index pt-10 sm:pt-14">
+    <aside>
+      <div class="sticky top-28"><TableOfContents headings={headings} /></div>
+    </aside>
 
-    <header class="mt-6">
-      <div class="page-header">
-        <p class="eyebrow mb-2">{projectCategories[category]}</p>
-        <h1 class="page-title">{title}</h1>
-        <p class="mt-3 text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">{summary}</p>
-      </div>
-    </header>
+    <article class="min-w-0">
+      <a href={url(back.href)} class="mx-auto flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
+        <Icon name="arrowLeft" size={16} /> {back.label}
+      </a>
 
-    <!-- Contents, then the write-up, then the facts. One column on phones and tablets, three on wider screens. -->
-    <div class="with-rails mt-12 xl:grid-rows-[auto_1fr]">
-      <aside class="hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block">
-        <div class="sticky top-28"><TableOfContents headings={headings} /></div>
-      </aside>
+      <header class="mt-6 text-center">
+        <div class="page-header">
+          <h1 class="page-title">{title}</h1>
+          <p class="mt-3 text-lg leading-relaxed text-zinc-600 dark:text-zinc-400">{summary}</p>
+        </div>
+        <dl class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1.5 text-sm">
+          {
+            meta.map((m) => (
+              <div class="flex gap-1.5">
+                <dt class="text-zinc-500">{m.label}</dt>
+                <dd class="font-medium text-zinc-900 dark:text-zinc-100">{m.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        {
+          (links.repo || links.demo || links.doc) && (
+            <div class="mt-6 flex flex-wrap justify-center gap-2">
+              {links.demo && (
+                <a href={links.demo} target="_blank" rel="noopener" class="btn btn-primary">
+                  Live demo <Icon name="arrowUpRight" size={16} />
+                </a>
+              )}
+              {links.repo && (
+                <a href={links.repo} target="_blank" rel="noopener" class="btn btn-ghost">
+                  <Icon name="github" size={16} /> Source code
+                </a>
+              )}
+              {links.doc && (
+                <a href={links.doc} target="_blank" rel="noopener" class="btn btn-ghost">
+                  <Icon name="doc" size={16} /> Documentation
+                </a>
+              )}
+            </div>
+          )
+        }
+      </header>
 
-      <div class="min-w-0 xl:col-start-2 xl:row-start-1">
+      <div class="mt-10">
         {video ? <VideoEmbed src={video} title={`${title} demo`} /> : <ProjectCover project={project} eager class="rounded-2xl border border-zinc-200 dark:border-zinc-800" />}
       </div>
 
-      <aside class="min-w-0 xl:col-start-3 xl:row-span-2 xl:row-start-1">
-        <div class="space-y-8 xl:sticky xl:top-28">
-          <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-zinc-200 py-6 sm:grid-cols-4 xl:grid-cols-1 dark:border-zinc-800">
-            {
-              meta.map((m) => (
-                <div>
-                  <dt class="text-xs text-zinc-500">{m.label}</dt>
-                  <dd class="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">{m.value}</dd>
-                </div>
-              ))
-            }
-          </dl>
       {
-        (links.repo || links.demo || links.doc) && (
-          <div class="flex flex-wrap gap-2">
-            {links.demo && (
-              <a href={links.demo} target="_blank" rel="noopener" class="btn btn-primary">
-                Live demo <Icon name="arrowUpRight" size={16} />
-              </a>
-            )}
-            {links.repo && (
-              <a href={links.repo} target="_blank" rel="noopener" class="btn btn-ghost">
-                <Icon name="github" size={16} /> Source code
-              </a>
-            )}
-            {links.doc && (
-              <a href={links.doc} target="_blank" rel="noopener" class="btn btn-ghost">
-                <Icon name="doc" size={16} /> Documentation
-              </a>
-            )}
-          </div>
+        highlights.length > 0 && (
+          <section class="mt-8" aria-label="Highlights">
+            <ul class="cards [--cols:1] [--gap:2.5rem] [--row-gap:0.75rem] sm:[--cols:2]">
+              {highlights.map((h) => (
+                <li class="flex gap-2.5 leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  <Icon name="check" size={18} class="mt-1 shrink-0 text-accent-500" />
+                  {h}
+                </li>
+              ))}
+            </ul>
+          </section>
         )
       }
-          {
-            highlights.length > 0 && (
-              <section>
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Highlights</h2>
-                <ul class="mt-3 space-y-2.5">
-                  {highlights.map((h) => (
-                    <li class="flex gap-2.5 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                      <Icon name="check" size={16} class="mt-0.5 shrink-0 text-accent-500" />
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          }
-          {
-            stack.length > 0 && (
-              <section>
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Tech stack</h2>
-                <div class="mt-3 flex flex-wrap gap-1.5">{stack.map((s) => <span class="chip">{s}</span>)}</div>
-              </section>
-            )
-          }
-        </div>
-      </aside>
+      {
+        stack.length > 0 && (
+          <section class="mt-8 flex flex-wrap justify-center gap-1.5" aria-label="Tech stack">
+            {stack.map((s) => (
+              <span class="chip">{s}</span>
+            ))}
+          </section>
+        )
+      }
 
-      <div class="min-w-0 xl:col-start-2 xl:row-start-2">
+      <div class="mt-12">
         <Prose><Content /></Prose>
 
     {
@@ -145,12 +139,12 @@ const meta = [
       )
     }
 
-    <div class="mt-14 flex justify-center border-t border-zinc-200 pt-8 dark:border-zinc-800">
-      <ShareButtons title={title} link={shareUrl} />
-    </div>
+        <div class="mt-14 flex justify-center border-t border-zinc-200 pt-8 dark:border-zinc-800">
+          <ShareButtons title={title} link={shareUrl} />
+        </div>
       </div>
-    </div>
-  </article>
+    </article>
+  </div>
 
   {
     related.length > 0 && (
@@ -158,7 +152,7 @@ const meta = [
         <h2 class="section-title mb-8">{isLab ? 'More labs & tutorials' : 'Related projects'}</h2>
         <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {related.map((p) => (
-            <ProjectCard project={p} compact />
+            <ProjectCard project={p} />
           ))}
         </div>
       </section>

@@ -142,11 +142,11 @@ const jsonLd = {
   </section>
 
   <!-- Facts -->
-  <section class="container-wide -mt-8 relative">
-    <dl class="card flex flex-wrap gap-px overflow-hidden !bg-zinc-200 text-center dark:!bg-zinc-800">
+  <section class="container-wide mt-8">
+    <dl class="flex flex-wrap justify-center gap-x-10 gap-y-5 text-center">
       {
         facts.map((f) => (
-          <div class="grow basis-36 bg-white px-5 py-4 dark:bg-zinc-950">
+          <div>
             <dt class="text-xs text-zinc-500">{f.label}</dt>
             <dd class="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{f.value}</dd>
           </div>

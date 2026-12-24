@@ -4,14 +4,20 @@ import { url } from '@/utils';
 import Icon from './Icon.astro';
 ---
 
-<div class="space-y-8">
+<div class="mx-auto max-w-5xl divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
   {
-    certificateGroups.map((group) => (
-      <div>
-        <h3 class="mb-3 text-center text-sm font-medium text-zinc-900 dark:text-zinc-100">
-          {group.title} <span class="font-normal text-zinc-400">· {group.items.length}</span>
-        </h3>
-        <ul class="cards [--cols:1] [--gap:0.5rem] sm:[--cols:2] lg:[--cols:3] 2xl:[--cols:4]">
+    certificateGroups.map((group, i) => (
+      <details class="fold" open={i === 0}>
+        <summary class="flex items-center justify-between gap-4 py-4">
+          <h3 class="font-medium text-zinc-900 dark:text-zinc-100">{group.title}</h3>
+          <span class="flex items-center gap-3 text-sm text-zinc-500">
+            {group.items.length}
+            <span data-chevron>
+              <Icon name="chevronDown" size={18} />
+            </span>
+          </span>
+        </summary>
+        <ul class="cards [--cols:1] [--gap:0.5rem] pb-6 sm:[--cols:2] lg:[--cols:3]">
           {group.items.map((cert) => (
             <li>
               <button
@@ -29,7 +35,7 @@ import Icon from './Icon.astro';
             </li>
           ))}
         </ul>
-      </div>
+      </details>
     ))
   }
 </div>

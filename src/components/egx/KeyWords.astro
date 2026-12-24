@@ -1,0 +1,70 @@
+---
+/** A chapter's words in one row above its text. A tap opens the meaning. */
+import { type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+import type { Chapter } from '@/utils/egx';
+
+interface Props {
+  lang: Lang;
+  chapter: Chapter;
+}
+const { lang, chapter } = Astro.props;
+const { words } = chapter.practice[lang];
+---
+
+{
+  words.length > 0 && (
+    <section class="kw">
+      <h2>{ui[lang].keyWords}</h2>
+      <ul>
+        {words.map((w) => (
+          <li>
+            <button type="button" class="g-term" data-term={w.key} aria-haspopup="dialog" aria-expanded="false" aria-controls="g-term-pop">
+              {w.term}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .kw {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 0.9rem;
+    margin-bottom: 2rem;
+  }
+  .kw h2 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--g-text-2);
+  }
+  .kw ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kw button {
+    padding: 0.25rem 0.8rem;
+    border: 1px solid var(--g-outline);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 0.2s,
+      border-color 0.2s;
+  }
+  .kw button:hover {
+    border-color: var(--g-gold-strong);
+  }
+</style>

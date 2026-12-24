@@ -1,0 +1,90 @@
+---
+/** A live score of the questions in a chapter's text. It sits under the chapter's index, so it stays in view. */
+import { type Lang } from '@/i18n/egx';
+import { ui } from '@/i18n/egx/ui';
+import type { Chapter } from '@/utils/egx';
+
+interface Props {
+  lang: Lang;
+  chapter: Chapter;
+}
+const { lang, chapter } = Astro.props;
+const t = ui[lang];
+const { checks, sorts, orders } = chapter.practice[lang];
+const total = checks.length + sorts.length + orders.length;
+---
+
+{
+  total > 0 && (
+    <section class="sc" data-score-panel data-slug={chapter.slug} data-total={total} data-line={t.scoreLine}>
+      <h2>{t.yourScore}</h2>
+      <div class="sc__pips" aria-hidden="true">
+        {Array.from({ length: total }, () => (
+          <span />
+        ))}
+      </div>
+      <p data-text aria-live="polite">{t.scoreEmpty}</p>
+    </section>
+  )
+}
+
+<style>
+  .sc {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--g-outline);
+  }
+  .sc h2 {
+    margin: 0 0 0.6rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--g-text-2);
+  }
+  .sc p {
+    margin: 0.6rem 0 0;
+    color: var(--g-text-2);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  .sc__pips {
+    display: flex;
+    gap: 4px;
+  }
+  .sc__pips span {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--g-surface-3);
+    transition: background-color 0.3s;
+  }
+  .sc__pips :global(.is-right) {
+    background: var(--g-up);
+  }
+  .sc__pips :global(.is-wrong) {
+    background: var(--g-down);
+  }
+</style>
+
+<script>
+  import { formatNumber } from '@/i18n/egx';
+  import { chapterAnswers, onLeave, onPageLoad, pageLang } from '@/lib/egx/client';
+
+  onPageLoad(() => {
+    const root = document.querySelector<HTMLElement>('[data-score-panel]');
+    if (!root) return;
+    const n = (x: number) => formatNumber(pageLang(), x);
+    const draw = () => {
+      const answers = Object.values(chapterAnswers(root.dataset.slug!));
+      if (!answers.length) return;
+      const right = answers.filter(Boolean).length;
+      root.querySelectorAll('.sc__pips span').forEach((pip, i) => {
+        pip.classList.toggle('is-right', i < right);
+        pip.classList.toggle('is-wrong', i >= right && i < answers.length);
+      });
+      root.querySelector('[data-text]')!.textContent = root.dataset.line!.replace('{right}', n(right)).replace('{answered}', n(answers.length));
+    };
+    document.addEventListener('egx:answer', draw);
+    onLeave(() => document.removeEventListener('egx:answer', draw));
+    draw();
+  });
+</script>

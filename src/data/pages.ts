@@ -6,7 +6,6 @@ export type PageKey = keyof typeof data;
 export interface PageCopy {
   title: string;
   description: string;
-  eyebrow?: string;
   heading?: string;
   intro?: string;
 }
