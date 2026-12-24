@@ -44,16 +44,12 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
       </a>
 
       <header class="mt-6 border-b border-zinc-200 pb-8 text-center dark:border-zinc-800">
-        <div class="flex flex-wrap items-center justify-center gap-2 text-sm text-zinc-500">
-          <time datetime={date.toISOString()}>{formatDate(date)}</time>
-          <span aria-hidden="true">·</span>
-          <span>{minutes} min read</span>
+        <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-zinc-500">
+          <span class="inline-flex items-center gap-1.5"><Icon name="calendar" size={15} /> <time datetime={date.toISOString()}>{formatDate(date)}</time></span>
+          <span class="inline-flex items-center gap-1.5"><Icon name="clock" size={15} /> {minutes} min read</span>
           {
             updated && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>Updated {formatDate(updated, 'short')}</span>
-              </>
+              <span class="inline-flex items-center gap-1.5"><Icon name="pen" size={15} /> Updated {formatDate(updated, 'short')}</span>
             )
           }
         </div>
@@ -83,7 +79,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
             <div class="flex flex-wrap justify-center gap-2">
               {tags.map((t) => (
                 <a href={url(`/articles/tags/${slugify(t)}`)} class="chip transition hover:border-zinc-400 hover:text-zinc-900 dark:hover:border-zinc-600 dark:hover:text-zinc-100">
-                  #{t}
+                  <Icon name="tag" size={12} class="mr-1" /> {t}
                 </a>
               ))}
             </div>
@@ -96,10 +92,10 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
           <div class="text-sm">
             <p class="font-medium text-zinc-900 dark:text-zinc-100">Written by {site.name}</p>
             <p class="mt-0.5 text-zinc-600 dark:text-zinc-400">{site.tagline}</p>
-            <p class="mt-2 flex gap-3">
-              <a href={url('/about')} class="link">About me</a>
-              <a href={site.socials.linkedin} class="link" target="_blank" rel="noopener">LinkedIn</a>
-              <a href={url('/rss.xml')} class="link">RSS</a>
+            <p class="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+              <a href={url('/about')} class="link inline-flex items-center gap-1.5"><Icon name="user" size={15} /> About me</a>
+              <a href={site.socials.linkedin} class="link inline-flex items-center gap-1.5" target="_blank" rel="noopener"><Icon name="linkedin" size={14} /> LinkedIn</a>
+              <a href={url('/rss.xml')} class="link inline-flex items-center gap-1.5"><Icon name="rss" size={15} /> RSS</a>
             </p>
           </div>
         </div>
@@ -109,7 +105,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
             <nav class="grid gap-3 sm:grid-cols-2" aria-label="More articles">
               {older ? (
                 <a href={url(`/articles/${older.id}`)} class="card card-hover p-4">
-                  <span class="text-xs text-zinc-500">← Previous</span>
+                  <span class="flex items-center gap-1.5 text-xs text-zinc-500"><Icon name="arrowLeft" size={14} /> Previous</span>
                   <span class="mt-1 block text-sm font-medium text-zinc-900 dark:text-zinc-100">{older.data.title}</span>
                 </a>
               ) : (
@@ -117,7 +113,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
               )}
               {newer && (
                 <a href={url(`/articles/${newer.id}`)} class="card card-hover p-4 text-right">
-                  <span class="text-xs text-zinc-500">Next →</span>
+                  <span class="flex items-center justify-end gap-1.5 text-xs text-zinc-500">Next <Icon name="arrowRight" size={14} /></span>
                   <span class="mt-1 block text-sm font-medium text-zinc-900 dark:text-zinc-100">{newer.data.title}</span>
                 </a>
               )}

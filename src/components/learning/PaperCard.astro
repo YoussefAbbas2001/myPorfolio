@@ -3,6 +3,7 @@
 import Icon from '@/components/Icon.astro';
 import ShelfStage from '@/components/ShelfStage.astro';
 import RatingStars from '@/components/books/RatingStars.astro';
+import { statusIcons, topicIcons } from '@/config/icons';
 import { bookTopics, paperStatuses } from '@/config/site';
 import { url } from '@/utils';
 import { formatPartialDate } from '@/utils/dates';
@@ -22,7 +23,10 @@ const authors = d.authors.length > 2 ? `${d.authors[0]} et al.` : d.authors.join
     <PaperCover paper={paper} />
   </ShelfStage>
   <div class="mt-4 flex flex-1 flex-col text-center">
-    <p class="truncate text-xs font-medium text-accent-600 dark:text-accent-400">{bookTopics[d.topic]}</p>
+    <p class="flex items-center justify-center gap-1.5 text-xs font-medium text-accent-600 dark:text-accent-400">
+      <Icon name={topicIcons[d.topic]} size={14} />
+      <span class="truncate">{bookTopics[d.topic]}</span>
+    </p>
     <h2 class="mt-1 text-base leading-snug font-semibold tracking-tight">
       <a href={url(`/papers/${paper.id}`)} class="after:absolute after:inset-0 focus-visible:outline-none">{d.title}</a>
     </h2>
@@ -30,7 +34,7 @@ const authors = d.authors.length > 2 ? `${d.authors[0]} et al.` : d.authors.join
     {d.verdict && <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{d.verdict}</p>}
     <div class="mt-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 pt-3 text-xs text-zinc-500">
       <span class="inline-flex items-center gap-1.5">
-        {d.status === 'read' && <Icon name="check" size={14} class="text-accent-600 dark:text-accent-400" />}
+        <Icon name={statusIcons[d.status]} size={14} class="text-accent-600 dark:text-accent-400" />
         {paperStatuses[d.status]}{d.status === 'read' && d.read && ` ${formatPartialDate(d.read)}`}
       </span>
       {d.status !== 'want' && <RatingStars rating={d.rating} size={14} />}

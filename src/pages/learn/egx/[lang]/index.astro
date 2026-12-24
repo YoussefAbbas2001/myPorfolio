@@ -19,7 +19,7 @@ const first = chapters.find((c) => c.published);
 const parts = t.parts.map((title, i) => ({ title, chapters: chapters.filter((c) => c.part === i + 1) }));
 const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l)])) as Record<Lang, string>;
 const how = t.howItems;
-const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
+const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
 ---
 
 <GuideLayout lang={lang} title={t.guideTagline} description={t.heroLead} paths={paths}>
@@ -36,8 +36,8 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
           </a>
         )
       }
-      <a class="m-btn m-btn--outline" href="#path">{t.curriculumTitle}</a>
-      <a class="m-btn m-btn--outline" href={url(guidePath(lang, 'final-quiz'))}>{t.examTitle}</a>
+      <a class="m-btn m-btn--outline" href="#path"><GIcon name="list" size={18} /> {t.curriculumTitle}</a>
+      <a class="m-btn m-btn--outline" href={url(guidePath(lang, 'final-quiz'))}><GIcon name="certificate" size={18} /> {t.examTitle}</a>
     </div>
     </div>
     <JourneyChart lang={lang} chapters={chapters} />
@@ -84,7 +84,10 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
                 const { data } = ch.text[lang];
                 const inner = (
                   <>
-                    <span class="hub-ch__num g-num">{formatNumber(lang, ch.number)}</span>
+                    <span class="hub-ch__num">
+                      <GIcon name={data.icon} size={22} />
+                      <span class="g-num">{formatNumber(lang, ch.number)}</span>
+                    </span>
                     <span class="hub-ch__body">
                       <span class="hub-ch__title">{data.title}</span>
                       <span class="hub-ch__summary">{data.summary}</span>
@@ -98,7 +101,7 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
                       {ready ? (
                         <>
                           <span class="hub-ch__chip hub-ch__chip--ready" data-when="todo">
-                            {t.available}
+                            <GIcon name="bookOpen" size={14} /> {t.available}
                           </span>
                           <span class="hub-ch__chip hub-ch__chip--done" data-when="done" hidden>
                             <GIcon name="check" size={14} /> {t.done}
@@ -106,7 +109,7 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
                         </>
                       ) : (
                         <span class="hub-ch__chip">
-                          <GIcon name="lock" size={14} /> {t.comingSoon}
+                          <GIcon name="clock" size={14} /> {t.comingSoon}
                         </span>
                       )}
                     </span>
@@ -317,6 +320,7 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
     border-radius: var(--g-r-m);
   }
   .hub-ch__num {
+    position: relative;
     display: grid;
     place-items: center;
     width: 42px;
@@ -329,6 +333,23 @@ const howIcons = ['book', 'bulb', 'spark', 'check'] as const;
   .hub-ch--ready .hub-ch__num {
     background: var(--g-gold);
     color: #241600;
+  }
+  /* The chapter's number, on the corner of its icon. */
+  .hub-ch__num > span {
+    position: absolute;
+    inset-block-start: -7px;
+    inset-inline-end: -7px;
+    display: grid;
+    place-items: center;
+    min-width: 21px;
+    height: 21px;
+    padding-inline: 4px;
+    border: 2px solid var(--g-raised);
+    border-radius: 999px;
+    background: var(--g-text);
+    color: var(--g-surface);
+    font-size: 0.7rem;
+    line-height: 1;
   }
   .hub-ch__body {
     display: flex;

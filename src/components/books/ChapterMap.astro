@@ -23,6 +23,7 @@ const rows = known && p.total ? Array.from({ length: p.total }, (_, i) => ({ n: 
   p.source === 'chapters' && p.total && (
     <section aria-labelledby="chapters" class="mt-16 first:mt-0">
       <div class="flex flex-col items-center gap-2 text-center">
+        <Icon name="bookmark" size={28} class="text-accent-600 dark:text-accent-400" />
         <h2 id="chapters" class="text-2xl font-semibold tracking-tight">{Unit}</h2>
         <p class="text-sm text-zinc-500">
           {p.label} read

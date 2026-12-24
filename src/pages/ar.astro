@@ -5,6 +5,7 @@
  */
 import '@fontsource-variable/readex-pro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
 import { site } from '@/config/site';
 import { url } from '@/utils';
 
@@ -38,10 +39,10 @@ const paragraphs = ar.bio.split(/\n\s*\n/).map((p) => p.replaceAll('C++', 'C++\u
       {paragraphs.map((para) => <p>{para}</p>)}
     </div>
     <div class="mt-10 flex flex-wrap justify-center gap-3">
-      <a href={url('/projects')} class="btn btn-primary">{ar.projectsLabel}</a>
-      <a href={url('/articles')} class="btn btn-ghost">{ar.articlesLabel}</a>
-      <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-ghost">{ar.cvLabel}</a>
-      <a href={url('/about')} hreflang="en" class="btn btn-ghost">{ar.englishLabel}</a>
+      <a href={url('/projects')} class="btn btn-primary"><Icon name="folder" size={16} /> {ar.projectsLabel}</a>
+      <a href={url('/articles')} class="btn btn-ghost"><Icon name="doc" size={16} /> {ar.articlesLabel}</a>
+      <a href={url(site.cv)} target="_blank" rel="noopener" class="btn btn-ghost"><Icon name="download" size={16} /> {ar.cvLabel}</a>
+      <a href={url('/about')} hreflang="en" class="btn btn-ghost"><Icon name="language" size={16} /> {ar.englishLabel}</a>
     </div>
   </section>
 </BaseLayout>

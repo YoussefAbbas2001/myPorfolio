@@ -1,16 +1,20 @@
 ---
 import { url } from '@/utils';
+import type { IconName } from '@/config/icon-set';
 import Icon from './Icon.astro';
 
 interface Props {
   title: string;
+  /** What the section is about (a name from config/icon-set.ts). */
+  icon: IconName;
   href?: string;
   linkLabel?: string;
 }
-const { title, href, linkLabel = 'View all' } = Astro.props;
+const { title, icon, href, linkLabel = 'View all' } = Astro.props;
 ---
 
 <div class="mb-10 text-center sm:mb-14">
+  <Icon name={icon} size={28} class="title-icon" />
   <h2 class="text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
   {
     href && (

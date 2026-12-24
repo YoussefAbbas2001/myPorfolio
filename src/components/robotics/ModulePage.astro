@@ -1,9 +1,11 @@
 ---
 /** A module: the part of the robot it is about, then its topics. */
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import Icon from '@/components/Icon.astro';
 import RobotCloud from './RobotCloud.astro';
 import TopicCard from './TopicCard.astro';
 import type { OutlineModule } from '@/lib/robotics/outline';
+import { partIcons } from '@/config/icons';
 import { url } from '@/utils';
 import { getReference, roboticsPath } from '@/utils/robotics';
 
@@ -17,6 +19,7 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
 
 <RoboticsLayout title={module.title} description={module.summary} module={module.slug} edit={{ collection: 'robotics-modules', id: module.slug }}>
   <section class="mp r-wrap">
+    <Icon name={partIcons[module.part]} size={36} class="mp__icon" />
     <h1 class="r-title">{module.title}</h1>
     <p class="mp__lead">{module.summary}</p>
     <div class="mp__robot">
@@ -24,7 +27,7 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
       <div data-cloud-anchor></div>
     </div>
     <ul class="cards" data-count={module.topics.length}>{module.topics.map((t) => <TopicCard topic={t} heading="h2" />)}</ul>
-    {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next module: {next.title}</a>}
+    {next && <a class="r-btn" href={url(roboticsPath(next.slug))}><Icon name={partIcons[next.part]} /> Next module: {next.title} <Icon name="arrowRight" /></a>}
   </section>
 </RoboticsLayout>
 
@@ -32,6 +35,10 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
   .mp {
     padding-block: clamp(1.5rem, 5vh, 4rem) 3rem;
     text-align: center;
+  }
+  .mp :global(.mp__icon) {
+    margin: 0 auto 0.8rem;
+    color: var(--r-signal);
   }
   h1 {
     font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.5rem);

@@ -15,7 +15,7 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
 
 <section class="gl g-wide" data-glossary aria-labelledby="glossary-title">
   <div class="gl__head">
-    <h2 id="glossary-title">{ui[lang].glossaryTitle}</h2>
+    <h2 id="glossary-title"><GIcon name="book" size={24} /> {ui[lang].glossaryTitle}</h2>
     <label class="gl__search">
       <GIcon name="search" size={18} />
       <span class="g-sr">{filter[lang]}</span>
@@ -53,6 +53,9 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
     margin-bottom: 1rem;
   }
   .gl__head h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     margin: 0 !important;
   }
   .gl__search {

@@ -1,6 +1,7 @@
 ---
 import PublicationCard from '@/components/PublicationCard.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
 import { pageCopy } from '@/data/pages';
 import { getPublications } from '@/utils/publications';
 
@@ -11,6 +12,7 @@ const publications = await getPublications();
 <BaseLayout title={copy.title} description={copy.description} noindex={publications.length === 0}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
+      <Icon name="microscope" size={28} class="title-icon" />
       <h1 class="page-title">{copy.heading}</h1>
       <p class="page-intro">{copy.intro}</p>
     </div>

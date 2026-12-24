@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { iconSet } from '../../src/config/icon-set.ts';
 
 const root = new URL('../../', import.meta.url).pathname;
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -30,12 +31,21 @@ test('every section is reachable from the menu', () => {
 
 test('every dropdown link has a description, a known icon and a real collection', () => {
   const dropdownLinks = items.flatMap((i) => ('children' in i ? i.children : []));
-  const icons = read('src/components/Icon.astro');
   for (const c of dropdownLinks) {
     assert.ok(c.description, `${c.label} has no description`);
-    assert.ok(c.icon && new RegExp(`^  ${c.icon}:`, 'm').test(icons), `${c.label} has an unknown icon "${c.icon}"`);
+    assert.ok(c.icon && c.icon in iconSet, `${c.label} has an unknown icon "${c.icon}"`);
     if (c.collection) assert.match(read('src/content.config.ts'), new RegExp(`export const collections = .*\\b${c.collection}\\b`));
   }
+});
+
+test('every icon named in the data and offered in the admin exists', () => {
+  const inData = ['navigation', 'skills', 'interests', 'experience', 'certificates'].flatMap((f) => [...read(`src/data/${f}.json`).matchAll(/"icon": "([^"]*)"/g)].map((m) => [m[1]!, `${f}.json`]));
+  const inAdmin = [...read('public/admin/config.yml').matchAll(/label: Icon\b[\s\S]*?options: \[([^\]]+)\]/g)].flatMap((m) => m[1]!.split(', ').map((name) => [name, 'config.yml']));
+  assert.ok(inData.length > 20 && inAdmin.length > 20);
+  for (const [name, file] of [...inData, ...inAdmin]) assert.ok(name! in iconSet, `${file} names an unknown icon "${name}"`);
+  // An icon in use but missing from the editor's list would be lost on the next save there.
+  const offered = new Set(inAdmin.map(([name]) => name));
+  for (const [name, file] of inData) if (file !== 'navigation.json') assert.ok(offered.has(name), `The admin doesn't offer "${name}", used in ${file}`);
 });
 
 test('book covers are local files with a credited source, and ISBN-13 check digits are right', () => {

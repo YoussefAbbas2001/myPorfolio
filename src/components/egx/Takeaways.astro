@@ -1,5 +1,6 @@
 ---
 /** The chapter's key points, as a checklist. Write a normal Markdown list inside it. */
+import GIcon from './GIcon.astro';
 import { langFromPath, type Lang } from '@/i18n/egx';
 
 const title: Record<Lang, string> = { en: 'What to remember', ar: 'الخلاصة' };
@@ -7,7 +8,7 @@ const lang = langFromPath(Astro.url.pathname);
 ---
 
 <section class="tk g-wide" aria-labelledby="takeaways-title">
-  <h2 id="takeaways-title">{title[lang]}</h2>
+  <h2 id="takeaways-title"><GIcon name="listChecks" size={24} /> {title[lang]}</h2>
   <div class="tk__body"><slot /></div>
 </section>
 
@@ -20,6 +21,9 @@ const lang = langFromPath(Astro.url.pathname);
     color: var(--g-on-primary-container);
   }
   .tk h2 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
     margin: 0 0 0.8rem !important;
     color: inherit !important;
     font-size: 1.4rem !important;

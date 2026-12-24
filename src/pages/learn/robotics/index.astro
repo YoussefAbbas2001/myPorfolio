@@ -1,8 +1,10 @@
 ---
 /** The front page of the robotics reference: a robot whose parts are the modules, then every topic with a filter. */
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
+import Icon from '@/components/Icon.astro';
 import RobotCloud from '@/components/robotics/RobotCloud.astro';
 import TopicCard from '@/components/robotics/TopicCard.astro';
+import { partIcons } from '@/config/icons';
 import { url } from '@/utils';
 import { getReference, roboticsPath } from '@/utils/robotics';
 
@@ -31,7 +33,7 @@ const status = (m: (typeof modules)[number]) => {
           {side.map((m) => (
             <li>
               <a href={url(roboticsPath(m.slug))} data-part={m.part}>
-                <span>{m.title}</span>
+                <span><Icon name={partIcons[m.part]} size={20} /> {m.title}</span>
                 <small>{status(m)}</small>
               </a>
             </li>
@@ -46,6 +48,7 @@ const status = (m: (typeof modules)[number]) => {
       <h2 class="r-title" id="all-title">All topics</h2>
       <label>
         <span>Find a topic</span>
+        <Icon name="search" size={18} />
         <input type="search" data-filter placeholder="lens, PID, battery…" autocomplete="off" />
       </label>
     </div>
@@ -53,6 +56,7 @@ const status = (m: (typeof modules)[number]) => {
       modules.map((m) => (
         <section class="mod" data-module-block>
           <div>
+            <Icon name={partIcons[m.part]} size={30} />
             <h3><a href={url(roboticsPath(m.slug))}>{m.title}</a></h3>
             <p>{m.summary}</p>
           </div>
@@ -99,7 +103,7 @@ const status = (m: (typeof modules)[number]) => {
   }
   .hero li a {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
     padding: 0.75rem 0;
@@ -108,6 +112,14 @@ const status = (m: (typeof modules)[number]) => {
     font-size: 1.15rem;
     font-weight: 600;
     text-decoration: none;
+  }
+  .hero li a span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .hero li a :global(svg) {
+    color: var(--r-signal);
   }
   .hero li a[data-lit] {
     border-color: var(--r-signal);
@@ -150,6 +162,10 @@ const status = (m: (typeof modules)[number]) => {
       padding-block: clamp(0.4rem, 1.2vh, 0.85rem);
       text-align: end;
     }
+    /* The icons stand on the side of the robot, in line with each other. */
+    .hero ul:first-of-type li a span {
+      flex-direction: row-reverse;
+    }
     .hero ul:last-of-type li a {
       align-items: flex-start;
       text-align: start;
@@ -174,14 +190,22 @@ const status = (m: (typeof modules)[number]) => {
     text-align: center;
   }
   label {
+    position: relative;
     display: grid;
     gap: 0.35rem;
     width: min(100%, 24rem);
     color: var(--r-ink-2);
   }
+  label :global(svg) {
+    position: absolute;
+    bottom: 0.9rem;
+    left: 1rem;
+    color: var(--r-ink-3);
+    pointer-events: none;
+  }
   input {
     height: 2.9rem;
-    padding-inline: 1rem;
+    padding-inline: 2.7rem 1rem;
     border: 1.5px solid var(--r-line);
     border-radius: 0.6rem;
     background: var(--r-surface);
@@ -205,6 +229,10 @@ const status = (m: (typeof modules)[number]) => {
     font-size: 1.35rem;
     font-weight: 640;
     line-height: 1.25;
+  }
+  .mod > div > :global(svg) {
+    margin: 0 auto 0.6rem;
+    color: var(--r-signal);
   }
   h3 a {
     color: inherit;

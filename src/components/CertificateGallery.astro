@@ -9,7 +9,10 @@ import Icon from './Icon.astro';
     certificateGroups.map((group, i) => (
       <details class="fold" open={i === 0}>
         <summary class="flex items-center justify-between gap-4 py-4">
-          <h3 class="font-medium text-zinc-900 dark:text-zinc-100">{group.title}</h3>
+          <h3 class="flex items-center gap-3 font-medium text-zinc-900 dark:text-zinc-100">
+            {group.icon && <Icon name={group.icon} size={18} class="text-accent-600 dark:text-accent-400" />}
+            {group.title}
+          </h3>
           <span class="flex items-center gap-3 text-sm text-zinc-500">
             {group.items.length}
             <span data-chevron>

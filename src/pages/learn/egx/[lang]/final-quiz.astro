@@ -23,6 +23,7 @@ const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')
 <GuideLayout lang={lang} title={t.examTitle} description={t.examLead} paths={paths}>
   <section class="fq g-wrap">
     <a class="fq__back" href={url(guidePath(lang)) + '#path'}><GIcon name="back" size={16} flip /> {t.backToPath}</a>
+    <GIcon name="certificate" size={40} class="fq__icon" />
     <h1 class="g-display">{t.examTitle}</h1>
     <p>{t.examLead}</p>
     <Quiz id="final-quiz" questions={questions} pick={15} />
@@ -42,6 +43,11 @@ const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l, 'final-quiz')
     font-size: 0.9rem;
     font-weight: 560;
     text-decoration: none;
+  }
+  .fq :global(.fq__icon) {
+    display: block;
+    margin: 1.8rem auto 0;
+    color: var(--g-primary);
   }
   .fq h1 {
     margin: 1.2rem 0 0.6rem;

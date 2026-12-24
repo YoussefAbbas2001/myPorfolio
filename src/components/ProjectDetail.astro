@@ -9,6 +9,7 @@ import ProjectCover from '@/components/ProjectCover.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import ShareButtons from '@/components/ShareButtons.astro';
 import ProjectGallery from '@/components/ProjectGallery.astro';
+import { categoryIcons } from '@/config/icons';
 import { projectCategories } from '@/config/site';
 import { url, type WorkEntry } from '@/utils';
 
@@ -25,10 +26,10 @@ const isLab = project.collection === 'labs';
 const back = isLab ? { href: '/labs', label: 'All labs & tutorials' } : { href: '/projects', label: 'All projects' };
 
 const meta = [
-  { label: 'Period', value: period },
-  { label: 'Role', value: role },
-  { label: 'Type', value: type },
-  { label: 'Area', value: projectCategories[category] },
+  { icon: 'calendar', label: 'Period', value: period },
+  { icon: 'user', label: 'Role', value: role },
+  { icon: 'briefcase', label: 'Type', value: type },
+  { icon: categoryIcons[category], label: 'Area', value: projectCategories[category] },
 ].filter((m) => m.value);
 ---
 
@@ -51,7 +52,8 @@ const meta = [
         <dl class="mt-5 flex flex-wrap justify-center gap-x-6 gap-y-1.5 text-sm">
           {
             meta.map((m) => (
-              <div class="flex gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <Icon name={m.icon} size={16} class="text-accent-600 dark:text-accent-400" />
                 <dt class="text-zinc-500">{m.label}</dt>
                 <dd class="font-medium text-zinc-900 dark:text-zinc-100">{m.value}</dd>
               </div>
@@ -63,7 +65,7 @@ const meta = [
             <div class="mt-6 flex flex-wrap justify-center gap-2">
               {links.demo && (
                 <a href={links.demo} target="_blank" rel="noopener" class="btn btn-primary">
-                  Live demo <Icon name="arrowUpRight" size={16} />
+                  <Icon name="play" size={16} /> Live demo
                 </a>
               )}
               {links.repo && (
@@ -102,6 +104,7 @@ const meta = [
       {
         stack.length > 0 && (
           <section class="mt-8 flex flex-wrap justify-center gap-1.5" aria-label="Tech stack">
+            <Icon name="layers" size={18} class="mr-1 self-center text-zinc-400" />
             {stack.map((s) => (
               <span class="chip">{s}</span>
             ))}
@@ -115,6 +118,7 @@ const meta = [
     {
       videos.length > 0 && (
         <section class="mt-20" id="videos" data-reveal>
+          <Icon name="film" size={28} class="title-icon" />
           <h2 class="section-title">Videos</h2>
           <div class:list={['cards mt-8', videos.length > 1 && 'lg:[--cols:2]']}>
             {videos.map((v) => (
@@ -131,6 +135,7 @@ const meta = [
     {
       gallery.length > 0 && (
         <section class="mt-20" id="gallery" data-reveal>
+          <Icon name="image" size={28} class="title-icon" />
           <h2 class="section-title">Gallery</h2>
           <div class="mt-8">
             <ProjectGallery items={gallery} title={title} />
@@ -149,6 +154,7 @@ const meta = [
   {
     related.length > 0 && (
       <section class="container-page mt-24" data-reveal>
+        <Icon name={isLab ? 'flask' : 'folder'} size={28} class="title-icon" />
         <h2 class="section-title mb-8">{isLab ? 'More labs & tutorials' : 'Related projects'}</h2>
         <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {related.map((p) => (

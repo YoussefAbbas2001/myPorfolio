@@ -5,6 +5,8 @@ import BookCover from '@/components/books/BookCover.astro';
 import ReadingProgress from '@/components/books/ReadingProgress.astro';
 import RatingStars from '@/components/books/RatingStars.astro';
 import Icon from '@/components/Icon.astro';
+import { shelfIcons, topicIcons } from '@/config/icons';
+import type { IconName } from '@/config/icon-set';
 import { bookShelfGroups, bookShelves, bookStatuses, bookTopicInfo, bookTopics, type BookShelf, type BookShelfGroup, type BookStatus, type BookTopic } from '@/config/site';
 import { pageCopy } from '@/data/pages';
 import { url } from '@/utils';
@@ -33,22 +35,24 @@ const statuses = (Object.keys(bookStatuses) as BookStatus[]).filter((s) => statu
 
 // Tiles only show when there is something to count.
 const tiles = [
-  { value: stats.read, label: stats.read === 1 ? 'Book read' : 'Books read' },
-  { value: stats.reading, label: 'Reading now' },
-  stats.chapters > 0 && { value: stats.chapters, label: 'Chapters read' },
-  stats.pages > 0 && { value: stats.pages, label: 'Pages read' },
-  { value: stats.shelves, label: stats.shelves === 1 ? 'Shelf' : 'Shelves' },
-].filter((t): t is { value: number; label: string } => !!t);
+  { icon: 'check', value: stats.read, label: stats.read === 1 ? 'Book read' : 'Books read' },
+  { icon: 'bookOpen', value: stats.reading, label: 'Reading now' },
+  stats.chapters > 0 && { icon: 'bookmark', value: stats.chapters, label: 'Chapters read' },
+  stats.pages > 0 && { icon: 'pages', value: stats.pages, label: 'Pages read' },
+  { icon: 'library', value: stats.shelves, label: stats.shelves === 1 ? 'Shelf' : 'Shelves' },
+].filter((t): t is { icon: IconName; value: number; label: string } => !!t);
 const tileCols = { 3: 'grid-cols-3', 4: 'grid-cols-2 sm:grid-cols-4', 5: 'grid-cols-2 sm:grid-cols-5' }[tiles.length] ?? 'grid-cols-3';
 
 const chip =
   'chip cursor-pointer !px-3 !py-1 aria-pressed:border-zinc-900 aria-pressed:bg-zinc-900 aria-pressed:text-white dark:aria-pressed:border-zinc-100 dark:aria-pressed:bg-zinc-100 dark:aria-pressed:text-zinc-900';
-const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300';
+const select = 'h-9 rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300';
+const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400';
 ---
 
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-wide pt-16 pb-10 sm:pt-24">
     <div class="page-header">
+      <Icon name="book" size={28} class="title-icon" />
       <h1 class="page-title">{copy.heading}</h1>
       <p class="page-intro">{copy.intro}</p>
     </div>
@@ -58,6 +62,9 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
         tiles.map((t) => (
           <div class:list={['bg-white px-4 py-5 text-center dark:bg-zinc-950', tiles.length === 5 && 'max-sm:last:col-span-2']}>
             <dt class="sr-only">{t.label}</dt>
+            <dd aria-hidden="true">
+              <Icon name={t.icon} size={20} class="mx-auto mb-2 text-accent-600 dark:text-accent-400" />
+            </dd>
             <dd class="text-3xl font-semibold tracking-tight text-zinc-900 tabular-nums dark:text-zinc-50">{fmt.format(t.value)}</dd>
             <dd class="mt-1 text-xs text-zinc-500">{t.label}</dd>
           </div>
@@ -107,7 +114,8 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
 
   <section class="container-wide mt-16" aria-labelledby="library-title" data-shelf-root>
     <div class="mb-6 flex flex-col items-center gap-4">
-      <h2 id="library-title" class="text-lg font-semibold tracking-tight">
+      <h2 id="library-title" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
+        <Icon name="library" size={20} class="text-accent-600 dark:text-accent-400" />
         Technical library <span class="font-normal text-zinc-400" data-count>({books.length})</span>
       </h2>
       <div class="flex flex-wrap items-center justify-center gap-2">
@@ -117,19 +125,21 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
           <input
             type="search"
             placeholder="Search title, author, topic"
-            class="h-9 w-full rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none sm:w-56 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+            class="h-9 w-full rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none sm:w-64 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
             data-search-input
           />
         </label>
-        <label>
+        <label class="relative">
           <span class="sr-only">Filter by status</span>
+          <Icon name="filter" size={16} class={selectIcon} />
           <select class={select} data-status-select>
             <option value="all">Any status</option>
             {statuses.map((s) => <option value={s}>{bookStatuses[s]} ({statusCounts.get(s)})</option>)}
           </select>
         </label>
-        <label>
+        <label class="relative">
           <span class="sr-only">Sort books</span>
+          <Icon name="sort" size={16} class={selectIcon} />
           <select class={select} data-sort>
             <option value="date">Recently read</option>
             <option value="progress">Most progress</option>
@@ -141,6 +151,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
         </label>
         <label class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
           <input type="checkbox" class="accent-accent-500" data-group-toggle />
+          <Icon name="layers" size={16} class="text-zinc-400" />
           Group by shelf
         </label>
       </div>
@@ -150,13 +161,13 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
       shelves.length > 1 && (
         <div class="mb-3 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter by shelf">
           <button type="button" class={chip} data-shelf-chip="all" aria-pressed="true">
-            All <span class="ml-1 opacity-60">{books.length}</span>
+            <Icon name="library" size={14} class="mr-1.5" /> All <span class="ml-1 opacity-60">{books.length}</span>
           </button>
           {groups.map((g) => (
             <>
               {g.shelves.map((s) => (
                 <button type="button" class={chip} data-shelf-chip={s} aria-pressed="false" title={bookShelves[s].description}>
-                  {bookShelves[s].label} <span class="ml-1 opacity-60">{shelfCounts.get(s)}</span>
+                  <Icon name={shelfIcons[s]} size={14} class="mr-1.5" /> {bookShelves[s].label} <span class="ml-1 opacity-60">{shelfCounts.get(s)}</span>
                 </button>
               ))}
             </>
@@ -168,7 +179,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
       {
         topics.map((t) => (
           <button type="button" class={`${chip} !text-xs`} data-topic-chip={t} data-of={bookTopicInfo[t].shelf} aria-pressed="false">
-            {bookTopics[t]} <span class="ml-1 opacity-60">{topicCounts.get(t)}</span>
+            <Icon name={topicIcons[t]} size={13} class="mr-1.5" /> {bookTopics[t]} <span class="ml-1 opacity-60">{topicCounts.get(t)}</span>
           </button>
         ))
       }
@@ -178,7 +189,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
       {
         shelves.map((s) => (
           <div class="-mb-4 w-full border-b text-center border-zinc-200 pb-3 first:mt-0 dark:border-zinc-800" data-heading-for={s} hidden>
-            <h3 class="text-base font-semibold tracking-tight">{bookShelves[s].label}</h3>
+            <h3 class="flex items-center justify-center gap-2 text-base font-semibold tracking-tight"><Icon name={shelfIcons[s]} size={18} class="text-accent-600 dark:text-accent-400" /> {bookShelves[s].label}</h3>
             <p class="text-sm text-zinc-500">{bookShelves[s].description}</p>
           </div>
         ))
@@ -187,13 +198,13 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white px-3 text-sm te
     </div>
     <div class="hidden py-16 text-center" data-empty>
       <p class="text-zinc-500">No book matches those filters.</p>
-      <button type="button" class="btn btn-ghost mt-4" data-clear>Clear search and filters</button>
+      <button type="button" class="btn btn-ghost mt-4" data-clear><Icon name="reset" size={16} /> Clear search and filters</button>
     </div>
 
     {
       beyond.length > 0 && (
         <section id="beyond-tech" class="mt-20 scroll-mt-28 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-labelledby="beyond-title" data-beyond>
-          <h2 id="beyond-title" class="text-center text-sm font-medium text-zinc-500">Also on the shelf, beyond tech</h2>
+          <h2 id="beyond-title" class="flex items-center justify-center gap-2 text-sm font-medium text-zinc-500"><Icon name="sprout" size={16} /> Also on the shelf, beyond tech</h2>
           <ul class="cards mt-4 [--cols:1] [--gap:2rem] [--row-gap:0.25rem] sm:[--cols:2] xl:[--cols:4]">
             {beyond.map((book) => {
               const p = progressOf(book);

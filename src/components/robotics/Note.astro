@@ -1,5 +1,6 @@
 ---
 /** A side remark that opens in place, so it takes one line until the reader wants it. */
+import Icon from '@/components/Icon.astro';
 interface Props {
   title: string;
 }
@@ -7,7 +8,7 @@ const { title } = Astro.props;
 ---
 
 <details class="nt">
-  <summary>{title}</summary>
+  <summary><span><Icon name="info" size={20} /> {title}</span></summary>
   <div class="nt__text"><slot /></div>
 </details>
 
@@ -28,6 +29,14 @@ const { title } = Astro.props;
     border-radius: inherit;
     color: var(--r-ink);
     list-style: none;
+  }
+  .nt summary span {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .nt summary :global(svg) {
+    color: var(--r-signal);
   }
   .nt summary::-webkit-details-marker {
     display: none;

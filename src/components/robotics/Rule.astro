@@ -1,5 +1,6 @@
 ---
 /** The rule of thumb or formula worth remembering. */
+import Icon from '@/components/Icon.astro';
 interface Props {
   title?: string;
 }
@@ -7,7 +8,7 @@ const { title = 'Rule of thumb' } = Astro.props;
 ---
 
 <div class="ru">
-  <p class="ru__title">{title}</p>
+  <p class="ru__title"><Icon name="bulb" size={20} /> {title}</p>
   <slot />
 </div>
 
@@ -22,6 +23,9 @@ const { title = 'Rule of thumb' } = Astro.props;
     margin: 0.35em 0 0;
   }
   .ru .ru__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0;
     color: var(--r-signal);
     font-weight: 700;

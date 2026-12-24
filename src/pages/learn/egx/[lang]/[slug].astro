@@ -42,14 +42,14 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
         <span>{t.part} {formatNumber(lang, data.part)}: {t.parts[data.part - 1]}</span>
       </nav>
       <p class="chh__num">
-        <span class="g-num chh__big">{formatNumber(lang, data.chapter)}</span>
+        <span class="chh__big"><GIcon name={data.icon} size={28} /></span>
         <span>{fill(t.chapterOf, { n: formatNumber(lang, data.chapter), total: formatNumber(lang, chapters.length) })}</span>
       </p>
       <h1 class="g-display chh__title">{data.title}</h1>
       <p class="chh__lead">{data.description}</p>
       <div class="chh__meta">
         <span class="chh__chip"><GIcon name="clock" size={16} /> {fill(t.minutes, { n: formatNumber(lang, data.minutes) })}</span>
-        <span class="chh__chip">{fill(t.updated, { date })}</span>
+        <span class="chh__chip"><GIcon name="calendar" size={16} /> {fill(t.updated, { date })}</span>
         {
           data.presenter && (
             <span class="chh__chip" title={data.presenter.about}>
@@ -70,9 +70,9 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
       </div>
       </div>
       <div class="chh__goals">
-        <p class="chh__goals-title">{t.youWillLearn}</p>
+        <p class="chh__goals-title"><GIcon name="target" size={19} /> {t.youWillLearn}</p>
         <ul>
-          {data.objectives.map((o) => <li>{o}</li>)}
+          {data.objectives.map((o) => <li><GIcon name="check" size={18} /> <span>{o}</span></li>)}
         </ul>
       </div>
     </header>
@@ -177,21 +177,30 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
   }
   .chh__goals-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     margin: 0 0 0.5rem;
     font-weight: 620;
     font-size: 0.98rem;
   }
   .chh__goals ul {
     margin: 0;
-    padding-inline-start: 1.2rem;
+    padding: 0;
+    list-style: none;
     font-size: 0.97rem;
     line-height: 1.6;
     text-align: start;
   }
   .chh__goals li {
+    display: flex;
+    gap: 0.6rem;
     margin: 0.25rem 0;
   }
-  .chh__goals li::marker {
+  .chh__goals li :global(svg) {
+    flex: none;
+    margin-top: 0.2em;
     color: var(--g-gold-strong);
   }
   .chh__ticker {
