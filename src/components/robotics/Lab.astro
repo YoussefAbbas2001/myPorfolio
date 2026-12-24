@@ -13,9 +13,11 @@ interface Props {
   alt: string;
   /** Width divided by height of the drawing. */
   ratio?: number;
+  /** Two drawings above each other: keeps enough height on a phone. */
+  tall?: boolean;
   [data: `data-${string}`]: string | undefined;
 }
-const { id, title, hint, alt, ratio = 1.7, ...rest } = Astro.props;
+const { id, title, hint, alt, ratio = 1.7, tall = false, ...rest } = Astro.props;
 ---
 
 <figure class="lab r-wide" data-lab={id} {...rest}>
@@ -25,7 +27,7 @@ const { id, title, hint, alt, ratio = 1.7, ...rest } = Astro.props;
   </figcaption>
   <div class="lab__body">
     <div class="lab__stage">
-      <canvas role="img" aria-label={alt} style={`aspect-ratio:${ratio}`}></canvas>
+      <canvas class:list={[tall && 'tall']} role="img" aria-label={alt} style={`aspect-ratio:${ratio}`}></canvas>
       <slot name="stage" />
     </div>
     <div class="lab__panel">
@@ -73,6 +75,10 @@ const { id, title, hint, alt, ratio = 1.7, ...rest } = Astro.props;
     max-height: 34rem;
     border-radius: 0.6rem;
     background: var(--r-bg);
+  }
+  canvas.tall {
+    min-height: 27rem;
+    max-height: 40rem;
   }
   .lab__panel {
     display: flex;

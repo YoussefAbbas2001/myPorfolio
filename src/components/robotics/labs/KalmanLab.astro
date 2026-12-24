@@ -1,0 +1,62 @@
+---
+/** A Kalman filter follows a robot through a tunnel without measurements. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="kalman" title="Through the tunnel" hint="The band is the filter's own doubt: the real position should stay inside it. Watch it grow in the tunnel. Then lie to the filter: tell it the sensor is much better than it is." alt="Position of a robot over time with measurements, the Kalman estimate and its uncertainty band, which widens while there are no measurements." ratio={1.6}>
+  <Slider k="real" label="Real sensor noise" min={5} max={60} value={30} unit=" cm" />
+  <Slider k="told" label="Noise you tell the filter" min={3} max={100} value={30} unit=" cm" log />
+  <Slider k="q" label="Q, how much the speed may change" min={0.001} max={3} value={0.05} digits={3} log />
+  <Seg k="gap" label="Tunnel" value="on" options={[['on', 'No signal for 3 s'], ['off', 'Always visible']]} />
+  <Out slot="outs" k="err" label="Wrong by" />
+  <Out slot="outs" k="gain" label="Gain at the end" />
+  <Out slot="outs" k="in" label="Truth inside the band" />
+  <Out slot="outs" k="nis" label="Surprise (1 is honest)" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { kalman, mean, random, rmse } from '@/lib/robotics/filters';
+  const dt = 0.1;
+  /** The speed changes slowly, as it does on a real robot. */
+  const truth: number[] = [];
+  for (let i = 0, x = 0.6; i <= 200; i++) {
+    truth.push(x);
+    x += dt * (0.35 + 0.32 * Math.sin(i * dt * 0.62 - 0.6));
+  }
+  const noise = (() => {
+    const { gauss } = random(77);
+    return truth.map(() => gauss());
+  })();
+  defineLab('kalman', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const hidden = (i: number) => s.gap === 'on' && i > 105 && i <= 135;
+    const z = truth.map((x, i) => (hidden(i) ? NaN : x + (n.real! / 100) * noise[i]!));
+    const k = kalman(z, dt, n.q!, (n.told! / 100) ** 2);
+    const top = legend(f, [['Sensor', c.ink3, 'dots'], ['Real position', c.ink2, 'dash'], ['Kalman filter', c.signal, 'line'], ['Its doubt (95%)', c.signal, 'band']]);
+    const p = plot(f, { box: { x: 4, y: top, w: w - 8, h: h - top }, x: [0, 20], y: [-0.5, 9], yTicks: [0, 2, 4, 6, 8], xUnit: ' s', yUnit: ' m' });
+    if (s.gap === 'on') {
+      const [a, b] = [p.X(10.5), p.X(13.5)];
+      ctx.fillStyle = c.raised;
+      ctx.globalAlpha = 0.7;
+      ctx.fillRect(a, p.inner.y, b - a, p.inner.h);
+      ctx.globalAlpha = 1;
+      text('tunnel', (a + b) / 2, p.inner.y + 18, { align: 'center', size: 13 });
+    }
+    p.band(k.x.map((x, i) => x - 2 * k.sd[i]!), k.x.map((x, i) => x + 2 * k.sd[i]!), dt, c.signal, 0.24);
+    p.dots(z, dt, c.ink3, 2.4);
+    p.line(truth, dt, { color: c.ink2, width: 2, dash: [6, 6] });
+    p.line(k.x, dt, { color: c.signal, width: 3 });
+    const inside = mean(truth.map((x, i) => (Math.abs(x - k.x[i]!) <= 2 * k.sd[i]! ? 1 : 0)));
+    const nis = mean(k.nis.slice(10));
+    const honest = nis > 0.6 && nis < 1.6;
+    out('err', `${(rmse(k.x, truth) * 100).toFixed(0)} cm`);
+    out('gain', k.gain.at(-1)!.toFixed(2));
+    out('in', `${Math.round(inside * 100)}%`, inside > 0.88 ? 'good' : 'bad');
+    out('nis', nis > 99 ? '> 99' : nis.toFixed(1), honest ? 'good' : 'bad');
+  });
+</script>

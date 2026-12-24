@@ -315,7 +315,7 @@ collections:
           - { label: Audiobook, value: audiobook }
           - { label: Free online book, value: online }
       - { name: language, label: Language, widget: string, default: English, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles, e.g. /labs/ml-from-scratch' }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
       - name: links
         label: Links
         widget: object
@@ -415,7 +415,7 @@ collections:
       - { name: certificate, label: Certificate, widget: file, required: false, media_folder: /public/certificates, public_folder: /certificates }
       - { name: notes, label: Link to my notes or code, widget: string, required: false }
       - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles, e.g. /labs/ml-from-scratch' }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
 
   # ---------------------------------------------------------------- Papers
@@ -501,7 +501,7 @@ collections:
           - { name: paper, label: Paper (arXiv or DOI link), widget: string, required: false }
           - { name: code, label: Code, widget: string, required: false }
       - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
       - { name: body, label: My review, widget: richtext, required: false }
 
@@ -578,7 +578,7 @@ collections:
           - { name: code, label: Code, widget: string, required: false }
           - { name: data, label: Data, widget: string, required: false }
       - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs or articles' }
+      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
 
   # ---------------------------------------------------------------- EGX course (/learn/egx)
@@ -906,6 +906,7 @@ collections:
           - { name: credit, label: Who made it, widget: string }
           - { name: source, label: Where it comes from, widget: string, required: false, hint: 'A full address starting with https://' }
           - { name: license, label: Licence, widget: string, hint: 'For example CC BY-SA 4.0, or "own picture".' }
+      - { name: video, label: Your video about it, widget: string, required: false, hint: 'A YouTube link. The video appears above the text.' }
       - name: videos
         label: Videos
         widget: list

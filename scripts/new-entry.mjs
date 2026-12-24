@@ -113,7 +113,7 @@ takeaways:
     text: One or two sentences on what you learned and why it matters.
 # why: Why you picked this book.
 # audience: Who you'd recommend it to.
-# related: [/projects/some-project]   # your projects, labs or articles connected to the book
+# related: [/projects/some-project]   # your projects, labs, articles or robotics topics connected to the book
 links: {}
 #   website: https://...
 #   publisher: https://...

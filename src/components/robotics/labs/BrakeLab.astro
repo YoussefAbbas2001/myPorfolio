@@ -1,0 +1,126 @@
+---
+/** A robot drives at a wall and trusts a filtered distance sensor. Too little filtering is jumpy, too much is late. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="brake" title="Stop before the wall" hint="The robot brakes when the filtered distance drops below 60 cm. Average over more samples and watch where it believes the wall is. The small dots are the stopping places of 100 runs." alt="A robot drives towards a wall. A dashed outline shows where the robot believes the wall is, which lags behind the real one." ratio={1.9}>
+  <Slider k="window" label="Average over" min={1} max={30} value={4} unit=" samples" />
+  <Slider k="speed" label="Robot speed" min={0.4} max={1.6} value={1} step={0.1} unit=" m/s" digits={1} />
+  <Slider k="noise" label="Sensor noise" min={0} max={20} value={8} unit=" cm" />
+  <Out slot="outs" k="left" label="Usually stops" />
+  <Out slot="outs" k="spread" label="Varies by" />
+  <Out slot="outs" k="crash" label="Hits the wall" />
+  <Out slot="outs" k="late" label="Filter delay" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { latest } from '@/lib/robotics/plot';
+  import { brake, brakeRun, mean, spread } from '@/lib/robotics/filters';
+  const runs = latest<ReturnType<typeof brakeRun>[]>();
+  const pause = 1.6;
+  let key = '';
+  let started = 0;
+  let turn = 0;
+  defineLab(
+    'brake',
+    ({ ctx, w, h, n, t, c, out, text }) => {
+      const setup = { window: n.window!, speed: n.speed!, noise: n.noise! / 100 };
+      const now = JSON.stringify(setup);
+      const all = runs(now, () => Array.from({ length: 100 }, (_, i) => brakeRun(setup, i)));
+      if (now !== key) {
+        key = now;
+        started = t;
+      }
+      let run = all[turn % all.length]!;
+      let time = t - started;
+      if (time > run.distance.length * brake.dt + pause) {
+        started = t;
+        time = 0;
+        run = all[++turn % all.length]!;
+      }
+      const last = run.distance.length - 1;
+      const at = t === 0 ? last : Math.min(last, time / brake.dt);
+      const i = Math.floor(at);
+      const d = run.distance[i]! + ((run.distance[i + 1] ?? run.distance[i]!) - run.distance[i]!) * (at - i);
+      const believed = run.filtered[i]!;
+      const braking = run.braked >= 0 && at >= run.braked;
+
+      const wall = w - Math.max(34, w * 0.07);
+      const scale = (wall - Math.max(74, w * 0.13)) / brake.start;
+      const floor = h * 0.62;
+      const size = Math.min(58, w * 0.1);
+      const X = (left: number) => wall - left * scale;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, 3);
+      ctx.fillStyle = run.crashed && at >= last ? c.bad : c.ink3;
+      ctx.fillRect(wall, floor - h * 0.44, 12, h * 0.44);
+
+      // Where braking starts, if the sensor were perfect.
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(X(brake.stopAt), floor - h * 0.44);
+      ctx.lineTo(X(brake.stopAt), floor);
+      ctx.stroke();
+      text('brake here', X(brake.stopAt) - 7, floor - h * 0.41, { align: 'right', size: 13 });
+
+      // Where the robot thinks the wall is.
+      const nose = X(d);
+      const ghost = nose + believed * scale;
+      ctx.strokeStyle = c.signal;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(nose, floor - size * 0.5);
+      ctx.lineTo(ghost, floor - size * 0.5);
+      ctx.moveTo(ghost, floor - h * 0.3);
+      ctx.lineTo(ghost, floor);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      text(`thinks ${Math.max(0, believed * 100).toFixed(0)} cm`, w - 14, floor - h * 0.47, { align: 'right', color: c.signal, weight: 700, size: 14 });
+
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.roundRect(nose - size, floor - size * 0.72, size, size * 0.48, 6);
+      ctx.fill();
+      for (const x of [0.24, 0.76]) {
+        ctx.beginPath();
+        ctx.arc(nose - size * x, floor - size * 0.17, size * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = braking ? c.bad : c.raised;
+      ctx.beginPath();
+      ctx.arc(nose - size * 0.86, floor - size * 0.52, size * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Every run's stopping place, stacked by centimetre.
+      const base = floor + 26;
+      text('where 100 runs stop', 14, base + 8, { size: 13 });
+      const stacks = new Map<number, number>();
+      const gap = Math.max(5, scale * 0.02);
+      const slotOf = (left: number) => Math.round((left * scale) / gap);
+      const counts = new Map<number, number>();
+      for (const r of all) counts.set(slotOf(r.left), (counts.get(slotOf(r.left)) ?? 0) + 1);
+      const space = Math.min(5, (h - base - 8) / Math.max(...counts.values()));
+      for (const r of all) {
+        const slot = slotOf(r.left);
+        const level = stacks.get(slot) ?? 0;
+        stacks.set(slot, level + 1);
+        const y = base + level * space;
+        ctx.fillStyle = r.crashed ? c.bad : c.measure;
+        ctx.beginPath();
+        ctx.arc(wall - slot * gap, y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const left = all.map((r) => r.left);
+      const crashes = all.filter((r) => r.crashed).length;
+      out('left', crashes > 50 ? 'at the wall' : `${(mean(left) * 100).toFixed(0)} cm before`, crashes > 50 ? 'bad' : '');
+      out('spread', `± ${(spread(left) * 200).toFixed(0)} cm`);
+      out('crash', `${crashes} of 100`, crashes ? 'bad' : 'good');
+      out('late', `${(((n.window! - 1) / 2) * brake.dt * 1000).toFixed(0)} ms`);
+    },
+    { animate: true },
+  );
+</script>

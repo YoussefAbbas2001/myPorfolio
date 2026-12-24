@@ -1,0 +1,130 @@
+checks:
+  - id: drift
+    q: "Your gyro says the robot turns by 1° per second while it stands still. Which filter removes this?"
+    options:
+      - "None. You need a second sensor, or a calibration"
+      - "A moving average over many samples"
+      - "A median"
+    correct: 1
+    why: "A constant error looks exactly like a real, slow turn. Averaging it a thousand times still gives 1° per second."
+  - id: delay
+    q: "You average 11 readings that arrive every 20 ms. How late is the result?"
+    options:
+      - "About 100 ms"
+      - "About 20 ms"
+      - "About 220 ms"
+    correct: 1
+    why: "(11 − 1) ÷ 2 = 5 samples, and 5 × 20 ms = 100 ms."
+  - id: spike
+    q: "Two wrong readings can arrive in a row. What is the smallest median window that ignores them?"
+    options:
+      - "5"
+      - "3"
+      - "4"
+    correct: 1
+    why: "The good readings must be the majority. With 5 samples, 3 good ones still outvote 2 bad ones."
+  - id: alias
+    q: "You sample a gyro at 200 Hz, and the motors vibrate at 190 Hz. What do you see?"
+    options:
+      - "A slow 10 Hz wobble"
+      - "A 190 Hz vibration"
+      - "Nothing, it is too fast"
+    correct: 1
+    why: "Above half the sample rate, a frequency folds back: 200 − 190 = 10 Hz. It now looks like real movement."
+  - id: ramp
+    q: "A robot drives at a constant speed. Which filter stays behind it forever?"
+    options:
+      - "Exponential smoothing"
+      - "A g-h filter"
+      - "Both"
+    correct: 1
+    why: "Exponential smoothing doesn't know about speed. A g-h filter learns it, and the delay disappears."
+  - id: blur
+    q: "A robot drives for a minute without using its sensors. What happens to its belief?"
+    options:
+      - "It gets blurrier"
+      - "It gets sharper"
+      - "It stays the same"
+    correct: 1
+    why: "Every move adds a little doubt. Only looking takes doubt away."
+  - id: gain
+    q: "The prediction may be off by 1 cm and the sensor by 10 cm. What is the Kalman gain?"
+    options:
+      - "Close to 0"
+      - "Close to 1"
+      - "Exactly 0.5"
+    correct: 1
+    why: "K = 1 ÷ (1 + 100), about 0.01. The filter keeps its own prediction and hardly listens to the sensor."
+  - id: tau
+    q: "In the complementary filter you set a very long time constant. What comes back?"
+    options:
+      - "The drift of the gyro"
+      - "The noise of the accelerometer"
+      - "The vibration of the motors"
+    correct: 1
+    why: "A long time constant trusts the gyro for longer, so its small errors add up again."
+quiz:
+  - id: tradeoff
+    q: "You double the window of a moving average. What do you get?"
+    options:
+      - "Less noise and more delay"
+      - "Less noise and less delay"
+      - "More noise and more delay"
+    correct: 1
+    why: "This is the trade behind every smoother: older readings cancel the noise, but describe the past."
+  - id: median-first
+    q: "A distance sensor has both spikes and random noise. What do you do?"
+    options:
+      - "A short median first, then a smoother"
+      - "A smoother first, then a median"
+      - "Only a very long average"
+    correct: 1
+    why: "Once a spike is averaged in, it is spread over many samples and a median can't remove it any more."
+  - id: notch
+    q: "The vibration sits at exactly 120 Hz. Why can a notch be better than a low-pass?"
+    options:
+      - "It removes that frequency with less delay for the rest"
+      - "It also removes drift"
+      - "It doesn't need sampling"
+    correct: 1
+    why: "A notch leaves slow movements almost untouched, so they arrive nearly on time."
+  - id: ema-code
+    q: "In x += a * (z − x), what does a = 1 do?"
+    options:
+      - "It passes the reading through unfiltered"
+      - "It never changes x"
+      - "It averages all readings equally"
+    correct: 1
+    why: "It moves all the way to the new reading, so nothing is smoothed."
+  - id: surprise
+    q: "What does a g-h filter do with the surprise?"
+    options:
+      - "Corrects the position and the speed by a part of it"
+      - "Throws it away"
+      - "Adds it to the next reading"
+    correct: 1
+    why: "g sets how much goes to the position, and h how much goes to the speed."
+  - id: tunnel
+    q: "A Kalman filter gets no readings for 3 seconds. What does it do?"
+    options:
+      - "It keeps predicting, and its doubt grows"
+      - "It stops at the last position with the same doubt"
+      - "It returns to zero"
+    correct: 1
+    why: "Predicting needs no sensor. Without corrections the doubt only grows, and the filter tells you so."
+  - id: overconfident
+    q: "The surprises are much larger than your Kalman filter expects. What is wrong?"
+    options:
+      - "It is too confident: Q or R is too small"
+      - "It is too careful: Q or R is too large"
+      - "Nothing, that is normal"
+    correct: 1
+    why: "It promises more precision than it has. Raise R to the real sensor noise first, then raise Q."
+  - id: hand
+    q: "Why does the One Euro filter suit a hand?"
+    options:
+      - "It smooths a lot at rest and only a little in fast motion"
+      - "It knows where the hand will go"
+      - "It has no delay at all"
+    correct: 1
+    why: "Its cutoff rises with speed, so you get calm at rest and quick reactions in motion."

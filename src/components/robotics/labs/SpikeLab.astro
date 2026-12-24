@@ -1,0 +1,40 @@
+---
+/** Mean against median on a distance sensor with false echoes. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="spikes" title="One bad echo" hint="An ultrasonic sensor watches a corridor and a person steps in after 4 seconds. Raise the false echoes and compare the two filters. Then find the smallest window that still removes every spike." alt="A distance signal with sudden spikes. The moving average jumps at every spike and the median does not." ratio={1.75}>
+  <Slider k="rate" label="False echoes" min={0} max={30} value={8} unit="%" />
+  <Slider k="n" label="Window" min={1} max={21} value={5} step={2} unit=" samples" />
+  <Out slot="outs" k="mean" label="Average is wrong by" />
+  <Out slot="outs" k="median" label="Median is wrong by" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { median, movingAverage, random, rmse } from '@/lib/robotics/filters';
+  const dt = 0.05;
+  const truth = Array.from({ length: 161 }, (_, i) => (i * dt < 4 ? 2.4 : 1.1));
+  defineLab('spikes', (f) => {
+    const { w, h, n, c, out } = f;
+    const r = random(41);
+    const z = truth.map((x) => {
+      const [e, chance, size] = [r.gauss(), r.uniform(), r.uniform()];
+      return chance < n.rate! / 100 ? (size < 0.5 ? 0.1 + size * 0.3 : 3.3 + size * 0.6) : x + e * 0.03;
+    });
+    const avg = movingAverage(z, n.n!);
+    const med = median(z, n.n!);
+    const top = legend(f, [['Sensor', c.ink3, 'dots'], ['Moving average', c.measure, 'line'], ['Median', c.signal, 'line']]);
+    const p = plot(f, { box: { x: 4, y: top, w: w - 8, h: h - top }, x: [0, 8], y: [0, 4], xUnit: ' s', yUnit: ' m' });
+    p.dots(z, dt, c.ink3, 2.6, 0.9);
+    p.line(avg, dt, { color: c.measure });
+    p.line(med, dt, { color: c.signal, width: 3 });
+    const cm = (v: number) => `${(v * 100).toFixed(0)} cm`;
+    const [a, m] = [rmse(avg, truth), rmse(med, truth)];
+    out('mean', cm(a), a < m ? 'good' : '');
+    out('median', cm(m), m < a ? 'good' : '');
+  });
+</script>

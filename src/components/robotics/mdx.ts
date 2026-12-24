@@ -24,6 +24,18 @@ import ColorLab from './labs/ColorLab.astro';
 import PoseLab from './labs/PoseLab.astro';
 import IouLab from './labs/IouLab.astro';
 import ThresholdLab from './labs/ThresholdLab.astro';
+import NoiseLab from './labs/NoiseLab.astro';
+import BrakeLab from './labs/BrakeLab.astro';
+import MemoryLab from './labs/MemoryLab.astro';
+import SpikeLab from './labs/SpikeLab.astro';
+import FrequencyLab from './labs/FrequencyLab.astro';
+import GhLab from './labs/GhLab.astro';
+import HallwayLab from './labs/HallwayLab.astro';
+import BeliefLab from './labs/BeliefLab.astro';
+import KalmanLab from './labs/KalmanLab.astro';
+import TiltLab from './labs/TiltLab.astro';
+import HandLab from './labs/HandLab.astro';
+import RaceLab from './labs/RaceLab.astro';
 
 export const topicComponents = {
   Photo,
@@ -48,4 +60,16 @@ export const topicComponents = {
   PoseLab,
   IouLab,
   ThresholdLab,
+  NoiseLab,
+  BrakeLab,
+  MemoryLab,
+  SpikeLab,
+  FrequencyLab,
+  GhLab,
+  HallwayLab,
+  BeliefLab,
+  KalmanLab,
+  TiltLab,
+  HandLab,
+  RaceLab,
 };

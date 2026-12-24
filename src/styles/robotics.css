@@ -220,6 +220,26 @@
 .r-table td:first-child {
   font-weight: 700;
 }
+/* An answer that stays hidden until the reader asks for it. */
+.r-prose > details {
+  max-width: 47rem;
+  margin: 0 0 1.4em;
+}
+.r-prose summary {
+  color: var(--r-signal);
+  font-weight: 600;
+  cursor: pointer;
+}
+.r-prose details > pre {
+  overflow-x: auto;
+  margin: 0.8em 0;
+  padding: 1.1rem 1.3rem;
+  border-radius: 0.7rem;
+  background: var(--r-surface) !important;
+  font-family: var(--r-code);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
 @media (max-width: 700px) {
   .r-prose > table {
     display: block;

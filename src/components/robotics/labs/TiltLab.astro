@@ -1,0 +1,101 @@
+---
+/** A balancing robot: gyro and accelerometer alone, and fused in two ways. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tilt" title="Which way is up?" hint="The solid robot is real. The orange outline is what it believes. Try each sensor alone, then fuse them. With the complementary filter, move the time constant to both ends." alt="A balancing robot next to a chart of its tilt over twenty seconds: the real angle, the accelerometer and the chosen estimate." ratio={1.75}>
+  <Seg k="kind" label="Estimate from" value="gyro" options={[['gyro', 'Gyro only'], ['accel', 'Accelerometer only'], ['comp', 'Complementary'], ['kalman', 'Kalman']]} />
+  <Slider k="bias" label="Gyro bias" min={0} max={5} value={2} step={0.1} unit="°/s" digits={1} />
+  <Slider k="shake" label="Accelerometer noise" min={0} max={10} value={5} step={0.5} unit="°" digits={1} />
+  <Slider k="tau" label="Time constant (complementary)" min={0.02} max={10} value={0.5} unit=" s" digits={2} log />
+  <Out slot="outs" k="err" label="Wrong by" />
+  <Out slot="outs" k="end" label="Off after 20 s" />
+  <Out slot="outs" k="bias" label="Bias it found" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { latest, legend, plot } from '@/lib/robotics/plot';
+  import { complementary, random, rmse, tiltKalman } from '@/lib/robotics/filters';
+  const dt = 0.01;
+  const length = 2001;
+  const at = (t: number) => 14 * Math.sin(t * 0.9) * Math.exp(-(((t - 5) / 5) ** 2)) + 10 * Math.sin(t * 2.1) * Math.exp(-(((t - 14) / 3) ** 2));
+  const truth = Array.from({ length }, (_, i) => at(i * dt));
+  const rate = truth.map((_, i) => (at((i + 0.5) * dt) - at((i - 0.5) * dt)) / dt);
+  const r = random(5);
+  const noise = truth.map(() => [r.gauss(), r.gauss()] as const);
+  const runs = latest<{ x: number[]; accel: number[]; bias?: number }>();
+  defineLab(
+    'tilt',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out } = f;
+      const { x, accel, bias } = runs([s.kind, n.bias, n.shake, n.tau].join(), () => {
+        const gyro = rate.map((v, i) => v + n.bias! + 0.5 * noise[i]![0]);
+        const accel = truth.map((v, i) => v + n.shake! * noise[i]![1]);
+        if (s.kind === 'accel') return { x: accel, accel };
+        if (s.kind === 'comp') return { x: complementary(gyro, accel, dt, n.tau!), accel };
+        if (s.kind === 'kalman') {
+          const k = tiltKalman(gyro, accel, dt, Math.max(0.25, n.shake! ** 2));
+          return { x: k.x, accel, bias: k.bias.at(-1)! };
+        }
+        let sum = 0;
+        return { x: gyro.map((v) => (sum += v * dt)), accel };
+      });
+      const i = Math.floor((t % 20) / dt);
+      const wide = w > 560;
+      const side = wide ? w * 0.27 : 0;
+      const top = legend(f, [['Accelerometer', c.ink3, 'dots'], ['Real tilt', c.ink2, 'dash'], ['Estimate', c.signal, 'line']], side + 14);
+      const p = plot(f, { box: { x: side, y: top, w: w - side - 4, h: h - top }, x: [0, 20], y: [-30, 45], yTicks: [-20, 0, 20, 40], xUnit: ' s', yUnit: '°' });
+      const thin = (v: number[], k: number) => v.filter((_, j) => j % k === 0);
+      p.dots(thin(accel, 8), dt * 8, c.ink3, 1.7, 0.6);
+      p.line(thin(x, 4), dt * 4, { color: c.signal, width: s.kind === 'accel' ? 1.2 : 3 });
+      p.line(thin(truth, 4), dt * 4, { color: c.ink2, width: 2, dash: [6, 6] });
+      ctx.strokeStyle = c.measure;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(p.X(i * dt), p.inner.y);
+      ctx.lineTo(p.X(i * dt), p.inner.y + p.inner.h);
+      ctx.stroke();
+
+      if (wide) {
+        const size = Math.min(side * 0.55, h * 0.42);
+        const [cx, cy] = [side * 0.54, h * 0.74];
+        const wheel = size * 0.2;
+        const body = (angle: number, solid: boolean) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate((angle * Math.PI) / 180);
+          ctx.beginPath();
+          ctx.roundRect(-size * 0.17, -size * 1.15, size * 0.34, size * 1.1, 8);
+          ctx.fillStyle = c.ink;
+          ctx.strokeStyle = c.signal;
+          ctx.lineWidth = 3;
+          ctx.setLineDash(solid ? [] : [7, 5]);
+          if (solid) ctx.fill();
+          else ctx.stroke();
+          ctx.restore();
+        };
+        ctx.fillStyle = c.line;
+        ctx.fillRect(12, cy + wheel, side - 24, 3);
+        body(truth[i]!, true);
+        ctx.fillStyle = c.ink;
+        ctx.strokeStyle = c.bg;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, wheel, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        body(x[i]!, false);
+      }
+      const err = rmse(x, truth);
+      const end = Math.abs(x.at(-1)! - truth.at(-1)!);
+      out('err', `${err.toFixed(1)}°`, err < 1.2 ? 'good' : err > 4 ? 'bad' : '');
+      out('end', `${end.toFixed(1)}°`, end > 5 ? 'bad' : '');
+      out('bias', bias === undefined ? 'cannot see it' : `${bias.toFixed(1)}°/s`);
+    },
+    { animate: true, still: 14.3 },
+  );
+</script>
