@@ -1,0 +1,154 @@
+---
+/** Place and speed of one trip, in both directions: a difference gives the speed, a sum gives the place. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="rate" title="Place and speed" hint="Drag along the charts to travel through one trip. Then make the time between two looks shorter and longer." alt="Two charts under each other: where the robot is, and how fast it is, during a trip of eight seconds. A small robot above them shows the chosen moment." ratio={1.15} tall>
+  <Seg k="way" label="What does the robot know?" value="speed" options={[['speed', 'Its place'], ['place', 'Its speed']]} />
+  <Slider k="t" label="Moment" min={0.1} max={8} value={4} step={0.1} unit=" s" digits={1} />
+  <Slider k="gap" label="Time between two looks" min={0.1} max={2} value={1} step={0.1} unit=" s" digits={1} />
+  <Out slot="outs" k="sum" label="It calculates" />
+  <Out slot="outs" k="got" label="Its answer" />
+  <Out slot="outs" k="real" label="The truth" />
+</Lab>
+
+<style>
+  :global([data-lab='rate'] dl.lab__outs) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :global([data-lab='rate'] dl.lab__outs > div:first-child) {
+    grid-column: 1 / -1;
+  }
+  :global([data-lab='rate'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { addUp, placeAt, rateAt, speedAt, tripTime } from '@/lib/robotics/maths';
+  import { drawCarrier } from '@/lib/robotics/mission-scene';
+  import { plot } from '@/lib/robotics/plot';
+  import { dragging } from '@/lib/robotics/maths-scene';
+
+  const step = 0.05;
+  const moments = Array.from({ length: tripTime / step + 1 }, (_, i) => i * step);
+  const [places, speeds] = [moments.map(placeAt), moments.map(speedAt)];
+  let toTime = (_x: number) => 0;
+  const num = (v: number, digits = 2) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(digits).replace('-', '−');
+  defineLab(
+    'rate',
+    (f) => {
+      const { ctx, w, h, n, s, c, out, text } = f;
+      const [t, gap] = [n.t!, n.gap!];
+      const fromPlace = s.way !== 'place';
+      const before = Math.max(0, t - gap);
+      // The robot on its floor. The marks are half a metre apart.
+      const floor = h * 0.2;
+      const x = (m: number) => w * 0.16 + (m / 3) * w * 0.7;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, 4);
+      for (let m = 0; m <= 3; m++) {
+        ctx.fillRect(x(m) - 1, floor, 2, 11);
+        text(m === 3 ? '3 m' : String(m), x(m), floor + 24, { size: 12.5, color: c.ink3, align: 'center' });
+      }
+      const size = Math.min(84, h * 0.17);
+      if (fromPlace) {
+        ctx.save();
+        ctx.globalAlpha = 0.28;
+        drawCarrier(f, x(placeAt(before)), floor, size, { turned: placeAt(before) * 5, cup: false });
+        ctx.restore();
+      }
+      drawCarrier(f, x(placeAt(t)), floor, size, { turned: placeAt(t) * 5, cup: false });
+
+      const [high, tall] = [h * 0.31, h * 0.34];
+      const top = plot(f, { box: { x: 0, y: high, w, h: tall }, x: [0, tripTime], y: [0, 3.2], xTicks: [0, 2, 4, 6, 8], yTicks: [0, 1, 2, 3], xUnit: ' s', yUnit: ' m' });
+      const low = plot(f, { box: { x: 0, y: high + tall, w, h: tall }, x: [0, tripTime], y: [-0.9, 1.1], xTicks: [0, 2, 4, 6, 8], yTicks: [-0.5, 0, 0.5, 1], xUnit: ' s' });
+      toTime = (px) => ((px - top.inner.x) / top.inner.w) * tripTime;
+      text('Where is it? (m)', top.inner.x + top.inner.w, top.inner.y + 6, { size: 14, weight: 700, color: c.ink, align: 'right' });
+      text('How fast is it? (m/s)', low.inner.x + low.inner.w, low.inner.y + 6, { size: 14, weight: 700, color: c.ink, align: 'right' });
+      ctx.strokeStyle = c.ink3;
+      ctx.beginPath();
+      ctx.moveTo(low.X(0), low.Y(0));
+      ctx.lineTo(low.X(tripTime), low.Y(0));
+      ctx.stroke();
+      const dot = (px: number, py: number, color: string, r = 7) => {
+        ctx.fillStyle = color;
+        ctx.strokeStyle = c.bg;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      };
+      const orange = '#ff6b1a';
+
+      if (fromPlace) {
+        const [a, b] = [placeAt(before), placeAt(t)];
+        const rate = rateAt(t, gap);
+        top.line(places, step, { color: c.measure, width: 3.5 });
+        low.line(speeds, step, { color: c.ink3, width: 2, dash: [6, 6] });
+        low.line(moments.map((m) => rateAt(m, gap)), step, { color: orange, width: 3 });
+        // The step between two looks: so much time, so many metres.
+        ctx.save();
+        ctx.fillStyle = orange;
+        ctx.globalAlpha = 0.2;
+        ctx.beginPath();
+        for (const [px, py] of [[before, a], [t, a], [t, b]] as const) ctx.lineTo(top.X(px), top.Y(py));
+        ctx.fill();
+        ctx.restore();
+        top.line([a - rate * 0.6, b + rate * 0.6], t - before + 1.2, { color: orange, width: 3 }, before - 0.6);
+        dot(top.X(before), top.Y(a), c.measure, 5.5);
+        dot(top.X(t), top.Y(b), orange);
+        dot(low.X(t), low.Y(rate), orange);
+        out('sum', `(${num(b)} − ${num(a)}) m ÷ ${num(t - before, 1)} s`);
+        out('got', `${num(rate)} m/s`, Math.abs(rate - speedAt(t)) < 0.05 ? 'good' : 'bad');
+        out('real', `${num(speedAt(t))} m/s`);
+        return;
+      }
+      const sums = addUp(gap);
+      const steps = Math.floor(t / gap + 1e-9);
+      // The last bar is only as wide as the time that has passed.
+      const guess = sums[steps]! + speedAt(steps * gap) * (t - steps * gap);
+      for (let i = 0; i <= steps; i++) {
+        const [from, to] = [i * gap, Math.min(t, (i + 1) * gap)];
+        if (to <= from) continue;
+        const v = speedAt(from);
+        ctx.save();
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = orange;
+        const [y0, y1] = [low.Y(Math.max(0, v)), low.Y(Math.min(0, v))];
+        ctx.fillRect(low.X(from) + 0.75, y0, Math.max(1, low.X(to) - low.X(from) - 1.5), y1 - y0);
+        ctx.restore();
+      }
+      low.line(speeds, step, { color: c.measure, width: 3.5 });
+      top.line(places, step, { color: c.ink3, width: 2, dash: [6, 6] });
+      const known = moments.filter((m) => m <= t + 1e-9).map((m) => {
+        const i = Math.min(steps, Math.floor(m / gap + 1e-9));
+        return sums[i]! + speedAt(i * gap) * (m - i * gap);
+      });
+      top.line(known, step, { color: orange, width: 3 });
+      dot(top.X(t), top.Y(guess), orange);
+      dot(low.X(t), low.Y(speedAt(t)), c.measure);
+      out('sum', `${Math.ceil(t / gap - 1e-9)} × (speed × ${num(gap, 1)} s)`);
+      out('got', `${num(guess)} m`, Math.abs(guess - placeAt(t)) < 0.06 ? 'good' : 'bad');
+      out('real', `${num(placeAt(t))} m`);
+    },
+    {
+      setup: ({ canvas, set, redraw, used }) =>
+        dragging(
+          canvas,
+          (_x, y) => y > canvas.clientHeight * 0.3,
+          (x) => {
+            set('t', Math.round(Math.max(0.1, Math.min(tripTime, toTime(x))) * 10) / 10);
+            used();
+            redraw();
+          },
+          true,
+        ),
+    },
+  );
+</script>

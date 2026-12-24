@@ -1,0 +1,82 @@
+checks:
+  - id: add-arrows
+    q: "A robot drives (3, 1) and then (−1, 2). Where is it now, counted from its start?"
+    options:
+      - "(2, 3)"
+      - "(4, 3)"
+      - "(2, 1)"
+    correct: 1
+    why: "Right to right: 3 − 1 = 2. Up to up: 1 + 2 = 3. The minus means that the second arrow goes back to the left."
+  - id: read-matrix
+    q: "The first column of the matrix is (0, −1). What do you know about the robot?"
+    options:
+      - "Its ahead points down in the room"
+      - "It stands 1 m below the middle"
+      - "It sees something 1 m behind it"
+    correct: 1
+    why: "The first column is where its ahead points: 0 to the right and 1 down. A matrix that turns says nothing about the place of the robot."
+  - id: two-looks
+    q: "A ball is at 1.0 m, and half a second later at 1.3 m. How fast is it?"
+    options:
+      - "0.6 metres a second"
+      - "0.3 metres a second"
+      - "0.15 metres a second"
+    correct: 1
+    why: "It moved 0.3 m in 0.5 seconds. 0.3 ÷ 0.5 = 0.6. In a whole second it would have moved twice as far."
+  - id: give-or-take
+    q: "Two sensors both say 50 cm. The first has a spread of 2 cm, the second one of 10 cm. What is different?"
+    options:
+      - "With the second one, the robot has to stop much earlier"
+      - "The second one says that the cat is further away"
+      - "Nothing, both say 50 cm"
+    correct: 1
+    why: "The best guess is the same. But three times the spread is 6 cm for the first sensor and 30 cm for the second."
+quiz:
+  - id: which-idea
+    q: "A robot follows a person, but it always stays a little behind. Which idea is missing?"
+    options:
+      - "The rate of change: it should drive to where the person will be"
+      - "The arrow: it doesn't know the direction"
+      - "The matrix: it mixes up left and right"
+    correct: 1
+    why: "It finds the right place, but too late. With the speed of the person it can aim ahead."
+  - id: same-sum
+    q: "You move the corner of a trip with two arrows. What stays the same?"
+    options:
+      - "The sum of the two arrows"
+      - "The distance that the robot drives"
+      - "The direction of the first arrow"
+    correct: 1
+    why: "The trip still starts and ends at the same two places. The way in between can be shorter or longer."
+  - id: columns
+    q: "What do the two columns of a matrix that turns tell you?"
+    options:
+      - "Where the robot's ahead and its left point in the room"
+      - "Where the robot is, and where the ball is"
+      - "How far the robot sees, and how fast it turns"
+    correct: 1
+    why: "Everything that the robot sees is so much of its ahead and so much of its left. The matrix says what these two mean in the room."
+  - id: mirrored
+    q: "Your robot turns left whenever it should turn right. Where do you look first?"
+    options:
+      - "For a wrong sign in the matrix, or in the order for the wheels"
+      - "For a spread that is too large"
+      - "For a battery that is almost empty"
+    correct: 1
+    why: "A mirror is a sign. A noisy sensor would make it wrong in both directions, and not always the same one."
+  - id: adding-up
+    q: "A robot knows only the speed of its wheels, and adds up its place from it. What happens on a long trip?"
+    options:
+      - "The mistake grows, because every small error stays in the sum"
+      - "The mistake gets smaller with every step"
+      - "It is exact, as long as it adds up quickly"
+    correct: 1
+    why: "Nothing takes an old error out again. Sooner or later the robot has to look at something in the room to correct its place."
+  - id: three-spreads
+    q: "The sensor says 80 cm, give or take 5 cm. After how many centimetres should the robot stop, so that it almost never touches?"
+    options:
+      - "65 cm"
+      - "75 cm"
+      - "80 cm"
+    correct: 1
+    why: "Leave three times the spread: 80 − 3 × 5 = 65. At 75 cm it would touch about 16 times in 100."
