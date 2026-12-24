@@ -1,0 +1,73 @@
+---
+/** Codec, protocol and player: which ones work together? */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="stream-stack" title="Build your stream" hint="Choose one part from each row. First try to get your camera into a browser with little delay. Then find pairs that can't work, and read why." alt="Three connected parts, codec, transport and player. The connection is green when they work together, yellow with a catch and red when they don't." ratio={2.1}>
+  <Seg k="codec" label="Codec: how it is written" value="h264" options={[['h264', 'H.264'], ['h265', 'H.265'], ['av1', 'AV1'], ['mjpeg', 'MJPEG']]} />
+  <Seg k="way" label="Protocol: how it travels" value="rtsp" options={[['rtsp', 'RTSP and RTP'], ['webrtc', 'WebRTC'], ['srt', 'SRT'], ['hls', 'HLS'], ['http', 'Plain HTTP']]} />
+  <Seg k="player" label="Player: who shows it" value="browser" options={[['browser', 'A web page'], ['app', 'An app, like VLC or GStreamer']]} />
+  <p data-tell aria-live="polite"></p>
+  <Out slot="outs" k="verdict" label="Does it work?" />
+  <Out slot="outs" k="delay" label="Usual delay" />
+</Lab>
+
+<style>
+  p {
+    min-height: 6em;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { box } from '@/lib/robotics/streaming-scene';
+  import { fit, wayDelay, type Codec, type Player, type Way } from '@/lib/robotics/streaming';
+  const names: Record<string, string> = { h264: 'H.264', h265: 'H.265', av1: 'AV1', mjpeg: 'MJPEG', rtsp: 'RTSP', webrtc: 'WebRTC', srt: 'SRT', hls: 'HLS', http: 'HTTP', browser: 'Browser', app: 'App' };
+  let tell: HTMLElement;
+  defineLab(
+    'stream-stack',
+    ({ ctx, w, h, s, t, c, out, text }) => {
+      const result = fit(s.codec as Codec, s.way as Way, s.player as Player);
+      const tone = { good: c.good, careful: c.signal, no: c.bad }[result.verdict];
+      if (tell.textContent !== result.text) tell.textContent = result.text;
+      out('verdict', { good: 'Yes', careful: 'Yes, but …', no: 'No' }[result.verdict], result.verdict === 'careful' ? '' : result.verdict === 'good' ? 'good' : 'bad');
+      out('delay', result.verdict === 'no' ? 'No picture' : wayDelay[s.way as Way]);
+      const small = w < 480;
+      const bw = w * 0.24;
+      const bh = Math.min(120, h * 0.5);
+      const y = h / 2 - bh / 2 + 8;
+      const X = (i: number) => w * 0.05 + i * w * 0.33;
+      for (const i of [0, 1]) {
+        const x = X(i) + bw;
+        ctx.strokeStyle = tone;
+        ctx.lineWidth = 6;
+        // A connection that doesn't work has a gap before the player, or before the protocol for a wrong codec.
+        ctx.setLineDash(result.verdict === 'no' ? [2, 14] : []);
+        ctx.beginPath();
+        ctx.moveTo(x + 6, h / 2 + 8);
+        ctx.lineTo(X(i + 1) - 6, h / 2 + 8);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (result.verdict !== 'no') {
+          const go = (t * 0.6 + i * 0.5) % 1;
+          ctx.fillStyle = c.ink;
+          ctx.beginPath();
+          ctx.arc(x + 8 + go * (X(i + 1) - x - 16), h / 2 + 8, 5, 0, 7);
+          ctx.fill();
+        }
+      }
+      [s.codec!, s.way!, s.player!].forEach((key, i) => {
+        box(ctx, X(i), y, bw, bh, c.surface, 12);
+        ctx.strokeStyle = tone;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        text(names[key]!, X(i) + bw / 2, h / 2 + 8, { align: 'center', base: 'middle', color: c.ink, weight: 700, size: small ? 15 : 22 });
+        text(['written with', 'travels with', 'shown by'][i]!, X(i) + bw / 2, y - 14, { align: 'center', size: small ? 12 : 14 });
+      });
+    },
+    { animate: true, setup: ({ root }) => (tell = root.querySelector('[data-tell]')!) },
+  );
+</script>

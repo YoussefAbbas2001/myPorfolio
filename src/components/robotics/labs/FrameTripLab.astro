@@ -1,0 +1,167 @@
+---
+/** One picture on its way from the lens to the eye, step by step. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="frame-trip" title="Travel with one picture" hint="Move the slider from the lens to the screen, and watch the size and the clock. It is a good live stream: 1280 × 720 at 30 fps with 2.5 Mbit/s." alt="The eight stations of a video picture: light, sensor, encoder, packets, cable, buffer, decoder and screen, with what happens at the chosen one." ratio={1.75}>
+  <Slider k="step" label="Station" min={1} max={8} value={1} />
+  <p data-tell aria-live="polite"></p>
+  <Out slot="outs" k="size" label="Size of the picture" />
+  <Out slot="outs" k="clock" label="Time so far" />
+</Lab>
+
+<style>
+  p {
+    min-height: 7.5em;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { box, cameraView } from '@/lib/robotics/streaming-scene';
+  import { packetize } from '@/lib/robotics/streaming';
+  const bytes = 2.5e6 / 30 / 8;
+  const { count } = packetize(bytes, 1400);
+  /** Name, what happens, size, milliseconds when it is finished. */
+  const steps: [string, string, string, number][] = [
+    ['Light', 'Light from the world falls through the lens. From this moment on, the picture gets old. The clock starts now.', 'Still light', 0],
+    ['Sensor', 'Each pixel collects light, and then the camera reads all of them, row by row. That takes up to one picture time: 33 ms at 30 fps.', '1.4 MB', 33],
+    ['Encoder', 'It compares this picture with the last one and writes down only what is new. 1.4 MB become about 10 KB. It must not wait for later pictures, or your delay starts here.', '10 KB', 43],
+    ['Packets', `A cable carries at most 1500 bytes at once. So the picture is cut into ${count} pieces. Each one gets a number and a time stamp, so the receiver can put them in order.`, `${count} packets`, 44],
+    ['Network', 'Through switches and cables. Short waits are normal, and some packets may get lost. UDP doesn\'t wait for them.', `${count} packets`, 46],
+    ['Jitter buffer', 'Packets arrive unevenly. A small buffer waits until all pieces are there, and gives out one picture every 33 ms.', `${count} packets`, 96],
+    ['Decoder', 'It takes the last picture, moves its blocks and adds the difference. The full picture is back.', '1.4 MB', 104],
+    ['Screen', 'The screen draws the new picture from top to bottom, 60 times per second. Now your eyes see what was true 129 ms ago.', '1.4 MB', 129],
+  ];
+  let tell: HTMLElement;
+  defineLab(
+    'frame-trip',
+    ({ ctx, w, h, n, t, c, out, text }) => {
+      const at = Math.round(n.step!) - 1;
+      const [name, story, size, ms] = steps[at]!;
+      if (tell.textContent !== story) tell.textContent = story;
+      out('size', size);
+      out('clock', `${ms} ms`);
+      const small = w < 480;
+      // The way, with a dot for each station.
+      const pad = small ? 22 : 46;
+      const X = (i: number) => pad + (i / 7) * (w - pad * 2);
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(X(0), 30);
+      ctx.lineTo(X(7), 30);
+      ctx.stroke();
+      ctx.strokeStyle = c.signal;
+      ctx.beginPath();
+      ctx.moveTo(X(0), 30);
+      ctx.lineTo(X(at), 30);
+      ctx.stroke();
+      steps.forEach(([label], i) => {
+        ctx.fillStyle = i <= at ? c.signal : c.line;
+        ctx.beginPath();
+        ctx.arc(X(i), 30, i === at ? 10 : 6, 0, 7);
+        ctx.fill();
+        if (!small) text(label, X(i), 60, { align: 'center', size: 13, color: i === at ? c.ink : c.ink3, weight: i === at ? 700 : 500 });
+      });
+      if (small) text(`${at + 1}. ${name}`, w / 2, 62, { align: 'center', size: 16, color: c.ink, weight: 700 });
+      // The station itself.
+      const top = 82;
+      const H = h - top - 18;
+      const pw = Math.min(H * 1.6, w * 0.42);
+      const ph = pw / 1.6;
+      const my = top + H / 2;
+      const view = { z: 4 };
+      const frame = (x: number, y: number, a: number, b: number) => {
+        cameraView(ctx, x, y, a, b, view);
+        ctx.strokeStyle = c.ink3;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, a, b);
+      };
+      const packet = (x: number, y: number, a: number, i: number, color = c.measure) => {
+        box(ctx, x, y, a, a * 0.62, color, 4);
+        text(String(i + 1), x + a / 2, y + a * 0.33, { align: 'center', base: 'middle', color: c.bg, weight: 700, size: Math.max(11, a * 0.34) });
+      };
+      const left = w * 0.05;
+      const right = w * 0.95 - pw;
+      const pack = Math.min(46, w / 12);
+      if (at === 0) {
+        frame(left, my - ph / 2, pw, ph);
+        ctx.strokeStyle = c.signal;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 5; i++) arrow(ctx, left + pw + 12, my + (i - 2) * ph * 0.2, w * 0.74, my + (i - 2) * 9);
+        ctx.fillStyle = c.measure;
+        ctx.beginPath();
+        ctx.ellipse(w * 0.78, my, 12, ph * 0.3, 0, 0, 7);
+        ctx.fill();
+        box(ctx, w * 0.81, my - ph * 0.32, w * 0.12, ph * 0.64, c.ink2);
+      } else if (at === 1) {
+        // Read row by row.
+        frame(w / 2 - pw / 2, my - ph / 2, pw, ph);
+        const read = (t * 0.45) % 1.15;
+        ctx.fillStyle = c.bg;
+        ctx.globalAlpha = 0.86;
+        ctx.fillRect(w / 2 - pw / 2, my - ph / 2 + Math.min(1, read) * ph, pw, ph * (1 - Math.min(1, read)));
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c.signal;
+        ctx.fillRect(w / 2 - pw / 2 - 8, my - ph / 2 + Math.min(1, read) * ph - 1.5, pw + 16, 3);
+        if (!small) text('921,600 pixels', w / 2 + pw / 2 + 18, my, { base: 'middle' });
+      } else if (at === 2) {
+        frame(left, my - ph / 2, pw, ph);
+        ctx.strokeStyle = c.signal;
+        ctx.lineWidth = 3;
+        arrow(ctx, left + pw + 14, my, w * 0.72, my, 12);
+        const e = Math.max(14, ph * 0.11);
+        box(ctx, w * 0.76, my - e / 2, e * 1.6, e, c.measure, 3);
+        text('10 KB', w * 0.76 + e * 0.8, my + e + 14, { align: 'center', color: c.ink, weight: 700 });
+        text('about 130 times smaller', (left + pw + w * 0.72) / 2 + 7, my - 18, { align: 'center', size: small ? 11.5 : 14 });
+      } else if (at === 3) {
+        for (let i = 0; i < count; i++) packet(w / 2 - (count * pack * 1.18) / 2 + i * pack * 1.18, my - pack * 0.3, pack, i);
+        text('number, time stamp, and up to 1400 bytes of video in each', w / 2, my + pack * 0.8 + 14, { align: 'center', size: small ? 12 : 14 });
+      } else if (at === 4) {
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = pack * 0.95;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.14, my);
+        ctx.lineTo(w * 0.86, my);
+        ctx.stroke();
+        for (let i = 0; i < count; i++) {
+          const go = (t * 0.22 + 1 - i * 0.115) % 1;
+          ctx.globalAlpha = Math.min(1, go * 9, (1 - go) * 9);
+          packet(w * 0.13 + go * w * 0.7, my - pack * 0.31, pack, i);
+        }
+        ctx.globalAlpha = 1;
+        text('camera side', w * 0.13, my - pack, { size: 14 });
+        text('your side', w * 0.87, my - pack, { align: 'right', size: 14 });
+      } else if (at === 5) {
+        const got = Math.floor((t * 5) % (count + 5));
+        for (let i = 0; i < count; i++) {
+          const x = w / 2 - (count * pack * 1.18) / 2 + i * pack * 1.18;
+          ctx.strokeStyle = c.line;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(x, my - pack * 0.31, pack, pack * 0.62, 4);
+          ctx.stroke();
+          if ([0, 1, 3, 2, 4, 6, 5, 7, 8][i]! < got) packet(x, my - pack * 0.31, pack, i);
+        }
+        text(got >= count ? 'All here. Next, please!' : 'Waiting for the rest …', w / 2, my + pack * 0.8 + 14, { align: 'center', color: got >= count ? c.good : c.ink2, weight: 700 });
+      } else if (at === 6) {
+        for (let i = 0; i < count; i++) packet(left + (i % 4) * pack * 1.1, my - pack * 0.75 + Math.floor(i / 4) * pack * 0.8, pack, i);
+        ctx.strokeStyle = c.signal;
+        ctx.lineWidth = 3;
+        arrow(ctx, left + pack * 4.6, my, right - 14, my, 12);
+        frame(right, my - ph / 2, pw, ph);
+      } else {
+        const a = Math.min(H * 1.45, w * 0.7);
+        const b = a / 1.6;
+        box(ctx, w / 2 - a / 2 - 8, my - b / 2 - 14, a + 16, b + 16, c.ink2, 8);
+        box(ctx, w / 2 - a * 0.12, my + b / 2, a * 0.24, 14, c.ink2, 3);
+        frame(w / 2 - a / 2, my - b / 2 - 6, a, b);
+      }
+    },
+    { animate: true, still: 1.7, setup: ({ root }) => (tell = root.querySelector('[data-tell]')!) },
+  );
+</script>

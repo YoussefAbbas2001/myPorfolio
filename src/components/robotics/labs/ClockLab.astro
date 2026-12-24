@@ -1,0 +1,158 @@
+---
+/** A tool for the workbench: a clock for the photo test, and a calculator for the results. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="ms-clock" title="Measure your own stream" hint="Show this clock on a screen, point your camera at it, and put its video next to it. Take ten photos of both. Then type the pairs from the photos." alt="A clock with milliseconds, and below it your measured delays on a line." ratio={1.6} data-clock="">
+  <button type="button" data-full>Show the clock on the full screen</button>
+  <label>
+    <span>One photo per line: the real clock, then the clock in the video</span>
+    <textarea data-pairs rows="6" spellcheck="false" autocomplete="off">3.567 3.441
+5.102 4.969
+8.830 8.702
+11.245 11.080
+14.391 14.262
+17.018 16.881
+20.776 20.655
+23.114 22.989
+26.450 26.198
+29.907 29.779</textarea>
+  </label>
+  <Out slot="outs" k="median" label="Usual (median)" />
+  <Out slot="outs" k="p95" label="95 of 100 are under" />
+  <Out slot="outs" k="worst" label="Worst" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.8rem;
+    padding: 0.4rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  label span {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--r-ink-2);
+  }
+  textarea {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font-family: ui-monospace, monospace;
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  :global([data-clock] canvas:fullscreen) {
+    max-height: none;
+    border-radius: 0;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { onLeave } from '@/lib/robotics/browser';
+  import { ticks } from '@/lib/robotics/plot';
+  import { median, percentile, readPairs } from '@/lib/robotics/streaming';
+  let delays: number[] = [];
+  defineLab(
+    'ms-clock',
+    ({ ctx, w, h, c, out, text }) => {
+      const full = !!document.fullscreenElement;
+      // Black on white is the easiest to read for a camera.
+      const strip = full ? 0 : Math.min(110, h * 0.32);
+      const H = h - strip;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, H);
+      const ms = performance.now();
+      const time = `${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(Math.floor(ms) % 1000).padStart(3, '0')}`;
+      const size = Math.min(H * 0.55, w * 0.235);
+      ctx.font = `800 ${size}px ui-monospace, monospace`;
+      ctx.fillStyle = '#000';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(time, w / 2, H * 0.44);
+      // Ten boxes for the hundredths: still readable when the digits are smeared.
+      const bw = Math.min(w * 0.8, size * 4);
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = Math.floor(ms / 10) % 10 === i ? '#000' : '#ddd';
+        ctx.fillRect(w / 2 - bw / 2 + (i * bw) / 10 + 2, H * 0.84, bw / 10 - 4, H * 0.07);
+      }
+      if (delays.length) {
+        const m = median(delays);
+        const p95 = percentile(delays, 0.95);
+        const worst = Math.max(...delays);
+        out('median', `${Math.round(m)} ms`, m <= 150 ? 'good' : m > 300 ? 'bad' : '');
+        out('p95', `${Math.round(p95)} ms`);
+        out('worst', `${Math.round(worst)} ms`, worst <= 250 ? 'good' : 'bad');
+        if (full) return;
+        const max = Math.max(300, worst * 1.1);
+        const X = (v: number) => 24 + (v / max) * (w - 48);
+        const y = H + strip * 0.42;
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(X(0), y);
+        ctx.lineTo(X(max), y);
+        ctx.stroke();
+        for (const v of ticks(0, max, 4)) text(`${v}${v ? '' : ' ms'}`, X(v), y + 34, { align: 'center', size: 12.5, color: c.ink3 });
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = c.measure;
+        for (const d of delays) {
+          ctx.beginPath();
+          ctx.arc(X(d), y, 7, 0, 7);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c.signal;
+        ctx.fillRect(X(m) - 2, y - 18, 4, 36);
+      } else for (const k of ['median', 'p95', 'worst']) out(k, '…');
+    },
+    {
+      setup: ({ root, canvas, redraw, used }) => {
+        const pairs = root.querySelector<HTMLTextAreaElement>('[data-pairs]')!;
+        const read = () => (delays = readPairs(pairs.value));
+        read();
+        pairs.addEventListener('input', () => {
+          read();
+          used();
+          redraw();
+        });
+        const full = root.querySelector<HTMLElement>('[data-full]')!;
+        // An iPhone can't show a canvas on the full screen.
+        full.hidden = !canvas.requestFullscreen;
+        full.addEventListener('click', () => {
+          used();
+          canvas.requestFullscreen().catch(() => (full.hidden = true));
+        });
+        // The clock is a tool, so it also runs when motion is reduced.
+        let raf = 0;
+        let seen = false;
+        const loop = () => {
+          redraw();
+          if (seen) raf = requestAnimationFrame(loop);
+        };
+        const sight = new IntersectionObserver(([e]) => {
+          cancelAnimationFrame(raf);
+          seen = !!e?.isIntersecting;
+          if (seen) raf = requestAnimationFrame(loop);
+        });
+        sight.observe(canvas);
+        onLeave(() => {
+          seen = false;
+          cancelAnimationFrame(raf);
+          sight.disconnect();
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,170 @@
+checks:
+  - id: fps-delay
+    q: "The counter on the screen says 30 fps, and the motion is smooth. What do you know about the delay?"
+    options:
+      - "Nothing. A smooth video can still be seconds old"
+      - "It is at most 33 ms"
+      - "It is under 150 ms, or the counter would fall"
+    correct: 1
+    why: "The frame rate says how often a new picture comes. It doesn't say how old it is. Only a measurement with a clock tells you."
+  - id: browser-rtsp
+    q: "Your IP camera speaks RTSP, and the driver uses a web page. What do you put in between?"
+    options:
+      - "A media server that turns RTSP into WebRTC"
+      - "Nothing. Every browser plays RTSP"
+      - "A converter to MP4 files"
+    correct: 1
+    why: "Browsers don't know RTSP. A server like MediaMTX takes the H.264 out of RTSP and sends it as WebRTC, without compressing it again."
+  - id: budget
+    q: "iperf3 measures 40 Mbit/s through your cable. Control and sensors need 2. How much may all videos together use?"
+    options:
+      - "About 26 Mbit/s"
+      - "About 38 Mbit/s"
+      - "About 12 Mbit/s"
+    correct: 1
+    why: "40 × 0.7 = 28, minus 2 for control and sensors is 26. The free 30% are for keyframes and other peaks."
+  - id: far-loss
+    q: "Your robot drives 2000 km away. A packet needs 120 ms there and back, your buffer has 60 ms, and 1% is lost. What helps most without more delay?"
+    options:
+      - "Spare packets (FEC)"
+      - "Asking for lost packets again (NACK)"
+      - "Changing to TCP"
+    correct: 1
+    why: "A repeated packet would arrive after 120 ms, too late for a buffer of 60 ms. A spare packet is already there."
+  - id: grows
+    q: "After 1 minute your video is 0.2 s late. After 10 minutes it is 5.6 s late. What do you repair?"
+    options:
+      - "A queue that has no limit"
+      - "The resolution of the camera"
+      - "The keyframe distance"
+    correct: 1
+    why: "A delay that grows evenly is always a queue. Here it grows by 10 ms each second, so the player shows about 29.7 of 30 pictures."
+  - id: switch
+    q: "Keyframes come every 10 seconds, and the player only waits. How long is the screen black after a change of the camera, on average?"
+    options:
+      - "About 5 seconds"
+      - "About 10 seconds"
+      - "About 33 ms"
+    correct: 1
+    why: "You arrive at a random moment between two keyframes, so you wait half of the distance on average, and 10 seconds in the worst case."
+  - id: heat
+    q: "The stream is perfect for 15 minutes, and then the frame rate falls. A restart helps for two minutes. What do you check first?"
+    options:
+      - "The temperature of the computer"
+      - "The bandwidth of the cable"
+      - "The lens"
+    correct: 1
+    why: "A cable doesn't get tired after 15 minutes, but a computer in a closed case gets hot and slows down. After a restart it is still warm, so it happens again soon."
+  - id: where-server
+    q: "Three people want to watch the same camera, and the cable to the robot is weak. Where do you put the media server?"
+    options:
+      - "On your side of the cable, so that the video crosses it once"
+      - "On the robot, so that it sends three copies"
+      - "It makes no difference"
+    correct: 1
+    why: "The robot then sends one copy through the weak cable, and the server makes the other copies on your fast network."
+  - id: frozen
+    q: "The picture shows an empty corridor, and nothing moves. Which number tells you whether it is live?"
+    options:
+      - "The age of the picture"
+      - "The frame rate of the program"
+      - "The resolution"
+    correct: 1
+    why: "A program can draw the same old picture 30 times per second. The age, now minus the time when it was taken, can't lie."
+quiz:
+  - id: words
+    q: "Which of these is a codec?"
+    options:
+      - "H.265"
+      - "RTSP"
+      - "MKV"
+    correct: 1
+    why: "H.265 makes pictures small. RTSP controls a delivery, and MKV is a box for files."
+  - id: mtu
+    q: "How much video should one RTP packet carry on a normal network?"
+    options:
+      - "1200 to 1400 bytes"
+      - "Exactly 1500 bytes"
+      - "One whole picture"
+    correct: 1
+    why: "The limit of 1500 bytes includes the labels. With a little room you also survive a VPN, and the network never has to cut a packet again."
+  - id: smear
+    q: "Wrong blocks move through the picture, and all of them disappear in the same moment. What made them disappear?"
+    options:
+      - "A keyframe"
+      - "The jitter buffer"
+      - "The time stamp of the packet"
+    correct: 1
+    why: "A keyframe is a whole picture that doesn't need the damaged one before it."
+  - id: tcp
+    q: "Why do you avoid TCP for live driving?"
+    options:
+      - "After a loss, all newer pictures wait for the old one"
+      - "It loses more packets than UDP"
+      - "It can't carry H.264"
+    correct: 1
+    why: "TCP guarantees the order. So one missing piece holds back everything behind it, although you would rather have the newest picture."
+  - id: biggest
+    q: "Your stream has 33 ms for the camera, 1367 ms for the encoder, 2 ms for the cable, 50 ms for the buffer and 25 ms for the screen. What do you do first?"
+    options:
+      - "Set the encoder to zero latency"
+      - "Buy a faster switch"
+      - "Remove the jitter buffer"
+    correct: 1
+    why: "The encoder is 93% of the delay. The best switch in the world can save at most 2 ms."
+  - id: jitter
+    q: "On a quiet cable, 99 of 100 packets arrive within 35 ms after the fastest ones. Which jitter buffer do you choose?"
+    options:
+      - "About 40 ms"
+      - "About 1000 ms"
+      - "0 ms"
+    correct: 1
+    why: "40 ms catches nearly all of them. More only adds delay, and with 0 ms almost every small wait becomes a stutter."
+  - id: pile
+    q: "Ten cameras use 60% of the link on average, but once per second everything stumbles. What is the cheapest repair?"
+    options:
+      - "Let the cameras send their keyframes at different moments"
+      - "Lay a new cable"
+      - "Lower the frame rate to 10"
+    correct: 1
+    why: "Ten big pictures at the same moment make a short traffic jam. Spread out, the same bits fit easily."
+  - id: weak
+    q: "The link drops from 10 to 3 Mbit/s, and your camera keeps sending 6. What happens?"
+    options:
+      - "The queue fills, the delay grows, and then packets get lost"
+      - "The picture gets smaller by itself"
+      - "Nothing, because UDP doesn't wait"
+    correct: 1
+    why: "3 of the 6 Mbit find no place each second. They wait in the router until it is full, and then they are thrown away."
+  - id: usb
+    q: "The third USB camera says \"No space left on device\". What is full?"
+    options:
+      - "The USB bus"
+      - "The SD card"
+      - "The memory of the camera"
+    correct: 1
+    why: "Each camera reserves a part of the bus before it starts. Ask it for MJPEG or a smaller size, or use another USB controller."
+  - id: laptop
+    q: "Why doesn't it save anything on the cable when your laptop compresses the video?"
+    options:
+      - "The video has already crossed the cable"
+      - "Laptops can't make H.264"
+      - "The laptop would get too hot"
+    correct: 1
+    why: "Compression only saves space on the way behind it. So compress as early as you can, best in the camera."
+  - id: photo
+    q: "The photo shows 12.480 on the real clock and 12.341 in the video. How late is the video?"
+    options:
+      - "139 ms"
+      - "341 ms"
+      - "24.8 s"
+    correct: 1
+    why: "12.480 − 12.341 = 0.139 seconds. Take ten photos, because each one hits a different moment."
+  - id: order
+    q: "The network shows 2% loss, the decoder shows errors, and the screen shows only 24 fps. Where do you start?"
+    options:
+      - "At the network, the first bad number on the way"
+      - "At the screen, because that is what the driver sees"
+      - "At the decoder, because it has the errors"
+    correct: 1
+    why: "The decoder gets broken data because packets are missing, and the screen gets fewer pictures from the decoder. Repair the loss, and the other two are gone."

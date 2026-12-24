@@ -41,6 +41,24 @@ import FovLab from './labs/FovLab.astro';
 import ShutterLab from './labs/ShutterLab.astro';
 import ExposureLab from './labs/ExposureLab.astro';
 import BandwidthLab from './labs/BandwidthLab.astro';
+import FrameTripLab from './labs/FrameTripLab.astro';
+import StackLab from './labs/StackLab.astro';
+import PacketLab from './labs/PacketLab.astro';
+import TetherLab from './labs/TetherLab.astro';
+import LossLab from './labs/LossLab.astro';
+import LateLab from './labs/LateLab.astro';
+import JitterLab from './labs/JitterLab.astro';
+import PilotLab from './labs/PilotLab.astro';
+import DelayLab from './labs/DelayLab.astro';
+import DriftLab from './labs/DriftLab.astro';
+import SwitchLab from './labs/SwitchLab.astro';
+import AdaptLab from './labs/AdaptLab.astro';
+import ShareLab from './labs/ShareLab.astro';
+import HeatLab from './labs/HeatLab.astro';
+import ClockLab from './labs/ClockLab.astro';
+import StreamDoctorLab from './labs/StreamDoctorLab.astro';
+import ProblemGuideLab from './labs/ProblemGuideLab.astro';
+import StreamMissionsLab from './labs/StreamMissionsLab.astro';
 import LatencyLab from './labs/LatencyLab.astro';
 import WaterLab from './labs/WaterLab.astro';
 import DistortionLab from './labs/DistortionLab.astro';
@@ -104,6 +122,24 @@ export const topicComponents = {
   ExposureLab,
   BandwidthLab,
   LatencyLab,
+  FrameTripLab,
+  StackLab,
+  PacketLab,
+  TetherLab,
+  LossLab,
+  LateLab,
+  JitterLab,
+  PilotLab,
+  DelayLab,
+  DriftLab,
+  SwitchLab,
+  AdaptLab,
+  ShareLab,
+  HeatLab,
+  ClockLab,
+  StreamDoctorLab,
+  ProblemGuideLab,
+  StreamMissionsLab,
   WaterLab,
   DistortionLab,
   StereoLab,
