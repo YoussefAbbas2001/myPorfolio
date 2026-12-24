@@ -1,0 +1,82 @@
+checks:
+  - id: requirement
+    q: "Which line belongs on the order sheet?"
+    options:
+      - "It stops at least 10 cm before a box on the floor"
+      - "It has a laser scanner"
+      - "It is safe for the family"
+    correct: 1
+    why: "You can test it with a box and a ruler. The scanner is a part, and \"safe\" is a wish that nobody can measure."
+  - id: label
+    q: "Each wheel of your robot needs 0.5 kg·cm. Which number do you look for on the label of the motor?"
+    options:
+      - "2 kg·cm or more"
+      - "0.5 kg·cm"
+      - "0.125 kg·cm"
+    correct: 1
+    why: "The label shows the force of a blocked motor. To stay at a quarter of it, you need four times the job: 4 × 0.5 = 2."
+  - id: circle
+    q: "You change to a battery that is 700 g heavier. Which number do you check again first?"
+    options:
+      - "The force that each wheel needs on the ramp"
+      - "The turns a minute of the wheel"
+      - "The range of the distance sensor"
+    correct: 1
+    why: "More weight has to be lifted up the ramp. The speed of the trip hasn't changed, so the wheel still turns 88 times a minute."
+  - id: changed
+    q: "The robot now has to carry a letter instead of tea, and there is no ramp. The old parts list still works. Is it still the right one?"
+    options:
+      - "Maybe not: a cheaper motor may do the job now"
+      - "Yes, a good list stays good"
+      - "No, a new job always needs stronger parts"
+    correct: 1
+    why: "The job got lighter, so the numbers got smaller. Parts that were too weak for the tea can be enough now."
+quiz:
+  - id: order
+    q: "In which order do you design a robot?"
+    options:
+      - "The job, the numbers, the parts"
+      - "The parts, the numbers, the job"
+      - "The numbers, the parts, the job"
+    correct: 1
+    why: "The job gives you the numbers, and the numbers choose the parts. The other way around, you look for a job that your parts can do."
+  - id: testable
+    q: "\"The robot must have a strong battery.\" How do you repair this line?"
+    options:
+      - "\"It drives for 3 hours on one charge\""
+      - "\"It must have a very strong battery\""
+      - "\"It must have a 10 Ah battery\""
+    correct: 1
+    why: "Ask what the battery is for. The hours are the job. How many ampere-hours that takes is a result, and it depends on the other parts."
+  - id: speed
+    q: "The same robot has to be twice as quick: 6 m in 10 seconds. What does the wheel need now?"
+    options:
+      - "About 176 turns a minute, and the same force on the ramp"
+      - "88 turns a minute, and twice the force"
+      - "About 176 turns a minute, and four times the force"
+    correct: 1
+    why: "Twice the speed is twice the turns. The force on the ramp comes from the weight and the slope, and they are the same."
+  - id: wheels
+    q: "You put bigger wheels on the robot. What happens to the job of the motor?"
+    options:
+      - "It turns more slowly, but it must give more force"
+      - "It turns faster and gives less force"
+      - "Nothing changes"
+    correct: 1
+    why: "A bigger wheel rolls further in one turn, so fewer turns are enough. But the floor is further from the axle, so the motor has to push harder."
+  - id: strongest
+    q: "Why does the strongest motor of the shop fail with the tea?"
+    options:
+      - "It turns too slowly for 6 m in 20 seconds"
+      - "It is too weak for the ramp"
+      - "It empties the battery in minutes"
+    correct: 1
+    why: "Its gears trade speed for force. It has far more force than the ramp needs, and only 80 turns a minute where 88 are needed."
+  - id: two-left
+    q: "Two lists of parts pass every must. How do you choose?"
+    options:
+      - "With the things that are nice to have, and you write down why"
+      - "Take the more expensive one, it must be better"
+      - "Add more musts until only one is left"
+    correct: 1
+    why: "Both do the job, so now it may be about weight, price or taste. A reason on paper lets you check your choice later."

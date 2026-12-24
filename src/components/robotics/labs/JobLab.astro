@@ -1,0 +1,117 @@
+---
+/** The job is a point, a motor is an area. Change the job and see which motors still hold it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="job" title="Does the motor fit the job?" hint="The orange dot is the job. Each coloured area is what one motor can do without getting hot. The dot has to be inside." alt="Above, the robot with its cup on a ramp. Below, a chart of turns a minute and turning force, with the comfortable area of three motors and the job as a dot." ratio={1.25} tall>
+  <Slider k="time" label="Time for the 6 m" min={8} max={40} value={20} unit=" s" />
+  <Slider k="mass" label="Robot with its cup" min={0.5} max={5} value={1.4} step={0.1} unit=" kg" digits={1} />
+  <Slider k="slope" label="Ramp: rise on each metre" min={0} max={25} value={8} unit=" cm" />
+  <Slider k="size" label="Size of the wheels" min={40} max={120} value={65} step={5} unit=" mm" />
+  <Out slot="outs" k="rpm" label="The wheel must turn" />
+  <Out slot="outs" k="load" label="Each wheel must give" />
+  <Out slot="outs" k="shop" label="Look for this on the label" />
+  <Out slot="outs" k="fit" label="Motors that fit" />
+</Lab>
+
+<style>
+  :global([data-lab='job'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { comfort, fits, force, motors, rampOf, speedAt, tea, turns, type MotorKey } from '@/lib/robotics/mission';
+  import { drawCarrier, motorColour } from '@/lib/robotics/mission-scene';
+  import { plot } from '@/lib/robotics/plot';
+
+  const kinds = Object.keys(motors) as MotorKey[];
+  defineLab(
+    'job',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const slope = rampOf(n.slope!);
+      const size = n.size! / 1000;
+      const speed = tea.distance / n.time!;
+      const rpm = turns(speed, size);
+      const load = force(n.mass!, slope, size);
+
+      // The robot on its ramp. The angle is the real one.
+      const high = h * 0.32;
+      const angle = Math.atan(slope);
+      const middle = high - 6 - Math.tan(angle) * w * 0.12;
+      const Y = (x: number) => middle - (x - w / 2) * Math.tan(angle);
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      for (const [x, y] of [[0, Y(0)], [w, Y(w)], [w, high + 14], [0, high + 14]] as const) ctx.lineTo(x, Math.min(high + 14, y));
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, high + 14);
+      ctx.clip();
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 2;
+      const gap = 46;
+      ctx.beginPath();
+      for (let x = -((t * speed * 160) % gap); x < w; x += gap) {
+        ctx.moveTo(x, Y(x) + 5);
+        ctx.lineTo(x - 8, Y(x - 8) + 12);
+      }
+      ctx.stroke();
+      drawCarrier(f, w / 2, Y(w / 2), Math.min(120, high * 0.76), { turned: (t * rpm) / 60, tilt: -angle });
+      ctx.restore();
+
+      const top = 2;
+      const chart = plot(f, { box: { x: 0, y: high + 40, w, h: h - high - 44 }, x: [0, 260], y: [0, top], xTicks: [0, 50, 100, 150, 200, 250], yTicks: [0, 0.5, 1, 1.5, 2] });
+      text('kg·cm at each wheel', chart.inner.x, high + 38, { size: 12.5, color: c.ink3 });
+      text('turns a minute', chart.inner.x + chart.inner.w, chart.inner.y + chart.inner.h - 24, { size: 12.5, color: c.ink3, align: 'right' });
+      const holds = kinds.filter((k) => fits(motors[k], rpm, load));
+      // The widest area at the back.
+      for (const k of ['big', 'small', 'yellow'] as const) {
+        const m = motors[k];
+        const reach = m.stall * comfort;
+        const fit = holds.includes(k);
+        ctx.save();
+        ctx.fillStyle = ctx.strokeStyle = motorColour[k];
+        ctx.beginPath();
+        for (const [x, y] of [[0, 0], [0, reach], [speedAt(m, reach), reach], [m.rpm, 0]] as const) ctx.lineTo(chart.X(x), chart.Y(y));
+        ctx.closePath();
+        ctx.globalAlpha = fit ? 0.42 : 0.16;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.lineWidth = fit ? 3 : 1.5;
+        ctx.stroke();
+        ctx.restore();
+        text(m.name, chart.X(4), chart.Y(reach) + (k === 'yellow' ? 16 : 18), { size: w < 460 ? 12.5 : 14, weight: 700, color: c.ink });
+      }
+      // The job. Outside the chart, it sticks to the edge and points out.
+      const out2 = rpm > 260 || load > top;
+      const [x, y] = [chart.X(Math.min(260, rpm)), chart.Y(Math.min(top, load))];
+      ctx.strokeStyle = c.signal;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(x, chart.Y(0));
+      ctx.lineTo(x, y);
+      ctx.lineTo(chart.X(0), y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ff6b1a';
+      ctx.strokeStyle = c.bg;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, 9 + Math.sin(t * 4), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      text(out2 ? 'off the chart' : 'the job', x + (x > w * 0.75 ? -15 : 15), y - 9, { weight: 700, color: c.ink, align: x > w * 0.75 ? 'right' : 'left' });
+
+      out('rpm', `${Math.round(rpm)} a minute`);
+      out('load', `${load.toFixed(2)} kg·cm`);
+      out('shop', `${(load / comfort).toFixed(1)} kg·cm or more`);
+      out('fit', holds.map((k) => motors[k].name).join(', ') || 'None of the three', holds.length ? 'good' : 'bad');
+    },
+    { animate: true },
+  );
+</script>
