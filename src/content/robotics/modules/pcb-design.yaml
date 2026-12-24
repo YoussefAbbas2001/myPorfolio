@@ -5,19 +5,19 @@ part: board
 topics:
   - slug: pcb-overview
     title: "From circuit to board"
-    summary: "What is inside a PCB, and the path from schematic to layout."
+    summary: "Look between the layers of a circuit board: copper, core, solder mask and print. Then follow the path from a schematic to a finished layout."
     videos:
       - title: "PCB overview and circuit design"
         url: https://www.youtube.com/watch?v=iqTiKzZ4MZw
   - slug: altium-fundamentals
     title: "Altium fundamentals"
-    summary: "Libraries, schematic, layout and the output files."
+    summary: "One circuit, two views. Draw the schematic, place and route the board, build your own library parts, and export the files a factory needs."
     videos:
       - title: "Altium fundamentals"
         url: https://www.youtube.com/watch?v=1QZ_tPBW3q8
   - slug: pcb-product-design
     title: "A board as a product"
-    summary: "Connectors, enclosure, testing and making more than one."
+    summary: "A board that works on your desk isn't a product yet. Plan the connectors, the enclosure, the testing, and how to make more than one."
     videos:
       - title: "PCB product design"
         url: https://www.youtube.com/watch?v=38_dWFDqsb4

@@ -5,31 +5,31 @@ part: chip
 topics:
   - slug: intro-to-embedded
     title: "What is an embedded system"
-    summary: "Microcontroller or microprocessor, and what runs on each."
+    summary: "There is a small computer inside your washing machine, your car key and your drone. See what makes it different from a laptop, and which kind a robot needs."
     videos:
       - title: "Intro to embedded"
         url: https://www.youtube.com/watch?v=PtbTTyYZz3Q
   - slug: peripherals
     title: "Microcontroller peripherals"
-    summary: "GPIO, timers, PWM, ADC and interrupts."
+    summary: "The helpers around the processor: GPIO switches things, timers keep time, PWM sets power, the ADC measures, and interrupts react at once."
     videos:
       - title: "Microcontroller peripherals"
         url: https://www.youtube.com/watch?v=onydmZVFaK8
   - slug: arduino
     title: "Arduino basics"
-    summary: "The quickest way from an idea to a moving part."
+    summary: "The quickest way from an idea to a moving part. Wire a board, write a few lines, and make something light up, measure or move."
     videos:
       - title: "Arduino basics"
         url: https://www.youtube.com/watch?v=drTNi3iX98Y
   - slug: stm32
     title: "Understanding the STM32"
-    summary: "Clocks, registers and HAL on a chip used in real products."
+    summary: "Go below the Arduino level on a chip used in real products: how the clock drives everything, what a register bit switches, and what HAL does for you."
     videos:
       - title: "Understanding the STM32 microcontroller"
         url: https://www.youtube.com/watch?v=HVQahO6fuU4
   - slug: communication-protocols
     title: "UART, I2C, SPI and CAN"
-    summary: "How chips talk, and which bus to pick."
+    summary: "Four ways for chips to talk. Compare their wires, speed and distance, and pick the right one for a sensor, a screen or a motor controller."
     videos:
       - title: "Communication protocols"
         url: https://www.youtube.com/watch?v=WcAl59Uy7z8

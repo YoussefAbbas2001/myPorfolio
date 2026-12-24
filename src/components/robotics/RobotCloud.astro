@@ -226,7 +226,8 @@ const { part, zoom = false } = Astro.props;
     };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // The first frame can carry a time from just before `last` was set.
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       clock += dt;
       frame(dt);

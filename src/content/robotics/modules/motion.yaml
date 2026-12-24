@@ -5,7 +5,7 @@ part: arm
 topics:
   - slug: transformations
     title: "Frames and transformations"
-    summary: "Rotation and translation, and why every robot needs a tree of frames."
+    summary: "The camera sees the box, but the arm needs to reach it. Use rotation and translation to carry a position from one frame to the next."
     videos:
       - title: "Transformations, session 1"
         url: https://www.youtube.com/watch?v=u2AJ8TD0Cgs
@@ -13,10 +13,10 @@ topics:
         url: https://www.youtube.com/watch?v=02WbdQnYXkg
   - slug: kinematics
     title: "Kinematics"
-    summary: "From joint angles to gripper position, and back."
+    summary: "Set the joint angles and find where the gripper ends up. Then turn the question around: which angles bring it to the cup?"
   - slug: pid-control
     title: "PID control"
-    summary: "Reach the target quickly, without overshooting it."
+    summary: "Reach the target quickly without shooting past it. See what P, I and D each do to the motion, and how to tune them by looking."
   - slug: localization-and-navigation
     title: "Localization and navigation"
-    summary: "Know where you are on the map, and plan a way through it."
+    summary: "Where am I, and how do I get there? Narrow a cloud of guesses down to one position on the map, then plan a path around the walls."

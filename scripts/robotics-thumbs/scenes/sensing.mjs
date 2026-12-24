@@ -1,0 +1,48 @@
+/** Sensors and signals. */
+import { backdrop, C, circle, crate, curve, fade, floor, group, H, line, many, oval, path, poly, random, range, rect, robot, through, tip, topRobot, W } from '../parts.mjs';
+
+export default {
+  // One robot, four senses: a laser sweep, sound, a tick wheel and a balance organ.
+  'choosing-sensors': () => {
+    const r = random(7);
+    return [
+      backdrop(C.night), floor(334, C.night2),
+      poly([[262, 60], [640, 6], [640, 118]], C.red, { opacity: 0.22 }), line('M262 60L620 34M262 60L620 60M262 60L620 86', C.red, 3), many(9, (i) => circle(616 + (r() - 0.5) * 8, 8 + i * 13, 5, C.red)),
+      robot(230, 356, 0.86, { look: [0.9, 0.2] }), rect(196, 84, 68, 20, 4, C.ink), rect(192, 40, 76, 46, 12, C.slate), rect(192, 54, 76, 14, 0, C.red),
+      crate(560, 350, 116), many(4, (i) => line(`M${326 + i * 42} ${262 - i * 13}A${60 + i * 20} ${60 + i * 20} 0 0 1 ${326 + i * 42} ${300 + i * 13}`, C.sky, 8, { opacity: 1 - i * 0.18 })),
+      circle(100, 286, 62, C.white), many(16, (i) => group(`rotate(${i * 22.5} 100 286)`, rect(94, 228, 12, 26, 3, C.ink))), circle(100, 286, 16, C.ink), line('M34 236A82 82 0 0 1 82 206', C.yellow, 8), tip(88, 204, -10, C.yellow, 13), line('M150 320L174 322', C.white, 5, { 'stroke-dasharray': '1 9' }),
+      line('M86 124V56', C.green, 9), tip(86, 48, -90, C.green, 13), line('M86 124H146', C.red, 9), tip(148, 124, 0, C.red, 13), line('M86 124L46 156', C.sky, 9), tip(43, 158, 142, C.sky, 13), rect(68, 106, 36, 36, 6, C.yellow),
+    ];
+  },
+  // Too few samples of a fast wave draw a slow wave that was never there.
+  signals: () => {
+    const x0 = 24, gap = 74, period = gap / 1.125;
+    const fast = (x) => 200 - 120 * Math.sin(((x - x0) / period) * 2 * Math.PI);
+    const slow = (x) => 200 - 120 * Math.sin(((x - x0) / (gap * 8)) * 2 * Math.PI);
+    return [
+      backdrop(C.ink), fade(0.5, many(9, (i) => rect(x0 + i * gap - 1.5, 40, 3, 320, 0, C.slate))),
+      line(curve(0, 640, fast, 3), C.sky, 7, { opacity: 0.75 }), line(curve(0, 640, slow), C.orange, 13),
+      many(9, (i) => circle(x0 + i * gap, fast(x0 + i * gap), 17, C.yellow, { stroke: C.ink, 'stroke-width': 6 })),
+    ];
+  },
+  // Noise goes in, the robot's filter lets a clean line out.
+  'digital-filters': () => {
+    const r = random(21);
+    const base = (x) => 206 - 56 * Math.sin((x - 20) / 62);
+    return [
+      backdrop(C.yellow), path('M250 0H390V400H250Z', C.amber),
+      line(through(range(33, (i) => [i * 8, base(i * 8) + (r() - 0.5) * 150])), C.red, 8),
+      line(curve(376, 640, base), C.ink, 26), line(curve(376, 640, base), C.white, 13),
+      path('M232 62L300 158V242L232 338Z', C.ink), path('M408 62L340 158V242L408 338Z', C.ink), rect(284, 146, 72, 108, 12, C.ink), circle(320, 200, 74, C.ink), circle(320, 200, 62, C.orange),
+      many(3, (i) => rect(282 + i * 28, 168 + [22, 0, 34][i], 20, 12, 4, C.ink) + line(`M${292 + i * 28} 162V238`, C.ink, 5) + rect(280 + i * 28, 172 + [26, 4, 38][i], 24, 14, 5, C.white)),
+    ];
+  },
+  // Two sensors, each unsure in its own direction. Together they are sure.
+  'sensor-fusion': () => [
+    backdrop(C.deep), fade(0.14, many(11, (i) => rect(i * 62, 0, 2, H, 0, C.white)), many(7, (i) => rect(0, i * 62, W, 2, 0, C.white))),
+    ...[[C.sky, -26, 0], [C.yellow, 30, 1]].map(([color, a]) => group(`rotate(${a} 320 200)`, oval(320, 200, 280, 82, color, { opacity: 0.3 }), oval(320, 200, 206, 58, color, { opacity: 0.4 }), oval(320, 200, 280, 82, 'none', { stroke: color, 'stroke-width': 5, 'stroke-dasharray': '4 14', 'stroke-linecap': 'round' }))),
+    circle(320, 200, 74, C.green), circle(320, 200, 74, 'none', { stroke: C.white, 'stroke-width': 7 }), topRobot(322, 200, 1.12),
+    group('translate(76 316)', circle(0, 0, 42, C.ink), many(3, (i) => line(`M${-14 + i * 12} ${-12 - i * 5}A${14 + i * 7} ${14 + i * 7} 0 0 1 ${-14 + i * 12} ${12 + i * 5}`, C.sky, 6))),
+    group('translate(74 62)', circle(0, 0, 42, C.ink), circle(0, 0, 25, 'none', { stroke: C.yellow, 'stroke-width': 8, 'stroke-dasharray': '9 6.7' }), circle(0, 0, 7, C.yellow)),
+  ],
+};

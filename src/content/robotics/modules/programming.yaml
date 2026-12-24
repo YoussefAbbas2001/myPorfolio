@@ -5,7 +5,7 @@ part: computer
 topics:
   - slug: programming-basics
     title: "Programming basics"
-    summary: "Variables, conditions, loops and functions."
+    summary: "Variables remember, conditions decide, loops repeat, and functions give a name to a job. With these four you can already drive a robot."
     videos:
       - title: "Intro to programming #1"
         url: https://www.youtube.com/watch?v=4tX0ozyJ0Eg
@@ -13,13 +13,13 @@ topics:
         url: https://www.youtube.com/watch?v=CCAbuAWgay8
   - slug: advanced-c
     title: "Pointers, structs and memory in C"
-    summary: "The parts of C that embedded code depends on."
+    summary: "See memory as a row of numbered boxes, and a pointer as the number of one of them. The parts of C that embedded code depends on."
     videos:
       - title: "Advanced C"
         url: https://www.youtube.com/watch?v=aNGNaI2nBCM
   - slug: python
     title: "Python for robotics"
-    summary: "The language, and the libraries you will meet first."
+    summary: "The language most robot code starts in. Learn the basics, then meet the libraries you will use first for numbers, plots and pictures."
     videos:
       - title: "Python basics: part I"
         url: https://www.youtube.com/watch?v=wr5lCj0x0nE
@@ -27,7 +27,7 @@ topics:
         url: https://www.youtube.com/watch?v=9sGY4_wT8R0
   - slug: object-oriented-programming
     title: "Object-oriented programming"
-    summary: "Classes, inheritance, and when not to use them."
+    summary: "Draw the blueprint once, then build as many robots from it as you like. Classes, objects and inheritance, and when not to use them."
     videos:
       - title: "OOP 1"
         url: https://www.youtube.com/watch?v=n3N8nK1Sx5g
@@ -35,19 +35,19 @@ topics:
         url: https://www.youtube.com/watch?v=vfndUZPLfC4
   - slug: debugging
     title: "Debugging with VS Code"
-    summary: "Stop guessing with print: breakpoints, watches and call stacks."
+    summary: "Stop guessing with print. Freeze the program at the suspicious line, look inside every variable, and walk forward until you catch the bug."
     videos:
       - title: "VS Code debugger"
         url: https://www.youtube.com/watch?v=rqfVPZa_udI
   - slug: git-and-github
     title: "Git and GitHub"
-    summary: "Branches, pull requests, and undoing a mistake."
+    summary: "Try an idea on its own branch, bring it back when it works, and undo it when it doesn't. The way a team shares code without breaking it."
     videos:
       - title: "Introduction to Git and GitHub"
         url: https://www.youtube.com/watch?v=AWRzGoo9VrY
   - slug: docker
     title: "Docker"
-    summary: "Make the code run on the robot exactly as it runs on your laptop."
+    summary: "\"It works on my laptop\" isn't enough for a robot. Pack the code with everything it needs, and run the same container on both."
     videos:
       - title: "Docker"
         url: https://www.youtube.com/watch?v=8VnAp0P8Tdk

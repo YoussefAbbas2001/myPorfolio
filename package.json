@@ -18,6 +18,7 @@
     "new:publication": "node scripts/new-entry.mjs publication",
     "new:chapter": "node scripts/new-egx-chapter.mjs",
     "new:topic": "node scripts/new-robotics-topic.mjs",
+    "thumbs": "node scripts/robotics-thumbs/build.mjs",
     "book:cover": "node scripts/book-cover.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
     "admin:analytics": "node scripts/admin-analytics.mjs",

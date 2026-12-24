@@ -2,7 +2,7 @@
 /** The front page of the robotics reference: a robot whose parts are the modules, then every topic with a filter. */
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import RobotCloud from '@/components/robotics/RobotCloud.astro';
-import TopicLine from '@/components/robotics/TopicLine.astro';
+import TopicCard from '@/components/robotics/TopicCard.astro';
 import { url } from '@/utils';
 import { getReference, roboticsPath } from '@/utils/robotics';
 
@@ -56,7 +56,7 @@ const status = (m: (typeof modules)[number]) => {
             <h3><a href={url(roboticsPath(m.slug))}>{m.title}</a></h3>
             <p>{m.summary}</p>
           </div>
-          <ul class="cards">{m.topics.map((t) => <TopicLine topic={t} />)}</ul>
+          <ul class="cards" data-count={m.topics.length}>{m.topics.map((t) => <TopicCard topic={t} />)}</ul>
         </section>
       ))
     }
@@ -214,15 +214,15 @@ const status = (m: (typeof modules)[number]) => {
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
-  .mod p {
+  .mod > div > p {
     margin: 0.5rem auto 0;
     max-width: 40rem;
     color: var(--r-ink-2);
     line-height: 1.5;
+    text-wrap: balance;
   }
   .mod ul {
-    --gap: 2.5rem;
-    --row-gap: 1.6rem;
+    --gap: 1.6rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -235,6 +235,17 @@ const status = (m: (typeof modules)[number]) => {
   @media (min-width: 1000px) {
     .mod ul {
       --cols: 3;
+    }
+  }
+  /* Four cards fill one row, instead of leaving one alone under three. */
+  @media (min-width: 1240px) {
+    .mod ul[data-count='4'] {
+      --cols: 4;
+    }
+  }
+  @media (min-width: 1700px) {
+    .mod ul {
+      --cols: 4;
     }
   }
   [hidden] {

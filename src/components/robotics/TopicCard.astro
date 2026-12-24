@@ -1,0 +1,174 @@
+---
+/**
+ * One topic as a card: its picture, its name and what it is about.
+ * The whole card opens the text of a written topic, or the video of a planned one. A topic with neither is only announced.
+ */
+import Icon from '@/components/Icon.astro';
+import type { OutlineTopic } from '@/lib/robotics/outline';
+import { url } from '@/utils';
+import { roboticsPath } from '@/utils/robotics';
+import { topicThumb } from './thumbs';
+interface Props {
+  topic: OutlineTopic;
+  /** The heading level that follows the heading above the cards. */
+  heading?: 'h2' | 'h4';
+}
+const { topic, heading: Heading = 'h4' } = Astro.props;
+const [video] = topic.videos;
+const outside = { target: '_blank', rel: 'noopener' };
+const link = topic.written ? { href: url(roboticsPath(topic.slug)) } : video ? { href: video.url, ...outside } : undefined;
+---
+
+<li class="tc" data-search={`${topic.title} ${topic.summary} ${topic.videos.map((v) => v.title).join(' ')}`.toLowerCase()} data-topic-card={topic.slug}>
+  <div class="tc__pic">
+    <img src={topicThumb(topic.slug)} alt="" width="640" height="400" loading="lazy" decoding="async" />
+  </div>
+  <div class="tc__text">
+    <Heading class="tc__name">{link ? <a class="tc__link" {...link}>{topic.title}</a> : topic.title}</Heading>
+    <p>{topic.summary}</p>
+    <div class="tc__foot">
+      {topic.written && <span class="tc__read">Read, {topic.minutes} min</span>}
+      {
+        topic.written && (
+          <span class="tc__done" hidden>
+            <Icon name="check" size={18} /> Done
+          </span>
+        )
+      }
+      {
+        topic.videos.map((v, i) => (
+          <a class="tc__video" href={v.url} {...outside} title={v.title}>
+            <Icon name="play" size={18} /> {topic.videos.length > 1 ? `Watch part ${i + 1}` : 'Watch the session'}
+          </a>
+        ))
+      }
+      {!link && <span class="tc__later">Planned</span>}
+    </div>
+  </div>
+</li>
+
+<style>
+  .tc {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1.5px solid var(--r-line);
+    border-radius: 1rem;
+    background: var(--r-surface);
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .tc[hidden] {
+    display: none;
+  }
+  .tc__pic {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .tc__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 1.15rem 1.3rem 1.25rem;
+  }
+  .tc__name {
+    margin: 0;
+    font-family: var(--r-display);
+    font-stretch: 108%;
+    font-size: 1.2rem;
+    font-weight: 660;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .tc__link {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The link covers the card, so all of it can be clicked. */
+  .tc__link::after {
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+    content: '';
+  }
+  .tc__link:focus-visible {
+    outline: none;
+  }
+  .tc:has(.tc__link:focus-visible) {
+    outline: 3px solid var(--r-signal);
+    outline-offset: 3px;
+  }
+  p {
+    margin: 0.55rem 0 1rem;
+    color: var(--r-ink-2);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .tc__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem 1.2rem;
+    margin-top: auto;
+  }
+  .tc__read {
+    color: var(--r-signal);
+    font-weight: 700;
+  }
+  .tc__done,
+  .tc__video {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .tc__done {
+    color: var(--r-good);
+  }
+  .tc__done[hidden] {
+    display: none;
+  }
+  .tc__video {
+    position: relative;
+    z-index: 1;
+    color: var(--r-measure);
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+  .tc__video:hover {
+    text-decoration: underline;
+  }
+  .tc__later {
+    color: var(--r-ink-3);
+  }
+  .tc:has(.tc__link):hover {
+    border-color: var(--r-signal);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    img {
+      transition: transform 0.35s ease-out;
+    }
+    .tc:has(.tc__link):hover img {
+      transform: scale(1.035);
+    }
+  }
+</style>
+
+<script>
+  import { doneTopics, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() => {
+    const done = doneTopics();
+    document.querySelectorAll<HTMLElement>('[data-topic-card]').forEach((card) => {
+      const tick = card.querySelector<HTMLElement>('.tc__done');
+      if (tick) tick.hidden = !done.includes(card.dataset.topicCard!);
+    });
+  });
+</script>

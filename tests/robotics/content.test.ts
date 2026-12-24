@@ -43,3 +43,11 @@ test('/admin offers exactly the robot parts that the code knows', () => {
   const part = modules.fields.find((f: { name: string }) => f.name === 'part');
   assert.deepEqual(part.options.map((o: { value: string }) => o.value), [...robotParts]);
 });
+
+test('the picture of every card belongs to a topic, and no topic has two', () => {
+  const pictures = readdirSync(new URL('thumbs/', base)).map((f) => f.replace(/\.\w+$/, ''));
+  assert.ok(pictures.includes('_default'), 'a topic without a picture needs _default.svg');
+  assert.equal(new Set(pictures).size, pictures.length, 'a topic has two pictures');
+  const listed = readdirSync(new URL('modules/', base)).flatMap((f) => (parse(read(`modules/${f}`)) as { topics: { slug: string }[] }).topics.map((t) => t.slug));
+  assert.deepEqual(pictures.filter((p) => p !== '_default' && !listed.includes(p)), []);
+});

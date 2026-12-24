@@ -5,17 +5,17 @@ part: lidar
 topics:
   - slug: choosing-sensors
     title: "Choosing sensors"
-    summary: "Encoders, IMUs, distance sensors and LiDAR: what each one really measures."
+    summary: "Encoders count turns, IMUs feel motion, ultrasonic sensors listen for echoes and LiDAR sweeps a laser. See what each one really measures, and where it fails."
     videos:
       - title: "Sensors"
         url: https://www.youtube.com/watch?v=DKQU64hH3yQ
   - slug: signals
     title: "Signals and sampling"
-    summary: "Frequency, sampling rate and aliasing."
+    summary: "Sample a fast signal too slowly and you will see a slow one that was never there. Frequency, sampling rate and aliasing, in pictures."
     videos:
       - title: "Intro to signals"
         url: https://www.youtube.com/watch?v=vKmaV_dVF_w
   - slug: digital-filters
   - slug: sensor-fusion
     title: "Sensor fusion"
-    summary: "Combine sensors that are each wrong in a different way."
+    summary: "Every sensor is wrong in its own way. Combine two of them, and the robot can know its position better than either one could tell it."
