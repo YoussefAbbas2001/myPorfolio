@@ -1,0 +1,86 @@
+---
+/** Which frame needs which, what it costs, and what breaks when one is lost. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="gop" title="Lose one picture" hint="Tap any bar to lose that picture. Then change the two sliders, and lose the same one again." alt="24 frames as bars of different height, with the frames that break in red." ratio={1.75}>
+  <Slider k="gop" label="An I-frame every" min={1} max={24} value={12} unit=" pictures" />
+  <Slider k="b" label="B-frames between two others" min={0} max={3} value={0} />
+  <Out slot="outs" k="size" label="Average size" />
+  <Out slot="outs" k="wait" label="The encoder waits" />
+  <Out slot="outs" k="broken" label="Pictures that break" />
+</Lab>
+
+<script>
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { damaged, gopFrames } from '@/lib/robotics/compression';
+  import { frameSize } from '@/lib/robotics/compression-data';
+  const count = 24;
+  let lost = 5;
+  let size = { left: 0, bar: 1 };
+  defineLab(
+    'gop',
+    ({ ctx, w, h, n, c, out, text }) => {
+      const b = Math.round(n.b!);
+      const frames = gopFrames(count, Math.round(n.gop!), b);
+      const bad = damaged(frames, lost);
+      const [left, base, top] = [14, h - 58, 70];
+      const bar = (w - 2 * left) / count;
+      size = { left, bar };
+      const colour = { I: c.signal, P: c.measure, B: c.good };
+      const X = (i: number) => left + (i + 0.5) * bar;
+      const high = (i: number) => ((base - top) * frameSize[frames[i]!.type]) / frameSize.I;
+      frames.forEach((f, i) => {
+        const y = base - high(i);
+        ctx.globalAlpha = bad.has(i) ? 0.28 : 1;
+        ctx.fillStyle = bad.has(i) ? c.bad : colour[f.type];
+        ctx.beginPath();
+        ctx.roundRect(X(i) - bar * 0.4, y, bar * 0.8, high(i), 3);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        if (bad.has(i)) {
+          ctx.strokeStyle = c.bad;
+          ctx.lineWidth = i === lost ? 3 : 1.5;
+          ctx.setLineDash(i === lost ? [] : [3, 3]);
+          ctx.beginPath();
+          ctx.roundRect(X(i) - bar * 0.4, y, bar * 0.8, high(i), 3);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        text(f.type, X(i), base + 18, { align: 'center', weight: 700, color: colour[f.type], size: bar < 16 ? 12 : 15 });
+        text(String(f.order + 1), X(i), base + 40, { align: 'center', size: bar < 16 ? 9.5 : 12.5, color: c.ink3 });
+      });
+      // What the lost picture was made of.
+      ctx.strokeStyle = c.ink2;
+      ctx.lineWidth = 2;
+      frames[lost]!.needs.forEach((from) => {
+        const y = base - Math.max(high(lost), high(from)) - 12;
+        ctx.beginPath();
+        ctx.moveTo(X(lost), base - high(lost) - 4);
+        ctx.lineTo(X(lost), y);
+        ctx.lineTo(X(from), y);
+        ctx.stroke();
+        arrow(ctx, X(from), y, X(from), base - high(from) - 3, 6);
+      });
+      text(frames[lost]!.needs.length ? `Picture ${lost + 1} is lost. It ${w < 480 ? 'needed' : 'was built from'} the one${frames[lost]!.needs.length > 1 ? 's' : ''} at the arrow${frames[lost]!.needs.length > 1 ? 's' : ''}.` : `Picture ${lost + 1} is lost. It stood alone.`, left, 22, { size: w < 480 ? 13 : 15, color: c.ink, weight: 600 });
+      text('Below the letters: their order in the file', w - left, h - 3, { align: 'right', size: 12, color: c.ink3 });
+      const mean = frames.reduce((s, f) => s + frameSize[f.type], 0) / count;
+      out('size', `${Math.round((100 * mean) / frameSize.I)}% of an I-frame`);
+      out('wait', b ? `${b} picture${b > 1 ? 's' : ''}, ${Math.round((b * 1000) / 30)} ms` : 'Not at all', b ? 'bad' : 'good');
+      out('broken', `${bad.size} of ${count}`, bad.size > 6 ? 'bad' : '');
+    },
+    {
+      setup: ({ canvas, redraw, used }) => {
+        canvas.style.cursor = 'pointer';
+        canvas.addEventListener('click', (e) => {
+          const x = e.clientX - canvas.getBoundingClientRect().left;
+          lost = Math.max(0, Math.min(count - 1, Math.floor((x - size.left) / size.bar)));
+          used();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

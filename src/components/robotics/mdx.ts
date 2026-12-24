@@ -65,6 +65,25 @@ import StreamDoctorLab from './labs/StreamDoctorLab.astro';
 import ProblemGuideLab from './labs/ProblemGuideLab.astro';
 import StreamMissionsLab from './labs/StreamMissionsLab.astro';
 import LatencyLab from './labs/LatencyLab.astro';
+import BitsLab from './labs/BitsLab.astro';
+import ChromaLab from './labs/ChromaLab.astro';
+import IntraLab from './labs/IntraLab.astro';
+import WavesLab from './labs/WavesLab.astro';
+import PackLab from './labs/PackLab.astro';
+import MotionLab from './labs/MotionLab.astro';
+import GopLab from './labs/GopLab.astro';
+import TinyEncoderLab from './labs/TinyEncoderLab.astro';
+import StormLab from './labs/StormLab.astro';
+import KnobsLab from './labs/KnobsLab.astro';
+import MetricLab from './labs/MetricLab.astro';
+import BlindLab from './labs/BlindLab.astro';
+import CurvesLab from './labs/CurvesLab.astro';
+import CodecPickLab from './labs/CodecPickLab.astro';
+import EngineLab from './labs/EngineLab.astro';
+import LadderLab from './labs/LadderLab.astro';
+import PlayLab from './labs/PlayLab.astro';
+import CornersLab from './labs/CornersLab.astro';
+import DefectLab from './labs/DefectLab.astro';
 import WaterLab from './labs/WaterLab.astro';
 import DistortionLab from './labs/DistortionLab.astro';
 import StereoLab from './labs/StereoLab.astro';
@@ -132,6 +151,25 @@ export const topicComponents = {
   ExposureLab,
   BandwidthLab,
   LatencyLab,
+  BitsLab,
+  ChromaLab,
+  IntraLab,
+  WavesLab,
+  PackLab,
+  MotionLab,
+  GopLab,
+  TinyEncoderLab,
+  StormLab,
+  KnobsLab,
+  MetricLab,
+  BlindLab,
+  CurvesLab,
+  CodecPickLab,
+  EngineLab,
+  LadderLab,
+  PlayLab,
+  CornersLab,
+  DefectLab,
   FrameTripLab,
   StackLab,
   PacketLab,

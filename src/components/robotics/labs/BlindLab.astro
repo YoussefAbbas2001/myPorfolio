@@ -1,0 +1,122 @@
+---
+/** Rank five encodes by eye, then see their sizes. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const names = ['A', 'B', 'C', 'D', 'E'];
+---
+
+<Lab id="blind" title="Trust your eyes" hint="The same picture, packed five times. Tap the letters from the best to the worst. Then see what each one costs." alt="Five versions of the same picture with the letters A to E." ratio={1.5} tall>
+  <div class="bl" role="group" aria-label="From best to worst">
+    {names.map((n, i) => <button type="button" value={i}>{n}</button>)}
+  </div>
+  <button type="button" class="bl__again">Shuffle, and try another part</button>
+  <Out slot="outs" k="order" label="Your order" />
+  <Out slot="outs" k="score" label="Pairs you got right" />
+</Lab>
+
+<style>
+  .bl {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+  button {
+    min-height: 3rem;
+    border: 2px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-signal);
+  }
+  button:disabled {
+    background: var(--r-raised);
+    color: var(--r-ink-3);
+    cursor: default;
+  }
+  .bl__again {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  :global([data-lab='blind'] dd) {
+    min-height: 1.3em;
+  }
+</style>
+
+<script>
+  import { shuffle } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { encodeFrame, ssim, type Picture } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { bytes, enlarge, reshape, tag } from '@/lib/robotics/compression-draw';
+  const [W, H] = [640, 352];
+  const parts = [{ x: 50, y: 30, w: 240, h: 160 }, { x: 390, y: 90, w: 240, h: 160 }, { x: 60, y: 200, w: 225, h: 150 }];
+  const steps = [24, 32, 36, 40, 45];
+  let round = 0;
+  let order: number[] = [];
+  let shown: { qp: number; bits: number; ssim: number; view: ReturnType<typeof screen> }[] = [];
+  let pic: Picture | undefined;
+  function deal(): void {
+    pic ??= camera(W, H)({ t: 0.3 });
+    order = [];
+    shown = shuffle(steps).map((qp) => {
+      const e = encodeFrame(pic!, undefined, { qp, inter: false, motion: false, intra: true, deblock: true });
+      const view = screen();
+      view.show(e.decoded);
+      return { qp, bits: e.bits, ssim: ssim(pic!.y, e.decoded.y), view };
+    });
+  }
+  defineLab(
+    'blind',
+    (f) => {
+      if (!shown.length) return;
+      const { w, h, c, ctx, out, text } = f;
+      const cols = w < 520 ? 2 : 3;
+      const rows = Math.ceil(5 / cols);
+      const part = parts[round % parts.length]!;
+      const over = order.length === 5;
+      const right = [...shown.keys()].sort((a, b) => shown[a]!.qp - shown[b]!.qp);
+      shown.forEach((v, i) => {
+        const b = { x: (i % cols) * (w / cols) + 5, y: Math.floor(i / cols) * (h / rows) + 5, w: w / cols - 10, h: h / rows - 10 };
+        enlarge(f, v.view.el, reshape(part, b.w / b.h, W, H), b, true);
+        tag(f, 'ABCDE'[i]!, b.x + 6, b.y + 6, 'left', 16);
+        const at = order.indexOf(i);
+        if (at >= 0) tag(f, `${at + 1}`, b.x + b.w - 6, b.y + 6, 'right', 16);
+        if (over) tag(f, `${bytes(v.bits)}, SSIM ${v.ssim.toFixed(2)}`, b.x + 6, b.y + b.h - 30, 'left', cols === 2 ? 12 : 14);
+      });
+      const [x, y] = [((cols - 0.5) * w) / cols, (rows - 0.5) * (h / rows)];
+      const lines = over ? ['The real order:', right.map((i) => 'ABCDE'[i]).join('  ')] : ['Best first.', `${5 - order.length} to go`];
+      lines.forEach((l, i) => text(l, x, y - 8 + i * 28, { align: 'center', size: i && over ? 21 : 16, weight: 700, color: i ? c.signal : c.ink }));
+      ctx.globalAlpha = 1;
+      let good = 0;
+      order.forEach((a, i) => order.slice(i + 1).forEach((b) => (good += Number(shown[a]!.qp < shown[b]!.qp))));
+      out('order', order.length ? order.map((i) => 'ABCDE'[i]).join(' ') : 'Tap a letter');
+      out('score', over ? `${good} of 10` : '…', over ? (good > 8 ? 'good' : 'bad') : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const letters = [...root.querySelectorAll<HTMLButtonElement>('.bl button')];
+        deal();
+        letters.forEach((b, i) =>
+          b.addEventListener('click', () => {
+            order.push(i);
+            b.disabled = true;
+            used();
+            redraw();
+          }),
+        );
+        root.querySelector('.bl__again')!.addEventListener('click', () => {
+          round++;
+          deal();
+          letters.forEach((b) => (b.disabled = false));
+          redraw();
+        });
+        redraw();
+      },
+    },
+  );
+</script>

@@ -1,0 +1,118 @@
+---
+/** Nine ways to guess a 4 × 4 block from the pixels around it. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="intra" title="Guess the block from its neighbours" hint="Drag the small square over the picture. Watch which of the nine guesses wins on a wall, on an edge and on text." alt="A picture with a small block chosen in it, and nine guesses for that block with their errors." ratio={1.75} tall>
+  <Seg k="spot" label="Jump to" value="edge" options={[['wall', 'Wall'], ['edge', 'Edge'], ['line', 'Slanted wire'], ['leaf', 'Small print']]} />
+  <Out slot="outs" k="mode" label="Best guess" />
+  <Out slot="outs" k="left" label="Left to correct, per pixel" />
+  <Out slot="outs" k="without" label="Without a guess" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { guess4, intraModes, sad, toYcc, type Plane } from '@/lib/robotics/compression';
+  import { drawShot } from '@/lib/robotics/compression-scene';
+  import { enlarge, fit, greyOf, panes } from '@/lib/robotics/compression-draw';
+  import type { Box } from '@/lib/robotics/plot';
+  import { dragging } from '@/lib/robotics/maths-scene';
+  /** The scene at 320 × 180, where one block covers something you can recognise. */
+  const [W, H] = [320, 180];
+  const spots: Record<string, [number, number]> = { wall: [10, 40], edge: [30, 32], line: [165, 40], leaf: [60, 66] };
+  const pic = document.createElement('canvas');
+  let y: Plane | undefined;
+  let at: [number, number] = spots.edge!;
+  let shown: Box = { x: 0, y: 0, w: 1, h: 1 };
+  defineLab(
+    'intra',
+    (f) => {
+      if (!y) return;
+      const { ctx, w, h, c, out, text } = f;
+      const [a, b] = panes(w, h, 2) as [Box, Box];
+      if (w < 520) [a.h, b.y, b.h] = [h * 0.24, h * 0.29, h * 0.7];
+      const px = (i: number, j: number) => y!.d[Math.max(0, Math.min(H - 1, j)) * W + Math.max(0, Math.min(W - 1, i))]!;
+      const [bx, by] = at;
+      const up = Array.from({ length: 8 }, (_, i) => px(bx + i, by - 1));
+      const side = Array.from({ length: 4 }, (_, i) => px(bx - 1, by + i));
+      const corner = px(bx - 1, by - 1);
+      const real = Array.from({ length: 16 }, (_, i) => px(bx + (i % 4), by + (i >> 2)));
+
+      // The picture, and the block with its neighbours enlarged below it.
+      const wide = w >= 520;
+      const top = wide ? { ...a, h: a.h * 0.56 } : { ...a, w: a.w * 0.6 };
+      shown = fit(top, W / H);
+      if (wide) shown.y = a.y;
+      enlarge(f, pic, { x: 0, y: 0, w: W, h: H }, shown, true);
+      const k = shown.w / W;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#fff';
+      ctx.strokeRect(shown.x + bx * k - 5, shown.y + by * k - 5, 4 * k + 10, 4 * k + 10);
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(shown.x + bx * k - 5, shown.y + by * k - 5, 4 * k + 10, 4 * k + 10);
+      const zoom = fit(wide ? { x: a.x, y: shown.y + shown.h + 14, w: a.w, h: a.y + a.h - shown.y - shown.h - 14 } : { x: a.x + a.w * 0.63, y: a.y, w: a.w * 0.37, h: a.h }, 9 / 5.4);
+      const s = zoom.w / 9;
+      const cell = (i: number, j: number, v: number) => {
+        ctx.fillStyle = greyOf(v);
+        ctx.fillRect(zoom.x + (i + 1) * s, zoom.y + (j + 1) * s, s - 1, s - 1);
+      };
+      cell(-1, -1, corner);
+      up.forEach((v, i) => cell(i, -1, v));
+      side.forEach((v, j) => cell(-1, j, v));
+      real.forEach((v, i) => cell(i % 4, i >> 2, v));
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(zoom.x + s - 1, zoom.y + s - 1, 4 * s + 1, 4 * s + 1);
+      if (wide) {
+        text('Known: the row', zoom.x + 5.3 * s, zoom.y + 1.7 * s, { size: 13 });
+        text('above, and the', zoom.x + 5.3 * s, zoom.y + 1.7 * s + 17, { size: 13 });
+        text('left column', zoom.x + 5.3 * s, zoom.y + 1.7 * s + 34, { size: 13 });
+        text('Guess: orange', zoom.x + 5.3 * s, zoom.y + 1.7 * s + 58, { size: 13, color: c.signal, weight: 650 });
+      }
+
+      const guesses = intraModes.map((_, m) => guess4(m, up, side, corner));
+      const errors = guesses.map((g) => sad(g, real) / 16);
+      const best = errors.indexOf(Math.min(...errors));
+      const [gw, gh] = [b.w / 3, b.h / 3];
+      guesses.forEach((g, m) => {
+        const [x, yy] = [b.x + (m % 3) * gw, b.y + Math.floor(m / 3) * gh];
+        const q = Math.min(gw - 20, gh - 48) / 4;
+        const left = x + (gw - 4 * q) / 2;
+        g.forEach((v, i) => {
+          ctx.fillStyle = greyOf(v);
+          ctx.fillRect(left + (i % 4) * q, yy + 6 + (i >> 2) * q, q - 0.5, q - 0.5);
+        });
+        if (m === best) {
+          ctx.strokeStyle = c.good;
+          ctx.lineWidth = 4;
+          ctx.strokeRect(left - 3, yy + 3, 4 * q + 6, 4 * q + 6);
+        }
+        text(intraModes[m]!, x + gw / 2, yy + 4 * q + 23, { align: 'center', size: gw < 130 ? 11.5 : 13, color: m === best ? c.good : c.ink2, weight: m === best ? 700 : 500 });
+        text(`off by ${errors[m]!.toFixed(1)}`, x + gw / 2, yy + 4 * q + 39, { align: 'center', size: 12, color: m === best ? c.good : c.ink3 });
+      });
+      const mid = sad(real, new Array(16).fill(128)) / 16;
+      out('mode', intraModes[best]!);
+      out('left', `±${errors[best]!.toFixed(1)}`, 'good');
+      out('without', `±${mid.toFixed(0)}`);
+    },
+    {
+      setup: ({ root, canvas, redraw, used }) => {
+        [pic.width, pic.height] = [W, H];
+        const c = pic.getContext('2d')!;
+        drawShot(c, W, H, { t: 0.4 });
+        y = toYcc(c.getImageData(0, 0, W, H).data, W, H).y;
+        const move = (mx: number, my: number) => {
+          const snap = (v: number, max: number) => Math.max(4, Math.min(max - 8, Math.round(v / 2) * 2));
+          at = [snap(((mx - shown.x) / shown.w) * W - 2, W), snap(((my - shown.y) / shown.h) * H - 2, H)];
+          used();
+          redraw();
+        };
+        dragging(canvas, (x, yy) => x >= shown.x && x <= shown.x + shown.w && yy >= shown.y && yy <= shown.y + shown.h, move);
+        root.addEventListener('choice', (e) => (at = spots[(e as CustomEvent).detail.value]!));
+      },
+    },
+  );
+</script>

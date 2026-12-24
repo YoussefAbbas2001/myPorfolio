@@ -1,0 +1,101 @@
+---
+/** Four kinds of damage with exactly the same PSNR. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="metric" title="The same score, four different pictures" hint="Leave the slider alone and switch between the four. PSNR says that they are equally good." alt="The original picture and a damaged one." ratio={1.75} tall>
+  <Seg k="damage" label="What went wrong" value="bright" options={[['bright', 'Too bright'], ['noise', 'Noise'], ['blur', 'Blur'], ['blocks', 'Compression']]} />
+  <Slider k="target" label="All of them have a PSNR of" min={20} max={36} value={25} unit=" dB" />
+  <Out slot="outs" k="psnr" label="PSNR" />
+  <Out slot="outs" k="ssim" label="SSIM" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { encodeFrame, plane, psnr, ssim, type Picture, type Plane } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { enlarge, panes, reshape, tag } from '@/lib/robotics/compression-draw';
+  import { random } from '@/lib/robotics/filters';
+  import { latest } from '@/lib/robotics/plot';
+  const [W, H] = [320, 176];
+  const part = { x: 26, y: 12, w: 190, h: 130 };
+  const [left, right] = [screen(), screen()];
+  const done = latest<Picture>();
+  let pic: Picture | undefined;
+  let hiss: Float32Array | undefined;
+  const change = (p: Plane, f: (v: number, i: number) => number): Plane => ({ ...p, d: p.d.map((v, i) => Math.max(0, Math.min(255, f(v, i)))) });
+  /** Three times a running average, both ways: a soft blur. */
+  function blur(p: Plane, r: number): Plane {
+    let d = p.d;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const [along, across, step, jump] of [[p.w, p.h, 1, p.w], [p.h, p.w, p.w, 1]] as const) {
+        const next = new Float32Array(d.length);
+        for (let j = 0; j < across; j++) {
+          for (let i = 0; i < along; i++) {
+            let [sum, n] = [0, 0];
+            for (let k = Math.max(0, i - r); k <= Math.min(along - 1, i + r); k++, n++) sum += d[j * jump + k * step]!;
+            next[j * jump + i * step] = sum / n;
+          }
+        }
+        d = next;
+      }
+    }
+    return { ...p, d };
+  }
+  /** Find the strength that gives this PSNR, by halving. */
+  function reach(target: number, high: number, make: (u: number) => Picture, rounds = 14): Picture {
+    let [a, b] = [0, high];
+    let best = make(b);
+    for (let i = 0; i < rounds; i++) {
+      const u = (a + b) / 2;
+      best = make(u);
+      if (psnr(pic!.y, best.y) > target) a = u;
+      else b = u;
+    }
+    return best;
+  }
+  function damage(kind: string, target: number): Picture {
+    const p = pic!;
+    if (kind === 'bright') return reach(target, 80, (u) => ({ ...p, y: change(p.y, (v) => v + u) }));
+    if (kind === 'noise') return reach(target, 80, (u) => ({ ...p, y: change(p.y, (v, i) => v + u * hiss![i]!) }));
+    if (kind === 'blocks') return reach(target, 60, (u) => encodeFrame(p, undefined, { qp: u, inter: false, motion: false, intra: true, deblock: false }).decoded, 8);
+    const soft = [1, 2, 3, 5, 8, 14].map((r) => blur(p.y, r));
+    const at = Math.max(0, soft.findIndex((s) => psnr(p.y, s) <= target));
+    const [a, b] = [at ? soft[at - 1]! : p.y, soft[at]!];
+    const colour = (c: Plane) => blur(c, 1 + at);
+    return reach(target, 1, (u) => ({ y: { ...a, d: a.d.map((v, i) => v * (1 - u) + b.d[i]! * u) }, cb: colour(p.cb), cr: colour(p.cr) }));
+  }
+  defineLab(
+    'metric',
+    (f) => {
+      if (!pic) return;
+      const { w, h, n, s, out } = f;
+      const bad = done(`${s.damage} ${n.target}`, () => {
+        const d = damage(s.damage!, n.target!);
+        right.show(d);
+        return d;
+      });
+      const boxes = panes(w, h, 2);
+      const from = reshape(part, boxes[0]!.w / boxes[0]!.h, W, 176);
+      enlarge(f, left.el, from, boxes[0]!, true);
+      enlarge(f, right.el, from, boxes[1]!, true);
+      tag(f, 'Original', boxes[0]!.x + 8, boxes[0]!.y + 8);
+      tag(f, 'Damaged', boxes[1]!.x + 8, boxes[1]!.y + 8);
+      const q = ssim(pic.y, bad.y);
+      out('psnr', `${psnr(pic.y, bad.y).toFixed(1)} dB`);
+      out('ssim', q.toFixed(2), q > 0.9 ? 'good' : q < 0.75 ? 'bad' : '');
+    },
+    {
+      setup: ({ redraw }) => {
+        pic = camera(W, H)({ t: 0.3 });
+        const { gauss } = random(3);
+        hiss = plane(W, H).d.map(() => gauss());
+        left.show(pic);
+        redraw();
+      },
+    },
+  );
+</script>

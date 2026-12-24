@@ -74,6 +74,20 @@ export default {
     group('translate(312 82)', circle(0, 0, 52, C.yellow, { stroke: C.ink, 'stroke-width': 8 }), rect(-9, -72, 18, 18, 4, C.ink), path('M0 0V-36A36 36 0 0 1 34 12Z', C.red), line('M0 0V-34M0 0L31 11', C.ink, 7)),
     line('M172 306H448', C.yellow, 8), tip(442, 306, 0, C.yellow, 14), line('M172 292V320', C.yellow, 8), text(310, 356, 'delay', 38, C.white),
   ],
+  // A press squeezes a tall stack of pictures into one thin parcel.
+  'video-compression': () => {
+    const picture = (x, y, w, h) => rect(x, y, w, h, 5, C.white) + rect(x + 6, y + 6, w - 12, h - 12, 2, C.sky) + rect(x + 6, y + h * 0.66, w - 12, h * 0.34 - 6, 0, C.green) + circle(x + w * 0.5, y + h * 0.6, h * 0.15, C.orange);
+    return [
+      backdrop(C.violet), rect(0, 344, W, 56, 0, C.night2),
+      shadow(150, 344, 120), ...range(7, (i) => picture(52 + i * 7, 60 + i * 24, 158, 116)),
+      line('M262 206H322', C.yellow, 12), tip(326, 206, 0, C.yellow, 22),
+      shadow(478, 344, 140), rect(364, 40, 26, 304, 6, C.slate), rect(566, 40, 26, 304, 6, C.slate), rect(348, 28, 260, 44, 10, C.orange), rect(348, 60, 260, 12, 0, C.rust),
+      rect(454, 72, 48, 128, 4, C.steel), rect(462, 72, 10, 128, 0, C.white, { opacity: 0.6 }), rect(396, 196, 164, 40, 8, C.ink), rect(396, 226, 164, 10, 0, C.red),
+      rect(424, 240, 108, 62, 6, C.yellow), rect(470, 240, 16, 62, 0, C.orange), rect(424, 240, 108, 9, 4, C.white, { opacity: 0.5 }),
+      rect(380, 302, 196, 42, 8, C.slate), rect(392, 312, 172, 8, 4, C.steel),
+      ...[[-1, 416], [1, 540]].map(([d, x]) => line(`M${x} 262L${x + d * 18} 254M${x} 280L${x + d * 20} 284`, C.white, 6)),
+    ];
+  },
   // A picture travels as packets from the robot to the driver's screen. One of them doesn't make it.
   'video-streaming': () => [
     backdrop(C.blue), floor(318, C.deep), robot(118, 330, 0.92, { look: [1, 0] }),

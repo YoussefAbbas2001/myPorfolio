@@ -1,0 +1,73 @@
+---
+/** How many cameras a board can pack. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="engine" title="How many cameras can it pack?" hint="Choose a board, then add cameras until it can't follow any more." alt="A bar that fills up with one piece for every camera, up to the limit of the board." ratio={2}>
+  <Seg k="board" label="Board" value="pi5" options={[['pi4', 'Raspberry Pi 4'], ['pi5', 'Raspberry Pi 5'], ['nano', 'Jetson Nano'], ['orin', 'Jetson Orin Nano'], ['nx', 'Jetson Orin NX']]} />
+  <Slider k="cams" label="Cameras" min={1} max={12} value={2} />
+  <Seg k="res" label="Each one sends" value="1280x720" options={[['640x480', '640 × 480'], ['1280x720', '1280 × 720'], ['1920x1080', '1920 × 1080']]} />
+  <Slider k="fps" label="Pictures a second" min={5} max={60} step={5} value={30} />
+  <Out slot="outs" k="where" label="Who does the work" />
+  <Out slot="outs" k="use" label="In use" />
+  <Out slot="outs" k="most" label="Cameras that fit" />
+</Lab>
+
+<style>
+  :global([data-lab='engine'] [data-out='where']) {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  /** Millions of pixels a second: an engine's limit, or one CPU core with x264 at its low-latency setting. */
+  const boards: Record<string, { name: string; engine?: number; cores?: number; core?: number }> = {
+    pi4: { name: 'Video engine, H.264', engine: 62.2 },
+    pi5: { name: 'CPU, it has no video engine', cores: 4, core: 62.2 / 0.76 },
+    nano: { name: 'Video engine, H.264 or H.265', engine: 250 },
+    orin: { name: 'CPU, it has no video engine', cores: 6, core: 62.2 / 1.5 },
+    nx: { name: 'Video engine, H.265', engine: 12 * 62.2 },
+  };
+  defineLab('engine', ({ ctx, w, h, n, s, c, out, text }) => {
+    const b = boards[s.board!]!;
+    const [pw, ph] = s.res!.split('x').map(Number) as [number, number];
+    const each = (pw * ph * n.fps!) / 1e6;
+    const total = b.engine ?? b.cores! * b.core!;
+    const load = (each * n.cams!) / total;
+    const most = Math.floor(total / each);
+    const [x, y, bw, bh] = [18, h * 0.4, w - 36, h * 0.24];
+    const scale = Math.max(1.12, load * 1.02);
+    const X = (u: number) => x + (bw * u) / scale;
+    ctx.fillStyle = c.raised;
+    ctx.beginPath();
+    ctx.roundRect(x, y, X(1) - x, bh, 8);
+    ctx.fill();
+    for (let i = 0; i < n.cams!; i++) {
+      const [a, e] = [X((i * each) / total), X(((i + 1) * each) / total)];
+      const over = ((i + 1) * each) / total > 1.0001;
+      ctx.fillStyle = over ? c.bad : c.measure;
+      ctx.beginPath();
+      ctx.roundRect(a + 1.5, y + 5, Math.max(1, e - a - 3), bh - 10, 5);
+      ctx.fill();
+      if (e - a > 22) text(String(i + 1), (a + e) / 2, y + bh / 2, { align: 'center', base: 'middle', weight: 700, size: 16, color: c.surface });
+    }
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(X(1), y - 14);
+    ctx.lineTo(X(1), y + bh + 14);
+    ctx.stroke();
+    text('its limit', X(1), y - 22, { align: X(1) > w - 50 ? 'right' : 'center', weight: 650, color: c.ink });
+    text(`${Math.round(each * n.cams!)} million pixels a second`, x, y + bh + 40, { size: 16, weight: 650, color: c.ink });
+    text(`of ${Math.round(total)} million${b.engine ? '' : ', with every core busy'}`, x, y + bh + 62, {});
+    text(load > 1 ? 'Too much: it falls behind and drops pictures' : b.engine ? 'The CPU stays free for your robot' : `${(load * b.cores!).toFixed(1)} of ${b.cores} CPU cores are busy with it`, x, 34, { size: w < 480 ? 14 : 17, weight: 650, color: load > 1 ? c.bad : b.engine ? c.good : c.signal });
+    out('where', b.name);
+    out('use', `${Math.round(load * 100)}%`, load > 1 ? 'bad' : load < 0.7 ? 'good' : '');
+    out('most', String(most));
+  });
+</script>

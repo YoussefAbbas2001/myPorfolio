@@ -1,0 +1,84 @@
+---
+/** The level and the codec string for a stream, and whether the reader's own browser plays it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="play" title="Will it play here?" hint="These answers come from your own browser, on the device in your hand. Send the page to a colleague and compare." alt="Four codecs, with the answer of this browser for each one." ratio={1.75}>
+  <Seg k="res" label="Picture" value="1920x1080" options={[['1280x720', '1280 × 720'], ['1920x1080', '1920 × 1080'], ['3840x2160', '4K']]} />
+  <Seg k="fps" label="Pictures a second" value="30" options={[['30', '30'], ['60', '60']]} />
+  <Slider k="rate" label="Bitrate" min={0.5} max={60} value={5} unit=" Mb/s" digits={1} log />
+  <Seg k="profile" label="H.264 profile" value="high" options={[['baseline', 'Baseline'], ['main', 'Main'], ['high', 'High']]} />
+  <Out slot="outs" k="level" label="H.264 level" />
+  <Out slot="outs" k="string" label="What the file says" />
+</Lab>
+
+<style>
+  :global([data-lab='play'] [data-out='string']) {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { avcString, levelFor } from '@/lib/robotics/compression';
+  type Answer = { supported: boolean; smooth: boolean; powerEfficient: boolean } | 'unknown';
+  const answers = new Map<string, Answer>();
+  let again = () => {};
+  /** Levels of the newer codecs for the sizes on offer: their limits lie between these six formats in the same places. */
+  const newer: Record<string, [hevc: number, av1: string, vp9: number]> = {
+    '1280x720 30': [93, '05', 31], '1280x720 60': [120, '08', 40], '1920x1080 30': [120, '08', 40],
+    '1920x1080 60': [123, '09', 41], '3840x2160 30': [150, '12', 50], '3840x2160 60': [153, '13', 51],
+  };
+  function ask(contentType: string, width: number, height: number, framerate: number, bitrate: number): Answer | undefined {
+    const key = [contentType, width, framerate, bitrate].join();
+    if (!answers.has(key) && 'mediaCapabilities' in navigator) {
+      navigator.mediaCapabilities
+        .decodingInfo({ type: 'file', video: { contentType, width, height, framerate, bitrate } })
+        .then((a) => answers.set(key, a), () => answers.set(key, 'unknown'))
+        .then(() => again());
+    }
+    return 'mediaCapabilities' in navigator ? answers.get(key) : 'unknown';
+  }
+  defineLab(
+    'play',
+    ({ ctx, w, h, n, s, c, out, text }) => {
+      const [pw, ph] = s.res!.split('x').map(Number) as [number, number];
+      const fps = Number(s.fps);
+      const profile = s.profile as 'baseline' | 'main' | 'high';
+      const level = levelFor(pw, ph, fps, n.rate!, profile === 'high');
+      const string = level ? avcString(profile, level) : undefined;
+      const [hevc, av1, vp9] = newer[`${s.res} ${fps}`]!;
+      const rows: [string, string | undefined][] = [
+        ['H.264', string && `video/mp4; codecs="${string}"`],
+        ['H.265', `video/mp4; codecs="hvc1.1.6.L${hevc}.B0"`],
+        ['VP9', `video/webm; codecs="vp09.00.${vp9}.08"`],
+        ['AV1', `video/mp4; codecs="av01.0.${av1}M.08"`],
+      ];
+      const row = (h - 16) / 4;
+      const rate = Math.round(n.rate! * 10) * 1e5;
+      rows.forEach(([name, type], i) => {
+        const y = 8 + i * row;
+        const a = type ? ask(type, pw, ph, fps, rate) : 'unknown';
+        const [say, colour] = !a ? ['Asking…', c.ink3] : a === 'unknown' ? ['No answer', c.ink3] : !a.supported ? ['Does not play', c.bad] : !a.smooth ? ['Plays, but may stutter', c.signal] : a.powerEfficient ? ['Plays, and saves power', c.good] : ['Plays, but costs power', c.measure];
+        ctx.fillStyle = c.raised;
+        ctx.beginPath();
+        ctx.roundRect(8, y + 4, w - 16, row - 8, 10);
+        ctx.fill();
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.roundRect(8, y + 4, 8, row - 8, [10, 0, 0, 10]);
+        ctx.fill();
+        text(name, 30, y + row * 0.42, { base: 'middle', size: 18, weight: 700, color: c.ink });
+        text(type?.match(/"(.*)"/)?.[1] ?? 'No level is high enough', 30, y + row * 0.72, { base: 'middle', size: w < 480 ? 12 : 13.5, color: c.ink3 });
+        text(say, w - 24, y + row * 0.44, { base: 'middle', align: 'right', size: w < 480 ? 13.5 : 16, weight: 650, color: colour });
+      });
+      out('level', level ?? 'None');
+      out('string', string ?? 'Nothing fits');
+    },
+    { setup: ({ redraw }) => void (again = redraw) },
+  );
+</script>

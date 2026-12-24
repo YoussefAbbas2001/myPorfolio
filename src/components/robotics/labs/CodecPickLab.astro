@@ -1,0 +1,80 @@
+---
+/** From four questions to a codec and its settings. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="codec-pick" title="Which codec should I use?" hint="Answer the four questions. The longest bar is a good place to start." alt="Five codecs with a score for each, and the reason that counts most." ratio={1.55} tall>
+  <Seg k="use" label="What is it for?" value="drive" options={[['drive', 'Drive the robot now'], ['many', 'Show it to many people'], ['keep', 'Record it for later'], ['measure', 'Measure in it']]} />
+  <Seg k="link" label="The connection" value="wifi" options={[['cable', 'Cable or disk'], ['wifi', 'Wi-Fi'], ['paid', 'Mobile data']]} />
+  <Seg k="board" label="The board has a video engine for" value="h264" options={[['none', 'Nothing'], ['h264', 'H.264'], ['h265', 'H.264, H.265'], ['av1', 'Also AV1']]} />
+  <Seg k="player" label="It is watched in" value="browser" options={[['browser', 'Any browser'], ['own', 'My own program']]} />
+  <Out slot="outs" k="codec" label="Start with" />
+  <Out slot="outs" k="set" label="Settings" />
+</Lab>
+
+<style>
+  :global([data-lab='codec-pick'] [data-out='set']) {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  const kinds = ['MJPEG', 'H.264', 'H.265', 'AV1', 'Lossless'] as const;
+  type Kind = (typeof kinds)[number];
+  function score(s: Record<string, string>): Record<Kind, { points: number; why: string }> {
+    const notes = Object.fromEntries(kinds.map((k) => [k, [] as [number, string][]])) as Record<Kind, [number, string][]>;
+    const say = (k: Kind, v: number, why: string) => notes[k].push([v, why]);
+    say('H.264', 3, 'works everywhere');
+    say('MJPEG', 1, 'very simple');
+    say('H.265', 1.6, 'smaller than H.264');
+    say('AV1', 1.9, 'smallest, and free to use');
+    if (s.link === 'wifi') say('MJPEG', -2.5, 'too heavy for Wi-Fi'), say('Lossless', -6, 'far too heavy');
+    if (s.link === 'paid') say('MJPEG', -5, 'every GB costs money'), say('Lossless', -8, 'far too heavy'), say('H.265', 1.2, 'fewer paid GB'), say('AV1', 1.8, 'fewest paid GB'), say('H.264', -0.4, 'more GB than the new ones');
+    if (s.link === 'cable') say('MJPEG', 1.4, 'the cable can carry it');
+    if (s.use === 'measure') say('Lossless', 6, 'keeps every pixel'), say('MJPEG', 1.4, 'pictures stay independent'), say('AV1', -1, 'smooths small details'), say('H.265', -0.5, 'smooths small details');
+    else say('Lossless', -3, 'nobody needs every pixel');
+    if (s.use === 'drive') say('AV1', s.board === 'av1' ? 0.4 : -3.5, s.board === 'av1' ? 'the engine is fast enough' : 'too slow without an engine'), say('H.265', s.board === 'h265' || s.board === 'av1' ? 0.4 : -2.5, s.board === 'h265' || s.board === 'av1' ? 'the engine is fast enough' : 'too slow without an engine'), say('H.264', 1, 'low delay is well tested'), say('MJPEG', 0.6, 'holds no pictures back');
+    if (s.use === 'many') say('AV1', 1.5, 'encode once, save on every viewer'), say('MJPEG', -3, 'every viewer pays for the size'), say('H.264', 0.7, 'plays for every viewer');
+    if (s.use === 'keep') say('H.265', 1, 'half the disk'), say('AV1', 1.2, 'less than half the disk'), say('MJPEG', -1.5, 'fills the disk');
+    if (s.player === 'browser') say('H.265', -2.2, 'not in every browser'), say('AV1', -0.7, 'old phones play it slowly'), say('Lossless', -3, 'browsers do not play it');
+    if (s.board === 'none') say('MJPEG', 0.8, 'almost no CPU work'), say('H.264', -0.4, 'takes CPU time');
+    return Object.fromEntries(kinds.map((k) => {
+      const points = Math.max(0.2, notes[k].reduce((a, [v]) => a + v, 0));
+      const strongest = [...notes[k]].sort((a, b) => (points > 2.5 ? b[0] - a[0] : a[0] - b[0]))[0] ?? [0, ''];
+      return [k, { points, why: strongest[1] }];
+    })) as Record<Kind, { points: number; why: string }>;
+  }
+  defineLab('codec-pick', ({ ctx, w, h, s, c, out, text }) => {
+    const all = score(s);
+    const best = kinds.reduce((a, b) => (all[b].points > all[a].points ? b : a));
+    const row = (h - 12) / kinds.length;
+    kinds.forEach((k, i) => {
+      const y = 6 + i * row;
+      const top = k === best;
+      text(k, 14, y + row * 0.36, { base: 'middle', size: 17, weight: 700, color: c.ink });
+      text(all[k].why, w - 14, y + row * 0.36, { base: 'middle', align: 'right', size: w < 480 ? 13 : 15, color: top ? c.ink : c.ink2 });
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      ctx.roundRect(14, y + row * 0.58, w - 28, row * 0.22, 5);
+      ctx.fill();
+      ctx.fillStyle = top ? c.signal : c.measure;
+      ctx.globalAlpha = top ? 1 : 0.55;
+      ctx.beginPath();
+      ctx.roundRect(14, y + row * 0.58, (w - 28) * Math.min(1, all[k].points / 7.5), row * 0.22, 5);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+    out('codec', best);
+    const plan: Record<string, string> = {
+      drive: 'No B-frames, no look-ahead, a small rate buffer',
+      many: 'Slow preset, several sizes, an I-frame every 2 s',
+      keep: 'CRF, medium or slower preset, B-frames on',
+      measure: best === 'Lossless' ? 'FFV1 in MKV, or x264 with QP 0' : 'High quality, no colour reduction if you can',
+    };
+    out('set', best === 'MJPEG' ? 'JPEG quality 80, and one TCP or HTTP stream' : plan[s.use!]!);
+  });
+</script>

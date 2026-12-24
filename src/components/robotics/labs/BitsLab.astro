@@ -1,0 +1,71 @@
+---
+/** Raw video against what is left after each codec, and against the cables. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bits" title="How heavy is a video?" hint="Look at one camera first. Then add cameras, and see which bars still fit the cables." alt="Bars for uncompressed video and four codecs, with the limits of three cables." ratio={1.6}>
+  <Seg k="res" label="Picture" value="1920x1080" options={[['640x480', '640 × 480'], ['1280x720', '1280 × 720'], ['1920x1080', '1920 × 1080'], ['3840x2160', '4K']]} />
+  <Slider k="fps" label="Pictures a second" min={5} max={60} value={30} step={5} unit=" fps" />
+  <Slider k="cams" label="Cameras" min={1} max={8} value={1} />
+  <Out slot="outs" k="raw" label="One hour, raw RGB" />
+  <Out slot="outs" k="h264" label="One hour, H.264" />
+  <Out slot="outs" k="price" label="Sending that hour, raw and H.264" />
+</Lab>
+
+<style>
+  :global([data-lab='bits'] [data-out='price']) {
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { gbPerHour, rawMbps } from '@/lib/robotics/compression';
+  import { mbps } from '@/lib/robotics/compression-draw';
+  import { bitsForQuality } from '@/lib/robotics/compression-data';
+  const kinds: [string, number][] = [['Raw RGB', 24], ['Raw YUYV', 16], ['Raw 4:2:0', 12], ['MJPEG', bitsForQuality.mjpeg], ['H.264', bitsForQuality.h264], ['H.265', bitsForQuality.h265], ['AV1', bitsForQuality.av1]];
+  /** What you can use of each, in Mb/s. */
+  const cables: [string, number][] = [['100 Mb/s network', 94], ['USB 2.0', 320], ['1 Gb/s network', 940]];
+  /** EGP for one GB: the 100 GB home package of WE, EGP 150 and 14% VAT, November 2026. */
+  const price = 1.71;
+  const money = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v).toLocaleString('en-US')}`;
+  const size = (gb: number) => (gb < 1000 ? `${gb < 10 ? gb.toFixed(1) : Math.round(gb)} GB` : `${(gb / 1000).toFixed(1)} TB`);
+  defineLab('bits', ({ ctx, w, h, n, s, c, out, text }) => {
+    const [pw, ph] = s.res!.split('x').map(Number) as [number, number];
+    const rate = (bpp: number) => rawMbps(pw, ph, bpp, n.fps!) * n.cams!;
+    const [low, high] = [0.1, 100_000];
+    const [left, right, top, bottom] = [w < 480 ? 84 : 100, 14, 40, 10];
+    const X = (v: number) => left + ((w - left - right) * Math.log(Math.max(low, v) / low)) / Math.log(high / low);
+    const row = (h - top - bottom) / kinds.length;
+    cables.forEach(([name, limit], i) => {
+      ctx.strokeStyle = c.ink3;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      ctx.moveTo(X(limit), top - 4);
+      ctx.lineTo(X(limit), h - bottom);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const short = w < 620 ? ['100 Mb/s', 'USB 2', '1 Gb/s'][i]! : name;
+      text(short, X(limit) + (w < 620 && i !== 1 ? (i - 1) * -12 : 0), i === 1 ? 14 : 31, { align: w >= 620 || i === 1 ? 'center' : i ? 'left' : 'right', size: 12.5, color: c.ink2 });
+    });
+    kinds.forEach(([name, bpp], i) => {
+      const y = top + i * row;
+      const v = rate(bpp);
+      text(name, left - 10, y + row / 2, { align: 'right', base: 'middle', weight: 650, color: c.ink });
+      ctx.fillStyle = i < 3 ? c.bad : c.measure;
+      ctx.beginPath();
+      ctx.roundRect(left, y + row * 0.2, Math.max(3, X(v) - left), row * 0.6, 4);
+      ctx.fill();
+      const inside = X(v) - left > 96;
+      text(mbps(v), inside ? X(v) - 8 : X(v) + 8, y + row / 2 + 1, { align: inside ? 'right' : 'left', base: 'middle', weight: 700, color: inside ? c.surface : c.ink });
+    });
+    const [raw, small] = [gbPerHour(rate(24)), gbPerHour(rate(bitsForQuality.h264))];
+    out('raw', size(raw), 'bad');
+    out('h264', size(small), 'good');
+    out('price', `EGP ${money(raw * price)}, or EGP ${money(small * price)}`);
+  });
+</script>

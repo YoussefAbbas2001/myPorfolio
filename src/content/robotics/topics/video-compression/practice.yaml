@@ -1,0 +1,130 @@
+checks:
+  - id: one-camera
+    q: "A 1280 × 720 camera sends 30 pictures a second in YUYV, 16 bits per pixel. How much is that?"
+    options:
+      - "442 Mb/s, too much for USB 2.0"
+      - "442 MB/s, too much for USB 3.0"
+      - "55 Mb/s, it fits easily"
+    correct: 1
+    why: "1280 × 720 × 16 × 30 = 442 million bits a second, or 55 MB. USB 2.0 carries about 320 Mb/s in practice, so the camera slows down or has to send MJPEG."
+  - id: thin-wire
+    q: "Your program draws thin red boxes on the picture before it is encoded. They look smeared. Why?"
+    options:
+      - "4:2:0 shares one colour between four pixels"
+      - "Red light has the longest waves"
+      - "The I-frames are too far apart"
+    correct: 1
+    why: "A red line one pixel wide has to share its colour with its neighbours. Draw the boxes in the player, after decoding."
+  - id: what-is-lost
+    q: "You raise the QP from 24 to 30. What happens?"
+    options:
+      - "The rounding step doubles, and the video takes about half the bits"
+      - "The video takes 6% fewer bits"
+      - "Six more wave patterns are used"
+    correct: 1
+    why: "Every 6 steps of QP double the rounding step. How many bits that saves depends on the video, and half is a good first guess."
+  - id: b-frames
+    q: "A pilot complains about delay. Which setting is a likely cause?"
+    options:
+      - "B-frames and look-ahead are on"
+      - "The I-frames are one second apart"
+      - "The profile is High"
+    correct: 1
+    why: "Both make the encoder wait for pictures from the future. Use zerolatency for a live view."
+  - id: dust-cloud
+    q: "The robot drives into dust. The video stays beautiful, but it falls two seconds behind. What is set?"
+    options:
+      - "CRF without a cap"
+      - "A bufsize of a quarter of a second"
+      - "Intra refresh"
+    correct: 1
+    why: "CRF protects the quality and lets the bitrate jump. The extra bits wait in front of the cable. A cap with maxrate and a small bufsize keeps the video on time."
+  - id: held-back
+    q: "x264 with its normal settings holds back 41 pictures. How much delay is that at 30 fps?"
+    options:
+      - "About 1.4 seconds"
+      - "About 41 milliseconds"
+      - "About 0.14 seconds"
+    correct: 1
+    why: "Each picture stands for 33 ms, and 41 × 33 ms is 1.4 s."
+  - id: orin-nano
+    q: "You need six 1080p30 cameras in H.264. Which board has an engine for that?"
+    options:
+      - "Jetson Orin NX"
+      - "Jetson Orin Nano"
+      - "Raspberry Pi 5"
+    correct: 1
+    why: "The Orin Nano and the Pi 5 have no video encoder, so their CPU would have to do all of it."
+  - id: black-screen
+    q: "The first viewer sees your H.264 stream. Everyone who joins later sees black. What is missing?"
+    options:
+      - "The SPS and PPS were only sent once, at the start"
+      - "The bitrate is too low"
+      - "The colours are 4:2:0"
+    correct: 1
+    why: "A player needs the picture size and the profile before it can decode anything. Repeat both with every I-frame."
+  - id: detector
+    q: "Your object detector runs on a laptop and gets the pilot's video. What helps most?"
+    options:
+      - "Run it on the robot, on the raw picture"
+      - "Enlarge the video before the detector"
+      - "Add more B-frames"
+    correct: 1
+    why: "Detail that the encoder removed can't come back. If it has to run on the laptop, give it its own stream with more bits."
+quiz:
+  - id: only-loss
+    q: "Which step of an encoder loses information for good?"
+    options:
+      - "Rounding the wave numbers"
+      - "Packing them with short codes"
+      - "Copying from the last picture"
+    correct: 1
+    why: "Guessing and packing can be undone exactly. Rounding can't."
+  - id: noise
+    q: "Two videos show the same room at the same CRF. The dark one is five times larger. Why?"
+    options:
+      - "Sensor noise is new in every picture, so nothing can be copied"
+      - "Dark pixels need more bits than bright ones"
+      - "The I-frames are missing"
+    correct: 1
+    why: "Noise can't be predicted. Add light or lower the gain, and the bitrate falls."
+  - id: codec-or-container
+    q: "Someone says: “We record in MP4.” What do you still not know?"
+    options:
+      - "The codec"
+      - "The container"
+      - "If it has pictures"
+    correct: 1
+    why: "MP4 is the box. H.264, H.265 or AV1 can be inside, and that decides if a device can play it."
+  - id: long-gop
+    q: "One packet is lost, and the picture stays broken for four seconds. What would have shortened that?"
+    options:
+      - "An I-frame every second, or intra refresh"
+      - "A slower preset"
+      - "A higher CRF"
+    correct: 1
+    why: "The pictures after the loss were built on the broken one. Only a fresh start repairs it."
+  - id: psnr-lies
+    q: "Video A has a PSNR of 34 dB, video B 36 dB. They show different scenes. Which looks better?"
+    options:
+      - "You can't tell from these numbers"
+      - "B, by 2 dB"
+      - "A, because lower is better"
+    correct: 1
+    why: "PSNR compares a video with its own original. Between two scenes it means nothing, and even in one scene it can mislead."
+  - id: low-link
+    q: "Your link carries 0.8 Mb/s, and 1080p looks like a pile of squares. What do you try first?"
+    options:
+      - "Send a smaller picture and enlarge it in the player"
+      - "Send more pictures a second"
+      - "Switch to MJPEG"
+    correct: 1
+    why: "Fewer blocks get more bits each. At low bitrates 540p or 720p looks better than a broken 1080p."
+  - id: first-codec
+    q: "You start a new robot and need a live picture in any browser. Which codec first?"
+    options:
+      - "H.264, tuned for low delay"
+      - "H.265, because it is smaller"
+      - "FFV1, because nothing is lost"
+    correct: 1
+    why: "It plays everywhere, many boards have an engine for it, and its delay is well understood."

@@ -1,0 +1,65 @@
+---
+/** What compression leaves for a program: corners that a tracker can still find. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="corners" title="What does a program still find?" hint="Raise the QP until the picture still looks fine to you. Then look at how many corners are gone." alt="The compressed picture with the corners that a tracker still finds, and the ones it lost." ratio={1.7}>
+  <Slider k="qp" label="QP" min={14} max={48} value={32} />
+  <Seg k="show" label="Show" value="both" options={[['both', 'Corners'], ['none', 'Only the picture']]} />
+  <Out slot="outs" k="kept" label="Corners found again" />
+  <Out slot="outs" k="size" label="This picture" />
+  <Out slot="outs" k="ssim" label="SSIM" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { corners, encodeFrame, ssim, survivors, type Picture } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { bytes, enlarge, fit, tag } from '@/lib/robotics/compression-draw';
+  import { latest } from '@/lib/robotics/plot';
+  const [W, H] = [480, 272];
+  const view = screen();
+  let pic: Picture | undefined;
+  let before: [number, number][] = [];
+  const done = latest<{ bits: number; ssim: number; kept: boolean[] }>();
+  defineLab(
+    'corners',
+    (f) => {
+      if (!pic) return;
+      const { ctx, w, h, n, s, out } = f;
+      const r = done(String(n.qp), () => {
+        const e = encodeFrame(pic!, undefined, { qp: n.qp!, inter: false, motion: false, intra: true, deblock: true });
+        view.show(e.decoded);
+        return { bits: e.bits, ssim: ssim(pic!.y, e.decoded.y), kept: survivors(before, corners(e.decoded.y, 200)) };
+      });
+      const b = fit({ x: 0, y: 0, w, h }, W / 270);
+      enlarge(f, view.el, { x: 0, y: 0, w: W, h: 270 }, b, true);
+      const k = b.w / W;
+      if (s.show === 'both')
+        before.forEach(([x, y], i) => {
+          const [X, Y] = [b.x + (x + 0.5) * k, b.y + (y + 0.5) * k];
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = r.kept[i] ? '#46e08a' : '#ff4b4b';
+          ctx.beginPath();
+          if (r.kept[i]) ctx.arc(X, Y, 5, 0, 7);
+          else [[-4, -4, 4, 4], [-4, 4, 4, -4]].forEach(([p, q, u, v]) => (ctx.moveTo(X + p!, Y + q!), ctx.lineTo(X + u!, Y + v!)));
+          ctx.stroke();
+        });
+      if (s.show === 'both') tag(f, 'Green: found again. Red: lost.', b.x + 10, b.y + b.h - 34);
+      const good = r.kept.filter(Boolean).length;
+      out('kept', `${good} of ${before.length}`, good / before.length > 0.8 ? 'good' : good / before.length < 0.6 ? 'bad' : '');
+      out('size', bytes(r.bits));
+      out('ssim', r.ssim.toFixed(2));
+    },
+    {
+      setup: ({ redraw }) => {
+        pic = camera(W, H)({ t: 0.3 });
+        before = corners(pic.y);
+        redraw();
+      },
+    },
+  );
+</script>

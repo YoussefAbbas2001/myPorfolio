@@ -1,0 +1,64 @@
+---
+/** Throw colour away, then throw brightness away, and see which one hurts. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="chroma" title="Which half would you miss?" hint="Make the colour coarse first. Then do the same to the brightness, and compare." alt="A part of a picture with coloured wires and text: the original, and a version with fewer samples." ratio={1.75} tall>
+  <Seg k="what" label="Make coarse" value="colour" options={[['colour', 'Colour'], ['light', 'Brightness']]} />
+  <Seg k="mode" label="One sample for" value="2x2" options={[['1x1', '1 pixel'], ['2x1', '2 pixels'], ['2x2', '4 pixels'], ['4x4', '16 pixels']]} />
+  <Seg k="view" label="Look at" value="all" options={[['all', 'The picture'], ['y', 'Y, brightness'], ['cb', 'Cb, blue or not'], ['cr', 'Cr, red or not']]} />
+  <Out slot="outs" k="name" label="Its name" />
+  <Out slot="outs" k="bpp" label="Bits for one pixel" />
+  <Out slot="outs" k="rate" label="720p at 30 fps, raw" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { rawMbps, shrink, toYcc, type Picture } from '@/lib/robotics/compression';
+  import { drawShot, screen } from '@/lib/robotics/compression-scene';
+  import { enlarge, fit, mbps, panes, tag } from '@/lib/robotics/compression-draw';
+  /** A part with small print, a gauge and thin wires. */
+  const [cw, ch] = [160, 160];
+  let part: Picture | undefined;
+  const [left, right] = [screen(), screen()];
+  defineLab(
+    'chroma',
+    (f) => {
+      if (!part) return;
+      const { s, w, h, out } = f;
+      const [fx, fy] = s.mode!.split('x').map(Number) as [number, number];
+      const colour = s.what === 'colour';
+      const small: Picture = colour ? { y: part.y, cb: shrink(part.cb, fx, fy), cr: shrink(part.cr, fx, fy) } : { y: stretch(shrink(part.y, fx, fy)), cb: part.cb, cr: part.cr };
+      const boxes = panes(w, h, 2).map((b) => fit(b, cw / ch));
+      const all = { x: 0, y: 0, w: cw, h: ch };
+      [part, small].forEach((p, i) => {
+        const view = [left, right][i]!;
+        const img = s.view === 'all' ? view.show(p) : view.grey(p[s.view as 'y' | 'cb' | 'cr']);
+        enlarge(f, img, { ...all, w: img.width, h: img.height }, boxes[i]!);
+        tag(f, i ? 'Fewer samples' : 'Original', boxes[i]!.x + 8, boxes[i]!.y + 8);
+      });
+      const bpp = colour ? 8 + 16 / (fx * fy) : 16 + 8 / (fx * fy);
+      out('name', colour ? ({ '1x1': '4:4:4', '2x1': '4:2:2', '2x2': '4:2:0', '4x4': 'Nobody uses it' }[s.mode!] ?? '') : fx === 1 ? '4:4:4' : 'Nobody does this');
+      out('bpp', String(bpp));
+      out('rate', mbps(rawMbps(1280, 720, bpp, 30)));
+    },
+    {
+      setup: ({ redraw }) => {
+        const el = document.createElement('canvas');
+        [el.width, el.height] = [640, 360];
+        const c = el.getContext('2d')!;
+        drawShot(c, 640, 360, { t: 0.4 });
+        part = toYcc(c.getImageData(212, 6, cw, ch).data, cw, ch);
+        redraw();
+      },
+    },
+  );
+  /** Back to the full size by repeating, so that brightness can be drawn like the original. */
+  function stretch(p: { w: number; h: number; d: Float32Array }) {
+    const d = new Float32Array(cw * ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) d[y * cw + x] = p.d[Math.floor((y * p.h) / ch) * p.w + Math.floor((x * p.w) / cw)]!;
+    return { w: cw, h: ch, d };
+  }
+</script>

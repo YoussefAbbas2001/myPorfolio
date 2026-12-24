@@ -1,0 +1,73 @@
+---
+/** One block of 8 × 8 pixels through the transform and the rounding, with all its numbers. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="waves" title="The step where quality is lost" hint="Move the slider slowly and watch the third box empty itself. Then try the small print." alt="Four boxes of 8 by 8: the pixels, the waves, the rounded waves and the pixels that come back." ratio={1.35}>
+  <Seg k="spot" label="Block" value="edge" options={[['wall', 'Wall'], ['edge', 'Edge of the robot'], ['print', 'Small print'], ['leaves', 'Leaves'], ['noise', 'Noise']]} />
+  <Slider k="qp" label="QP, how hard it rounds" min={0} max={51} value={28} />
+  <Out slot="outs" k="step" label="Everything is divided by" />
+  <Out slot="outs" k="left" label="Numbers left of 64" />
+  <Out slot="outs" k="bits" label="Bits, from 512" />
+  <Out slot="outs" k="error" label="Pixels are off by" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dct, idct, packedBits, quantize, sad, stepOf, toYcc } from '@/lib/robotics/compression';
+  import { drawShot } from '@/lib/robotics/compression-scene';
+  import { random } from '@/lib/robotics/filters';
+  import { fit, greyOf, inkOn, numbers } from '@/lib/robotics/compression-draw';
+  const blocks: Record<string, number[]> = {};
+  defineLab(
+    'waves',
+    (f) => {
+      const { w, h, n, s, c, ctx, out, text } = f;
+      const px = blocks[s.spot!];
+      if (!px) return;
+      const step = stepOf(n.qp!);
+      const waves = dct(px.map((v) => v - 128));
+      const rounded = [...waves].map((v) => quantize(v, step, 1 / 3));
+      const back = [...idct(rounded.map((v) => v * step))].map((v) => Math.max(0, Math.min(255, v + 128)));
+      const [cw, ch] = [w / 2, h / 2];
+      const boxes = [0, 1, 2, 3].map((i) => fit({ x: (i % 2) * cw + 10, y: Math.floor(i / 2) * ch + 28, w: cw - 20, h: ch - 38 }, 1));
+      const wave = (v: number, scale: number) => {
+        const u = Math.min(1, Math.log2(1 + Math.abs(v)) / scale);
+        return v ? `color-mix(in oklab, ${v > 0 ? c.signal : c.measure} ${Math.round(12 + 60 * u)}%, ${c.surface})` : c.raised;
+      };
+      const names = w < 480 ? ['1 Pixels', '2 Waves', '3 Rounded', '4 What comes back'] : ['1. The pixels', '2. The same block as waves', '3. Divided and rounded', '4. What comes back'];
+      names.forEach((name, i) => text(name, boxes[i]!.x, boxes[i]!.y - 9, { weight: 700, color: i === 2 ? c.signal : c.ink, size: w < 480 ? 13 : 15 }));
+      numbers(f, boxes[0]!, 8, px, greyOf, inkOn);
+      numbers(f, boxes[1]!, 8, waves, (v) => wave(Math.abs(v) < 0.5 ? 0 : v, 10));
+      numbers(f, boxes[2]!, 8, rounded, (v) => wave(v, 6), (v) => (v ? c.ink : c.ink3));
+      numbers(f, boxes[3]!, 8, back, greyOf, inkOn);
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxes[2]!.x - 2, boxes[2]!.y - 2, boxes[2]!.w + 4, boxes[2]!.w + 4);
+      const left = rounded.filter(Boolean).length;
+      const error = sad(px, back) / 64;
+      out('step', step < 10 ? step.toFixed(1) : String(Math.round(step)));
+      out('left', String(left));
+      out('bits', String(packedBits(rounded)));
+      out('error', `±${error.toFixed(1)}`, error < 4 ? 'good' : error > 10 ? 'bad' : '');
+    },
+    {
+      setup: ({ redraw }) => {
+        const el = document.createElement('canvas');
+        [el.width, el.height] = [640, 360];
+        const c = el.getContext('2d')!;
+        const take = (x: number, y: number) => [...toYcc(c.getImageData(x, y, 8, 8).data, 8, 8).y.d];
+        drawShot(c, 640, 360, { t: 0.2 });
+        Object.assign(blocks, { wall: take(20, 100), edge: take(59, 262), print: take(100, 109) });
+        drawShot(c, 640, 360, { t: 4.5, pan: true });
+        blocks.leaves = take(510, 70);
+        const { uniform } = random(5);
+        blocks.noise = Array.from({ length: 64 }, () => 128 + 90 * (uniform() - 0.5));
+        redraw();
+      },
+    },
+  );
+</script>

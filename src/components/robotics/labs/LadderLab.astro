@@ -1,0 +1,66 @@
+---
+/** The best picture size for a bitrate, measured. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="ladder" title="Big picture or good picture?" hint="Make the connection slower, and watch which size wins. Then change the video." alt="Quality against bitrate for four picture sizes, with the winner marked." ratio={1.5} tall>
+  <Seg k="clip" label="The video" value="park1080" options={[['calm1080', 'Camera stands still'], ['park1080', 'Real park, handheld'], ['dusty1080', 'Camera moves in dust']]} />
+  <Slider k="rate" label="The connection carries" min={0.1} max={12} value={1.2} unit=" Mb/s" digits={2} log />
+  <Out slot="outs" k="best" label="Best size to send" />
+  <Out slot="outs" k="q" label="Its quality" />
+  <Out slot="outs" k="full" label="Quality of 1080p" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { qualityAt } from '@/lib/robotics/compression';
+  import { ladder } from '@/lib/robotics/compression-data';
+  import { legend, plot } from '@/lib/robotics/plot';
+  const sizes = ['360', '540', '720', '1080'] as const;
+  defineLab('ladder', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const set = ladder[s.clip as keyof typeof ladder];
+    const colour = { 360: c.ink3, 540: c.good, 720: c.measure, 1080: c.signal };
+    const top = legend(f, sizes.map((k) => [`${k}p`, colour[k], 'line']));
+    const all = sizes.flatMap((k) => set[k].map(([, q]) => q));
+    const low = Math.floor(Math.min(...all) * 20) / 20;
+    const p = plot(f, { box: { x: 2, y: top + 18, w: w - 4, h: h - top - 38 }, x: [0.1, 12], y: [low, 1], xTicks: [0.1, 0.3, 1, 3, 10], xLog: true });
+    text('SSIM, after enlarging to 1080p', 10, top + 14, { size: 12.5, color: c.ink3 });
+    text('Mb/s', w - 12, h - 4, { size: 12.5, color: c.ink3, align: 'right' });
+    const at = sizes.map((k) => qualityAt(set[k], n.rate!));
+    const best = at.reduce((b, q, i) => (!Number.isNaN(q) && !(q <= at[b]!) ? i : b), 0);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(p.inner.x, p.inner.y - 4, p.inner.w + 6, p.inner.h + 4);
+    ctx.clip();
+    sizes.forEach((k, i) => {
+      ctx.strokeStyle = colour[k];
+      ctx.lineWidth = i === best ? 5 : 2.5;
+      ctx.beginPath();
+      set[k].forEach(([v, q]) => ctx.lineTo(p.X(v), p.Y(q)));
+      ctx.stroke();
+    });
+    ctx.restore();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = c.ink;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.X(n.rate!), p.inner.y);
+    ctx.lineTo(p.X(n.rate!), p.inner.y + p.inner.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (!Number.isNaN(at[best]!)) {
+      ctx.fillStyle = colour[sizes[best]!];
+      ctx.beginPath();
+      ctx.arc(p.X(n.rate!), p.Y(at[best]!), 8, 0, 7);
+      ctx.fill();
+    }
+    const show = (q: number) => (Number.isNaN(q) ? 'Not possible' : q.toFixed(3));
+    out('best', Number.isNaN(at[best]!) ? 'Even smaller' : `${sizes[best]}p`, 'good');
+    out('q', show(at[best]!));
+    out('full', show(at[3]!), best < 3 ? 'bad' : '');
+  });
+</script>
