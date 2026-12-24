@@ -1,0 +1,51 @@
+---
+/** Short codes for what comes up often. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pack" title="Short codes for common numbers" hint="Move the slider from few zeros to many, and watch the codes change their length." alt="Bars that show how often each number comes up, with its Huffman code." ratio={1.7}>
+  <Slider k="zero" label="So many of the numbers are zero" min={20} max={97} value={60} unit="%" />
+  <Out slot="outs" k="fixed" label="The same length for all" />
+  <Out slot="outs" k="huffman" label="Huffman codes" />
+  <Out slot="outs" k="limit" label="The limit, nearly reached by arithmetic coding" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { entropy, huffman } from '@/lib/robotics/compression';
+  const symbols = ['0', '1', '−1', '2', '−2', '3', '−3', 'other'];
+  defineLab('pack', ({ ctx, w, h, n, c, out, text }) => {
+    const zero = n.zero! / 100;
+    // What is not zero halves with every step away from it.
+    const rest = [0.25, 0.25, 0.12, 0.12, 0.07, 0.07, 0.12];
+    const share = [zero, ...rest.map((r) => r * (1 - zero))];
+    const codes = huffman(share);
+    const mean = codes.reduce((s, code, i) => s + code.length * share[i]!, 0);
+    const [left, top] = [62, 34];
+    const row = (h - top - 10) / symbols.length;
+    const codeAt = w - Math.max(96, w * 0.22);
+    text('Number', left - 10, 20, { align: 'right', size: 13 });
+    text('How often', left, 20, { size: 13 });
+    text('Its code', codeAt, 20, { size: 13 });
+    symbols.forEach((s, i) => {
+      const y = top + i * row;
+      text(s, left - 10, y + row / 2, { align: 'right', base: 'middle', weight: 700, color: c.ink, size: 16 });
+      ctx.fillStyle = i ? c.measure : c.signal;
+      ctx.beginPath();
+      ctx.roundRect(left, y + row * 0.2, Math.max(2, (codeAt - left - 64) * share[i]!), row * 0.6, 4);
+      ctx.fill();
+      text(`${(share[i]! * 100).toFixed(share[i]! < 0.1 ? 1 : 0)}%`, left + (codeAt - left - 64) * share[i]! + 8, y + row / 2, { base: 'middle', size: 13 });
+      const size = Math.min(17, (w - codeAt - 8) / 8, row * 0.62);
+      [...codes[i]!].forEach((bit, k) => {
+        ctx.fillStyle = bit === '1' ? c.ink2 : c.raised;
+        ctx.fillRect(codeAt + k * size, y + (row - size) / 2, size - 2, size);
+        text(bit, codeAt + k * size + (size - 2) / 2, y + row / 2 + 0.5, { align: 'center', base: 'middle', size: size * 0.72, weight: 700, color: bit === '1' ? c.surface : c.ink });
+      });
+    });
+    out('fixed', '3 bits each');
+    out('huffman', `${mean.toFixed(2)} bits each`);
+    out('limit', `${entropy(share).toFixed(2)} bits each`, 'good');
+  });
+</script>

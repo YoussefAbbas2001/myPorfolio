@@ -1,0 +1,186 @@
+---
+/** The small encoder of src/lib/robotics/compression.ts, running live. Every idea can be taken away. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+const ideas = [
+  { k: 'inter', name: 'Copy from the last picture' },
+  { k: 'motion', name: 'Look where things moved' },
+  { k: 'intra', name: 'Guess from neighbours' },
+  { k: 'deblock', name: 'Smooth the block edges' },
+];
+---
+
+<Lab id="tiny-encoder" title="A real encoder, running on this page" hint="Look through its five views first. Then switch off one idea at a time, and watch the bits." alt="A small robot in a workshop as the encoder sends it, with a bar for the bits of every picture." ratio={1.42}>
+  <Seg k="view" label="Show" value="decoded" options={[['decoded', 'What arrives'], ['guess', 'Its guess'], ['rest', 'What it has to send'], ['arrows', 'Arrows'], ['bits', 'Where the bits go']]} />
+  <Seg k="scene" label="The scene" value="still" options={[['still', 'Still camera'], ['pan', 'Camera turns'], ['dust', 'Dust and noise']]} />
+  <Slider k="qp" label="QP, how hard it rounds" min={14} max={48} value={28} />
+  <Slider k="gop" label="A full picture every" min={5} max={60} step={5} value={30} unit=" pictures" />
+  <div class="on" role="group" aria-label="Ideas it may use">
+    {ideas.map((i) => <button type="button" value={i.k} aria-pressed="true"><i aria-hidden="true" />{i.name}</button>)}
+  </div>
+  <Out slot="outs" k="rate" label="It sends" />
+  <Out slot="outs" k="ratio" label="Smaller than raw" />
+  <Out slot="outs" k="psnr" label="PSNR" />
+  <Out slot="outs" k="ssim" label="SSIM" />
+</Lab>
+
+<style>
+  .on {
+    display: grid;
+    gap: 0.4rem;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 2.6rem;
+    padding: 0.3rem 0.8rem;
+    border: 1.5px solid var(--r-signal);
+    border-radius: 0.6rem;
+    background: color-mix(in oklab, var(--r-signal-fill) 10%, transparent);
+    color: var(--r-ink);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+  i {
+    flex: none;
+    width: 2.1rem;
+    height: 1.2rem;
+    border-radius: 1rem;
+    background: radial-gradient(circle 0.4rem at calc(100% - 0.6rem) 50%, #10202f 96%, transparent) var(--r-signal-fill);
+  }
+  button[aria-pressed='false'] {
+    border-color: var(--r-line);
+    background: transparent;
+    color: var(--r-ink-2);
+  }
+  button[aria-pressed='false'] i {
+    background: radial-gradient(circle 0.4rem at 0.6rem 50%, var(--r-surface) 96%, transparent) var(--r-ink-3);
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { arrow, defineLab, type Frame } from '@/lib/robotics/lab';
+  import { encodeFrame, psnr, rawMbps, ssim, type Coded, type Picture, type Tools } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { bytes, enlarge, fit, heat, mbps, tag } from '@/lib/robotics/compression-draw';
+  /** 320 × 176, 15 pictures a second: enough to see everything, and light enough for a phone. */
+  const [W, H, fps] = [320, 176, 15];
+  const shots = { still: {}, pan: { pan: true }, dust: { pan: true, dust: 1, noise: 0.5 } };
+  const on = { inter: true, motion: true, intra: true, deblock: true };
+  const view = screen();
+  let film: ReturnType<typeof camera> | undefined;
+  let count = 0;
+  let clock = 0;
+  let coded: Coded | undefined;
+  let source: Picture | undefined;
+  let key = '';
+  let past: { bits: number; type: 'I' | 'P' }[] = [];
+  let quality = { psnr: 0, ssim: 0 };
+
+  function next({ n, s }: Frame): void {
+    film ??= camera(W, H);
+    const tools: Tools = { ...on, qp: Math.round(n.qp!) };
+    source = film({ t: clock, ...shots[s.scene as keyof typeof shots] });
+    const full = count % n.gop! === 0;
+    coded = encodeFrame(source, full ? undefined : coded?.decoded, tools);
+    past = [...past.slice(-59), { bits: coded.bits, type: coded.type }];
+    if (count % 3 === 0 || !on.inter) quality = { psnr: psnr(source.y, coded.decoded.y), ssim: ssim(source.y, coded.decoded.y) };
+    count++;
+    clock += 1 / fps;
+  }
+  defineLab(
+    'tiny-encoder',
+    (f) => {
+      const { ctx, w, h, t, s, c, n, out, text } = f;
+      const settings = JSON.stringify([s.scene, n.qp, n.gop, on]);
+      if (reducedMotion()) {
+        if (settings !== key) {
+          [count, clock, past, coded] = [0, 1, [], undefined];
+          for (let i = 0; i < 12; i++) next(f);
+        }
+      } else if (!coded || Math.floor(t * fps) !== Math.floor((t - 1 / 60) * fps) || settings !== key) {
+        if (settings !== key && key && JSON.parse(key)[0] !== s.scene) count = 0;
+        next(f);
+      }
+      key = settings;
+      if (!coded || !source) return;
+      const box = fit({ x: 0, y: 0, w, h: h * 0.79 }, W / H);
+      box.y = 0;
+      const k = box.w / W;
+      const v = s.view!;
+      const img = v === 'guess' ? view.grey(coded.guess) : v === 'rest' ? view.grey(coded.rest) : v === 'decoded' ? view.show(coded.decoded) : view.grey(coded.decoded.y);
+      enlarge(f, img, { x: 0, y: 0, w: W, h: H }, box, v !== 'rest');
+      if (v === 'arrows' || v === 'bits') {
+        ctx.fillStyle = 'rgb(12 22 32 / 0.45)';
+        ctx.fillRect(box.x, box.y, box.w, box.h);
+        coded.blocks.forEach((b, i) => {
+          const [x, y] = [box.x + (i % (W / 16)) * 16 * k, box.y + Math.floor(i / (W / 16)) * 16 * k];
+          const q = 16 * k;
+          if (v === 'bits') {
+            ctx.fillStyle = heat(Math.min(1, Math.sqrt(b.bits / 2400)));
+            ctx.fillRect(x + 0.5, y + 0.5, q - 1, q - 1);
+          } else if (b.kind === 'intra') {
+            ctx.fillStyle = 'rgb(255 106 31 / 0.6)';
+            ctx.fillRect(x + 0.5, y + 0.5, q - 1, q - 1);
+          } else if (b.dx || b.dy) {
+            ctx.strokeStyle = '#ffd34d';
+            ctx.lineWidth = 1.8;
+            arrow(ctx, x + q / 2 + b.dx * k, y + q / 2 + b.dy * k, x + q / 2, y + q / 2, 5);
+          } else if (b.kind === 'inter') {
+            ctx.fillStyle = '#7cc4ff';
+            ctx.fillRect(x + q / 2 - 1.5, y + q / 2 - 1.5, 3, 3);
+          }
+        });
+      }
+      const share = (kind: string) => Math.round((100 * coded!.blocks.filter((b) => b.kind === kind).length) / coded!.blocks.length);
+      const names: Record<string, string> = {
+        decoded: `${coded.type}-frame, ${bytes(coded.bits)}`,
+        guess: coded.type === 'I' ? 'Guessed from neighbours' : 'Built from the last picture',
+        rest: 'Grey means: nothing to correct',
+        arrows: coded.type === 'I' ? 'I-frame: every block is new' : `${share('skip')}% skipped, ${share('intra')}% new (orange)`,
+        bits: 'Red blocks are expensive',
+      };
+      tag(f, names[v]!, box.x + 10, box.y + 10);
+      // The last 60 pictures, one bar each.
+      const [top, base] = [box.h + 24, h - 6];
+      const most = Math.max(20_000, ...past.map((p) => p.bits));
+      const bar = (w - 24) / 60;
+      past.forEach((p, i) => {
+        const x = 12 + (60 - past.length + i) * bar;
+        const high = Math.max(2, ((base - top) * p.bits) / most);
+        ctx.fillStyle = p.type === 'I' ? c.signal : c.measure;
+        ctx.fillRect(x, base - high, bar - 1.5, high);
+      });
+      text(`Size of each picture. Orange: I-frames`, 12, box.h + 17, { size: 13 });
+      text(bytes(most), w - 12, box.h + 17, { size: 13, align: 'right', color: c.ink3 });
+      const mean = past.reduce((a, p) => a + p.bits, 0) / past.length;
+      const rate = (mean * fps) / 1e6;
+      out('rate', mbps(rate));
+      out('ratio', `${Math.round(rawMbps(W, H, 12, fps) / rate)} times`);
+      out('psnr', `${quality.psnr.toFixed(1)} dB`);
+      out('ssim', quality.ssim.toFixed(3));
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        [count, clock, past, coded, key] = [0, 1, [], undefined, ''];
+        Object.assign(on, { inter: true, motion: true, intra: true, deblock: true });
+        root.querySelectorAll<HTMLButtonElement>('.on button').forEach((b) =>
+          b.addEventListener('click', () => {
+            const idea = b.value as keyof typeof on;
+            on[idea] = !on[idea];
+            b.setAttribute('aria-pressed', String(on[idea]));
+            past = [];
+            used();
+            redraw();
+          }),
+        );
+      },
+    },
+  );
+</script>

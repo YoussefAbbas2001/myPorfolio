@@ -1,0 +1,117 @@
+---
+/** Look for a block of this frame in the last one. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="motion" title="Where was this block a moment ago?" hint="Drag the orange square onto the robot, the ball or the wall. Then turn on the dust." alt="A frame with a block chosen in it, the place in the last frame that looks most like it, and a map of the errors." ratio={1.75} tall>
+  <Seg k="scene" label="The scene" value="pan" options={[['still', 'Camera stands still'], ['pan', 'Camera turns'], ['dust', 'Dust and a dark room']]} />
+  <Seg k="how" label="How to search" value="all" options={[['all', 'Every place'], ['diamond', 'Downhill']]} />
+  <Slider k="range" label="Search up to" min={2} max={24} value={16} unit=" pixels away" />
+  <Out slot="outs" k="vector" label="It moved" />
+  <Out slot="outs" k="tried" label="Places compared" />
+  <Out slot="outs" k="without" label="Error if you copy the same place" />
+  <Out slot="outs" k="with" label="Error with the arrow" />
+</Lab>
+
+<script>
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { blockError, searchAll, searchDiamond, type Picture } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { enlarge, fit, panes, tag } from '@/lib/robotics/compression-draw';
+  import { latest, type Box } from '@/lib/robotics/plot';
+  import { dragging } from '@/lib/robotics/maths-scene';
+  const [W, H, B] = [320, 180, 16];
+  const shots = { still: {}, pan: { pan: true }, dust: { pan: true, dust: 1, noise: 0.8 } };
+  const [now, before] = [screen(), screen()];
+  const film = latest<[Picture, Picture]>();
+  let at: [number, number] = [118, 134];
+  let shown: Box = { x: 0, y: 0, w: 1, h: 1 };
+  let cam: ReturnType<typeof camera> | undefined;
+  defineLab(
+    'motion',
+    (f) => {
+      const { ctx, w, h, n, s, c, out, text } = f;
+      cam ??= camera(W, H);
+      const [last, cur] = film(s.scene!, () => {
+        const o = shots[s.scene as keyof typeof shots];
+        const pair: [Picture, Picture] = [cam!({ t: 1.6, ...o }), cam!({ t: 1.7, ...o })];
+        before.show(pair[0]);
+        now.show(pair[1]);
+        return pair;
+      });
+      const boxes = panes(w, h, 2);
+      shown = fit(boxes[0]!, W / H);
+      const wide = w >= 520;
+      const old = fit(wide ? { ...boxes[1]!, h: boxes[1]!.h * 0.5 } : { ...boxes[1]!, w: boxes[1]!.w * 0.58 }, W / H);
+      if (wide) old.y = boxes[1]!.y;
+      const all = { x: 0, y: 0, w: W, h: H };
+      enlarge(f, now.el, all, shown, true);
+      enlarge(f, before.el, all, old, true);
+      const range = Math.round(n.range!);
+      const m = (s.how === 'all' ? searchAll : searchDiamond)(cur.y, last.y, at[0], at[1], B, range);
+      const square = (b: Box, x: number, y: number, size: number, color: string, width = 3) => {
+        const k = b.w / W;
+        ctx.strokeStyle = 'rgb(255 255 255 / 0.9)';
+        ctx.lineWidth = width + 2;
+        ctx.strokeRect(b.x + x * k, b.y + y * k, size * k, size * k);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.strokeRect(b.x + x * k, b.y + y * k, size * k, size * k);
+      };
+      square(shown, at[0], at[1], B, '#ff6a1f');
+      const k = shown.w / W;
+      const mid = (x: number, y: number) => [shown.x + (x + B / 2) * k, shown.y + (y + B / 2) * k] as const;
+      if (m.dx || m.dy) {
+        ctx.strokeStyle = '#ffd34d';
+        ctx.lineWidth = 3;
+        arrow(ctx, ...mid(at[0] + m.dx, at[1] + m.dy), ...mid(at[0], at[1]), 9);
+      }
+      square(old, at[0] - range, at[1] - range, B + 2 * range, '#8b9dae', 1.5);
+      square(old, at[0] + m.dx, at[1] + m.dy, B, '#0b8fe8', 2.5);
+      tag(f, 'Now', shown.x + 8, shown.y + 8);
+      tag(f, '0.1 seconds before', old.x + 8, old.y + 8, 'left', wide ? 14 : 12);
+
+      // The map of errors: one square for every place it could have come from.
+      const room = wide ? { x: boxes[1]!.x, y: old.y + old.h + 28, w: boxes[1]!.w, h: boxes[1]!.y + boxes[1]!.h - old.y - old.h - 28 } : { x: old.x + old.w + 10, y: boxes[1]!.y + 18, w: boxes[1]!.w - old.w - 10, h: boxes[1]!.h - 18 };
+      const map = fit(room, 1);
+      const cells = 2 * range + 1;
+      const q = map.w / cells;
+      const errors: number[] = [];
+      for (let dy = -range; dy <= range; dy++) for (let dx = -range; dx <= range; dx++) errors.push(blockError(cur.y, last.y, at[0], at[1], B, dx, dy) / (B * B));
+      const finite = errors.filter(Number.isFinite);
+      const [low, high] = [Math.min(...finite), Math.max(...finite)];
+      errors.forEach((e, i) => {
+        const u = Number.isFinite(e) ? Math.sqrt((e - low) / (high - low || 1)) : 1;
+        ctx.fillStyle = Number.isFinite(e) ? `hsl(205 ${70 - 20 * u}% ${22 + 70 * u}%)` : c.raised;
+        ctx.fillRect(map.x + (i % cells) * q, map.y + Math.floor(i / cells) * q, q + 0.5, q + 0.5);
+      });
+      ctx.strokeStyle = '#ff6a1f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(map.x + (m.dx + range + 0.5) * q, map.y + (m.dy + range + 0.5) * q, Math.max(6, q), 0, Math.PI * 2);
+      ctx.stroke();
+      text(wide ? 'Error at every place. Dark is a good match.' : 'Dark: good match', map.x + map.w / 2, map.y - 9, { align: 'center', size: wide ? 13 : 11.5 });
+      const per = (e: number) => `±${(e / (B * B)).toFixed(1)}`;
+      const zero = blockError(cur.y, last.y, at[0], at[1], B, 0, 0);
+      const real = blockError(cur.y, last.y, at[0], at[1], B, m.dx, m.dy);
+      out('vector', `${-m.dx} right, ${m.dy} up`.replace(/-/g, '−').replace(/−(\d+) right/, '$1 left').replace(/−(\d+) up/, '$1 down').replace('−0', '0'));
+      out('tried', m.tried.toLocaleString('en-US'));
+      out('without', per(zero));
+      out('with', per(real), real < zero * 0.6 || real < 500 ? 'good' : 'bad');
+    },
+    {
+      setup: ({ canvas, redraw, used }) => {
+        const inside = (x: number, y: number) => x >= shown.x && x <= shown.x + shown.w && y >= shown.y && y <= shown.y + shown.h;
+        dragging(canvas, inside, (x, y) => {
+          const put = (v: number, max: number) => Math.round(Math.max(0, Math.min(max - B, v - B / 2)));
+          at = [put(((x - shown.x) / shown.w) * W, W), put(((y - shown.y) / shown.h) * H, H)];
+          used();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,572 @@
+---
+title: "Video compression"
+summary: "How a codec throws away 99% of a video and you hardly notice. Take a real encoder apart, turn its knobs, and choose the right codec for your robot."
+minutes: 40
+updated: 2026-12-24
+goals:
+  - "Explain every step between a camera picture and a compressed file"
+  - "Choose a codec, a bitrate and the other settings, and say why"
+  - "Look at a damaged video and name the cause and the repair"
+  - "Know what compression does to a program that looks at your video"
+images: []
+sources:
+  - title: "ITU-T H.264: Advanced video coding"
+    url: https://www.itu.int/rec/T-REC-H.264
+  - title: "FFmpeg: H.264 encoding guide"
+    url: https://trac.ffmpeg.org/wiki/Encode/H.264
+  - title: "The contrast sensitivity of human colour vision (Mullen, 1985)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC1193381/
+  - title: "Impacts of video compression on object detection (O'Byrne and others, 2022)"
+    url: https://arxiv.org/abs/2211.05805
+  - title: "Alliance for Open Media: AV1 and AV2"
+    url: https://aomedia.org/
+  - title: "NVIDIA: software encode in Orin Nano"
+    url: https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/Multimedia/SoftwareEncodeInOrinNano.html
+  - title: "Fraunhofer HHI: Versatile Video Coding"
+    url: https://www.hhi.fraunhofer.de/en/departments/vca/technologies-and-solutions/h266-vvc.html
+---
+
+This session is about making video small. The next one, [video streaming](/learn/robotics/video-streaming/), is about sending it. You can read them in either order.
+
+Nothing here is a cartoon. The figures run a small encoder that was written for this page, and the charts show {/* measured */}250 encodes made with the real ones.
+
+## Video is far too heavy
+
+A picture is a grid of pixels, and a video is many pictures a second:
+
+<Formula of="bitrate = width × height × bits per pixel × pictures a second" />
+
+One Full HD camera makes 1920 × 1080 × 24 × 30 = **1.49 Gb/s**. That is more than a gigabit network cable carries, for a single camera. An hour of it is 672 GB.
+
+<BitsLab />
+
+The bars have a strange scale: each step to the right is ten times more. On a normal scale you couldn't see the small ones at all.
+
+<Note title="Mb or MB?">
+
+A small **b** is a bit, a big **B** is a byte, and a byte is 8 bits. Networks count in bits, files in bytes. 8 Mb/s fills 1 MB every second.
+
+</Note>
+
+Three words are often mixed up, so let's keep them apart:
+
+<Table>
+
+| Word | What it does | Examples | If video were laundry |
+| --- | --- | --- | --- |
+| Codec | Makes the pictures small | H.264, H.265, AV1, MJPEG | How you fold the clothes |
+| Container | Puts video, sound and times in one file | MP4, MKV, WebM | The labelled box |
+| Protocol | Brings it to somebody | RTSP, WebRTC, HLS | The delivery service |
+
+</Table>
+
+So "we stream in MP4" doesn't say much. This session is about folding. The boxes and the delivery are in [video streaming](/learn/robotics/video-streaming/).
+
+<Check id="one-camera" />
+
+## Where the 99% goes
+
+An encoder doesn't squeeze pixels. It avoids sending them, because most of them are no surprise. There are four kinds of waste in a video:
+
+<Table>
+
+| Waste | Example | The idea that removes it |
+| --- | --- | --- |
+| Your eyes can't see it | Fine detail in colour | Store less colour |
+| It looks like its neighbours | A plain wall | Guess a block from the blocks beside it |
+| It was there before | Everything that didn't move | Copy it from the last picture |
+| It is written clumsily | A thousand zeros in a row | Give common things a short code |
+
+</Table>
+
+Almost every codec since 1990 works in this order, H.264, H.265 and AV1 included:
+
+1. **Guess** each block, from its neighbours or from an earlier picture.
+2. **Subtract** the guess from the real block. What is left is called the **residual**, and it is mostly close to zero.
+3. **Turn it into waves**, so that a few numbers hold nearly everything.
+4. **Round** those numbers. This is the only step that loses anything.
+5. **Pack** the result with short codes.
+
+The player does the same in reverse: it makes the same guess and adds the correction. So a video file isn't really a row of pictures. It is a list of instructions for drawing them.
+
+We'll build that encoder now, one step at a time.
+
+## Step 0: less colour
+
+A camera gives red, green and blue. All three contain the brightness, so the same detail is stored three times. A codec first separates them into one picture for brightness, **Y**, and two for colour, **Cb** and **Cr**:
+
+<Formula of="Y = 0.299 R + 0.587 G + 0.114 B" where={{ Y: 'brightness', 'R, G, B': 'red, green and blue. Green counts most, as it does for your eye' }} />
+
+Now the trick. Your eye sees fine stripes in brightness, but the same stripes in pure colour melt together much earlier. So Y keeps every pixel, and one Cb and Cr are shared by four pixels. That is **4:2:0**, and it halves the video before any real compression starts.
+
+<ChromaLab />
+
+You hardly saw a difference until you looked at the thin coloured wires. That is the weak spot of 4:2:0: **thin coloured lines and coloured text**. If you draw boxes or labels over a video, draw them after decoding, in the player.
+
+<Table>
+
+| Name | Colour is shared by | Bits per pixel | Used by |
+| --- | --- | --- | --- |
+| 4:4:4 | Nobody | 24 | Screen sharing, editing |
+| 4:2:2 | 2 pixels side by side | 16 | Webcams (YUYV), studios |
+| 4:2:0 | A square of 4 pixels | 12 | Nearly all video that you watch |
+
+</Table>
+
+You'll also meet the names of the memory layout. **YUV420P** and **NV12** are both 4:2:0. The first keeps Cb and Cr in two separate blocks, the second mixes them in one. If your picture is fine but the colours are nonsense, somebody confused the two.
+
+<Note title="Isn't it because of the rods in our eyes?">
+
+You'll often read that the eye has 120 million rods for brightness and only 6 million cones for colour. The numbers are right, but they aren't the reason. By day you see with cones, and the sharpest spot of your eye has no rods at all. The reason comes later, in how the eye and the brain compare the cones: they keep far less detail for colour differences than for brightness.
+
+</Note>
+
+### Two settings that make colours wrong
+
+**Range.** Most video stores black as 16 and white as 235, not as 0 and 255. If the player doesn't know which one it got, everything looks grey and washed out, or the dark parts turn solid black.
+
+**Matrix.** The formula above is for old, small video (BT.601). HD uses slightly different numbers (BT.709). Mix them and reds and greens shift a little. Write both into the file, so nobody has to guess: `-color_range tv -colorspace bt709`.
+
+**More steps.** 8 bits give 256 steps from black to white. For a sky or deep water that can be too few, and you see bands. 10-bit video has 1024 steps, and HDR needs it. It costs almost nothing extra in H.265 and AV1, but many devices can't play 10-bit H.264.
+
+<Check id="thin-wire" />
+
+## Step 1: guess a block from its neighbours
+
+The picture is cut into blocks. H.264 uses squares of 16 × 16 pixels, called **macroblocks**, and can split them down to 4 × 4. The blocks arrive from the top left to the bottom right, so when it's a block's turn, the player already knows the pixels above it and to the left.
+
+So we continue those pixels into the block. Straight down, to the right, at an angle, or simply their average. The encoder tries all the ways, keeps the best one, and sends only its number.
+
+<IntraLab />
+
+This is called **intra prediction**, because it stays inside one picture.
+
+<Table>
+
+| Codec | Ways to guess | Largest block |
+| --- | --- | --- |
+| H.264 | 9 for small blocks, 4 for large ones | 16 × 16 |
+| H.265 | 35 | 64 × 64 |
+| AV1 | 56 angles, and several smooth ones | 128 × 128 |
+
+</Table>
+
+Newer codecs win here mostly through **size**. A large piece of wall or water becomes one cheap block, where H.264 needs sixteen.
+
+## Step 2: turn it into waves
+
+Any block of 8 × 8 pixels can be built by adding up 64 wave patterns, from completely flat to very fine. The **DCT** (discrete cosine transform) tells you how much of each pattern you need. You get 64 numbers for 64 pixels, so nothing is saved yet.
+
+But look where the large numbers go. Real pictures are mostly smooth, so nearly everything ends up in a few numbers in the top left corner. The rest are close to zero, and they stand for fine detail that your eye hardly notices.
+
+## Step 3: round, and lose something
+
+Now divide every number by a **step** and round. A 3 becomes 0. A 214 becomes 21, and later 210 again. That is **quantization**, and it's the only moment in the whole encoder where something is lost for good.
+
+<WavesLab />
+
+The size of the step is set by one number, the **QP** (quantization parameter). In H.264 and H.265 it goes from 0 to 51:
+
+<Formula of="step ≈ 0.625 × 2^(QP ÷ 6)" where={{ step: 'what every number is divided by', QP: '6 more makes the step twice as large' }} />
+
+A rule of thumb: **6 more QP, about half the bits.** Every quality setting that you'll meet, CRF or bitrate or a slider called "quality", ends up choosing this one number.
+
+<Check id="what-is-lost" />
+
+## Step 4: pack it
+
+After rounding, most numbers are zero. Reading the block in a zigzag puts those zeros at the end, and "only zeros from here" costs next to nothing. The numbers that remain get codes like Morse code: common ones short, rare ones long.
+
+<PackLab />
+
+This step loses nothing. H.264 has two ways to do it:
+
+- **CAVLC** uses fixed tables of short and long codes. It is quick.
+- **CABAC** keeps guessing how likely the next bit is, and learns while it goes. It saves about 10% more, and it's hard to run on several cores, because every bit depends on the one before.
+
+H.265 and AV1 only use the second kind.
+
+<Note title="You just built JPEG">
+
+Less colour, waves, rounding and packing: that's a JPEG picture. (JPEG guesses only the average brightness of a block, not its pixels.) **MJPEG** is a video in which every picture is a JPEG of its own. Everything from here on is what MJPEG can't do.
+
+</Note>
+
+## Step 5: copy from the last picture
+
+Between two pictures, 33 ms go by. Hardly anything changes. So the strongest guess for a block is in the picture before, perhaps moved a little.
+
+The encoder searches for it. It lays the block over many places in the last picture, and adds up the differences each time. The lowest sum wins. What it sends is an arrow, the **motion vector**: "take the block from 6 pixels to the right".
+
+<MotionLab />
+
+Did you compare the two searches? Trying every place takes hundreds of tries for one block, and a Full HD picture has 8160 of them. The diamond walks downhill and needs a few dozen tries. Sometimes it stops in the wrong valley. **That trade is what a preset is**: `veryslow` looks almost everywhere, `ultrafast` takes a quick look nearby.
+
+Real codecs go further. Arrows are a quarter of a pixel exact, because things don't move in whole pixels. A block may look into several older pictures. AV1 can also turn and stretch a block, for a camera that rolls or zooms.
+
+### What can't be copied
+
+Dust, rain, bubbles, sensor noise, flickering light. They are new in every picture, so no arrow helps, and every one of them has to be paid for in bits. That's why a dark, noisy scene can cost ten times more than a clean one. **A lamp is a bitrate setting**, and so is a lower gain in your camera.
+
+## Three kinds of pictures
+
+- An **I-frame** stands alone, like a photo. It's large. A player can only start here.
+- A **P-frame** copies from pictures before it. It's small.
+- A **B-frame** copies from both sides, from a picture before and one *after*. It's the smallest.
+
+In one of my tests, a real handheld video at 720p, an I-frame took 212 kB, a P-frame 30 kB and a B-frame 2.4 kB.
+
+The stretch from one I-frame to the next is a **GOP** (group of pictures).
+
+<GopLab />
+
+You've now seen the two prices of small pictures:
+
+- **A loss spreads.** A broken picture breaks everything that was built on it, until the next I-frame. With an I-frame every 5 seconds, that can be 5 seconds of garbage.
+- **B-frames cost time.** The encoder has to wait for a picture from the future. That's fine for a film. For a pilot it's delay, so live systems turn them off.
+
+<Table>
+
+| An I-frame every | Good for | You pay with |
+| --- | --- | --- |
+| Picture (all I) | Editing, and links that lose a lot | 5 to 10 times the bits |
+| 1 second | Driving a robot | A burst of data every second |
+| 2 seconds | Live streams for many viewers | A new viewer waits up to 2 s |
+| 5 to 10 seconds | Recordings | Slow jumping in the video |
+
+</Table>
+
+<Note title="No I-frames at all">
+
+**Intra refresh** spreads the I-frame over many pictures: a narrow column of fresh blocks wanders across the video. There's no burst any more, and errors still heal after one pass. In x264 it is `-intra-refresh 1`.
+
+</Note>
+
+<Check id="b-frames" />
+
+## All of it together
+
+Here is the whole machine, running in your browser. It's a real encoder with all the steps from above, only simpler than H.264. Take away one idea at a time and see what it was worth.
+
+<TinyEncoderLab />
+
+Three things to try:
+
+1. **Still camera, "Where the bits go".** After the first picture, almost every block is skipped. You pay for the robot that drives, the ball, and the needle of the gauge.
+2. **Dust and noise.** The same scene suddenly costs several times more, although nothing important happened.
+3. **QP 44, then switch off "Smooth the block edges".** That is the **deblocking filter**. It works *inside* the loop: the smoothed picture is the one that the next picture copies from. H.265 and AV1 add more filters of this kind.
+
+Did you notice that the encoder contains a complete player? It must copy from the picture *as you see it*, with all its errors, and not from the clean original. Otherwise both sides would drift apart.
+
+### How does it choose?
+
+For each block there are hundreds of ways to code it. One gives a better picture, another costs fewer bits. The encoder gives every way a price and takes the cheapest:
+
+<Formula of="cost = error + λ × bits" where={{ error: 'how wrong the block looks', λ: 'lambda: what a bit is worth right now. It grows with the QP' }} />
+
+This **rate-distortion choice** is most of an encoder's work. The standard only says how to *play* a file. How to find a good one is left open, so two H.264 encoders can differ by a lot at the same bitrate.
+
+## Who decides the bitrate?
+
+You don't want to choose a QP for each block by hand. **Rate control** does that. You tell it what should stay constant:
+
+<Table>
+
+| Mode | You say | What moves | Use it for |
+| --- | --- | --- | --- |
+| Fixed QP | `-qp 28` | Quality and size | Experiments |
+| CRF | `-crf 23` | Size | Recording |
+| Average bitrate | `-b:v 4M` | Quality, and size for a while | Files with a size limit, in two passes |
+| Capped | `-b:v 4M -maxrate 4M -bufsize 1M` | Quality | Live video on a real link |
+
+</Table>
+
+**CRF** (constant rate factor) aims for the same quality everywhere, and takes the bits it needs. **Two passes** means: watch the whole video once, note the difficult parts, then encode it with that knowledge. You can't do that live, because nobody knows the future.
+
+Now let a dust cloud drift through the picture. These are six real encodes of the same 12 seconds:
+
+<StormLab />
+
+With CRF the encoder asks for all the bits it wants. More arrive than the cable carries, so they wait in a queue, and on a cable of 5 Mb/s the pilot sees the past, 1.7 seconds of it. With a cap and a small buffer the longest wait is 0.12 seconds.
+
+Now look at the lower chart. The quality drops in *every* mode, because nobody can copy dust. During the cloud CRF reached an SSIM of 0.68, and the capped version 0.62. That small difference is all you got for more than a second and a half of delay. **For driving, a slightly worse picture now beats a slightly better one too late.**
+
+### The bucket
+
+The cap works like a bucket with a hole. The encoder pours in pictures of any size, and the hole lets them out at `maxrate`. `bufsize` is the size of the bucket, the **VBV buffer**, and the bucket must never overflow.
+
+- A large bucket (1 to 2 seconds) allows large I-frames. They look good, and take long to send.
+- A small bucket (a quarter of a second) keeps every picture small. The delay stays low, and I-frames get a little worse.
+
+<Formula of="longest wait ≈ bufsize ÷ bitrate" where={{ bufsize: 'in Mb', bitrate: 'what the link carries, in Mb/s' }} />
+
+<Check id="dust-cloud" />
+
+## The knobs of a real encoder
+
+**x264** is the program that makes most H.264 video in the world, and FFmpeg uses it. It has over a hundred settings. These few are enough:
+
+<KnobsLab />
+
+```bash
+# Record: same quality everywhere, small file
+ffmpeg -i in.mkv -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p out.mp4
+
+# Live: no waiting, capped, an I-frame every second at 30 fps
+ffmpeg -f v4l2 -i /dev/video0 -c:v libx264 -preset veryfast -tune zerolatency \
+  -b:v 4M -maxrate 4M -bufsize 1M -g 30 -pix_fmt yuv420p -f mpegts udp://192.168.1.10:5000
+```
+
+<Table>
+
+| Turn this | Bits | Quality | Delay | CPU |
+| --- | --- | --- | --- | --- |
+| Lower CRF, more bitrate | More | Better | Same | A bit more |
+| Slower preset | Fewer at the same quality | Same or better | More, unless zerolatency | Much more |
+| Shorter GOP | More | A bit worse | Same, but a loss heals sooner | Same |
+| B-frames | Fewer | Better | More | More |
+| Look-ahead | Fewer | Better | Much more | More |
+| Smaller picture | Fewer | Less detail | A bit less | Less |
+| Fewer pictures a second | Fewer | Less smooth | More per picture | Less |
+
+</Table>
+
+Look at the "Size" column first. `ultrafast` needs 21 Mb/s for a quality that `veryfast` reaches with 1.2. After that, hardly anything is left to win: `veryslow` saves another 6% and works about 14 times as long. So go as far as `veryfast` whenever you can, and further only for files. (This is one video, judged by SSIM. The slower presets also keep fine grain, and SSIM gives no points for that.)
+
+The surprise is in the "Waiting" column. With normal settings, x264 holds back 41 pictures before it gives you the first one. That's **1.4 seconds**, before any network. It looks ahead to spend its bits well. `-tune zerolatency` switches off the look-ahead, the B-frames and the waiting between threads, and it holds back nothing.
+
+<Note title="Is the default bad?">
+
+No. It's made for files, where waiting costs nothing. The mistake is to use a file's settings for a live picture.
+
+</Note>
+
+<Check id="held-back" />
+
+## How do you measure quality?
+
+You need a number to compare settings. Three are common, and all of them compare with the original:
+
+- **PSNR** adds up the squared errors of all pixels, in decibels. It's simple, and it doesn't care *where* the error is or what it looks like.
+- **SSIM** compares brightness, contrast and structure in small windows. 1 means identical.
+- **VMAF** comes from Netflix. It mixes several measurements, trained on the scores of real viewers, from 0 to 100. It's the best guess for films, and it was never trained on what a robot pilot needs.
+
+<Formula of="PSNR = 10 × log₁₀(255² ÷ mean squared error)" />
+
+<MetricLab />
+
+All four pictures have the same PSNR, and nobody would call them equally good. So never trust one number alone, and never compare numbers from two different videos.
+
+The best instrument is still a person who doesn't know the answer:
+
+<BlindLab />
+
+Most people get the best and the worst right, and mix up the middle. That tells you something useful: **between those settings, take the smaller one.** Try it with your colleagues before you argue about a CRF.
+
+## H.264, H.265, AV1 or MJPEG?
+
+A new generation of codecs has appeared about every ten years. The steps stay the same, with more ways to guess and larger blocks:
+
+<Table>
+
+| Codec | Year | Compared with the one before | Who plays it |
+| --- | --- | --- | --- |
+| MJPEG | 1990s | Pictures on their own | Everything |
+| H.264, AVC | 2003 | About half of MPEG-2 | Everything |
+| H.265, HEVC | 2013 | Up to half of H.264 | TVs, phones, Safari. Other browsers only if the device can |
+| VP9 | 2013 | Close to H.265 | Nearly all browsers |
+| AV1 | 2018 | About 30% below H.265 and VP9 | New devices. Apple since iPhone 15 Pro and M3 |
+| H.266, VVC | 2020 | Up to half of H.265 | Few devices so far |
+| AV2 | 2026 | About 30% below AV1 | The standard is ready, devices will take years |
+
+</Table>
+
+Percentages from a press release are for slow, careful encoders. Here is what I measured, with settings a normal person would use:
+
+<CurvesLab />
+
+**BD-rate** (Bjøntegaard delta) is the number that professionals compare: how many percent fewer bits for the same quality, averaged over the whole curve. In this test H.265 needed 22% less than H.264 on the real video, and AV1 47% less. MJPEG needed more than thirty times as much. On your video the numbers will be different, so measure it.
+
+Did you try the dusty one? There the four curves nearly meet. When a picture is full of noise there's nothing to copy, and the cleverest codec has little to work with.
+
+### What the choice depends on
+
+Compression is only one of the questions:
+
+<Table>
+
+| | MJPEG | H.264 | H.265 | AV1 |
+| --- | --- | --- | --- | --- |
+| Size | Huge | Small | Smaller | Smallest |
+| Work without an engine | Very little | Little to a lot, you choose | A lot | A lot |
+| Pictures held back | None | None with zerolatency | None if tuned | Hard to get low in software |
+| One picture lost | One is missing | Damage until the next I-frame | The same | The same |
+| Browsers | All | All | Some | Most |
+| Licence | Free | Paid for big services | Several patent pools | Free, says its alliance |
+
+</Table>
+
+<CodecPickLab />
+
+**H.264 is still the best first choice for a robot.** Everything plays it, small boards have an engine for it, and its delay is well understood. Change when you have a reason you can name.
+
+<Note title="Who has to pay?">
+
+Codecs are full of patents. For H.264, product makers and large streaming services pay fees, and in 2026 the fee for new, very large services rose from USD 100,000 to as much as 4.5 million a year. H.265 has several groups that each want a licence, which is why some browsers and Linux systems leave it out. AV1 was made to be free, although some companies say it uses their patents too. For a student robot this doesn't matter. For a product, ask a lawyer and not a web page.
+
+</Note>
+
+### MJPEG isn't stupid
+
+It's thirty times larger, and still in most webcams. It has real advantages: every picture stands alone, none is held back, and a computer can pass it on without touching it. In my test, copying a 720p MJPEG stream took about 1% of a CPU core.
+
+It has one trap, and nearly every team falls into it. Someone wants a smaller stream, and lets the computer shrink it:
+
+<Table>
+
+| How you get the smaller picture | What the computer does | CPU core |
+| --- | --- | --- |
+| Ask the camera for 640 × 480 | Pass it on | About 1% |
+| Take 1280 × 720 and shrink it | Unpack, shrink, pack again | About 13% |
+
+</Table>
+
+The camera has its own chip for this. **Ask it for the size you want** before you resize anything. `v4l2-ctl --list-formats-ext` shows what it offers.
+
+## Who does the work?
+
+Encoding needs thousands of operations for every pixel. There are two places to do it:
+
+- **In software**, on the CPU. It gives the best quality for each bit, and it takes time from your robot's own programs. Heat makes it slower.
+- **In an engine**, a piece of the chip that does nothing else. The CPU stays free. Its total capacity is fixed, and you have fewer knobs.
+
+<EngineLab />
+
+The numbers come from NVIDIA and Raspberry Pi, and for the CPUs they're rough: a Pi 5 needs 62 to 90% of one core for a 1080p30 video at its fastest setting. Two facts surprise nearly everybody:
+
+- The **Raspberry Pi 5 has no H.264 encoder** any more. The Pi 4 had one.
+- The **Jetson Orin Nano has no video encoder**, although the older and slower Jetson Nano has a good one.
+
+<Rule title="Listed is not working">
+
+`ffmpeg -encoders` shows what the program was built with, not what your board can do. Encode one second on the real machine before you plan around it:
+
+```bash
+ffmpeg -f lavfi -i testsrc2=s=1280x720:r=30:d=1 -c:v h264_v4l2m2m -b:v 4M -f null -
+```
+
+</Rule>
+
+<Check id="orin-nano" />
+
+## A smaller picture can look better
+
+You have 1 Mb/s. Do you send Full HD? With too few bits for each pixel, every block falls apart. A smaller picture has fewer blocks, each one gets more bits, and after enlarging it looks better:
+
+<LadderLab />
+
+In the park, Full HD only wins above 2 Mb/s. With the camera that stands still, it wins at any speed. So the best size depends on the bitrate *and* on the video. That's why Netflix stopped using the same table for every film in 2015. It tests each title, and later each shot, and picks the best sizes. This **per-title encoding** saved about 20% at the same quality.
+
+They can afford it, because they encode a film once and send it millions of times. Every hour of computing pays off. Your robot encodes once and one person watches, now. So the same mathematics gives the opposite advice: **spend bits to save time.**
+
+<Note title="Fewer pixels, or a better codec?">
+
+Half the width and half the height leaves a quarter of the pixels, but the bits don't drop to a quarter. Large smooth areas were cheap anyway. Going from MJPEG to H.264 saves far more, and keeps the detail.
+
+</Note>
+
+## Will the other side play it?
+
+An H.264 stream is a row of packets, called **NAL units**. Two of them come first and matter most:
+
+- **SPS** (sequence parameter set): the picture size, the profile, the level.
+- **PPS** (picture parameter set): which kind of packing is used, and other details.
+
+Without those two, a player shows nothing, even if all the pictures arrive. If someone joins late and sees black, repeat them with each I-frame. In x264 it's `-x264-params repeat-headers=1`.
+
+A **profile** says which tools the file uses. **Baseline** has no B-frames and no CABAC, for the simplest devices. **Main** has both. **High** adds the 8 × 8 waves, and is right for nearly everything today. A **level** says how fast the player has to be: how many blocks a second, and how many bits.
+
+Browsers write both in one short code. In `avc1.640028`, `64` is High, and `28` is hexadecimal for 40, which is level 4.0.
+
+<PlayLab />
+
+"Saves power" means that the device probably has an engine for it. When a video stutters on one phone only, look here first.
+
+<Check id="black-screen" />
+
+## When a program is watching
+
+Codecs throw away what *people* don't miss. A program misses other things. Trackers and SLAM look for corners, and corners are fine detail:
+
+<CornersLab />
+
+Object detection is more patient. In a study from 2022, YOLOv5 found nearly as much at CRF 37 as at CRF 22, with a seventh of the bits. Above that it fell quickly, and most of all in poor light, with fast motion and for small objects.
+
+What to do about it:
+
+1. **Run the program on the robot, on the raw picture**, and send only the result. This is the best answer.
+2. If it has to run elsewhere, give it **its own stream** with more bits and without B-frames.
+3. For measuring or 3D models, **save photos** or record locally at high quality.
+4. **Train with compressed pictures** if the model will see compressed pictures.
+5. Measure how well it detects at several bitrates, with your own video. No SSIM will tell you.
+
+<Check id="detector" />
+
+## What is wrong with my video?
+
+Everybody can say that a video looks bad. You can now say why:
+
+<DefectLab />
+
+Three more that a still picture can't show:
+
+- **Buzzing around edges.** Ringing that changes in every picture is called mosquito noise. Turn down the sharpening in the camera: it makes edges that the encoder then has to pay for.
+- **Pixelation.** Large, clean squares usually aren't an encoder's fault. A tiny stream is shown in a big window.
+- **All cameras stutter together.** They were started at the same moment, so their I-frames arrive at the same moment too. Start them one after another, or use intra refresh.
+
+## Special cases
+
+**Film grain and noise** are the most expensive thing in a video. AV1 has a trick: it removes the grain, describes it in a few numbers, and the player paints new grain on top. For a camera on a robot, light is the better tool.
+
+**Screens and drawings** have sharp edges, few colours and repeating letters. H.265 and AV1 have tools for them, such as copying from the same picture and small colour tables. In x264, `-tune stillimage` or 4:4:4 helps a little.
+
+**Lossless** video keeps every pixel, at about half to a third of the raw size. Use FFV1 for archives, or `-qp 0` in x264. You need it for calibration pictures, and rarely for anything else.
+
+**Neural codecs** let a trained network do the guessing. In the lab they reach the best standards. Playing them needs a strong graphics chip, so for now they're research.
+
+## Do it yourself
+
+Ten minutes with a video of your own robot teach you more than any table:
+
+```bash
+# 1. Make four versions
+for q in 18 23 28 33; do
+  ffmpeg -y -i robot.mp4 -an -c:v libx264 -preset veryfast -crf $q crf$q.mp4
+done
+ls -l crf*.mp4
+
+# 2. Measure each one against the original
+ffmpeg -i crf28.mp4 -i robot.mp4 -lavfi "[0:v][1:v]ssim" -f null -
+
+# 3. Look inside: kind and size of each picture
+ffprobe -v error -select_streams v -show_entries frame=pict_type,pkt_size -of csv crf28.mp4
+```
+
+Then put the files side by side, let somebody else shuffle them, and find the point where *you* begin to see it. The [video streaming lab](/labs/video-streaming/) does the same with buttons and charts.
+
+### A place to start
+
+<Table>
+
+| Job | Codec | Settings |
+| --- | --- | --- |
+| Drive a robot | H.264 | An engine, or `veryfast` with `zerolatency`. 720p30 at 2 to 4 Mb/s, capped, `bufsize` of ¼ s, an I-frame every second |
+| A small extra camera | MJPEG | 640 × 480 at 10 to 15 fps, straight from the camera |
+| Record a mission | H.264 or H.265 | CRF 20, `medium` or slower, B-frames on |
+| Show it to many people | H.264, and AV1 beside it | Several sizes, a slow preset, an I-frame every 2 s |
+| Feed a detector elsewhere | H.264 | Its own stream, CRF 20 to 28, no B-frames, exact time stamps |
+| Measure or calibrate | Raw pictures, or FFV1 | Nothing lost |
+
+</Table>
+
+Now the video is small. The next step is to bring it to someone, on time, through a network that loses things: [video streaming](/learn/robotics/video-streaming/).

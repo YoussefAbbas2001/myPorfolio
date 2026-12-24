@@ -1,0 +1,141 @@
+---
+/** Seven kinds of damage, each made on purpose, with the cause and the repair. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="defects" title="What is wrong with my video?" hint="Find the picture that looks like yours. Below it you see the cause, and what to change." alt="A correct picture and the same picture with the chosen damage." ratio={1.75} tall>
+  <Seg k="kind" label="It looks like this" value="blocks" options={[['blocks', 'Squares'], ['ringing', 'Ghost lines around edges'], ['bands', 'Steps in a smooth wall'], ['bleed', 'Colours leak'], ['soft', 'Soft, details gone'], ['smear', 'Pieces of the wrong picture'], ['pulse', 'It jumps every second'], ['washed', 'Grey, no real black']]} />
+  <Out slot="outs" k="name" label="Its name" />
+  <Out slot="outs" k="cause" label="The cause" />
+  <Out slot="outs" k="fix" label="What to change" />
+</Lab>
+
+<style>
+  :global([data-lab='defects'] .lab__outs dd) {
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  :global([data-lab='defects'] .lab__outs > *) {
+    grid-column: 1 / -1;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { copy, encodeFrame, plane, shrink, type Picture, type Plane } from '@/lib/robotics/compression';
+  import { camera, screen } from '@/lib/robotics/compression-scene';
+  import { enlarge, panes, reshape, tag } from '@/lib/robotics/compression-draw';
+  import { latest, type Box } from '@/lib/robotics/plot';
+  const [W, H] = [480, 272];
+  const info: Record<string, [name: string, cause: string, fix: string]> = {
+    blocks: ['Blocking', 'Too few bits. Whole blocks keep only their average.', 'A lower CRF or more bitrate. Or send a smaller picture.'],
+    ringing: ['Ringing', 'The fine waves that made a sharp edge were rounded away.', 'A lower CRF. For text and drawings: a screen content mode.'],
+    bands: ['Banding', '8 bits have too few steps for a dark, smooth wall.', '10-bit video, or a little noise before the encoder.'],
+    bleed: ['Colour bleeding', 'Colour is stored at a quarter of the detail, and packed harder.', '4:4:4 for text and wires. A lower QP offset for colour.'],
+    soft: ['Blur', 'Too few bits with a strong deblocking filter, or a picture that was enlarged.', 'More bitrate, a slower preset, and less noise at the camera.'],
+    smear: ['Corruption after a loss', 'A piece never arrived, and the next pictures were built on it.', 'Resend it, ask for an I-frame, or use a shorter GOP.'],
+    pulse: ['Keyframe pulsing', 'Every I-frame is made anew, so its errors sit in other places.', 'A longer GOP, more bitrate, or intra refresh.'],
+    washed: ['Wrong colour range', 'Black is 16 in the file, and the player took it for 0 to 255.', 'Write the range and the colour matrix (BT.709) into the file.'],
+  };
+  const parts: Record<string, [number, number, number, number]> = { ringing: [215, 0, 135, 90], bands: [150, 8, 90, 60], bleed: [40, 20, 135, 90], soft: [40, 20, 180, 120] };
+  const [left, right] = [screen(), screen()];
+  let pic: Picture | undefined;
+  let next: Picture | undefined;
+  let pulse: HTMLCanvasElement[] = [];
+  const done = latest<true>();
+  /** Enlarges softly: every new pixel is a mix of the four old ones around it. */
+  const big = (p: Plane, w: number, h: number): Plane => {
+    const q = plane(w, h);
+    const at = (x: number, y: number) => p.d[Math.max(0, Math.min(p.h - 1, y)) * p.w + Math.max(0, Math.min(p.w - 1, x))]!;
+    q.d.forEach((_, i) => {
+      const [x, y] = [(((i % w) + 0.5) * p.w) / w - 0.5, ((Math.floor(i / w) + 0.5) * p.h) / h - 0.5];
+      const [a, b] = [Math.floor(x), Math.floor(y)];
+      const [u, v] = [x - a, y - b];
+      q.d[i] = (at(a, b) * (1 - u) + at(a + 1, b) * u) * (1 - v) + (at(a, b + 1) * (1 - u) + at(a + 1, b + 1) * u) * v;
+    });
+    return q;
+  };
+  const code = (p: Picture, qp: number, deblock = true) => encodeFrame(p, undefined, { qp, inter: false, motion: false, intra: true, deblock }).decoded;
+  /** A dark, smooth wall: `steps` is how many shades it has per 8-bit step. */
+  function wall(steps: number): Picture {
+    const p = { y: plane(W, H), cb: plane(W / 2, H / 2, 140), cr: plane(W / 2, H / 2, 122) };
+    p.y.d.forEach((_, i) => {
+      const u = Math.hypot((i % W) - 195, Math.floor(i / W) - 20) / 90;
+      p.y.d[i] = Math.round((95 - 42 * Math.min(1, u)) / steps) * steps;
+    });
+    return p;
+  }
+  function make(kind: string): [Picture, Picture] {
+    const p = pic!;
+    if (kind === 'blocks') return [p, code(p, 42, false)];
+    if (kind === 'ringing') return [p, code(p, 36, false)];
+    if (kind === 'bands') return [wall(0.25), wall(5)];
+    if (kind === 'bleed') {
+      const leak = (c: Plane) => big(shrink(c, 8, 8), c.w, c.h);
+      return [p, { ...p, cb: leak(p.cb), cr: leak(p.cr) }];
+    }
+    if (kind === 'soft') return [p, { ...p, y: big(shrink(p.y, 4, 4), W, H) }];
+    if (kind === 'washed') return [p, { ...p, y: { ...p.y, d: p.y.d.map((v) => 16 + (v * 219) / 255) }, cb: { ...p.cb, d: p.cb.d.map((v) => 128 + (v - 128) * 0.86) }, cr: { ...p.cr, d: p.cr.d.map((v) => 128 + (v - 128) * 0.86) } }];
+    // A slice is lost: its blocks keep pointing at places that were never repaired.
+    const broken = { y: copy(next!.y), cb: copy(next!.cb), cr: copy(next!.cr) };
+    for (let by = 5; by < 13; by++) {
+      for (let bx = 0; bx < W / 16; bx++) {
+        if (by === 5 && bx < 11) continue;
+        const [dx, dy] = [((bx * 7 + by * 13) % 37) - 18, ((bx * 5 + by * 3) % 13) - 6];
+        for (const [key, q] of [['y', 16], ['cb', 8], ['cr', 8]] as const) {
+          const [to, from] = [broken[key], pic![key]];
+          for (let y = 0; y < q; y++) for (let x = 0; x < q; x++) {
+            const [sx, sy] = [bx * q + x + Math.round((dx * q) / 16), by * q + y + Math.round((dy * q) / 16)];
+            to.d[(by * q + y) * to.w + bx * q + x] = from.d[Math.max(0, Math.min(to.h - 1, sy)) * to.w + Math.max(0, Math.min(to.w - 1, sx))]!;
+          }
+        }
+      }
+    }
+    return [next!, broken];
+  }
+  defineLab(
+    'defects',
+    (f) => {
+      if (!pic) return;
+      const { w, h, s, t, out } = f;
+      const kind = s.kind!;
+      if (kind === 'pulse' && !pulse.length) {
+        pulse = [0, 5, 11].map((shift) => {
+          // The same still scene, coded anew on another grid: the errors move, the scene does not.
+          const moved: Picture = { y: { ...pic!.y, d: pic!.y.d.map((v, i) => v + ((i * (shift + 1) * 7919) % 13) / 6 - 1) }, cb: pic!.cb, cr: pic!.cr };
+          const v = screen();
+          v.show(code(moved, 37 + (shift % 3) * 2));
+          return v.el;
+        });
+      }
+      done(kind, () => {
+        const [a, b] = kind === 'pulse' ? [pic!, pic!] : make(kind);
+        left.show(a);
+        right.show(b);
+        return true;
+      });
+      const [x, y, pw, ph] = parts[kind] ?? [30, 10, 330, 220];
+      const [a, b] = panes(w, h, 2) as [Box, Box];
+      const from = reshape({ x, y, w: pw, h: ph }, a.w / a.h, W, 268);
+      enlarge(f, left.el, from, a, true);
+      enlarge(f, kind === 'pulse' ? pulse[Math.floor(t) % 3]! : right.el, from, b, kind !== 'blocks');
+      tag(f, 'As it should be', a.x + 8, a.y + 8);
+      tag(f, 'What you see', b.x + 8, b.y + 8);
+      const [name, cause, fix] = info[kind]!;
+      out('name', name);
+      out('cause', cause);
+      out('fix', fix);
+    },
+    {
+      animate: true,
+      setup: ({ redraw }) => {
+        const film = camera(W, H);
+        pic = film({ t: 0.3 });
+        next = film({ t: 2.2 });
+        redraw();
+      },
+    },
+  );
+</script>

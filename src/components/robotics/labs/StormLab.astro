@@ -1,0 +1,66 @@
+---
+/** Real x264 encodes of twelve seconds with a dust cloud in the middle, under different rate control. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="storm" title="A dust cloud comes in" hint="Start with CRF, and look at the longest wait. Then try the other ways with the same cable." alt="Two charts over twelve seconds: the bitrate with the limit of the cable, and the quality." ratio={1.35} tall>
+  <Seg k="mode" label="How the encoder decides" value="crf" options={[['crf', 'CRF: same quality'], ['capped', 'CRF with a cap'], ['abr', 'Average bitrate'], ['vbv1', 'Capped, buffer of 1 s'], ['vbv025', 'Capped, buffer of ¼ s'], ['refresh', 'Capped, no I-frames']]} />
+  <Slider k="link" label="The cable carries" min={2} max={30} value={5} log unit=" Mb/s" digits={1} />
+  <Out slot="outs" k="mean" label="On average" />
+  <Out slot="outs" k="peak" label="Highest 0.2 seconds" />
+  <Out slot="outs" k="wait" label="Longest wait at the cable" />
+  <Out slot="outs" k="worst" label="Lowest quality" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { queueDelay } from '@/lib/robotics/compression';
+  import { storm } from '@/lib/robotics/compression-data';
+  import { mbps } from '@/lib/robotics/compression-draw';
+  import { plot } from '@/lib/robotics/plot';
+  const [fps, group] = [30, 6];
+  defineLab('storm', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const { bytes, ssim } = storm[s.mode as keyof typeof storm];
+    const bits = bytes.map((b) => b * 8);
+    const windows = Array.from({ length: bits.length / group }, (_, i) => (bits.slice(i * group, (i + 1) * group).reduce((a, b) => a + b, 0) * fps) / group / 1e6);
+    const delay = queueDelay(bits, n.link!, fps);
+    const high = Math.max(12, Math.ceil(Math.max(...windows, n.link! * 1.05)));
+    const cloud = (p: ReturnType<typeof plot>) => {
+      ctx.fillStyle = c.signal;
+      ctx.globalAlpha = 0.1;
+      ctx.fillRect(p.X(4), p.inner.y, p.X(8) - p.X(4), p.inner.h);
+      ctx.globalAlpha = 1;
+    };
+    const top = plot(f, { box: { x: 4, y: 26, w: w - 8, h: h * 0.55 - 26 }, x: [0, 12], y: [0, high], yUnit: '', xUnit: ' s' });
+    cloud(top);
+    text('Mb/s, in steps of 0.2 seconds', 14, 18, { size: 13.5, weight: 650, color: c.ink });
+    const waits = windows.map((_, i) => Math.max(...delay.slice(i * group, (i + 1) * group)));
+    windows.forEach((v, i) => {
+      ctx.fillStyle = waits[i]! > 0.1 ? c.bad : c.measure;
+      ctx.fillRect(top.X(i * 0.2) + 0.5, top.Y(v), top.X(0.2) - top.X(0) - 1, top.Y(0) - top.Y(v));
+    });
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(top.X(0), top.Y(n.link!));
+    ctx.lineTo(top.X(12), top.Y(n.link!));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    text('the cable', top.X(12) - 4, top.Y(n.link!) - 7, { align: 'right', size: 13, weight: 650, color: c.ink });
+    text('dust', top.X(4) + 5, top.inner.y + 15, { size: 13, color: c.signal, weight: 650 });
+    const low = plot(f, { box: { x: 4, y: h * 0.55 + 24, w: w - 8, h: h * 0.45 - 28 }, x: [0, 12], y: [0.5, 1], yTicks: [0.5, 0.75, 1], xUnit: ' s' });
+    cloud(low);
+    low.line(ssim, 1 / fps, { color: c.good, width: 3 });
+    text('Quality of each picture, SSIM', 14, h * 0.55 + 18, { size: 13.5, weight: 650, color: c.ink });
+    const worst = Math.max(...delay);
+    out('mean', mbps(windows.reduce((a, b) => a + b, 0) / windows.length));
+    out('peak', mbps(Math.max(...windows)));
+    out('wait', worst < 1 ? `${Math.round(worst * 1000)} ms` : `${worst.toFixed(1)} s`, worst > 0.2 ? 'bad' : worst < 0.07 ? 'good' : '');
+    out('worst', Math.min(...ssim).toFixed(2));
+  });
+</script>

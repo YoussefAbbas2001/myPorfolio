@@ -1,0 +1,68 @@
+---
+/** Quality against bitrate for four codecs, measured with FFmpeg. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="curves" title="How much does a newer codec save?" hint="Move the line to the quality you want. The dots show what each codec needs for it." alt="Four curves of quality against bitrate, with a line at the chosen quality." ratio={1.4} tall>
+  <Seg k="clip" label="The video" value="park" options={[['calm', 'Camera stands still'], ['park', 'Real park, handheld'], ['dusty', 'Camera moves in dust']]} />
+  <Slider k="q" label="Quality you want, SSIM" min={0.65} max={0.99} step={0.01} value={0.96} digits={2} />
+  <Out slot="outs" k="mjpeg" label="MJPEG" />
+  <Out slot="outs" k="h264" label="H.264" />
+  <Out slot="outs" k="h265" label="H.265" />
+  <Out slot="outs" k="av1" label="AV1" />
+  <Out slot="outs" k="bd5" label="BD-rate of H.265" />
+  <Out slot="outs" k="bd1" label="BD-rate of AV1" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { bdRate, bitrateFor } from '@/lib/robotics/compression';
+  import { curves } from '@/lib/robotics/compression-data';
+  import { mbps } from '@/lib/robotics/compression-draw';
+  import { legend, plot } from '@/lib/robotics/plot';
+  defineLab('curves', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const set = curves[s.clip as keyof typeof curves];
+    const names = { mjpeg: 'MJPEG', h264: 'H.264', h265: 'H.265', av1: 'AV1' } as const;
+    const colour = { mjpeg: c.ink3, h264: c.measure, h265: c.good, av1: c.signal };
+    const kinds = Object.keys(names) as (keyof typeof names)[];
+    const top = legend(f, kinds.map((k) => [names[k], colour[k], 'line']));
+    const p = plot(f, { box: { x: 2, y: top + 18, w: w - 4, h: h - top - 38 }, x: [0.04, 100], y: [0.6, 1], xTicks: [0.05, 0.2, 1, 5, 20, 100], yTicks: [0.6, 0.7, 0.8, 0.9, 1], xLog: true });
+    text('SSIM', 10, top + 14, { size: 12.5, color: c.ink3 });
+    text('Mb/s for 1280 × 720, 30 fps. Every step multiplies.', w - 12, h - 4, { size: 12.5, color: c.ink3, align: 'right' });
+    ctx.strokeStyle = c.ink;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.inner.x, p.Y(n.q!));
+    ctx.lineTo(p.inner.x + p.inner.w, p.Y(n.q!));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    for (const k of kinds) {
+      const points = set[k].filter(([, q]) => q >= 0.6);
+      ctx.strokeStyle = ctx.fillStyle = colour[k];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      points.forEach(([v, q]) => ctx.lineTo(p.X(v), p.Y(q)));
+      ctx.stroke();
+      points.forEach(([v, q]) => {
+        ctx.beginPath();
+        ctx.arc(p.X(v), p.Y(q), 3.5, 0, 7);
+        ctx.fill();
+      });
+      const at = bitrateFor(set[k], n.q!);
+      out(k, Number.isFinite(at) ? mbps(at) : 'Not measured here');
+      if (!Number.isFinite(at)) continue;
+      ctx.beginPath();
+      ctx.arc(p.X(at), p.Y(n.q!), 8, 0, 7);
+      ctx.fillStyle = c.surface;
+      ctx.fill();
+      ctx.stroke();
+    }
+    const bd = (k: 'h265' | 'av1') => `${Math.round(bdRate(set.h264, set[k]))}%`.replace('-', '−');
+    out('bd5', bd('h265'), 'good');
+    out('bd1', bd('av1'), 'good');
+  });
+</script>

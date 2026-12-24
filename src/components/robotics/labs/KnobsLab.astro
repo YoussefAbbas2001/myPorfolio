@@ -1,0 +1,102 @@
+---
+/** x264's settings, measured, and the FFmpeg command that they give. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="knobs" title="Turn the encoder's real knobs" hint="Every bar was measured with x264. Size is what a preset needs for the same quality, an SSIM of 0.96. Compare the presets, then switch the look-ahead off." alt="Three bars for each of the seven presets: size at the same quality, work for one picture, and waiting time." ratio={1.6} tall>
+  <Slider k="preset" label="Preset" min={0} max={6} value={4} />
+  <Slider k="crf" label="CRF" min={18} max={33} value={23} />
+  <Seg k="tune" label="Look-ahead and B-frames" value="none" options={[['none', 'On, the default'], ['zero', 'Off: zerolatency']]} />
+  <Seg k="gop" label="An I-frame every" value="150" options={[['30', '1 second'], ['150', '5 seconds']]} />
+  <pre class="kn"><code></code></pre>
+  <Out slot="outs" k="rate" label="Bitrate" />
+  <Out slot="outs" k="ssim" label="SSIM" />
+  <Out slot="outs" k="cpu" label="One CPU core is busy" />
+  <Out slot="outs" k="wait" label="Pictures it holds back" />
+</Lab>
+
+<style>
+  .kn {
+    margin: 0;
+    padding: 0.8rem;
+    border-radius: 0.6rem;
+    background: var(--r-raised);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: 0.85rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { knobs, presets } from '@/lib/robotics/compression-data';
+  import { mbps } from '@/lib/robotics/compression-draw';
+  const SAME = 0.96;
+  let code: HTMLElement | undefined;
+  defineLab(
+    'knobs',
+    ({ ctx, w, h, n, s, c, out, text }) => {
+      const [tune, gop] = [s.tune as 'none' | 'zero', s.gop as '30' | '150'];
+      const chosen = Math.round(n.preset!);
+      /** Between two measured CRF values, the bitrate grows by a fixed factor per step. */
+      const at = (preset: (typeof presets)[number]) => {
+        const rows = knobs[preset][tune][gop];
+        const i = Math.min(rows.length - 2, Math.floor((n.crf! - 18) / 5));
+        const u = (n.crf! - 18) / 5 - i;
+        const [a, b] = [rows[i]!, rows[i + 1]!];
+        // Presets give a different quality at the same CRF, so sizes are compared at one quality.
+        const j = Math.max(0, rows.findLastIndex((r) => r[1] >= SAME));
+        const [good, poor] = [rows[j]!, rows[j + 1]!];
+        const same = good[0] * (poor[0] / good[0]) ** ((good[1] - SAME) / (good[1] - poor[1]));
+        return { same, rate: a[0] * (b[0] / a[0]) ** u, ssim: a[1] + (b[1] - a[1]) * u, cpu: a[2] + (b[2] - a[2]) * u, held: tune === 'zero' ? 0 : knobs[preset].held };
+      };
+      const all = presets.map(at);
+      const left = w < 480 ? 74 : 96;
+      const gap = 14;
+      const col = (w - left - 3 * gap) / 3;
+      const row = (h - 46) / presets.length;
+      const columns = [['Size', 'same', c.measure], ['Work', 'cpu', c.signal], ['Waiting', 'held', c.good]] as const;
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      ctx.roundRect(4, 38 + chosen * row, w - 8, row, 8);
+      ctx.fill();
+      columns.forEach(([name, key, colour], j) => {
+        const x = left + j * (col + gap);
+        text(name, x, 22, { weight: 700, color: c.ink });
+        const most = key === 'held' ? 62 : key === 'cpu' ? 120 : all[1]!.same * 1.6;
+        all.forEach((a, i) => {
+          const y = 38 + i * row;
+          ctx.fillStyle = colour;
+          ctx.globalAlpha = i === chosen ? 1 : 0.5;
+          ctx.beginPath();
+          ctx.roundRect(x, y + row * 0.5, Math.max(2, col * Math.min(1, a[key] / most)), row * 0.32, 3);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          // A bar that is longer than its column gets a cut.
+          if (a[key] > most) {
+            ctx.fillStyle = i === chosen ? c.raised : c.bg;
+            for (const at of [0.72, 0.8]) ctx.fillRect(x + col * at, y + row * 0.46, 3, row * 0.4);
+          }
+          const label = key === 'same' ? `${a.same < 10 ? a.same.toFixed(2) : Math.round(a.same)} Mb/s` : key === 'cpu' ? `${Math.round(a.cpu)} ms` : a.held ? `${(a.held / 30).toFixed(a.held < 3 ? 2 : 1)} s` : 'none';
+          text(label, x, y + row * 0.4, { size: Math.min(14, row * 0.36), weight: i === chosen ? 700 : 500, color: c.ink });
+        });
+      });
+      presets.forEach((p, i) => text(p, 12, 38 + (i + 0.5) * row, { base: 'middle', size: w < 480 ? 12.5 : 14.5, weight: i === chosen ? 750 : 500, color: c.ink }));
+      const v = all[chosen]!;
+      out('rate', mbps(v.rate));
+      out('ssim', v.ssim.toFixed(3));
+      out('cpu', `${Math.round((v.cpu * 30) / 10)}% of the time`, v.cpu > 33 ? 'bad' : '');
+      out('wait', v.held ? `${v.held}, or ${Math.round((v.held * 1000) / 30)} ms` : 'None', v.held ? 'bad' : 'good');
+      if (code) code.textContent = `ffmpeg -i in.mp4 -c:v libx264 -preset ${presets[chosen]} -crf ${n.crf}${tune === 'zero' ? ' -tune zerolatency' : ''} -g ${gop} -pix_fmt yuv420p out.mp4`;
+    },
+    {
+      setup: ({ root, redraw }) => {
+        code = root.querySelector('code')!;
+        redraw();
+      },
+    },
+  );
+</script>
