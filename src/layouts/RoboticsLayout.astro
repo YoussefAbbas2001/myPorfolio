@@ -21,14 +21,16 @@ interface Props {
   image?: ImageRef;
   modifiedTime?: Date;
   edit?: EditTarget;
+  /** Keeps a page out of search engines and the statistics. */
+  noindex?: boolean;
 }
-const { title, description, module, topic, image, modifiedTime, edit } = Astro.props;
+const { title, description, module, topic, image, modifiedTime, edit, noindex } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en" data-robotics data-course="robotics" data-module={module} data-topic={topic}>
   <head>
-    <BaseHead title={title} fullTitle={`${title} · Robotics reference`} description={description} image={image} type={topic ? 'article' : 'website'} modifiedTime={modifiedTime} />
+    <BaseHead title={title} fullTitle={`${title} · Robotics reference`} description={description} image={image} type={topic ? 'article' : 'website'} modifiedTime={modifiedTime} noindex={noindex} />
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
