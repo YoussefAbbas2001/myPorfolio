@@ -1,0 +1,242 @@
+---
+/** One of four hidden mistakes is in the robot. Find the way of switching on that survives every one of them. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+const mistakes = [
+  { k: 'program', name: 'An old program starts at once' },
+  { k: 'motor', name: 'One motor turns the wrong way' },
+  { k: 'swapped', name: 'Plus and minus are swapped' },
+  { k: 'hot', name: 'A thin wire gets hot' },
+];
+---
+
+<Lab id="power-on" title="Switch it on" hint="Your new robot has a mistake in it, and you don't know which. Find a way to switch it on that survives all four." alt="A small orange robot on a table, on the floor or on a box, with a hand near it." ratio={1.75}>
+  <Seg k="place" label="Where does it stand?" value="table" options={[['table', 'On the table'], ['floor', 'On the floor'], ['box', 'On a box, wheels in the air']]} />
+  <Seg k="before" label="Before that" value="straight" options={[['straight', 'Nothing, it looks fine'], ['check', 'Measure the wires']]} />
+  <Seg k="hand" label="Your free hand" value="phone" options={[['robot', 'Holds the robot'], ['switch', 'Stays on the switch'], ['phone', 'Makes a video']]} />
+  <button type="button" class="go" data-go>Switch it on</button>
+  <p class="say" data-say aria-live="polite"></p>
+  <ul class="kept" slot="stage">
+    {mistakes.map((p) => <li data-mistake={p.k}><b aria-hidden="true"></b> <span>{p.name}</span><em class="sr-only"></em></li>)}
+  </ul>
+  <Out slot="outs" k="kept" label="Mistakes survived" />
+  <Out slot="outs" k="tries" label="Times switched on" />
+</Lab>
+
+<style>
+  .go {
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .go:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .say {
+    min-height: 5.8rem;
+    margin: 0;
+  }
+  .kept {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.4rem;
+    margin: 0.9rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kept li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+  .kept b {
+    display: grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: var(--r-raised);
+    color: var(--r-surface);
+    font-size: 0.85rem;
+  }
+  .kept [data-kept='yes'] b {
+    background: var(--r-good);
+  }
+  .kept [data-kept='no'] b {
+    background: var(--r-bad);
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { goodEndings, surprises, switchOn, type Ending, type Start, type Surprise } from '@/lib/robotics/safety';
+  import { drawCarrier, drawSmoke } from '@/lib/robotics/mission-scene';
+  import { block, drawHand, drawStop, drawTable } from '@/lib/robotics/safety-scene';
+
+  const cause: Record<Surprise, string> = {
+    program: 'The program from last week was still in the board.',
+    motor: 'One motor is plugged in the wrong way round.',
+    swapped: 'Plus and minus were swapped.',
+    hot: 'One wire is too thin for the motors, and it gets hot.',
+  };
+  const story: Record<Ending, string> = {
+    falls: 'It drove off at once, over the edge. The switch went with it.',
+    runs: 'It shot across the room and hit the wall. The switch is on the robot, and the robot had left.',
+    fingers: 'The wheels pulled your fingers in. Hands are never the brake.',
+    smoke: 'The board smoked at once. No hand is quick enough for that.',
+    burnt: 'You saw the smoke, but the switch was too far from your hand. The wire is burnt.',
+    found: 'The meter showed it before there was any power. Two minutes, no smoke.',
+    spins: 'The wheels spin in the air, and nobody minds. Now you know, and you can repair it.',
+    saved: 'You smelled it and switched off within a second. One new wire, and it is fine.',
+  };
+  /** Seconds that one try is shown. */
+  const show = 2.4;
+  let surprise: Surprise = 'program';
+  let ending: Ending | undefined;
+  let clock = 0;
+  let last = 0;
+  let playing = false;
+  let tries = 0;
+  let finish: () => void = () => {};
+
+  defineLab(
+    'power-on',
+    (f) => {
+      const { ctx, w, h, s, t, c, out } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      if (playing && (clock += dt) >= show) finish();
+      const floor = h * 0.88;
+      const size = Math.min(150, w * 0.24, h * 0.42);
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, h - floor);
+      const onTable = s.place !== 'floor';
+      const top = onTable ? h * 0.74 : floor;
+      const edge = w * 0.68;
+      if (onTable) drawTable(f, w * 0.08, edge, top, floor);
+      // A wall for the robot on the floor.
+      if (!onTable) block(f, w * 0.95, h * 0.2, w * 0.05, floor - h * 0.2, 0, c.ink3);
+      const lift = s.place === 'box' ? size * 0.2 : 0;
+      let x = w * 0.36;
+      let y = top - lift;
+      let tilt = 0;
+      const wheels = surprise === 'program' || surprise === 'motor';
+      let turned = ending && wheels ? clock * 2.2 : 0;
+      if (ending === 'falls') {
+        const speed = w * 0.42;
+        const over = Math.max(0, clock - (edge - x) / speed);
+        x = Math.min(x + clock * speed, edge + over * speed * 0.35 + (over ? size * 0.1 : 0), w - size * 0.46);
+        if (over) {
+          tilt = Math.min(1.9, over * 4.2);
+          y = Math.min(floor - size * 0.42, top + over * over * h * 1.4);
+        }
+      }
+      if (ending === 'runs') x = Math.min(w * 0.95 - size * 0.52, x + clock * w * 0.5);
+      if (lift) block(f, x - size * 0.2, top - lift - size * 0.14, size * 0.4, lift + size * 0.14, 4, '#c99a63');
+      const burning = ending === 'smoke' || ending === 'burnt' || (ending === 'saved' && clock < 0.9);
+      if (burning) for (const dx of ending === 'saved' ? [0] : [-0.1, 0.16]) drawSmoke(f, x + dx * size, y - size * 0.6, size * (ending === 'saved' ? 0.8 : 1.2));
+      drawCarrier(f, x, y, size, { turned, tilt, cup: false });
+      // The main switch is on the roof, where a hand finds it at once.
+      const roof = 0.845 * size;
+      const pressed = ending === 'saved' && clock > 0.9;
+      if (!ending || (ending !== 'falls' && ending !== 'runs')) drawStop(f, x - size * 0.02, y - roof, size * 0.28, pressed ? 1 : 0);
+      if (s.hand === 'switch') drawHand(f, x - size * 0.02, y - roof - size * (pressed ? 0.18 : 0.26), size * 0.44, 0.15);
+      if (s.hand === 'robot') drawHand(f, w * 0.36 + size * 0.1 + (ending === 'fingers' ? Math.sin(t * 40) * 2 : 0), top - lift - size * 0.24, size * 0.56, 0.1);
+      if (s.hand === 'phone') {
+        block(f, w * 0.14, h * 0.2, w * 0.075, h * 0.24, 7, '#4b5b6b');
+        block(f, w * 0.148, h * 0.225, w * 0.059, h * 0.17, 3, '#5db2f7');
+        ctx.fillStyle = '#e5484d';
+        ctx.beginPath();
+        ctx.arc(w * 0.1775, h * 0.417, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (s.before === 'check') {
+        // A multimeter with its two probes.
+        const mx = w * 0.84;
+        block(f, mx - size * 0.2, h * 0.12, size * 0.4, size * 0.62, 8, '#ffc94d');
+        block(f, mx - size * 0.15, h * 0.12 + size * 0.06, size * 0.3, size * 0.17, 4, '#10202f');
+        f.text(ending === 'found' ? '−7.4' : '7.4', mx + size * 0.12, h * 0.12 + size * 0.15, { size: size * 0.12, weight: 700, color: ending === 'found' ? '#ff8488' : '#a6f5cf', align: 'right', base: 'middle' });
+        ctx.fillStyle = '#10202f';
+        ctx.beginPath();
+        ctx.arc(mx, h * 0.12 + size * 0.41, size * 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (ending === 'fingers') f.text('Ouch!', w * 0.36 + size * 0.5, top - lift - size * 0.95, { size: 22, weight: 800, color: c.bad });
+      out('tries', String(tries));
+    },
+    {
+      animate: true,
+      still: 0,
+      setup: ({ root, redraw, used }) => {
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+        const kept = root.querySelector<HTMLElement>('[data-out="kept"]')!;
+        const items = [...root.querySelectorAll<HTMLElement>('[data-mistake]')];
+        const chosen = (name: string) => root.querySelector<HTMLButtonElement>(`[data-seg="${name}"] [aria-pressed="true"]`)!.value;
+        let left: Surprise[] = [];
+        let survived = 0;
+        let failed = false;
+        const clear = (text: string) => {
+          left = [...surprises];
+          survived = 0;
+          failed = false;
+          ending = undefined;
+          playing = false;
+          clock = 0;
+          go.disabled = false;
+          go.textContent = 'Switch it on';
+          say.textContent = text;
+          kept.textContent = '–';
+          kept.dataset.tone = '';
+          for (const li of items) {
+            delete li.dataset.kept;
+            li.querySelector('b')!.textContent = '';
+            li.querySelector('em')!.textContent = '';
+          }
+        };
+        finish = () => {
+          playing = false;
+          clock = show;
+          const fine = goodEndings.includes(ending!);
+          const li = items.find((x) => x.dataset.mistake === surprise)!;
+          li.dataset.kept = fine ? 'yes' : 'no';
+          li.querySelector('b')!.textContent = fine ? '✓' : '✗';
+          li.querySelector('em')!.textContent = fine ? ': survived' : ': damage';
+          if (fine) survived++;
+          else failed = true;
+          go.disabled = false;
+          kept.textContent = `${survived} of ${surprises.length}`;
+          kept.dataset.tone = failed ? 'bad' : survived === surprises.length ? 'good' : '';
+          const end = left.length ? '' : failed ? ' Now change something above.' : ' All four survived. This is how you do it, every time.';
+          say.textContent = `${cause[surprise]} ${story[ending!]}${end}`;
+          go.textContent = left.length ? 'Next mistake' : 'Again';
+        };
+        root.addEventListener('choice', () => clear('A new way. Does it survive all four mistakes?'));
+        go.addEventListener('click', () => {
+          used();
+          if (!left.length) clear('');
+          surprise = left.shift()!;
+          tries++;
+          ending = switchOn({ place: chosen('place'), before: chosen('before'), hand: chosen('hand') } as Start, surprise);
+          clock = 0;
+          playing = true;
+          go.disabled = true;
+          say.textContent = '…';
+          if (reducedMotion()) finish();
+          redraw();
+        });
+        tries = last = 0;
+        clear('It is finished, and you can\'t wait. Switch it on.');
+      },
+    },
+  );
+</script>

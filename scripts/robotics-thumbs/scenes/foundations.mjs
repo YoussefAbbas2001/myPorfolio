@@ -54,4 +54,15 @@ export default {
     circle(551, 122, 36, C.ink), ring(551, 122, 30, C.peach, 6), circle(551, 122, 17, C.sky), circle(554, 122, 8, C.ink), line('M551 50V84M500 336V350M500 206V218', C.steel, 7),
     path('M424 312V280C424 236 456 218 500 218S576 236 576 280V312Q576 336 500 336T424 312Z', C.orange), group('translate(466 246) rotate(-30)', oval(0, 0, 18, 8, C.peach)),
   ],
+  // The first power-on: wheels in the air on a crate, a hand's reach from the big red stop.
+  'working-safely': () => [
+    backdrop(C.green), rays(230, 190, C.white, 0.12), floor(322, C.forest),
+    shadow(222, 364, 108), crate(222, 362, 116),
+    // It hangs in the air, so the shadow under its wheels goes.
+    robot(222, 294, 0.8, { look: [0.8, 0.2], lamp: C.yellow }).replace(/<ellipse[^>]*opacity="0.2"\/>/, ''),
+    ring(170, 262, 50, C.white, 6, { 'stroke-dasharray': '46 33', 'stroke-linecap': 'round' }),
+    oval(478, 360, 128, 16, C.ink, { opacity: 0.2 }), rect(364, 268, 228, 92, 18, C.yellow), many(5, (i) => poly([[384 + i * 38, 360], [402 + i * 38, 360], [420 + i * 38, 332], [402 + i * 38, 332]], C.ink)), rect(428, 238, 100, 34, 6, C.ink),
+    path('M392 240V206Q392 154 478 154T564 206V240Q564 254 478 254T392 240Z', '#b8333a'), oval(478, 190, 86, 38, C.red), group('translate(446 178) rotate(-14)', oval(0, 0, 28, 9, C.white, { opacity: 0.45 })),
+    bolt(478, 82, 1.1, C.yellow), line('M436 122L520 42', C.white, 11),
+  ],
 };

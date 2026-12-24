@@ -1,0 +1,207 @@
+---
+/** The program gets stuck and the robot runs for the edge. How far does it get before your stop button works? */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="stop" title="Stop it" hint="Press Start and wait. When its eye turns red, hit STOP before it reaches the edge." alt="A small robot drives on a long table. Its program gets stuck, and it runs towards the edge. A red stop button is beside it." ratio={2}>
+  <Slider k="speed" label="Speed of the robot" min={0.2} max={2} value={0.8} step={0.1} unit=" m/s" digits={1} />
+  <Seg k="wire" label="What does the button do?" value="ask" options={[['ask', 'It tells the program to stop'], ['cut', 'It cuts the power of the motors']]} />
+  <div class="row">
+    <button type="button" class="start" data-start>Start</button>
+    <button type="button" class="stop" data-stop disabled>STOP</button>
+  </div>
+  <p class="say" data-say aria-live="polite"></p>
+  <Out slot="outs" k="reaction" label="Your reaction" />
+  <Out slot="outs" k="far" label="It got this far" />
+</Lab>
+
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 0.6rem;
+  }
+  .row button {
+    min-height: 3.6rem;
+    border: 0;
+    border-radius: 0.5rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .row button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .start {
+    background: var(--r-raised);
+    color: var(--r-ink);
+  }
+  .stop {
+    background: #c9252d;
+    color: #fff;
+    font-size: 1.3rem;
+    letter-spacing: 0.06em;
+  }
+  .say {
+    min-height: 5.8rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { drawCarrier } from '@/lib/robotics/mission-scene';
+  import { runway, stopDistance, wildAt } from '@/lib/robotics/safety';
+  import { drawStop, drawTable } from '@/lib/robotics/safety-scene';
+
+  type Phase = 'ready' | 'calm' | 'wild' | 'over';
+  let phase: Phase = 'ready';
+  /** Seconds in this phase, and how long it drives calmly. */
+  let clock = 0;
+  let calm = 2;
+  /** Seconds after it went wild. */
+  let pressed: number | undefined;
+  let last = 0;
+  let works = false;
+  let speed = 0.8;
+  let finish: () => void = () => {};
+  let wild: () => void = () => {};
+
+  defineLab(
+    'stop',
+    (f) => {
+      const { ctx, w, h, t, c } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      if (phase === 'calm' || phase === 'wild') clock += dt;
+      if (phase === 'calm' && clock >= calm) wild();
+      const floor = h * 0.93;
+      const top = h * 0.62;
+      const size = Math.min(105, w * 0.17, h * 0.36);
+      // The robot starts beside the button, on a narrow screen too.
+      const [from, edge] = [Math.max(w * 0.2, w * 0.09 + size * 1.5), w * 0.86];
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, h - floor);
+      drawTable(f, w * 0.03, edge, top, floor);
+      const k = (edge - from) / runway;
+      const mad = phase === 'wild' || phase === 'over';
+      const far = mad ? wildAt(speed, clock, works ? pressed : undefined) : 0;
+      if (phase === 'wild') {
+        const still = works && pressed !== undefined && clock > pressed + speed / 2;
+        if (still || far > runway + 0.35) finish();
+      }
+      // Its front is what reaches the edge.
+      const sway = phase === 'calm' ? Math.sin(clock * 2) * size * 0.2 : 0;
+      const over = Math.max(0, far - runway);
+      const x = from - size * 0.5 + sway + Math.min(far, runway + 0.3) * k;
+      const fall = Math.min(1, over / 0.3);
+      if (mad && far > 0.02) {
+        ctx.strokeStyle = far < runway ? c.ink3 : c.bad;
+        ctx.lineWidth = 2;
+        arrow(ctx, from, top + 32, from + Math.min(far, runway) * k, top + 32);
+      }
+      ctx.save();
+      drawCarrier(f, x + fall * size * 0.5, Math.min(floor - (fall ? size * 0.42 : 0), top + fall * fall * (floor - top)), size, { turned: ((phase === 'calm' ? sway : far * k) / size) * 1.05, tilt: fall * 1.8, cup: false });
+      ctx.restore();
+      if (mad && !fall) {
+        ctx.fillStyle = '#e5484d';
+        ctx.beginPath();
+        ctx.arc(x + size * 0.31, top - size * 0.54, size * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+        f.text('Program stuck!', x, top - size * 1.0, { size: 16, weight: 750, color: c.bad, align: 'center' });
+      }
+      drawStop(f, w * 0.09, top, size * 0.6, pressed !== undefined ? 1 : 0);
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+        const [start, stop, say] = [q<HTMLButtonElement>('[data-start]'), q<HTMLButtonElement>('[data-stop]'), q('[data-say]')];
+        const [reaction, distance] = [q('[data-out="reaction"]'), q('[data-out="far"]')];
+        const chosen = () => q<HTMLButtonElement>('[data-seg="wire"] [aria-pressed="true"]').value;
+        const slider = q<HTMLInputElement>('[data-k="speed"]');
+        let pressedAt = 0;
+        let wildSince = 0;
+        const reset = (text: string) => {
+          phase = 'ready';
+          clock = 0;
+          pressed = undefined;
+          start.disabled = false;
+          stop.disabled = true;
+          reaction.textContent = distance.textContent = '–';
+          reaction.dataset.tone = distance.dataset.tone = '';
+          say.textContent = text;
+        };
+        const tell = () => {
+          const seconds = pressed;
+          const cut = works;
+          const far = seconds !== undefined && cut ? stopDistance(speed, seconds) : Infinity;
+          const saved = far < runway;
+          reaction.textContent = seconds === undefined ? 'None' : `${seconds.toFixed(2)} s`;
+          distance.textContent = saved ? `${Math.round(far * 100)} cm` : 'Over the edge';
+          distance.dataset.tone = saved ? 'good' : 'bad';
+          say.textContent = saved
+            ? `Saved. It drove ${Math.round(speed * seconds! * 100)} cm before you pressed, and rolled ${Math.round((far - speed * seconds!) * 100)} cm more without power. Now try it faster.`
+            : seconds === undefined
+              ? 'It was gone before you pressed.'
+              : cut
+                ? 'The button worked, but the robot was too fast for you. Drive the first tests slowly.'
+                : 'You pressed in time, and nothing happened. The button only asks the program, and the program is stuck. Change the button.';
+        };
+        finish = () => {
+          phase = 'over';
+          start.disabled = false;
+          stop.disabled = true;
+          tell();
+        };
+        wild = () => {
+          phase = 'wild';
+          clock = 0;
+          wildSince = performance.now();
+          say.textContent = 'Now!';
+        };
+        root.addEventListener('choice', () => reset('Press Start when you are ready.'));
+        slider.addEventListener('input', () => reset('Press Start when you are ready.'));
+        start.addEventListener('click', () => {
+          used();
+          reset('Everything is fine. Keep watching…');
+          works = chosen() === 'cut';
+          speed = Number(slider.value);
+          // Without motion there is nothing to react to, so a typical reaction stands in.
+          if (reducedMotion()) {
+            pressed = 0.4;
+            clock = 9;
+            finish();
+            redraw();
+            return;
+          }
+          start.disabled = true;
+          stop.disabled = false;
+          calm = 1.4 + Math.random() * 2.4;
+          phase = 'calm';
+          stop.focus({ preventScroll: true });
+        });
+        const press = () => {
+          if (phase === 'calm') {
+            reset('Too early. It was still driving well. Press Start again.');
+            return;
+          }
+          if (phase !== 'wild' || pressed !== undefined) return;
+          pressedAt = performance.now();
+          // The clock of the drawing, and never earlier than the real one.
+          pressed = Math.max(clock, Math.min(clock + 0.05, (pressedAt - wildSince) / 1000));
+          stop.disabled = true;
+        };
+        stop.addEventListener('pointerdown', press);
+        stop.addEventListener('click', press);
+        last = 0;
+        reset('The robot is driving on your table. Its program will get stuck at some moment.');
+      },
+    },
+  );
+</script>

@@ -1,0 +1,160 @@
+---
+/** Seven batteries come to the desk, and each needs a decision. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import { packs } from '@/lib/robotics/safety';
+const choices = [
+  ['use', 'Drive with it'],
+  ['charge', 'Charge it, and stay there'],
+  ['store', 'Bring it to half, then put it away'],
+  ['retire', 'Never use it again'],
+  ['leave', 'Everybody out, call for help'],
+];
+---
+
+<Lab id="battery-desk" title="The battery desk" hint={`${packs.length} lithium batteries, one after another. What do you do with each?`} alt="A lithium battery on a stone tile. Some are smooth, some are swollen, dented or smoking." ratio={1.9}>
+  <p class="story" data-story aria-live="polite"></p>
+  <div class="choices" role="group" aria-label="What do you do?">
+    {choices.map(([k, name]) => <button type="button" value={k} data-choice>{name}</button>)}
+  </div>
+  <p class="say" data-say aria-live="polite"></p>
+  <button type="button" class="next" data-next hidden>Next battery</button>
+  <Out slot="outs" k="battery" label="Battery" />
+  <Out slot="outs" k="right" label="Right at once" />
+</Lab>
+
+<style>
+  .story {
+    min-height: 4.4rem;
+    margin: 0;
+    font-weight: 650;
+  }
+  .choices {
+    display: grid;
+    gap: 0.35rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  [data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  [data-mark='wrong'] {
+    border-style: dashed;
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+  .say {
+    min-height: 5.8rem;
+    margin: 0;
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    text-align: center;
+  }
+  .next[hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { packs, type Verdict } from '@/lib/robotics/safety';
+  import { block, drawPack } from '@/lib/robotics/safety-scene';
+
+  /** Why a wrong choice is wrong, in general. The right one explains this battery. */
+  const wrong: Record<Verdict, string> = {
+    use: 'Not this one. Look at it again, and at its volts.',
+    charge: 'No charger for this one. Read its story again.',
+    store: 'Putting it away doesn\'t solve this one.',
+    retire: 'That would be a pity. This one is healthy.',
+    leave: 'There is no smoke, no noise and no heat. You have time to decide.',
+  };
+  let at = 0;
+  let right = 0;
+
+  defineLab(
+    'battery-desk',
+    (f) => {
+      const { w, h, c, out } = f;
+      const pack = packs[at]!;
+      const y = h * 0.6;
+      const wide = Math.min(w * 0.5, h * 0.95);
+      block(f, 0, y + wide * 0.31, w, h, 0, c.raised);
+      block(f, w * 0.47 - wide * 0.72, y + wide * 0.26, wide * 1.44, wide * 0.09, 5, c.ink3);
+      const puffy = pack.look === 'puffy';
+      // A round one stands on its belly.
+      drawPack(f, w * 0.47, y + wide * (puffy ? -0.095 : 0.025), wide, pack.volts, { puff: puffy ? 1 : 0, dent: pack.look === 'dented', smoke: pack.look === 'smoking' });
+      out('battery', `${at + 1} of ${packs.length}`);
+      out('right', String(right), right ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: ({ root, redraw, used }) => {
+        const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+        const [story, say, next] = [q('[data-story]'), q('[data-say]'), q<HTMLButtonElement>('[data-next]')];
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-choice]')];
+        let first = true;
+        const bring = () => {
+          first = true;
+          story.textContent = packs[at]!.story;
+          say.textContent = 'You decide.';
+          next.hidden = true;
+          buttons.forEach((b) => {
+            b.disabled = false;
+            delete b.dataset.mark;
+          });
+          redraw();
+        };
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            used();
+            const pack = packs[at]!;
+            if (b.value !== pack.verdict) {
+              first = false;
+              b.disabled = true;
+              b.dataset.mark = 'wrong';
+              // With smoke, there is no time for a hint.
+              say.textContent = pack.verdict === 'leave' ? 'There is no time for that. Look at the smoke.' : wrong[b.value as Verdict];
+              return;
+            }
+            if (first) right++;
+            b.dataset.mark = 'right';
+            buttons.forEach((x) => (x.disabled = true));
+            const done = at === packs.length - 1;
+            say.textContent = `${pack.why}${done ? ` That was the last one: ${right} of ${packs.length} right at once.` : ''}`;
+            next.textContent = done ? 'Start again' : 'Next battery';
+            next.hidden = false;
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          if (at === packs.length - 1) at = right = 0;
+          else at++;
+          bring();
+        });
+        at = right = 0;
+        bring();
+      },
+    },
+  );
+</script>
