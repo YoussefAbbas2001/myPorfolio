@@ -1,0 +1,174 @@
+---
+title: "Working safely"
+summary: "Switch your first robot on without smoke, and without hurting anyone. Moving parts, a stop button that really stops, lithium batteries, and a checklist for the first power-on."
+minutes: 14
+updated: 2026-12-24
+goals:
+  - "Switch on a new robot so that a hidden mistake costs you nothing"
+  - "Build a stop button that works when the program doesn't"
+  - "Decide in seconds what to do with a lithium battery"
+sources:
+  - title: "FIRST: the safety manual for robot teams"
+    url: https://www.firstinspires.org/hubfs/web/program/all/safety-manual.pdf
+  - title: "Clearpath Robotics: the manual of a real robot, with its emergency stop and its tests off the ground"
+    url: https://docs.clearpathrobotics.com/docs_robots/outdoor_robots/husky/a300/user_manual_husky
+  - title: "ISO 13850: what an emergency stop has to do (sample pages)"
+    url: https://cdn.standards.iteh.ai/samples/39078/161b50f101dc44dd869b507d05119e6b/ISO-13850-2006.pdf
+  - title: "MIT: lithium battery safety"
+    url: https://ehs.mit.edu/wp-content/uploads/2019/09/Lithium_Battery_Safety_Guidance.pdf
+  - title: "University of Vermont: LiPo batteries, from charging to swelling"
+    url: https://www.uvm.edu/d10-files/documents/2024-12/lipo_battery_safety.pdf
+  - title: "London Fire Brigade: spotting a battery that is failing"
+    url: https://www.london-fire.gov.uk/safety/lithium-batteries/electric-scooter-and-electric-bike-batteries-spotting-the-risks
+  - title: "Carnegie Mellon: soldering safety"
+    url: https://www.cmu.edu/ehs/Laboratory-Safety/chemical-safety/documents/ehs-guideline---soldering-safety.pdf
+  - title: "NHS: burns and scalds"
+    url: https://www.nhs.uk/conditions/burns-and-scalds/
+---
+
+## The most dangerous second
+
+Your robot is finished. It stands on the table, and you can't wait. What can happen when you switch it on?
+
+<PowerOnLab />
+
+There are 18 ways to do it in this figure, and only one survives all four mistakes: **measure the wires, put the robot on a box, and keep a hand on the switch.**
+
+Nobody builds a robot without mistakes. Good builders make mistakes too. They only choose a way of working in which a mistake is cheap.
+
+<Rule title="Expect the mistake">
+
+Before you switch anything on, ask: "If something is wrong now, what will it break?" Then move that thing away. Most of all, your fingers.
+
+</Rule>
+
+<Check id="box" />
+
+## Small motors, strong gears
+
+A small motor looks harmless, and its gears make it strong. The big metal motor from [From requirements to parts](/learn/robotics/from-requirements-to-parts/) gives 7.5 kg·cm when it is blocked. On a gear with a radius of 1 cm, that is like **7.5 kg pressing on your finger**, between two metal teeth. The motor doesn't feel that it is you.
+
+Three habits are enough for a small robot:
+
+1. **Power off before hands in.** Take the battery out, don't only stop the program. A stopped program can start again.
+2. **Nothing that hangs.** Tie back long hair. Take off scarves and necklaces, and roll up loose sleeves. A turning shaft winds them up in a moment.
+3. **Glasses on** when you cut wire, drill, or test something that turns fast. The end of a cut wire flies straight at your face.
+
+If your robot has an arm, remember that it can fall. Without power, many arms drop. Support the arm before you switch off, and never put your hand under it.
+
+<Check id="hands" />
+
+## A stop that really stops
+
+One day your program will get stuck while the motors are running. Then the last order stays, and the robot simply drives on. Can you catch it?
+
+<StopLab />
+
+With the first button, it doesn't matter how quick you are. It *asks* the program to stop, and nobody is listening. **A stop button has to cut the power of the motors, without asking the program.**
+
+Real emergency stops follow the same idea. Three rules from their standard are worth copying:
+
+<Table>
+
+| The rule | On your robot |
+| --- | --- |
+| It works at any time, and it wins over everything else | A switch in the thick wire from the battery to the motor driver |
+| Letting go of it doesn't start the machine | After a stop, the program waits for a new order from you |
+| Stopping makes no new danger | No arm falls on a hand, and nothing rolls down a slope |
+
+</Table>
+
+Now make the robot faster and try again. You need some tenths of a second to react, and the robot uses all of them. After that it still rolls. **At twice the speed, the rolling is four times as long.** So the first tests are slow, on the floor, with a lot of space.
+
+<Note title="Where does the switch go?">
+
+For a small robot, a switch or a plug that you can pull is enough. Choose one that is made for the current of blocked motors, not only for normal driving. Put it on top and at the back, where your hand finds it without passing a wheel. Mark it red.
+
+You can leave the board switched on when the motors lose their power. Then it can tell you what went wrong. Just make sure that the plus wire of the motors really runs through the switch.
+
+A bigger robot, one that can hurt somebody, needs a real emergency stop button and somebody with experience to look at it. A button over radio is a nice addition, but it can lose its connection, so it never replaces the one on the robot.
+
+</Note>
+
+<Note title="What does the figure calculate?">
+
+The way until you press is speed × your reaction time. The way after it is speed² ÷ (2 × 2 m/s²). The 2 m/s² are my estimate for a small robot that rolls out on a table. Yours will be different, so measure it once with a ruler.
+
+</Note>
+
+<Check id="stop" />
+
+## Lithium batteries
+
+A lithium battery holds a lot of energy in a small, light bag. That is why robots, phones and drones use it. If it is treated badly, all of that energy can come out at once, as fire.
+
+**Your first robot doesn't need one.** Rechargeable AA cells are heavier, and much more forgiving. When you do need lithium, buy the battery and its charger from a shop that you can go back to, and learn four numbers:
+
+<CellLab />
+
+3.0 V is empty, 3.8 V is resting, 4.2 V is full, and outside of that is trouble. The fourth number is how many cells you have, because a meter shows all of them together. A pack with 2 cells ("2S") that shows 7.6 V is resting.
+
+<Note title="Which batteries are these numbers for?">
+
+For the common kind: li-ion and LiPo, with **3.7 V** (or 3.6 V) printed for each cell. There are others. LiFePO4 cells (3.2 V) are already full at about 3.6 V, and some LiPo cells may go a little above 4.2 V. The label of your battery and the setting of your charger always win over this page.
+
+</Note>
+
+Most accidents happen while charging. So:
+
+- **Stay with it.** Never charge while you sleep or when you are out.
+- **On stone, tiles or metal**, away from anything that burns, and not in front of the door you would leave by. Take the battery out of the robot first.
+- **Only with a charger made for this kind of battery**, set to the right number of cells.
+- **Plus and minus never touch.** Keep the plug covered, and don't carry a battery next to keys or tools.
+
+Now you are the one who decides:
+
+<BatteryDeskLab />
+
+<Rule title="When a battery smokes, hisses or burns">
+
+Everybody out. Close the door behind you. Call the fire service. Don't carry it, don't fight the fire, and don't breathe the smoke. A robot can be built again.
+
+</Rule>
+
+A battery that is **swollen, dented or too empty** and still cool and quiet gives you time. Unplug it, don't charge it, and don't press or pierce it. Put it on stone or in a metal box, outside if you can, away from anything that burns. Then ask your shop or your battery collection point how they want to get it. It never goes into the household bin.
+
+<Check id="swollen" />
+
+## The hot, the sharp and the smoky
+
+The rest of the bench is less dramatic, and it is where most small injuries come from:
+
+<Table>
+
+| Thing | What it does | Your habit |
+| --- | --- | --- |
+| Soldering iron | About 400 °C, and it looks the same when it is cold | Always back into its stand. Off and unplugged when you leave |
+| Solder smoke | Irritates eyes and lungs | Open window, a small fan that pulls it away from you, and your head to the side |
+| Solder with lead | Lead is poisonous, and it sticks to your fingers | Buy lead-free. Wash your hands before you eat, with either kind |
+| Wire ends | Fly away when you cut them | Glasses on. Hold the end while you cut |
+| Knife and drill | Slip | Clamp the part, and keep your other hand behind the blade |
+
+</Table>
+
+**A burn needs water, at once.** Hold it under cool running water for 20 minutes. That feels very long, and it helps. Go to a doctor or a hospital if it is big or deep, if it is on the face, or if electricity or a chemical did it.
+
+One more line that you shouldn't cross alone: **the power from the wall.** Everything on this page is about batteries and small voltages. Use a finished power supply with its case closed, and leave the inside of it to someone who has learned it.
+
+## Your first power-on
+
+Here is everything from this page in the order that you need it. Take it to your workbench. The ticks stay on this device until you clear them.
+
+<ChecklistLab />
+
+The first time, this takes ten minutes. The tenth time, it takes two. Do it again after every change of the wires, because then it is a new robot.
+
+<Check id="smell" />
+
+## Where to go next
+
+- **Know what you are measuring:** [The anatomy of a robot](/learn/robotics/anatomy-of-a-robot/) shows the two lines, the thin one that says what to do and the thick one that makes it happen.
+- **Give the robot its own caution:** in [What is a robot](/learn/robotics/what-is-a-robot/) you write the rule that makes it stop before a wall.
+- **Go deeper into batteries and motors:** [Electronics and power](/learn/robotics/electronics/).
+
+That was the last lesson of the beginning. You know what a robot is, how to cut its job into pieces, how to choose its parts, and how to wake it up without smoke. **Measure, lift, and keep a hand on the switch.** Now build one.

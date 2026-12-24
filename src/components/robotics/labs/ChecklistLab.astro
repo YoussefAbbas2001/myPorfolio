@@ -1,0 +1,230 @@
+---
+/** The first power-on as a list to tick at the workbench. The ticks stay on this device until the reader clears them. */
+import Icon from '@/components/Icon.astro';
+const steps = [
+  {
+    title: 'Battery out',
+    items: [
+      'I looked at every wire. Nothing is loose, and no bare metal can touch other metal.',
+      'The meter doesn\'t beep between plus and minus of the robot. One short beep that stops is fine.',
+      'Plus goes to plus, and minus to minus. I measured it, and I didn\'t trust the colours.',
+      'The voltage of the battery is allowed for the driver, the board and the motors.',
+    ],
+  },
+  {
+    title: 'Around the robot',
+    items: [
+      'It stands on a box, and all wheels turn freely in the air.',
+      'Hair, sleeves and necklace are tied back. My glasses are on.',
+      'The table is empty, and everyone here knows that I switch it on now.',
+      'One hand is on the switch. It cuts the power of the motors.',
+    ],
+  },
+  {
+    title: 'Power on',
+    items: [
+      'First without the motors: one minute, and there is no smoke, no smell and no warm part.',
+      'Then the motors at their slowest, one at a time. Each one turns the right way.',
+      'I switched off while the wheels were turning, and they stopped.',
+      'Now on the floor, with 2 metres of space on every side, still at the slowest speed.',
+    ],
+  },
+];
+const total = steps.reduce((sum, s) => sum + s.items.length, 0);
+let n = 0;
+---
+
+<section class="cl" data-checklist aria-labelledby="cl-title">
+  <header>
+    <h3 id="cl-title"><Icon name="check" size={20} /> My first power-on</h3>
+    <p>Tick from the top. If something fails, switch off, take the battery out, and only then look for the reason.</p>
+  </header>
+  <div class="cl__steps">
+    {
+      steps.map((s, i) => (
+        <fieldset>
+          <legend>{i + 1}. {s.title}</legend>
+          {s.items.map((text) => (
+            <label><input type="checkbox" data-tick={n++} /> <span>{text}</span></label>
+          ))}
+        </fieldset>
+      ))
+    }
+  </div>
+  <footer>
+    <p data-state aria-live="polite">0 of {total}</p>
+    <div>
+      <button type="button" data-print>Print this list</button>
+      <button type="button" data-clear>Clear for the next robot</button>
+    </div>
+  </footer>
+</section>
+
+<style>
+  .cl {
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+    container-type: inline-size;
+  }
+  header {
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
+  }
+  header p {
+    margin: 0.25rem auto 0;
+    max-width: 44rem;
+    color: var(--r-ink-2);
+  }
+  .cl__steps {
+    display: grid;
+    gap: 1.2rem;
+    margin-top: 1.2rem;
+  }
+  @container (min-width: 56rem) {
+    .cl__steps {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+  fieldset {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-bottom: 0.4rem;
+    padding: 0;
+    font-weight: 700;
+  }
+  label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    cursor: pointer;
+  }
+  label:has(:checked) {
+    background: color-mix(in oklab, var(--r-good) 17%, var(--r-bg));
+  }
+  input {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin: 0.05rem 0 0;
+    accent-color: var(--r-good);
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 1.5rem;
+    margin-top: 1.3rem;
+  }
+  footer p {
+    margin: 0;
+    font-weight: 700;
+  }
+  footer p[data-done] {
+    color: var(--r-good);
+  }
+  footer div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  /* On paper: only the list, with empty boxes. */
+  @media print {
+    :global(html.print-list body *) {
+      visibility: hidden;
+    }
+    :global(html.print-list [data-checklist]),
+    :global(html.print-list [data-checklist] *) {
+      visibility: visible;
+      color: #000;
+      background: #fff;
+    }
+    :global(html.print-list [data-checklist]) {
+      position: absolute;
+      inset: 0 0 auto;
+      margin: 0;
+    }
+    :global(html.print-list [data-checklist] footer) {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad, store } from '@/lib/robotics/browser';
+  const KEY = 'robotics:power-on';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-checklist]').forEach((root) => {
+      const boxes = [...root.querySelectorAll<HTMLInputElement>('[data-tick]')];
+      const state = root.querySelector<HTMLElement>('[data-state]')!;
+      const ticked = store.get<string[]>(KEY, []);
+      let used = false;
+      boxes.forEach((b) => (b.checked = ticked.includes(b.dataset.tick!)));
+      const show = () => {
+        const done = boxes.filter((b) => b.checked).length;
+        state.toggleAttribute('data-done', done === boxes.length);
+        state.textContent = done === boxes.length ? 'All done. Your robot is alive, and so is everything around it.' : `${done} of ${boxes.length}`;
+      };
+      const save = () => {
+        store.set(KEY, boxes.filter((b) => b.checked).map((b) => b.dataset.tick));
+        show();
+      };
+      boxes.forEach((b) =>
+        b.addEventListener('change', () => {
+          if (!used) emit('figure', { id: 'checklist' });
+          used = true;
+          save();
+        }),
+      );
+      root.querySelector('[data-clear]')!.addEventListener('click', () => {
+        boxes.forEach((b) => (b.checked = false));
+        save();
+      });
+      root.querySelector('[data-print]')!.addEventListener('click', () => {
+        const html = document.documentElement;
+        html.classList.add('print-list');
+        window.addEventListener('afterprint', () => html.classList.remove('print-list'), { once: true });
+        window.print();
+      });
+      show();
+    }),
+  );
+</script>

@@ -31,6 +31,11 @@ import CatchLab from './labs/CatchLab.astro';
 import JourneyLab from './labs/JourneyLab.astro';
 import TwoLinesLab from './labs/TwoLinesLab.astro';
 import DoctorLab from './labs/DoctorLab.astro';
+import PowerOnLab from './labs/PowerOnLab.astro';
+import StopLab from './labs/StopLab.astro';
+import CellLab from './labs/CellLab.astro';
+import BatteryDeskLab from './labs/BatteryDeskLab.astro';
+import ChecklistLab from './labs/ChecklistLab.astro';
 import LiteralLab from './labs/LiteralLab.astro';
 import KnotLab from './labs/KnotLab.astro';
 import ChartLab from './labs/ChartLab.astro';
@@ -93,6 +98,11 @@ export const topicComponents = {
   JourneyLab,
   TwoLinesLab,
   DoctorLab,
+  PowerOnLab,
+  StopLab,
+  CellLab,
+  BatteryDeskLab,
+  ChecklistLab,
   LiteralLab,
   KnotLab,
   ChartLab,

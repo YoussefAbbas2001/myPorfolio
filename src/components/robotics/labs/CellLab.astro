@@ -1,0 +1,99 @@
+---
+/** One lithium cell from empty to too full, and what the whole pack then shows on a meter. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cell" title="What does the meter say?" hint="Move the voltage of one cell. Then add cells, and read what your meter would show for the whole battery." alt="A row of lithium cells, filled as far as they are charged, above a scale from 2.4 to 4.5 volts with its safe part marked green." ratio={1.7}>
+  <Slider k="volts" label="One cell" min={2.4} max={4.5} value={3.6} step={0.05} unit=" V" digits={2} />
+  <Slider k="cells" label="Cells in a row" min={1} max={4} value={2} />
+  <p class="say" data-say></p>
+  <Out slot="outs" k="pack" label="Your meter shows" />
+  <Out slot="outs" k="state" label="That means" />
+</Lab>
+
+<style>
+  .say {
+    min-height: 5.8rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { cell, cellState, type CellState } from '@/lib/robotics/safety';
+  import { block } from '@/lib/robotics/safety-scene';
+
+  const means: Record<CellState, [short: string, long: string, tone: 'good' | 'bad' | '']> = {
+    harmed: ['Too empty', 'Below 3 V the cell is harmed inside, and charging it can make it fail. Don\'t wake it up again. It goes to the battery collection.', 'bad'],
+    low: ['Nearly empty', 'Stop driving now and charge it soon. While the motors pull, the voltage is even lower than what you measure at rest.', ''],
+    fine: ['Fine', 'A normal place to be while you drive.', 'good'],
+    store: ['Resting', 'About half full. This is where a lithium battery should wait if you don\'t need it for some days.', 'good'],
+    full: ['Full', 'Ready to drive. 4.2 V is the end, and a good charger stops there by itself. Don\'t leave it full for weeks.', 'good'],
+    over: ['Too full', 'Danger. Above 4.2 V a cell can swell, get hot and burn. A charger that does this is the wrong one, or set wrongly.', 'bad'],
+  };
+  const [lowest, highest] = [2.4, 4.5];
+  let say: HTMLElement | undefined;
+
+  defineLab(
+    'cell',
+    (f) => {
+      const { ctx, w, h, n, c, text, out } = f;
+      const volts = n.volts!;
+      const cells = Math.round(n.cells!);
+      const state = cellState(volts);
+      const [short, long, tone] = means[state];
+      const color = tone === 'bad' ? c.bad : state === 'low' ? '#ffc94d' : c.good;
+      const tall = h * 0.46;
+      const wide = Math.min(tall * 0.5, (w * 0.86) / 4 - 16);
+      const x0 = w / 2 - (cells * (wide + 16) - 16) / 2;
+      const y0 = h * 0.13;
+      const full = Math.min(1, Math.max(0.02, (volts - cell.empty) / (cell.full - cell.empty)));
+      const puff = state === 'over' ? Math.min(1, (volts - cell.full) / 0.25) * wide * 0.13 : 0;
+      for (let i = 0; i < cells; i++) {
+        const x = x0 + i * (wide + 16);
+        if (i) block(f, x - 17, y0 + 4, 18, 7, 0, c.ink3);
+        block(f, x + wide * 0.3, y0 - 10, wide * 0.4, 14, 3, c.ink3);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(x + 6, y0);
+        ctx.lineTo(x + wide - 6, y0);
+        ctx.quadraticCurveTo(x + wide - 6 + 2 * puff, y0 + tall / 2, x + wide - 6, y0 + tall);
+        ctx.lineTo(x + 6, y0 + tall);
+        ctx.quadraticCurveTo(x + 6 - 2 * puff, y0 + tall / 2, x + 6, y0);
+        ctx.closePath();
+        ctx.fillStyle = c.raised;
+        ctx.fill();
+        ctx.clip();
+        ctx.fillStyle = color;
+        ctx.fillRect(x - puff * 2, y0 + tall * (1 - full), wide + puff * 4, tall * full);
+        ctx.restore();
+        block(f, x + wide * 0.1, y0 + tall / 2 - 15, wide * 0.8, 30, 6, '#ffffff');
+        text(`${volts.toFixed(2)}`, x + wide / 2, y0 + tall / 2 + 1, { size: Math.min(17, wide * 0.28), weight: 750, align: 'center', base: 'middle', color: '#10202f' });
+      }
+      // The scale, with the part where a cell is at home.
+      const X = (v: number) => w * 0.05 + ((v - lowest) / (highest - lowest)) * w * 0.9;
+      const y = h - 62;
+      for (const [a, b, col, alpha] of [[lowest, cell.empty, c.bad, 0.75], [cell.empty, cell.low, '#ffc94d', 0.8], [cell.low, cell.full, c.good, 0.55], [cell.storeFrom, cell.storeTo, c.good, 1], [cell.full, highest, c.bad, 0.75]] as const) {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = col;
+        ctx.fillRect(X(a), y, X(b) - X(a) - 2, 16);
+      }
+      ctx.globalAlpha = 1;
+      for (const v of [cell.empty, cell.low, 3.8, cell.full]) text(v.toFixed(1), X(v), y + 36, { align: 'center', size: 13.5, color: c.ink2 });
+      text('rest', X(3.8), y + 53, { align: 'center', size: 12.5, color: c.ink3 });
+      text('full', X(cell.full), y + 53, { align: 'center', size: 12.5, color: c.ink3 });
+      text('empty', X(cell.empty), y + 53, { align: 'center', size: 12.5, color: c.ink3 });
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      for (const [dx, dy] of [[0, -3], [-9, -18], [9, -18]] as const) ctx.lineTo(X(volts) + dx, y + dy);
+      ctx.fill();
+
+      out('pack', `${(volts * cells).toFixed(1)} V`);
+      out('state', short, tone);
+      if (say && say.textContent !== long) say.textContent = long;
+    },
+    { setup: ({ root }) => (say = root.querySelector<HTMLElement>('[data-say]')!) },
+  );
+</script>

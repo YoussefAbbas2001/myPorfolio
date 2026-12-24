@@ -1,0 +1,90 @@
+checks:
+  - id: box
+    q: "Why do the wheels have to be in the air when you switch on for the first time?"
+    options:
+      - "Whatever the wheels do then, the robot stays where it is"
+      - "The motors need less current in the air"
+      - "The robot can't have a wrong wire on a box"
+    correct: 1
+    why: "The box doesn't repair anything. It makes the mistake harmless, so you can see it and repair it calmly."
+  - id: hands
+    q: "A small stone is stuck between the gears. The program has stopped. What do you do first?"
+    options:
+      - "Take the battery out"
+      - "Pull the stone out quickly"
+      - "Run the motor backwards for a moment, with a finger on the stone"
+    correct: 1
+    why: "A stopped program can start again, and a gear that was blocked can jump when the stone comes out. Without a battery, nothing moves by itself."
+  - id: stop
+    q: "Which of these is a real stop button?"
+    options:
+      - "A switch in the wire from the battery to the motor driver"
+      - "A button on the board that the program reads in its loop"
+      - "A red button in the app on your phone"
+    correct: 1
+    why: "The other two need a program that still runs, and the phone also needs a connection. The switch needs nothing but your hand."
+  - id: swollen
+    q: "Your battery is swollen, but cool and quiet, and the robot still drives. What now?"
+    options:
+      - "Unplug it, never charge it again, put it away from anything that burns, and ask the collection point"
+      - "Make a tiny hole, so that the gas can leave"
+      - "Use it until it is empty, then buy a new one"
+    correct: 1
+    why: "The gas is a sign that a cell is breaking. A hole lets air in and can start a fire, and driving or charging makes it worse."
+  - id: smell
+    q: "The board has been on for half a minute, and something smells hot. What do you do?"
+    options:
+      - "Switch off, take the battery out, and then look for the reason"
+      - "Touch the parts one by one to find the hot one"
+      - "Wait until you see smoke, to be sure"
+    correct: 1
+    why: "The heat grows while you look for it. Off first. The part that got hot is still warm a little later, and you can find it safely."
+quiz:
+  - id: survive
+    q: "Plus and minus are swapped. What saves the board?"
+    options:
+      - "Measuring before the battery goes in"
+      - "A quick hand on the switch"
+      - "Putting the robot on a box"
+    correct: 1
+    why: "The board can break faster than any hand moves. A meter finds it while there is no power."
+  - id: twice
+    q: "Your robot drives twice as fast. After you cut the power, how far does it roll?"
+    options:
+      - "About four times as far"
+      - "About twice as far"
+      - "The same, the power is off"
+    correct: 1
+    why: "The rolling way grows with the square of the speed. On top of that, it drives twice as far while you react."
+  - id: pack
+    q: "A battery with 3 li-ion cells in a row shows 11.4 V. How is it?"
+    options:
+      - "About half full: 3.8 V in each cell"
+      - "Too full: 11.4 is more than 4.2"
+      - "Too empty: it should show 12.6 V"
+    correct: 1
+    why: "Divide by the number of cells first: 11.4 ÷ 3 = 3.8 V. 12.6 V would be completely full."
+  - id: charging
+    q: "Where and when do you charge a lithium battery?"
+    options:
+      - "On a tile, while you are in the room and awake"
+      - "On your bed at night, so that it is full in the morning"
+      - "In the robot, behind the closed door of a cupboard"
+    correct: 1
+    why: "Most accidents happen while charging. Stone or tile doesn't burn, and you can only act if you are there."
+  - id: smoke
+    q: "A battery on the charger starts to hiss and smoke. What is right?"
+    options:
+      - "Everybody out, close the door, call the fire service"
+      - "Carry it quickly to the sink"
+      - "Pull out the plug of the charger, then watch it closely"
+    correct: 1
+    why: "It can burst into flames in seconds, and the smoke is poisonous. Nothing on the table is worth it."
+  - id: restart
+    q: "You pressed the stop, repaired the wire, and release the stop button. What should the robot do?"
+    options:
+      - "Nothing, until you give a new order"
+      - "Go on where it stopped"
+      - "Drive back to its start"
+    correct: 1
+    why: "Your hands may still be inside. Releasing the stop only allows a new start, it never is one."
