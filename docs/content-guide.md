@@ -252,7 +252,7 @@ which chapter and what is different, and the live site stays as it was.
 | The picture on a topic's card | `src/content/robotics/thumbs/<slug>.svg`, see below | code only |
 | An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
 | The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
-| Who writes the guide, the thanks to M.I.A. Robotics, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
+| The Discord invite link, the "using Claude" line, the thanks to M.I.A. Robotics on the front page, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
 
 ### Write a planned topic
 
@@ -289,7 +289,7 @@ the topic when it moves to another module. A topic without one shows `_default.s
 
 The quiz at the end, the links and the videos appear by themselves.
 
-Videos sit above the text. `video:` takes the YouTube link of our own Robots Made Clear video, which is the large one. `videos:` lists
+Videos sit under the text. `video:` takes the YouTube link of our own Robots Made Clear video, which is the large one. `videos:` lists
 the recorded M.I.A. Robotics sessions, which stand beside it. A planned topic takes the same two fields in its module file, and a module
 takes `video:` for a film about all of it. Look at `topics/choosing-a-camera/index.mdx` for an example of
 each.

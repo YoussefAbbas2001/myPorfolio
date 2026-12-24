@@ -83,12 +83,9 @@ export interface ArticleInput {
   published?: Date;
   modified?: Date;
   tags: string[];
-  /** Set when the site's owner maintains the text but didn't write it. */
-  credit?: string;
 }
 
 export function articleSchema(a: ArticleInput): Node {
-  const owner = { '@type': 'Person', '@id': personId(a.home), name: a.author, url: a.home };
   return {
     '@type': 'BlogPosting',
     headline: a.headline,
@@ -96,7 +93,7 @@ export function articleSchema(a: ArticleInput): Node {
     image: a.image,
     datePublished: a.published?.toISOString(),
     dateModified: (a.modified ?? a.published)?.toISOString(),
-    ...(a.credit ? { maintainer: owner, creditText: a.credit } : { author: owner }),
+    author: { '@type': 'Person', '@id': personId(a.home), name: a.author, url: a.home },
     mainEntityOfPage: a.url,
     ...(a.tags.length > 0 && { keywords: a.tags.join(', ') }),
   };

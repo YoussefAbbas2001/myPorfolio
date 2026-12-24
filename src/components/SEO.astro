@@ -15,8 +15,6 @@ export interface SEOProps {
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
-  /** Who made the page, when the site's owner maintains it but didn't write it. */
-  credit?: string;
   noindex?: boolean;
   /** Open Graph locale, e.g. "ar_EG". Defaults to the site locale. */
   locale?: string;
@@ -34,7 +32,6 @@ const {
   publishedTime,
   modifiedTime,
   tags = [],
-  credit,
   noindex = false,
   locale = site.locale.replace('-', '_'),
   fullTitle: fullTitleOverride,
@@ -89,7 +86,6 @@ const jsonLd = graph([
       published: publishedTime,
       modified: modifiedTime,
       tags,
-      credit,
     }),
   crumbs.length > 0 && breadcrumbSchema(crumbs),
 ]);

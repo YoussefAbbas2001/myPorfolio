@@ -14,10 +14,10 @@ interface Props {
   sessions?: Video[];
 }
 const { title, film, sessions = [] } = Astro.props;
-const { channel, training } = guide;
+const { channel } = guide;
 const all = [
-  ...(film ? [{ url: film, title, by: channel, main: true }] : []),
-  ...sessions.map((s) => ({ ...s, by: training, main: false })),
+  ...(film ? [{ url: film, title, main: true }] : []),
+  ...sessions.map((s) => ({ ...s, main: false })),
 ];
 ---
 
@@ -28,7 +28,7 @@ const all = [
         <figure class:list={[v.main && 'vs__main']}>
           <iframe
             src={toEmbedUrl(v.url)}
-            title={`${v.by.name}: ${v.title}`}
+            title={`Video: ${v.title}`}
             loading="lazy"
             allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen
@@ -36,7 +36,7 @@ const all = [
           />
           <figcaption>
             <strong>{v.main ? 'Watch the lesson' : v.title}</strong>
-            <span>{v.main ? 'By' : 'Training session by'} <a href={v.by.link} target="_blank" rel="noopener">{v.by.name}</a></span>
+            {v.main ? <a href={channel.link} target="_blank" rel="noopener">{channel.name}</a> : <span>Recorded session</span>}
           </figcaption>
         </figure>
       ))}
