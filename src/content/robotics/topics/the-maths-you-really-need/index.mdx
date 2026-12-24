@@ -1,0 +1,217 @@
+---
+title: "The maths you really need"
+summary: "Four ideas carry most of robotics: arrows, turning, rates of change and chance. Drag each one with a robot on the floor, then use all four to catch a ball."
+minutes: 15
+updated: 2026-12-24
+goals:
+  - "Say where something is with an arrow, and add two arrows"
+  - "Turn what the robot sees into a place in the room, with a small matrix"
+  - "Get a speed from two looks, and a place from many speeds"
+  - "Say how sure you are, and leave enough room for it"
+sources:
+  - title: "3Blue1Brown: vectors, what even are they?"
+    url: https://www.3blue1brown.com/lessons/vectors
+  - title: "3Blue1Brown: matrices as a way to move space"
+    url: https://www.3blue1brown.com/lessons/linear-transformations
+  - title: "3Blue1Brown: the paradox of the derivative"
+    url: https://www.3blue1brown.com/lessons/derivatives
+  - title: "NIST: the normal distribution, with its 68%, 95% and 99.7%"
+    url: https://itl.nist.gov/div898/handbook/pmc/section5/pmc51.htm
+  - title: "ROS REP 103: x is ahead, y is to the left"
+    url: https://reps.openrobotics.org/rep-0103/
+---
+
+## Four questions, four ideas
+
+The cat has lost its ball. A small robot should bring it back, and on the way it asks four questions:
+
+1. **Where is it?** That is an arrow.
+2. **Where is that in the room?** That is a matrix.
+3. **How fast is it moving?** That is a rate of change.
+4. **How sure am I?** That is chance.
+
+You need nothing more to read most of what is written about robots. You don't have to calculate much by hand either, because the computer does that. You have to know **what each idea is for**, and what it looks like when it goes wrong.
+
+## Where is it? An arrow
+
+"The ball is 5 metres away" is not enough. Away in which direction? An arrow has both, a length and a direction. In maths it is called a **vector**, and you write it as two numbers: so far to the right, and so far up.
+
+From the robot to the ball it is **(4, 3)**. But there is a sofa in the way.
+
+<ArrowLab />
+
+You add two arrows by putting the second one at the tip of the first. In numbers, you add right to right, and up to up. Move the corner anywhere: the two arrows change, and **together they are always (4, 3)**.
+
+That is a whole trip for a robot: a list of arrows, one after the other.
+
+<Note title="How long is an arrow?">
+
+Go 4 m to the right and 3 m up, and you have drawn two sides of a triangle. The arrow is the third side, so Pythagoras gives its length: √(4² + 3²) = √25 = 5 m.
+
+The direction comes from `atan2(3, 4)`, which is 37° up from the right. Use `atan2` and not `atan`. It knows the difference between ahead and behind.
+
+</Note>
+
+<Check id="add-arrows" />
+
+## Where is that in the room? A matrix
+
+The robot doesn't know what "right" and "up" are in your room. Its eye says: *the ball is 2 m ahead of me, and 1 m to my left*. Where is that?
+
+It depends on how the robot is turned. So ask two simple questions:
+
+- Where does my **ahead** point in the room?
+- Where does my **left** point in the room?
+
+Write the two answers next to each other, as two columns. That is a **matrix**, and there is no more to it.
+
+<TurnLab />
+
+At 90° the robot looks up the room. Its ahead is (0, 1), and its left is (−1, 0). The ball is two times the first arrow and one time the second:
+
+<Formula of="2 × (0, 1) + 1 × (−1, 0) = (−1, 2)" where={{ '2 and 1': 'what the robot sees: ahead, and to the left', '(0, 1)': 'the first column, its ahead in the room', '(−1, 0)': 'the second column, its left in the room' }} />
+
+So the ball is 1 m to the left and 2 m up, counted from the robot. Add the place of the robot, which is an arrow again, and you have its place in the room.
+
+Did you pull at the arrows? As long as both are 1 m long and stand at a right angle, the matrix only turns. Pull one longer and the whole world is stretched. Put blue on the wrong side and left becomes right. **When a robot sees everything mirrored, look for a column with the wrong sign.**
+
+<Note title="Where do the four numbers come from?">
+
+From sine and cosine. When the robot is turned by an angle θ, its ahead is (cos θ, sin θ) and its left is (−sin θ, cos θ). Every library does this for you.
+
+In 3D there are three arrows, ahead, left and up, so the matrix has three columns. Read it in the same way.
+
+</Note>
+
+<Check id="read-matrix" />
+
+## How fast is it moving? A rate of change
+
+The ball rolls. If the robot drives to the place where it sees the ball, the ball is gone by then.
+
+Look twice. At the first look it is at 40 cm, and one second later it is at 1 m. That is 60 cm in one second. **How much did it change, and how long did that take?** Divide, and you have the speed. In maths this is the **derivative**, and on a chart it is how steep the line is.
+
+<RateLab />
+
+With 1 second between two looks, the answer comes late, and it cuts off the corners. With 0.1 seconds it is almost right.
+
+Then switch to "Its speed". Many robots only know how fast their wheels turn. They add up speed × time at every look, and get the place back. That is the **integral**, the area under the line. It works, but every small mistake stays in the sum. This is why a robot that only counts its wheels gets lost after a while.
+
+<Note title="Then why not look a thousand times a second?">
+
+Because sensors shake. If the reading jumps by 1 cm and you look every 0.1 seconds, the speed jumps by 10 cm a second. At 0.01 seconds it jumps by a whole metre a second. So you need a short time and a quiet signal, and that is the job of [digital filters](/learn/robotics/digital-filters/).
+
+</Note>
+
+<Check id="two-looks" />
+
+## How sure am I? Chance
+
+The robot has the ball and brings it to the cat. The sensor says: 50 cm to go. Is it really 50?
+
+Ask again, and it says 52. Then 47. Most answers are close to the truth, and a few are far off. Draw how often each one comes, and you get a hill: the **bell curve**. Two numbers describe it. The **middle** is the best guess, and the **spread** is the give or take. In maths, the spread is called the standard deviation, σ.
+
+<BellLab />
+
+The red part is the chance to bump the cat. Now compare it with the 100 evenings below. **A chance is nothing mysterious. It is how often something happens if you do it many times.**
+
+Three numbers are worth knowing by heart. For a bell curve, the truth is
+
+- within **1 × spread** in 68% of all cases,
+- within **2 × spread** in 95%,
+- within **3 × spread** in 99.7%.
+
+<Rule title="Leave three times the spread">
+
+With a give or take of 5 cm, stop 15 cm before the cat. It then gets a bump about once in 740 evenings. If you want to come closer, buy a better sensor or measure more often.
+
+</Rule>
+
+A real sensor also has errors that don't fit under the bell. One false echo can be a whole metre off. That is why the robot in the last figure doesn't believe a single look.
+
+<Check id="give-or-take" />
+
+## All four in one move
+
+Now the ball rolls, the robot looks up the room, and its first look is wrong because of a reflection. It needs everything that you have just seen:
+
+<CatchLab />
+
+Each idea that is missing has its own way of failing. This is worth more than any formula, because you will see the same failures on a real robot:
+
+<Table>
+
+| What you see | Look here first |
+| --- | --- |
+| It drives the right distance in the wrong direction | The arrow: a swapped x and y, or degrees where the program wants radians |
+| It turns away from things, or everything is mirrored | The matrix: a wrong sign, or the view of the robot taken for the room |
+| It is always a bit late | The rate: it reacts to where things were |
+| It jumps suddenly, and then it is fine again | Chance: it believed one bad reading |
+
+</Table>
+
+## It is one line of code each
+
+Here are the four ideas in Python, with the numbers from this page. You can paste it into any Python and run it:
+
+<details>
+<summary>Show the code</summary>
+
+```python
+import math
+import statistics
+
+# 1. Arrow: how far, and which way?
+x, y = 4, 3
+print(math.hypot(x, y))                        # 5.0 metres
+print(round(math.degrees(math.atan2(y, x))))   # 37 degrees
+
+# 2. Matrix: from the robot's view to the room
+turned = math.radians(90)
+ahead, left = 2, 1
+right = ahead * math.cos(turned) - left * math.sin(turned)
+up = ahead * math.sin(turned) + left * math.cos(turned)
+print(round(right, 2), round(up, 2))           # -1.0 2.0
+
+# 3. Rate of change: how fast?
+before, now, seconds = 0.40, 1.00, 1.0
+speed = (now - before) / seconds
+print(round(speed, 2))                         # 0.6 metres a second
+print(round(now + speed * 2, 2))               # 2.2, its place in two seconds
+
+# 4. Chance: how sure?
+looks = [50, 52, 47, 55, 46, 44, 56, 50]
+middle = statistics.mean(looks)
+spread = statistics.stdev(looks)
+print(middle, round(spread, 1))                # 50 4.2
+print(round(middle - 3 * spread))              # 37: stop here
+```
+
+</details>
+
+`math.cos` and its friends count angles in radians, not in degrees. Half a turn is 180°, or π radians. Forgetting `math.radians` is the most common mistake on this page.
+
+## What can wait
+
+People stop because they believe that they have to learn all of mathematics first. You don't. Learn these when a project asks for them:
+
+<Table>
+
+| It can wait | Until you … |
+| --- | --- |
+| Solving integrals by hand | probably never. The robot adds up small steps |
+| Matrices larger than 3 × 3 | work with arms, or with a Kalman filter |
+| Quaternions, four numbers for a turn in 3D | fly a drone, or use ROS |
+| Proofs | get curious, and that is the best reason |
+
+</Table>
+
+When a formula scares you, draw it on the floor of a room first. Where is the arrow? What turns it? What changes? How sure are you?
+
+## Where to go next
+
+- **Use chance and rates on a real signal:** [Digital filters](/learn/robotics/digital-filters/).
+- **See matrices at work in 3D:** [Markers and pose](/learn/robotics/markers-and-pose/) finds out where a tag is, and how it is turned.
+- **Turn a job into numbers:** [From requirements to parts](/learn/robotics/from-requirements-to-parts/) needs only multiplication.
+
+**Where is it? Where is that in the room? How fast? How sure?** Four questions, and you can talk to any robot.

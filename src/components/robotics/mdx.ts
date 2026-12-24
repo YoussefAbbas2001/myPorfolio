@@ -23,6 +23,11 @@ import WishLab from './labs/WishLab.astro';
 import JobLab from './labs/JobLab.astro';
 import LoopbackLab from './labs/LoopbackLab.astro';
 import MissionLab from './labs/MissionLab.astro';
+import ArrowLab from './labs/ArrowLab.astro';
+import TurnLab from './labs/TurnLab.astro';
+import RateLab from './labs/RateLab.astro';
+import BellLab from './labs/BellLab.astro';
+import CatchLab from './labs/CatchLab.astro';
 import JourneyLab from './labs/JourneyLab.astro';
 import TwoLinesLab from './labs/TwoLinesLab.astro';
 import DoctorLab from './labs/DoctorLab.astro';
@@ -85,6 +90,11 @@ export const topicComponents = {
   JobLab,
   LoopbackLab,
   MissionLab,
+  ArrowLab,
+  TurnLab,
+  RateLab,
+  BellLab,
+  CatchLab,
   JourneyLab,
   TwoLinesLab,
   DoctorLab,

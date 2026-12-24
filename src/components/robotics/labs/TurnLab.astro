@@ -1,0 +1,187 @@
+---
+/** A matrix is two arrows: where "ahead" and "left" of the robot point in the room. Drag them. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="turn" title="From the robot's view to the room" hint="Turn the robot and watch the four numbers. Then drag the tip of the orange or the blue arrow, and bend its whole world." alt="The robot from above on a metre grid. An orange arrow shows its ahead and a blue arrow its left. A ball lies some way ahead and some way to the left of it." ratio={1.2}>
+  <Slider k="deg" label="The robot is turned by" min={-180} max={180} value={90} step={5} unit="°" />
+  <Slider k="a" label="It sees the ball ahead by" min={-1} max={2} value={2} step={0.1} unit=" m" digits={1} />
+  <Slider k="l" label="and to its left by" min={-1.5} max={1.5} value={1} step={0.1} unit=" m" digits={1} />
+  <div class="sum" role="group" aria-label="The matrix, times what the robot sees, gives the place in the room">
+    <span class="box two"><b class="a" data-out="m00"></b><b class="l" data-out="m01"></b><b class="a" data-out="m10"></b><b class="l" data-out="m11"></b></span>
+    <i>×</i>
+    <span class="box"><b class="a" data-out="va"></b><b class="l" data-out="vl"></b></span>
+    <i>=</i>
+    <span class="box"><b data-out="rx"></b><b data-out="ry"></b></span>
+  </div>
+  <Out slot="outs" k="room" label="In the room, from the robot" />
+  <Out slot="outs" k="does" label="This matrix" />
+</Lab>
+
+<style>
+  .sum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.8rem 0.4rem;
+    border-radius: 0.8rem;
+    background: var(--r-bg);
+    font-variant-numeric: tabular-nums;
+  }
+  .sum i {
+    color: var(--r-ink-3);
+    font-style: normal;
+    font-size: 1.2rem;
+  }
+  .box {
+    display: grid;
+    gap: 0.1rem 0.7rem;
+    padding: 0.35rem 0.6rem;
+    border-inline: 2px solid var(--r-ink-3);
+    border-radius: 0.5rem;
+  }
+  .two {
+    grid-template-columns: auto auto;
+  }
+  .sum b {
+    min-width: 2.7rem;
+    font-size: 1.12rem;
+    text-align: center;
+  }
+  @media (max-width: 30rem) {
+    .sum b {
+      min-width: 2.1rem;
+      font-size: 0.94rem;
+    }
+  }
+  .a {
+    color: color-mix(in oklab, #ff6b1a 74%, var(--r-ink));
+  }
+  .l {
+    color: color-mix(in oklab, #2f8fe0 74%, var(--r-ink));
+  }
+  :global([data-lab='turn'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  :global([data-lab='turn'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { apply, effect, turned, type Effect, type Matrix } from '@/lib/robotics/maths';
+  import { dragging, drawArrow, drawBall, drawFloor, drawGrip, drawRoomRobot, ownColour } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+
+  const room = { w: 6, h: 5 };
+  const at = { x: 3, y: 2.5 };
+  let view: View | undefined;
+  /** Set as soon as an arrow is dragged. Turning the robot takes it back. */
+  let bent: Matrix | undefined;
+  let shown: Matrix = turned(90);
+  const words: Record<Effect, string> = { turns: 'only turns', stretches: 'stretches or bends', mirrors: 'swaps left and right', flattens: 'squeezes the room flat' };
+  const say = (v: number, digits = 2) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(digits).replace('-', '−');
+  defineLab(
+    'turn',
+    (f) => {
+      const { ctx, n, c, out, text } = f;
+      const m = (shown = bent ?? turned(n.deg!));
+      const v = (view = drawFloor(f, room, false));
+      const place = (a: number, l: number) => {
+        const p = apply(m, a, l);
+        return { x: at.x + p.x, y: at.y + p.y };
+      };
+      const [ball, side] = [place(n.a!, n.l!), place(n.a!, 0)];
+
+      // The robot's own grid, carried along by the matrix.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(v.X(0), v.Y(room.h), room.w * v.k, room.h * v.k);
+      ctx.clip();
+      ctx.lineWidth = 1.5;
+      for (const [color, across] of [[ownColour.ahead, false], [ownColour.left, true]] as const) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.4;
+        ctx.beginPath();
+        for (let i = -3; i <= 3; i++) {
+          const [p, q] = across ? [place(i, -3), place(i, 3)] : [place(-3, i), place(3, i)];
+          ctx.moveTo(v.X(p.x), v.Y(p.y));
+          ctx.lineTo(v.X(q.x), v.Y(q.y));
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = c.signal;
+      ctx.beginPath();
+      for (const [a, l] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+        const p = place(a, l);
+        ctx.lineTo(v.X(p.x), v.Y(p.y));
+      }
+      ctx.fill();
+      ctx.restore();
+
+      // The robot goes through the same matrix as its grid. The canvas counts y downwards, so the second row changes its sign.
+      ctx.save();
+      ctx.translate(v.X(at.x), v.Y(at.y));
+      ctx.transform(m.ahead.x, -m.ahead.y, -m.left.x, m.left.y, 0, 0);
+      drawRoomRobot(f, { X: () => 0, Y: () => 0, k: v.k }, at, 0);
+      ctx.restore();
+
+      drawArrow(f, v, at, side, ownColour.ahead, { width: 3, dash: [6, 6], alpha: 0.9 });
+      drawArrow(f, v, side, ball, ownColour.left, { width: 3, dash: [6, 6], alpha: 0.9 });
+      drawArrow(f, v, at, place(1, 0), ownColour.ahead, { width: 7 });
+      drawArrow(f, v, at, place(0, 1), ownColour.left, { width: 7 });
+      drawBall(f, v, ball);
+      for (const [p, name, color] of [[place(1, 0), 'ahead', ownColour.ahead], [place(0, 1), 'left', ownColour.left]] as const) {
+        drawGrip(f, v.X(p.x), v.Y(p.y), color, 8);
+        text(name, v.X(p.x) + 13, v.Y(p.y) - 11, { size: 15, weight: 700, color: c.ink });
+      }
+
+      const p = apply(m, n.a!, n.l!);
+      const kind = effect(m);
+      out('m00', say(m.ahead.x));
+      out('m10', say(m.ahead.y));
+      out('m01', say(m.left.x));
+      out('m11', say(m.left.y));
+      out('va', say(n.a!, 1));
+      out('vl', say(n.l!, 1));
+      out('rx', say(p.x));
+      out('ry', say(p.y));
+      const part = (d: number, plus: string, minus: string) => `${Math.abs(d).toFixed(1)} m ${d >= 0 ? plus : minus}`;
+      out('room', `${part(p.x, 'right', 'left')}, ${part(p.y, 'up', 'down')}`);
+      out('does', words[kind], kind === 'turns' ? 'good' : 'bad');
+    },
+    {
+      setup: ({ root, canvas, redraw, used }) => {
+        bent = undefined;
+        root.querySelector('input[data-k="deg"]')!.addEventListener('input', () => {
+          bent = undefined;
+          redraw();
+        });
+        let which: 'ahead' | 'left' = 'ahead';
+        dragging(
+          canvas,
+          (x, y) => {
+            if (!view) return false;
+            const far = (k: 'ahead' | 'left') => Math.hypot(view!.X(at.x + shown[k].x) - x, view!.Y(at.y + shown[k].y) - y);
+            which = far('ahead') <= far('left') ? 'ahead' : 'left';
+            return far(which) < 36;
+          },
+          (x, y) => {
+            const tip = { x: (x - view!.X(at.x)) / view!.k, y: (view!.Y(at.y) - y) / view!.k };
+            // Close to a tenth it snaps, so that a pure turn can be found again.
+            bent = { ...shown, [which]: { x: Math.round(Math.max(-2.8, Math.min(2.8, tip.x)) * 20) / 20, y: Math.round(Math.max(-2.3, Math.min(2.3, tip.y)) * 20) / 20 } };
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>
