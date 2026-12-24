@@ -42,6 +42,24 @@ test("code never hard-codes the owner's name: it comes from src/data/profile.jso
   }
 });
 
+test('pages are symmetrical: a side column has one of the same width on the other side', () => {
+  // The admin dashboards are left out: their grids are rows of numbers, not pages.
+  const pages = [...files('src/pages', /\.astro$/).filter((f) => !f.includes('/admin/')), ...files('src/components', /(Page|ProjectDetail)\.astro$/), ...files('src/styles', /\.css$/)];
+  // Splits "14rem minmax(0, 1fr)" into its columns, leaving the spaces inside brackets alone.
+  const columns = (value: string) => value.trim().split(/\s+(?![^(]*\))/);
+  const fixed = (column: string) => /^(clamp\(|var\(|[\d.]+(rem|px|ch)|minmax\((?!0\b))/.test(column);
+  for (const file of pages) {
+    const text = readFileSync(join(root, file), 'utf8');
+    const layouts = [...[...text.matchAll(/grid-template-columns:([^;]+);/g)].map((m) => m[1]!), ...[...text.matchAll(/grid-cols-\[([^\]]+)\]/g)].map((m) => m[1]!.replaceAll('_', ' '))];
+    for (const layout of layouts) {
+      if (/repeat\(|subgrid/.test(layout)) continue;
+      const list = columns(layout);
+      const [first, last] = [list[0]!, list.at(-1)!];
+      if (fixed(first) || fixed(last)) assert.equal(first, last, `${file} has a side column on one side only: "${layout.trim()}". See docs/architecture.md, "Page layout".`);
+    }
+  }
+});
+
 test('pure logic in src/lib does not import Astro, so it runs in tests and the browser', () => {
   for (const file of files('src/lib', /\.ts$/)) {
     const text = readFileSync(join(root, file), 'utf8');

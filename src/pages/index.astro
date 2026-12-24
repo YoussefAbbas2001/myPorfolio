@@ -98,7 +98,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   <section class="band">
   <div class="container-wide section" data-reveal>
     <SectionHeading eyebrow="Selected work" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
-    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
       {featured.map((p) => <ProjectCard project={p} />)}
     </div>
   </div>
@@ -109,7 +109,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
     labs.length > 0 && (
       <section class="container-wide section" data-reveal>
         <SectionHeading eyebrow="Labs & Tutorials" title="Learn by building" href="/labs" linkLabel={`All ${labs.length} labs`} />
-        <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {labs.slice(0, 3).map((l) => (
             <ProjectCard project={l} compact />
           ))}
@@ -137,7 +137,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
     books.length > 0 && (
       <section class="container-wide section" data-reveal>
         <SectionHeading eyebrow="Reading" title="On my bookshelf" href="/books" linkLabel="All books" />
-        <div class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
+        <div class="cards [--cols:2] [--row-gap:2.5rem] sm:[--cols:3] lg:[--cols:6]">
           {books.map((b) => (
             <BookCard book={b} />
           ))}

@@ -70,6 +70,7 @@ Take `/books/effective-cpp`:
 5. `BaseLayout` wraps it with the header, footer, SEO tags, the analytics tracker and the admin bar.
 
 Every other section works the same way. Pages are thin: they fetch, then hand data to components.
+Every page is centered and symmetrical: see "Page layout" in [architecture.md](architecture.md) before you lay out a new one.
 
 ## 5. Your first change (15 minutes)
 

@@ -82,11 +82,11 @@ const jsonLd = {
   <!-- Hero, tinted with the book's colour -->
   <section class="bk-hero relative overflow-hidden border-b border-zinc-200/70 dark:border-zinc-800/60" style={`--bc:${color}`}>
     <div class="container-wide pt-10 pb-14 sm:pt-14 sm:pb-20">
-      <a href={url('/books')} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
+      <a href={url('/books')} class="mx-auto flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
         <Icon name="arrowLeft" size={16} /> Bookshelf
       </a>
-      <div class="mt-8 grid items-center gap-10 md:grid-cols-[minmax(0,260px)_1fr] md:gap-16">
-        <div class="bk-3d mx-auto w-48 sm:w-56 md:w-full">
+      <div class="mt-6 grid gap-10 text-center">
+        <div class="bk-3d mx-auto w-48 sm:w-56">
           <div class="bk-3d__book" transition:name={`book-cover-${book.id}`}>
             <BookCover book={book} size="hero" eager />
           </div>
@@ -99,7 +99,7 @@ const jsonLd = {
           }
         </div>
         <div>
-          <div class="flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
             <a href={url(isTechBook(book) ? `/books?shelf=${shelfOf(book)}` : '/books#beyond-tech')} class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white">{shelfLabel(book)}</a>
             <span class="rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800">{topicLabel(book)}</span>
             <span class="rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
@@ -111,23 +111,23 @@ const jsonLd = {
           <p class="mt-3 text-zinc-600 dark:text-zinc-400">by <span class="font-medium text-zinc-900 dark:text-zinc-100">{d.authors.join(' & ')}</span></p>
           {
             d.status !== 'want' && (
-              <p class="mt-3 flex items-center gap-2 text-sm text-zinc-500">
+              <p class="mt-3 flex items-center justify-center gap-2 text-sm text-zinc-500">
                 <RatingStars rating={d.rating} size={18} />
                 {d.rating ? `${d.rating}/5` : 'Not rated yet'}
               </p>
             )
           }
-          <p class="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-700 dark:text-zinc-300">{d.brief}</p>
+          <p class="mx-auto mt-6 max-w-3xl text-lg leading-relaxed text-zinc-700 dark:text-zinc-300">{d.brief}</p>
           {
             showsProgress(book) && (
-              <div class="mt-6 max-w-md">
+              <div class="mx-auto mt-6 max-w-md">
                 <ReadingProgress book={book} size="lg" caption="Progress" />
               </div>
             )
           }
           {
             links.length > 0 && (
-              <div class="mt-7 flex flex-wrap gap-2">
+              <div class="mt-7 flex flex-wrap justify-center gap-2">
                 {links.map((l, i) => (
                   <a href={l.href} target="_blank" rel="noopener" class:list={['btn', i === 0 ? 'btn-primary' : 'btn-ghost']}>
                     <Icon name={l.icon} size={16} /> {l.label}
@@ -143,10 +143,10 @@ const jsonLd = {
 
   <!-- Facts -->
   <section class="container-wide -mt-8 relative">
-    <dl class="card grid grid-cols-2 gap-px overflow-hidden !bg-zinc-200 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(140px,1fr))] dark:!bg-zinc-800">
+    <dl class="card flex flex-wrap gap-px overflow-hidden !bg-zinc-200 text-center dark:!bg-zinc-800">
       {
         facts.map((f) => (
-          <div class="bg-white px-5 py-4 dark:bg-zinc-950">
+          <div class="grow basis-36 bg-white px-5 py-4 dark:bg-zinc-950">
             <dt class="text-xs text-zinc-500">{f.label}</dt>
             <dd class="mt-1 font-medium text-zinc-900 dark:text-zinc-100">{f.value}</dd>
           </div>
@@ -155,13 +155,13 @@ const jsonLd = {
     </dl>
   </section>
 
-  <div class="container-wide mt-16 grid gap-16 lg:grid-cols-[minmax(0,1fr)_300px]">
+  <div class="container-wide mt-16 space-y-16">
     <div class="min-w-0">
       {
         d.why && (
-          <section aria-labelledby="why" class="mb-16">
+          <section aria-labelledby="why" class="mb-16 text-center">
             <h2 id="why" class="text-2xl font-semibold tracking-tight">Why I picked it</h2>
-            <p class="mt-4 max-w-2xl leading-relaxed text-zinc-600 dark:text-zinc-400">{d.why}</p>
+            <p class="mx-auto mt-4 max-w-3xl leading-relaxed text-zinc-600 dark:text-zinc-400">{d.why}</p>
           </section>
         )
       }
@@ -169,8 +169,8 @@ const jsonLd = {
       {
         d.takeaways.length > 0 && (
           <section aria-labelledby="learned" class="mt-16 first:mt-0">
-            <h2 id="learned" class="text-2xl font-semibold tracking-tight">What I learned</h2>
-            <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+            <h2 id="learned" class="text-center text-2xl font-semibold tracking-tight">What I learned</h2>
+            <ul class="cards mt-6 [--cols:1] [--gap:1rem] sm:[--cols:2]">
               {d.takeaways.map((t) => (
                 <li class="card p-5">
                   <span class="grid size-9 place-items-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
@@ -197,11 +197,11 @@ const jsonLd = {
       }
     </div>
 
-    <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+    <aside class="mx-auto flex max-w-5xl flex-col items-center gap-8">
       {
         d.audience && (
-          <div class="card p-5">
-            <p class="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+          <div class="card w-full p-6 text-center">
+            <p class="flex items-center justify-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">
               <Icon name="users" size={18} class="text-accent-600 dark:text-accent-400" /> Who should read it
             </p>
             <p class="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{d.audience}</p>
@@ -210,12 +210,12 @@ const jsonLd = {
       }
       {
         related.length > 0 && (
-          <div class="card p-5">
-            <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-50">Related work</p>
-            <ul class="mt-3 space-y-3">
+          <div class="w-full text-center">
+            <p class="text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Related work</p>
+            <ul class="cards mt-6 [--cols:1] [--gap:1rem] sm:[--cols:2]">
               {related.map((r) => (
                 <li>
-                  <a href={url(r.href)} class="group block rounded-xl p-2 -m-2 transition hover:bg-zinc-50 dark:hover:bg-zinc-900">
+                  <a href={url(r.href)} class="card card-hover group block h-full p-5">
                     <span class="text-xs text-zinc-500">{r.kind}</span>
                     <span class="block text-sm font-medium text-zinc-900 group-hover:text-accent-600 dark:text-zinc-100 dark:group-hover:text-accent-400">{r.title}</span>
                     <span class="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-500">{r.summary}</span>
@@ -228,7 +228,7 @@ const jsonLd = {
       }
       {
         d.tags.length > 0 && (
-          <div class="flex flex-wrap gap-1.5">
+          <div class="flex flex-wrap justify-center gap-1.5">
             {d.tags.map((t) => (
               <span class="chip">{t}</span>
             ))}
@@ -274,12 +274,12 @@ const jsonLd = {
 <style>
   .bk-hero {
     background:
-      radial-gradient(70% 90% at 15% 30%, color-mix(in oklab, var(--bc) 22%, transparent), transparent 70%),
+      radial-gradient(70% 90% at 50% 30%, color-mix(in oklab, var(--bc) 22%, transparent), transparent 70%),
       linear-gradient(to bottom, color-mix(in oklab, var(--bc) 7%, white), white);
   }
   :global(html.dark) .bk-hero {
     background:
-      radial-gradient(70% 90% at 15% 30%, color-mix(in oklab, var(--bc) 45%, transparent), transparent 70%),
+      radial-gradient(70% 90% at 50% 30%, color-mix(in oklab, var(--bc) 45%, transparent), transparent 70%),
       linear-gradient(to bottom, color-mix(in oklab, var(--bc) 18%, #09090b), #09090b);
   }
   /* The cover stands like a real book, turned slightly; it faces you on hover. */

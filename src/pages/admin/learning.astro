@@ -23,13 +23,13 @@ const th = 'px-3 py-2 text-left text-xs font-medium text-zinc-500 whitespace-now
   <section class="container-wide pt-12 pb-24 sm:pt-16" data-learn>
     <script type="application/json" data-config set:html={JSON.stringify(config)} />
 
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div class="flex flex-col items-center gap-5 text-center">
       <div>
         <p class="eyebrow mb-2"><a href={url('/admin/analytics')} class="hover:underline">Admin · Analytics</a></p>
         <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Learning</h1>
-        <p class="mt-2 max-w-2xl text-zinc-500">How readers move through each course, where they stop, and how they do on the quizzes.</p>
+        <p class="mx-auto mt-2 max-w-2xl text-zinc-500">How readers move through each course, where they stop, and how they do on the quizzes.</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2" data-controls hidden>
+      <div class="flex flex-wrap items-center justify-center gap-2" data-controls hidden>
         <div class="inline-flex rounded-full border border-zinc-200 bg-white p-1 dark:border-zinc-800 dark:bg-zinc-900" role="group" aria-label="Time range">
           {
             Object.entries(presets).map(([key, p]) => (
@@ -45,7 +45,7 @@ const th = 'px-3 py-2 text-left text-xs font-medium text-zinc-500 whitespace-now
 
     {
       catalog.length > 1 && (
-        <div class="mt-8 flex flex-wrap gap-2" role="tablist" aria-label="Course" data-tabs>
+        <div class="mt-8 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Course" data-tabs>
           {catalog.map((c, i) => (
             <button type="button" role="tab" class="chip cursor-pointer !px-4 !py-1.5 aria-selected:border-zinc-900 aria-selected:bg-zinc-900 aria-selected:text-white dark:aria-selected:border-zinc-100 dark:aria-selected:bg-zinc-100 dark:aria-selected:text-zinc-900" aria-selected={i === 0 ? 'true' : 'false'} data-course={c.id}>
               {c.title}
@@ -55,19 +55,19 @@ const th = 'px-3 py-2 text-left text-xs font-medium text-zinc-500 whitespace-now
       )
     }
 
-    <div class="card mt-10 max-w-xl p-6" data-state="signin" hidden>
+    <div class="card mx-auto mt-10 max-w-xl p-6" data-state="signin" hidden>
       <p class="font-medium">Sign in first</p>
       <p class="mt-1 text-sm text-zinc-500">This page is for the site owner. Sign in at the admin page, then come back.</p>
       <a href={url('/admin/')} class="btn btn-primary mt-4" data-astro-reload>Go to admin sign-in</a>
     </div>
-    <div class="card mt-10 max-w-xl p-6" data-state="setup" hidden>
+    <div class="card mx-auto mt-10 max-w-xl p-6" data-state="setup" hidden>
       <p class="font-medium">Analytics isn't connected yet</p>
       <p class="mt-1 text-sm text-zinc-500">
         Set a GoatCounter site code and paste a read-only API key on the <a class="underline" href={url('/admin/analytics')}>Analytics</a> page first. Steps are in <code>docs/analytics.md</code>.
       </p>
     </div>
-    <p class="mt-10 text-zinc-500" data-state="loading" hidden>Loading course activity… <span class="text-xs" data-progress-note></span></p>
-    <div class="mt-10 max-w-xl rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" data-state="error" role="alert" hidden>
+    <p class="mt-10 text-center text-zinc-500" data-state="loading" hidden>Loading course activity… <span class="text-xs" data-progress-note></span></p>
+    <div class="mx-auto mt-10 max-w-xl rounded-xl bg-red-50 p-4 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300" data-state="error" role="alert" hidden>
       <p data-error-text></p>
     </div>
 

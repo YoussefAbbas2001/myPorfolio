@@ -186,6 +186,18 @@ the EGX guide except the idea of one folder per entry.
   page. The reference doesn't know who listens. `getRoboticsCatalog()` in `utils/robotics.ts` lists every topic and question id.
 - See ADR 0012 and the [content guide](content-guide.md).
 
+### Page layout
+
+Every page is centered and symmetrical, in all three designs (portfolio, EGX guide, robotics reference). See ADR 0013.
+
+- **Page width:** `container-page` (or `g-wrap`, `r-wrap`) fills the window up to 132rem, with equal gaps on both sides.
+- **Titles, intros, buttons, filters and section headings** are centered.
+- **Cards** go in `.cards` with `--cols` for each screen size: `class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]"`. A last row that
+  isn't full sits in the middle.
+- **Long reads** use `.with-rails`: the text in the middle, between two side columns of the same width. When both don't fit, neither shows
+  beside the text.
+- **Running text, code, tables and form fields** stay aligned to the start of the line (the right side in Arabic), inside a centered column.
+
 ## 7. Guarding the design (fitness functions)
 
 `tests/architecture/fitness.test.ts` runs with `npm test` and in CI:
@@ -196,6 +208,7 @@ the EGX guide except the idea of one folder per entry.
 | Every topic points to a real shelf; shelves have a group and hex colours | Data integrity |
 | No owner name in components, layouts, pages, lib or utils | Data/logic separation, white-labelling |
 | `src/lib` imports neither Astro nor UI code | Modularity, testability |
+| Side columns of a page have the same width on both sides | Centered, symmetrical pages |
 
 Add a check here whenever you introduce a rule you'd otherwise have to remember.
 

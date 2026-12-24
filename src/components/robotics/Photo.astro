@@ -1,5 +1,5 @@
 ---
-/** A picture from the topic's "images" list, with its credit: <Photo k="sensor" />. Add `wide` to fill the window. */
+/** A picture from the topic's "images" list, with its credit: <Photo k="sensor" />. */
 import { Image } from 'astro:assets';
 import { topicOfPage } from '@/utils/robotics';
 import { findImage } from './images';
@@ -7,14 +7,13 @@ import Credit from './Credit.astro';
 
 interface Props {
   k: string;
-  wide?: boolean;
 }
-const { k, wide = false } = Astro.props;
+const { k } = Astro.props;
 const img = findImage(await topicOfPage(Astro.url.pathname), k);
 ---
 
-<figure class:list={['ph', wide && 'r-wide']}>
-  <Image src={img.src} alt={img.alt} widths={[480, 800, 1200, 1800]} sizes={wide ? '(min-width: 1100px) 70vw, 92vw' : '(min-width: 1100px) 47rem, 92vw'} />
+<figure class:list={'ph'}>
+  <Image src={img.src} alt={img.alt} widths={[480, 800, 1200, 1800]} sizes="(min-width: 1280px) 64rem, 92vw" />
   <figcaption>{img.caption} <Credit image={img} /></figcaption>
 </figure>
 
@@ -31,8 +30,8 @@ const img = findImage(await topicOfPage(Astro.url.pathname), k);
     object-fit: cover;
   }
   figcaption {
+    text-align: center;
     margin-top: 0.6rem;
-    max-width: 47rem;
     color: var(--r-ink-2);
     font-size: 0.98rem;
     line-height: 1.5;

@@ -93,28 +93,27 @@
 .r-prose {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  column-gap: clamp(2rem, 4vw, 4.5rem);
   align-items: start;
   font-size: 1.125rem;
   line-height: 1.7;
 }
-/* Text keeps a comfortable line. Figures and margin notes use the rest of the window. */
+/* Text, figures and questions share one column in the middle of the window. TopicPage sets its width. */
 @media (min-width: 1500px) {
   .r-prose {
-    grid-template-columns: minmax(0, 47rem) minmax(16rem, 1fr);
     font-size: 1.1875rem;
+  }
+}
+@media (min-width: 1850px) {
+  .r-prose {
+    font-size: 1.25rem;
   }
 }
 .r-prose > * {
   grid-column: 1;
   min-width: 0;
 }
-.r-prose > .r-wide {
-  grid-column: 1 / -1;
-}
 .r-prose > :is(p, ul, ol) {
   margin: 0 0 1.15em;
-  max-width: 47rem;
 }
 .r-prose > h2 {
   margin: 2.2em 0 0.6em;
@@ -198,7 +197,6 @@
 }
 .r-prose > table {
   margin: 0.6em 0 1.6em;
-  max-width: 47rem;
 }
 .r-prose :is(th, td) {
   padding: 0.65rem 1rem 0.65rem 0;
@@ -222,7 +220,6 @@
 }
 /* An answer that stays hidden until the reader asks for it. */
 .r-prose > details {
-  max-width: 47rem;
   margin: 0 0 1.4em;
 }
 .r-prose summary {

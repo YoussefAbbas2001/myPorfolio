@@ -7,7 +7,7 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="mt-24 border-t border-zinc-200 py-10 dark:border-zinc-800">
-  <div class="container-wide flex flex-col items-start justify-between gap-6 text-sm text-zinc-500 sm:flex-row sm:items-center">
+  <div class="container-wide flex flex-col items-center justify-between gap-6 text-center text-sm text-zinc-500 sm:flex-row">
     <p>© {year} {site.name}. Built with Astro. <a href={url('/ar/')} lang="ar" dir="rtl" hreflang="ar" class="ml-2 underline-offset-4 transition hover:text-zinc-900 hover:underline dark:hover:text-zinc-100">{site.arabic.name}</a></p>
     <div class="flex items-center gap-1">
       <a href={`mailto:${site.email}`} class="rounded-full p-2 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100" aria-label="Email"><Icon name="mail" /></a>

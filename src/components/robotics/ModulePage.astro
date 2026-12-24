@@ -1,5 +1,5 @@
 ---
-/** A module: what it covers and its topics, beside the part of the robot it is about. */
+/** A module: the part of the robot it is about, then its topics. */
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import RobotCloud from './RobotCloud.astro';
 import TopicLine from './TopicLine.astro';
@@ -17,63 +17,61 @@ const next = modules[modules.findIndex((m) => m.slug === module.slug) + 1];
 
 <RoboticsLayout title={module.title} description={module.summary} module={module.slug} edit={{ collection: 'robotics-modules', id: module.slug }}>
   <section class="mp r-wrap">
-    <RobotCloud part={module.part} zoom />
-    <div class="mp__robot" data-cloud-anchor></div>
-    <div class="mp__text">
-      <h1 class="r-title">{module.title}</h1>
-      <p class="mp__lead">{module.summary}</p>
-      <ul>{module.topics.map((t) => <TopicLine topic={t} />)}</ul>
-      {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next module: {next.title}</a>}
+    <h1 class="r-title">{module.title}</h1>
+    <p class="mp__lead">{module.summary}</p>
+    <div class="mp__robot">
+      <RobotCloud part={module.part} zoom />
+      <div data-cloud-anchor></div>
     </div>
+    <ul class="cards">{module.topics.map((t) => <TopicLine topic={t} />)}</ul>
+    {next && <a class="r-btn" href={url(roboticsPath(next.slug))}>Next module: {next.title}</a>}
   </section>
 </RoboticsLayout>
 
 <style>
   .mp {
-    position: relative;
-    display: grid;
-    gap: 1rem clamp(2rem, 5vw, 6rem);
-    overflow: clip;
-  }
-  .mp__robot {
-    height: 34svh;
-    min-height: 15rem;
-    touch-action: pan-y;
-    cursor: grab;
-  }
-  .mp__text {
-    position: relative;
-    padding-bottom: 3rem;
+    padding-block: clamp(1.5rem, 5vh, 4rem) 3rem;
+    text-align: center;
   }
   h1 {
     font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.5rem);
   }
   .mp__lead {
-    margin: 0.9rem 0 2.2rem;
+    margin: 0.9rem auto 0;
     max-width: 40rem;
     color: var(--r-ink-2);
     font-size: 1.2rem;
     line-height: 1.55;
   }
+  /* The robot fades out before it reaches the text above and below it. */
+  .mp__robot {
+    position: relative;
+    height: clamp(17rem, 52svh, 36rem);
+    margin-block: 0.5rem 1.5rem;
+    overflow: clip;
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+  [data-cloud-anchor] {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+    cursor: grab;
+  }
   ul {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1.7rem 2.8rem;
+    --gap: 2.8rem;
+    --row-gap: 1.9rem;
     margin: 0 0 2.8rem;
     padding: 0;
     list-style: none;
   }
+  @media (min-width: 640px) {
+    ul {
+      --cols: 2;
+    }
+  }
   @media (min-width: 1000px) {
-    .mp {
-      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-      min-height: calc(100svh - 4rem);
-    }
-    .mp__text {
-      order: -1;
-      padding-top: clamp(2rem, 7vh, 5rem);
-    }
-    .mp__robot {
-      height: calc(100svh - 6rem);
+    ul {
+      --cols: 3;
     }
   }
 </style>

@@ -19,7 +19,7 @@ const photos = await Promise.all(
 );
 ---
 
-<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+<div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
   {
     photos.map((p) => (
       <figure>

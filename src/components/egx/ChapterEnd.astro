@@ -86,6 +86,7 @@ const editLinks = [
   .ce__actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.6rem;
     margin-bottom: 1.5rem;
   }
@@ -95,7 +96,7 @@ const editLinks = [
   }
   @media (min-width: 760px) {
     .ce__grid {
-      grid-template-columns: 2fr 1fr;
+      grid-template-columns: 1fr 1fr;
     }
   }
   .ce__next,
@@ -103,8 +104,11 @@ const editLinks = [
     position: relative;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: center;
     gap: 0.35rem;
     padding: 1.3rem 1.4rem;
+    text-align: center;
     border-radius: var(--g-r-xl);
     text-decoration: none;
     color: var(--g-text);
@@ -146,13 +150,7 @@ const editLinks = [
     opacity: 0.85;
     line-height: 1.55;
   }
-  .ce__go {
-    position: absolute;
-    inset-inline-end: 1.2rem;
-    top: 1.2rem;
-  }
   .ce__all {
-    justify-content: center;
     background: var(--g-surface-1);
     border: 1px solid var(--g-outline);
     font-weight: 600;

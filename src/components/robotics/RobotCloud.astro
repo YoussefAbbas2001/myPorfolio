@@ -208,13 +208,16 @@ const { part, zoom = false } = Astro.props;
       const a = section.getBoundingClientRect();
       const r = row.getBoundingClientRect();
       const [px, py] = project(centre[active], view);
-      const from = { x: r.right - a.left + 14, y: r.top - a.top + r.height / 2 };
-      if (from.x > box.x + 60) return;
-      const bend = Math.max(from.x + 24, px - Math.abs(py - from.y) * 0.6 - 10);
+      // Names stand on both sides of the robot: dir is 1 for a name on the left, -1 for one on the right.
+      const dir = r.left + r.width / 2 < a.left + box.x + box.w / 2 ? 1 : -1;
+      const from = { x: (dir > 0 ? r.right : r.left) - a.left + dir * 14, y: r.top - a.top + r.height / 2 };
+      // On a phone the names are under the robot, so there is no line.
+      if (dir * (from.x - (dir > 0 ? box.x : box.x + box.w)) > 60) return;
+      const bend = Math.min(Math.max(dir * from.x + 24, dir * px - Math.abs(py - from.y) * 0.6 - 10), dir * px - 10);
       ctx.globalAlpha = 0.9 * alpha;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
-      ctx.lineTo(Math.min(bend, px - 10), from.y);
+      ctx.lineTo(dir * bend, from.y);
       ctx.lineTo(px, py);
       ctx.stroke();
       ctx.beginPath();

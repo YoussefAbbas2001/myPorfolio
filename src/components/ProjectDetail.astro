@@ -34,7 +34,7 @@ const meta = [
 
 <BaseLayout title={title} description={summary} image={project.data.cover} edit={{ collection: project.collection, id: project.id }}>
   <article class="container-page pt-10 sm:pt-14">
-    <a href={url(back.href)} class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
+    <a href={url(back.href)} class="mx-auto flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
       <Icon name="arrowLeft" size={16} /> {back.label}
     </a>
 
@@ -46,17 +46,17 @@ const meta = [
       </div>
     </header>
 
-    <!-- Contents, then the write-up, then the facts. One column on phones, two on laptops, three on wide screens. -->
-    <div class="mt-12 grid gap-x-14 gap-y-12 xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] 2xl:grid-cols-[13rem_minmax(0,1fr)_22rem] 2xl:gap-x-16">
-      <aside class="hidden 2xl:col-start-1 2xl:row-span-2 2xl:row-start-1 2xl:block">
+    <!-- Contents, then the write-up, then the facts. One column on phones and tablets, three on wider screens. -->
+    <div class="with-rails mt-12 xl:grid-rows-[auto_1fr]">
+      <aside class="hidden xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:block">
         <div class="sticky top-28"><TableOfContents headings={headings} /></div>
       </aside>
 
-      <div class="min-w-0 xl:col-start-1 xl:row-start-1 2xl:col-start-2">
+      <div class="min-w-0 xl:col-start-2 xl:row-start-1">
         {video ? <VideoEmbed src={video} title={`${title} demo`} /> : <ProjectCover project={project} eager class="rounded-2xl border border-zinc-200 dark:border-zinc-800" />}
       </div>
 
-      <aside class="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1 2xl:col-start-3">
+      <aside class="min-w-0 xl:col-start-3 xl:row-span-2 xl:row-start-1">
         <div class="space-y-8 xl:sticky xl:top-28">
           <dl class="grid grid-cols-2 gap-x-6 gap-y-5 border-y border-zinc-200 py-6 sm:grid-cols-4 xl:grid-cols-1 dark:border-zinc-800">
             {
@@ -115,14 +115,14 @@ const meta = [
         </div>
       </aside>
 
-      <div class="min-w-0 xl:col-start-1 xl:row-start-2 2xl:col-start-2">
+      <div class="min-w-0 xl:col-start-2 xl:row-start-2">
         <Prose><Content /></Prose>
 
     {
       videos.length > 0 && (
         <section class="mt-20" id="videos" data-reveal>
           <h2 class="section-title">Videos</h2>
-          <div class:list={['mt-8 grid gap-6', videos.length > 1 && 'lg:grid-cols-2']}>
+          <div class:list={['cards mt-8', videos.length > 1 && 'lg:[--cols:2]']}>
             {videos.map((v) => (
               <figure>
                 <VideoEmbed src={v.url} title={v.title} />
@@ -145,7 +145,7 @@ const meta = [
       )
     }
 
-    <div class="mt-14 border-t border-zinc-200 pt-8 dark:border-zinc-800">
+    <div class="mt-14 flex justify-center border-t border-zinc-200 pt-8 dark:border-zinc-800">
       <ShareButtons title={title} link={shareUrl} />
     </div>
       </div>
@@ -156,7 +156,7 @@ const meta = [
     related.length > 0 && (
       <section class="container-page mt-24" data-reveal>
         <h2 class="section-title mb-8">{isLab ? 'More labs & tutorials' : 'Related projects'}</h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {related.map((p) => (
             <ProjectCard project={p} compact />
           ))}

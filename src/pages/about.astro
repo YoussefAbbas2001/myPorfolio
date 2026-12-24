@@ -45,7 +45,7 @@ import { url } from '@/utils';
 
   <section class="container-page mt-8 sm:mt-12" data-reveal id="experience">
     <h2 class="section-title">Experience</h2>
-    <ol class="mt-8 grid gap-5 xl:grid-cols-2">
+    <ol class="cards mt-8 [--cols:1] xl:[--cols:2]">
       {
         experience.map((e) => (
           <li class="card flex gap-4 p-5 sm:gap-5 sm:p-6">
@@ -86,7 +86,7 @@ import { url } from '@/utils';
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="skills">
     <h2 class="section-title">Skills</h2>
-    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+    <div class="cards mt-8 [--cols:1] [--gap:1rem] sm:[--cols:2] lg:[--cols:3] 2xl:[--cols:5]">
       {
         skills.map((g) => (
           <div class="card p-5">
@@ -105,10 +105,10 @@ import { url } from '@/utils';
   <section class="container-page mt-24 sm:mt-32" data-reveal id="beyond-work">
     <h2 class="section-title">{interests.title}</h2>
     <p class="page-intro mx-auto max-w-2xl text-center">{interests.intro}</p>
-    <div class="mt-8 flex flex-wrap justify-center gap-4">
+    <div class="cards mt-8 [--cols:1] [--gap:1rem] sm:[--cols:2] lg:[--cols:3]">
       {
         interests.items.map((i) => (
-          <div class="card card-hover w-full p-6 sm:w-[calc(50%-0.5rem)] lg:w-[calc((100%-2rem)/3)]">
+          <div class="card card-hover p-6">
             <span class="inline-flex size-10 items-center justify-center rounded-xl bg-accent-500/10 text-accent-600 dark:text-accent-400">
               <Icon name={i.icon} size={20} />
             </span>
