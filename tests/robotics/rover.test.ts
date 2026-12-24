@@ -36,14 +36,15 @@ test('a loop that is too slow crashes, and driving slower saves it', () => {
   assert.equal(trip(1.9, box, { rate: 10, speed: 1.2 }), 'dock');
 });
 
-test('the first rule: too close bumps, too careful sees little, and 25 cm does the challenge', () => {
+test('the first rule: too close bumps, too careful sees little, and 20 or 25 cm does the challenge', () => {
   const place = room(1.9, { x: 1.35, y: 0.55, size: 0.36 }, { x: 2.5, y: 1.3, size: 0.36 });
-  const minute = (near: number, seed = 1) => {
+  const minute = (near: number, seed = 5) => {
     const walk = r.startWalk({ x: 0.4, y: 1.4, a: -0.35 }, seed);
     while (!walk.bumped && walk.time < 60) r.follow(walk, place, { near, then: 'turn', other: 'drive' }, 1 / 60);
     return { bumped: walk.bumped, floor: r.covered(walk, place) };
   };
-  assert.ok(minute(0.05).bumped);
-  assert.ok(!minute(0.25).bumped && minute(0.25).floor >= 1 / 3);
+  // 5 is the seed of the first run on the page. 10 cm is where its slider starts, 20 cm is the number in the video.
+  for (const near of [0.05, 0.1]) assert.ok(minute(near).bumped);
+  for (const near of [0.2, 0.25]) assert.ok(!minute(near).bumped && minute(near).floor >= 1 / 3);
   assert.ok(minute(0.7).floor < 1 / 3);
 });

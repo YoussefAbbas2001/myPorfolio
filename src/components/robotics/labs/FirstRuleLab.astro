@@ -52,7 +52,9 @@ import Out from '../Out.astro';
   const minute = 60;
   const fast = 4;
   let walk = startWalk(start);
-  let seed = 1;
+  /** The turns of the first run. With these, 20 cm (the number in the video) and 25 cm (the number in the text) both work. */
+  const first = 5;
+  let seed = first;
   let rolled = 0;
   let ended = 0;
   let last = 0;
@@ -71,7 +73,7 @@ import Out from '../Out.astro';
       const now = Object.values(rule).join();
       if (now !== key) {
         key = now;
-        restart(1);
+        restart(first);
         const word = (k: string, text: string) => {
           const el = code?.querySelector(`[data-word="${k}"]`);
           if (el) el.textContent = text;
