@@ -252,7 +252,7 @@ which chapter and what is different, and the live site stays as it was.
 | The picture on a topic's card | `src/content/robotics/thumbs/<slug>.svg`, see below | code only |
 | An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
 | The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
-| The "using Claude" line, the thanks to M.I.A. Robotics on the front page, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
+| The Discord invite link, the "using Claude" line, the thanks to M.I.A. Robotics on the front page, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
 
 ### Write a planned topic
 

@@ -1154,6 +1154,12 @@ collections:
             fields:
               - { name: name, label: Name, widget: string }
               - { name: link, label: Link, widget: string }
+          - name: community
+            label: Discord community (end of every page)
+            widget: object
+            fields:
+              - { name: text, label: Invitation, widget: text }
+              - { name: link, label: Invite link, widget: string, required: false, hint: 'Empty hides the community everywhere in the guide.' }
           - name: training
             label: Thanks to the training team (front page)
             widget: object

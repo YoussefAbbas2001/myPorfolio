@@ -29,7 +29,7 @@ interface Props {
   noindex?: boolean;
 }
 const { title, description, module, topic, image, modifiedTime, thanks, edit, noindex } = Astro.props;
-const { training } = guide;
+const { community, training } = guide;
 ---
 
 <!doctype html>
@@ -44,6 +44,7 @@ const { training } = guide;
         <a class="bar__home" href={url(roboticsPath())}><Icon name="robot" size={22} /> Robotics reference</a>
         <nav aria-label="Reference">
           <a href={`${url(roboticsPath())}#topics`}><Icon name="list" size={18} /> All topics</a>
+          {community.link && <a class="bar__site" href={community.link} target="_blank" rel="noopener"><Icon name="users" size={18} /> Community</a>}
           <a class="bar__site" href={url('/')}><Icon name="home" size={18} /> {site.name}</a>
           <ThemeToggle />
         </nav>
@@ -52,6 +53,14 @@ const { training } = guide;
     </header>
     <main id="main"><slot /></main>
     <footer class="foot r-wrap">
+      {
+        community.link && (
+          <div class="foot__community">
+            <p>{community.text}</p>
+            <a class="r-btn r-btn--main" href={community.link} target="_blank" rel="noopener"><Icon name="users" /> Join the Discord community</a>
+          </div>
+        )
+      }
       {thanks && <a class="foot__logo" href={training.link} target="_blank" rel="noopener"><img src={url(training.logo)} alt={`${training.name} on YouTube`} width="113" height="45" loading="lazy" /></a>}
       {thanks && <p>{training.thanks}</p>}
       <p>Created by <a href={url('/about')}>{site.name}</a>, using <a href={guide.assistant.link}>{guide.assistant.name}</a>.</p>
@@ -138,6 +147,14 @@ const { training } = guide;
     text-align: center;
     color: var(--r-ink-2);
     line-height: 1.55;
+  }
+  .foot a.r-btn {
+    margin-top: 1rem;
+    color: var(--r-on-signal);
+    text-decoration: none;
+  }
+  .foot__community {
+    margin-bottom: 3rem;
   }
   .foot p {
     margin: 1rem auto 0;
