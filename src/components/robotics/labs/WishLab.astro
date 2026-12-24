@@ -1,0 +1,184 @@
+---
+/** Five wishes. For each one, find the sentence that a test can prove wrong. */
+import Icon from '@/components/Icon.astro';
+interface Wish {
+  id: string;
+  wish: string;
+  /** The first line is the one that can be tested. The others say why they can't. */
+  line: string;
+  tool: string;
+  others: [text: string, why: string][];
+}
+const wishes: Wish[] = [
+  { id: 'fast', wish: 'It should be quick.', line: '6 m in 20 seconds or less', tool: 'A stopwatch and a tape measure', others: [['As fast as possible', 'When would you stop paying for more speed?'], ['Faster than walking', 'Whose walking? With tea, or without?']] },
+  { id: 'carry', wish: 'It carries my tea.', line: '350 g on the tray, up a ramp of 1 in 12', tool: 'A kitchen scale and the real ramp', others: [['It is strong', 'Strong enough for a cup, or for a sofa?'], ['It has a big motor', 'That is a part, not a job. You chose before you knew.']] },
+  { id: 'evening', wish: 'It works all evening.', line: '3 hours of driving on one charge', tool: 'A clock, and one evening', others: [['It has a good battery', 'A part again. Good for how long?'], ['It never runs empty', 'Every battery runs empty. This robot can only fail.']] },
+  { id: 'safe', wish: 'It is careful with the cat.', line: 'It stops at least 10 cm before a box on the floor', tool: 'A cardboard box, ten times', others: [['It uses a laser scanner', 'That is one answer. A sensor for $4 may be another.'], ['It is safe', 'Two people will never agree if it passed.']] },
+  { id: 'cheap', wish: 'It is not too expensive.', line: 'All parts together cost $140 or less', tool: 'Your receipts', others: [['Good value for money', 'Try to add that up.'], ['The cheapest parts', 'The cheapest motor may not climb the ramp.']] },
+];
+---
+
+<figure class="ws" data-wishes>
+  <figcaption>
+    <h3><Icon name="sliders" size={20} /> Turn wishes into numbers</h3>
+    <p>For each wish, pick the line that a simple test can prove wrong.</p>
+  </figcaption>
+  <ol>
+    {
+      wishes.map((w) => (
+        <li data-wish>
+          <p class="wish">“{w.wish}”</p>
+          <div class="lines" role="group" aria-label={w.wish}>
+            <button type="button" data-right="">{w.line}</button>
+            {w.others.map(([text, why]) => <button type="button" data-why={why}>{text}</button>)}
+          </div>
+          <p class="note" data-note aria-live="polite" data-tool={w.tool} />
+        </li>
+      ))
+    }
+  </ol>
+  <p class="score" data-score aria-live="polite"></p>
+</figure>
+
+<style>
+  .ws {
+    container-type: inline-size;
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  figcaption {
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
+  }
+  figcaption p {
+    margin: 0.25rem 0 0;
+    color: var(--r-ink-2);
+  }
+  ol {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    gap: 0.5rem 1.6rem;
+    margin: 0;
+    padding: 1rem 0;
+  }
+  li + li {
+    border-top: 1.5px solid var(--r-line);
+  }
+  @container (min-width: 46rem) {
+    li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+      align-items: baseline;
+    }
+    .note {
+      grid-column: 2;
+    }
+  }
+  .wish {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    color: var(--r-ink-2);
+    cursor: default;
+  }
+  button[data-mark='wrong'] {
+    border-style: dashed;
+    text-decoration: line-through;
+  }
+  button[data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+    color: var(--r-ink);
+    font-weight: 700;
+  }
+  .note {
+    min-height: 1.45em;
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+  .score {
+    margin: 0.6rem 0 0;
+    font-weight: 700;
+    text-align: center;
+  }
+  .score:empty {
+    display: none;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad, shuffle } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-wishes]').forEach((root) => {
+      const rows = [...root.querySelectorAll<HTMLElement>('[data-wish]')];
+      let touched = false;
+      let solved = 0;
+      let first = 0;
+      rows.forEach((row) => {
+        const note = row.querySelector<HTMLElement>('[data-note]')!;
+        const box = row.querySelector('.lines')!;
+        const buttons = shuffle([...box.querySelectorAll('button')]);
+        let missed = false;
+        buttons.forEach((b) => {
+          box.append(b);
+          b.addEventListener('click', () => {
+            if (!touched) emit('figure', { id: 'wishes' });
+            touched = true;
+            b.disabled = true;
+            if ('right' in b.dataset) {
+              b.dataset.mark = 'right';
+              buttons.forEach((x) => (x.disabled = true));
+              note.textContent = `Test it with: ${note.dataset.tool!.replace(/^./, (x) => x.toLowerCase())}.`;
+              solved++;
+              if (!missed) first++;
+              if (solved === rows.length) root.querySelector('[data-score]')!.textContent = `That is your order sheet: five lines, five tests. ${first} of ${rows.length} at the first try.`;
+            } else {
+              b.dataset.mark = 'wrong';
+              missed = true;
+              note.textContent = b.dataset.why!;
+            }
+          });
+        });
+      });
+    }),
+  );
+</script>

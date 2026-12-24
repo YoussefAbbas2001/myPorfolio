@@ -1,0 +1,95 @@
+---
+/** A bigger battery is a heavier robot. What does each ampere-hour really buy? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="loopback" title="The battery that carries itself" hint="Give the robot more and more battery. The dashed line is what you hoped for." alt="A chart of hours against battery size. The real line bends away below the hoped-for straight line, and turns red where the motors become too weak. The robot carries a growing stack of batteries." ratio={1.5} tall>
+  <Slider k="size" label="Battery" min={1} max={30} value={2} unit=" Ah" />
+  <Out slot="outs" k="mass" label="The robot weighs" />
+  <Out slot="outs" k="load" label="Each wheel must give" />
+  <Out slot="outs" k="hours" label="It drives for" />
+  <Out slot="outs" k="lost" label="Hours lost to the weight" />
+  <Out slot="outs" k="motor" label="The small metal motors" />
+</Lab>
+
+<style>
+  :global([data-lab='loopback'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { withBattery } from '@/lib/robotics/mission';
+  import { drawCarrier, drawSmoke } from '@/lib/robotics/mission-scene';
+  import { legend, plot } from '@/lib/robotics/plot';
+
+  const sizes = Array.from({ length: 59 }, (_, i) => 1 + i / 2);
+  const runs = sizes.map(withBattery);
+  const edge = sizes[runs.findIndex((r) => !r.fine)]!;
+  defineLab(
+    'loopback',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const now = withBattery(n.size!);
+      const floor = h * 0.4;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, 4);
+      const long = Math.min(120, w * 0.24, h * 0.24);
+      const x = w * 0.5;
+      // The stack is pulled behind the robot, one cell for each ampere-hour, so that you can count it.
+      const cell = long * 0.15;
+      const cart = x - long * 0.62;
+      const columns = 6;
+      const rows = Math.ceil(n.size! / columns);
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(cart, floor - long * 0.2);
+      ctx.lineTo(x - long * 0.4, floor - long * 0.2);
+      ctx.stroke();
+      ctx.fillStyle = c.ink3;
+      ctx.fillRect(cart - columns * cell - 4, floor - long * 0.2, columns * cell + 8, 4);
+      for (const at of [0.2, 0.8]) {
+        ctx.beginPath();
+        ctx.arc(cart - columns * cell * at, floor - long * 0.09, long * 0.09, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tall = Math.min(cell * 1.7, (floor * 0.72) / 5);
+      for (let i = 0; i < n.size!; i++) {
+        const row = Math.floor(i / columns);
+        ctx.fillStyle = i % 2 ? '#ff5a5f' : '#ff8488';
+        ctx.beginPath();
+        ctx.roundRect(cart - ((i % columns) + 1) * cell + 1, floor - long * 0.2 - (row + 1) * tall + 1, cell - 2, tall - 2, 2);
+        ctx.fill();
+      }
+      text(`${(now.mass).toFixed(1)} kg`, cart - (columns * cell) / 2, floor - long * 0.2 - rows * tall - 8, { align: 'center', weight: 700, color: c.ink });
+      drawCarrier(f, x, floor, long, { turned: t * 1.2 });
+      if (!now.fine) drawSmoke(f, x, floor - long * 0.2, long);
+
+      const chart = plot(f, { box: { x: 0, y: h * 0.5, w, h: h * 0.5 - 4 }, x: [0, 30], y: [0, 55], xTicks: [0, 5, 10, 15, 20, 25, 30], yTicks: [0, 10, 20, 30, 40, 50], xUnit: ' Ah', yUnit: ' h' });
+      ctx.save();
+      ctx.fillStyle = c.bad;
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(chart.X(edge), chart.inner.y, chart.X(30) - chart.X(edge), chart.inner.h);
+      ctx.restore();
+      text('motors too weak', chart.X(29.6), chart.Y(3), { align: 'right', size: 13, color: c.bad, weight: 700 });
+      chart.line(runs.map((r) => r.weightless), 0.5, { color: c.ink3, dash: [6, 6], width: 2 }, 1);
+      chart.line(runs.map((r) => r.hours), 0.5, { color: c.measure, width: 3.5 }, 1);
+      ctx.fillStyle = now.fine ? '#ff6b1a' : c.bad;
+      ctx.beginPath();
+      ctx.arc(chart.X(n.size!), chart.Y(now.hours), 7, 0, Math.PI * 2);
+      ctx.fill();
+      legend(f, [['if batteries weighed nothing', c.ink3, 'dash'], ['the real robot', c.measure, 'line']], chart.inner.x + 8, h * 0.5 + 8);
+
+      out('mass', `${now.mass.toFixed(1)} kg`);
+      out('load', `${now.load.toFixed(2)} kg·cm`);
+      out('hours', `${now.hours < 10 ? now.hours.toFixed(1) : now.hours.toFixed(0)} hours`);
+      out('lost', `${(now.weightless - now.hours).toFixed(1)}`);
+      out('motor', now.fine ? 'still fit' : 'too weak now', now.fine ? 'good' : 'bad');
+    },
+    { animate: true },
+  );
+</script>

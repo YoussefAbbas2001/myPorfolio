@@ -1,0 +1,172 @@
+---
+title: "From requirements to parts"
+summary: "Decide what the robot must do before you buy anything. Turn a wish into numbers, and numbers into a parts list you can defend."
+minutes: 14
+updated: 2026-12-24
+goals:
+  - "Turn a wish into a number that a test can prove wrong"
+  - "Work out how fast and how strong a motor has to be"
+  - "Compare lists of parts, and say why you chose yours"
+sources:
+  - title: "Adafruit: the yellow gear motor, with its measured speed and force"
+    url: https://www.adafruit.com/products/3777
+  - title: "Pololu: the small metal gear motor, and why to stay below a quarter of its limit"
+    url: https://www.pololu.com/product/997
+  - title: "Pololu: the big metal gear motor"
+    url: https://www.pololu.com/product/1586
+  - title: "Pololu: the TB6612FNG motor driver"
+    url: https://www.pololu.com/product/713
+  - title: "University of Florida: how to calculate the force of a drive wheel"
+    url: https://web.mae.ufl.edu/designlab/motors/EML2322L%20Drive%20Wheel%20Motor%20Torque%20Calculations.pdf
+  - title: "U.S. Access Board: the steepest ramp for a wheelchair"
+    url: https://www.access-board.gov/ada/guides/chapter-4-ramps-and-curb-ramps/
+---
+
+## The best parts make a bad robot
+
+You want a small robot that carries a cup of tea from the kitchen to the sofa. The shop has a strongest motor, a biggest battery and a laser scanner. What could go wrong?
+
+<ShopLab />
+
+The strongest motor brings the tea too late, and the laser scanner alone eats most of the money. Every part was the best in the shop, and the robot is still wrong.
+
+There are 27 robots in this shop, and only two of them keep all five promises. You can find them by trying. In a real shop, every try costs money and a week of waiting. So let's find them on paper.
+
+## First the job
+
+A **requirement** is something that the robot must do, written so that a test can prove it wrong. "It should be quick" is a wish. Nobody can ever say that it failed.
+
+<WishLab />
+
+Look at what is *not* on the sheet: no motor, no battery, no scanner. **A requirement says what the robot must do. A part is only one way to do it.** If a part is on your list of requirements, ask what it is for, and write that down instead.
+
+<Note title="Must, or nice to have?">
+
+Give every line one of two words. **Must** means that the robot has failed without it. **Nice** means that you would like it. The five lines above are musts. "It says good evening" is nice.
+
+A list has to pass every must. The nice ones only help you to choose between lists that already passed.
+
+</Note>
+
+<Check id="requirement" />
+
+## Then the numbers
+
+A motor shop doesn't sell "6 metres in 20 seconds". It sells **turns a minute** and **turning force**. So the job has to be translated twice.
+
+**How fast?** 6 m in 20 s is 0.3 metres a second. A wheel of 65 mm rolls 20 cm in one turn. So it has to turn one and a half times a second, which is **88 turns a minute**.
+
+**How strong?** On a level floor the robot needs very little. The ramp decides. There, the motors also lift the robot, with its battery and its tea. For 1.4 kg on a ramp of 1 in 12, each of the two wheels has to give **0.3 kg·cm**.
+
+<Note title="What is a kg·cm?">
+
+Put a stick of 1 cm on the axle of a motor and hang 1 kg from its end. A motor that just holds it gives 1 kg·cm. This turning force is called **torque**. The same motor holds only half a kilogram on a stick of 2 cm, which is why big wheels need stronger motors.
+
+</Note>
+
+<Note title="Show me the formula">
+
+Push on the ramp = weight × 9.81 × (rise of the ramp + 0.05). The 0.05 is for the rolling of the wheels on a floor with some carpet. It is a careful guess, and a hard floor needs less.
+
+For our robot: 1.4 × 9.81 × (0.083 + 0.05) = 1.8 newtons. Each of the two wheels pushes 0.9 N, at 3.25 cm from its middle. That is 0.03 newton metres, or 0.3 kg·cm.
+
+</Note>
+
+Now be careful with the label. It shows the force of a motor that is **blocked**, just before it stops and burns. Pololu, who make these motors, advise to stay at a quarter of that or less. So for a job of 0.3, look for **1.2 kg·cm** on the label.
+
+These two numbers make the job a single point on a chart, and every motor an area around it:
+
+<JobLab />
+
+The yellow motor is quick enough, but too weak for the ramp. The strongest motor could push six robots, but it turns only 80 times a minute, and we need 88. The small metal one holds the point. **The job chose the motor.** You didn't have to like it.
+
+Now play with the wheels. Bigger wheels need fewer turns and more force. You can move the point before you pay for another motor.
+
+<Rule title="Four times the job">
+
+Work out the force that the job needs. On the label of the motor, look for four times as much.
+
+</Rule>
+
+<Check id="label" />
+
+## One part chooses the next
+
+The motor is chosen, and now it asks for things itself:
+
+1. **The motor chooses the driver.** Blocked, this one asks for 1.6 A. A TB6612FNG driver gives 1 A all day and 3 A for a moment, so it survives if the program stops a blocked wheel quickly.
+2. **The motor chooses the battery.** Driving on the level, our robot takes less than half an ampere in all. Three hours of that is 1.4 Ah. A battery never gives you everything that is printed on it, so count on 80% and look for 1.7 Ah or more. Five AA cells hold 2 Ah.
+3. **The battery changes the weight.** And the weight was the first number that you used for the motor.
+
+So you are back at the start. That isn't a mistake. Every robot goes around this circle, and you go around it until nothing changes any more.
+
+What happens if you are generous, and buy a much bigger battery?
+
+<LoopbackLab />
+
+With 2 Ah you hardly notice the weight of the cells. At 20 Ah they have eaten more than a quarter of what you hoped for, and the motors don't fit any more. A stronger motor is heavier and asks for more current, which needs a bigger battery. This is why you write a **weight budget** next to your money budget, and give a part of it to every group.
+
+<Table>
+
+| Our robot | Weight | Money |
+| --- | --- | --- |
+| Frame, shell, tray and wheels | 800 g | $25 |
+| Board, driver and wires | 60 g | $35 |
+| Two small metal motors | 20 g | $48 |
+| Five AA cells in a holder | 155 g | $20 |
+| Distance sensor | 10 g | $4 |
+| The cup of tea | 350 g | – |
+| **Together** | **1.4 kg** | **$132 of $140** |
+
+</Table>
+
+The frame and the board are my estimates, and the prices are rounded, from December 2026. In your own table, write where every number comes from: the label, a scale or a guess. Replace the guesses first.
+
+<Check id="circle" />
+
+## Then the parts
+
+The sheet has five lines now, and each part has numbers. Comparing them is easy, so let the job do the work. Then change the job, and see who falls out:
+
+<MissionLab />
+
+Try all four missions. For the tea, the small metal motors win. For the letter, the cheapest motors are the only ones that fit. For the pot of soup, it has to be the strongest. **There is no best motor. There is only a best motor for a job.**
+
+For the tea, two robots are left. Both keep every promise, so now the nice things may decide. The lead battery is $5 cheaper and lasts longer. The AA cells make the robot 700 g lighter, so it stops sooner and hurts less when it hits a foot. I would take the AA cells. You may choose the other one, if you can say why.
+
+<Rule title="A list you can defend">
+
+For every part, finish this sentence: "I chose it because the job needs …, and this one gives …". If you can't, you have found a wish.
+
+</Rule>
+
+<Check id="changed" />
+
+## Do it for your own robot
+
+Take one sheet of paper and draw five columns:
+
+<Table>
+
+| The robot must … | Number | How I test it | Part | Why this one |
+| --- | --- | --- | --- | --- |
+| bring the tea quickly | 6 m in 20 s | Stopwatch | Small metal motor | Needs 88 turns a minute, gives over 180 on the ramp |
+| climb the ramp | 0.3 kg·cm at each wheel | The real ramp, with a full cup | The same motor | Label says 2.4, which is 8 times the job |
+| work all evening | 3 hours | Let it drive, and look at the clock | Five AA cells | Needs 1.7 Ah, has 2 Ah |
+| stop for the cat | 10 cm before a box | A box, ten times | Distance sensor, $4 | Sees from 2 cm to 4 m |
+| stay cheap | $140 | Receipts | All of them | $132 |
+
+</Table>
+
+Fill it from left to right, and don't open a shop before the first three columns are full. Then buy the part that you are least sure about, only that one, and test it before you order the rest.
+
+The numbers on this page are calculated from data sheets, and nobody has built this exact robot. That is what the third column is for: your test has the last word.
+
+## Where to go next
+
+- **Know what the parts do:** [The anatomy of a robot](/learn/robotics/anatomy-of-a-robot/) follows one order through all of them.
+- **Cut the job into steps first:** [Breaking a problem down](/learn/robotics/breaking-down-a-problem/).
+- **The same method for eyes:** [Choosing a camera](/learn/robotics/choosing-a-camera/) turns a task into a resolution and a lens.
+- **More about motors and batteries:** [Electronics and power](/learn/robotics/electronics/).
+
+The next time a shop shows you its strongest motor, you know what to ask: strong enough for what? **First the job. Then the numbers. Then the parts.**
