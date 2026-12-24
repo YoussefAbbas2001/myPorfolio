@@ -1,0 +1,17 @@
+{
+  "writer": {
+    "name": "Claude",
+    "link": "https://claude.com"
+  },
+  "channel": {
+    "name": "Robots Made Clear",
+    "link": "https://www.youtube.com/@RobotsMadeClear"
+  },
+  "training": {
+    "name": "M.I.A. Robotics",
+    "link": "https://www.youtube.com/@m.i.a.robotics7600",
+    "logo": "/logos/mia-robotics.webp",
+    "thanks": "Thank you to M.I.A. Robotics, the robotics team of Alexandria University. This guide follows the topics of their electrical training, and their recorded sessions are part of its lessons."
+  },
+  "showTrainingRobots": false
+}

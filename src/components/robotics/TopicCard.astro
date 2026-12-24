@@ -6,6 +6,7 @@
 import Icon from '@/components/Icon.astro';
 import ComingSoon from './ComingSoon.astro';
 import type { OutlineTopic } from '@/lib/robotics/outline';
+import guide from '@/data/robotics-guide.json';
 import { url } from '@/utils';
 import { roboticsPath } from '@/utils/robotics';
 import { topicThumb } from './thumbs';
@@ -36,9 +37,16 @@ const outside = { target: '_blank', rel: 'noopener' };
         )
       }
       {
+        topic.video && (
+          <a class="tc__video" href={topic.video} {...outside} title={`${guide.channel.name}: ${topic.title}`}>
+            <Icon name="play" size={18} /> Watch the video
+          </a>
+        )
+      }
+      {
         topic.videos.map((v, i) => (
           <a class="tc__video" href={v.url} {...outside} title={v.title}>
-            <Icon name="play" size={18} /> {topic.videos.length > 1 ? `Watch part ${i + 1}` : 'Watch the session'}
+            <Icon name="play" size={18} /> {guide.training.name} session{topic.videos.length > 1 && ` ${i + 1}`}
           </a>
         ))
       }

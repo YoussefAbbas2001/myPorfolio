@@ -4,11 +4,14 @@ import { render } from 'astro:content';
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import Icon from '@/components/Icon.astro';
 import Quiz from './Quiz.astro';
+import Videos from './Videos.astro';
 import { topicComponents } from './mdx';
 import type { OutlineModule, OutlineTopic } from '@/lib/robotics/outline';
 import type { Practice } from '@/lib/robotics/practice';
 import { partIcons } from '@/config/icons';
-import { formatDate, toEmbedUrl, url } from '@/utils';
+import { site } from '@/config/site';
+import guide from '@/data/robotics-guide.json';
+import { formatDate, url } from '@/utils';
 import { roboticsPath, type TopicEntry } from '@/utils/robotics';
 
 interface Props {
@@ -19,6 +22,9 @@ interface Props {
 }
 const { entry, practice, outline, module } = Astro.props;
 const { data } = entry;
+const writer = data.presenter ?? guide.writer;
+// The picture in link previews. A hidden one must not show up there either.
+const preview = data.images.find((i) => guide.showTrainingRobots || !i.trainingRobot);
 const { Content, headings } = await render(entry);
 const sections = headings.filter((h) => h.depth === 2);
 const written = module.topics.filter((t) => t.written);
@@ -26,7 +32,7 @@ const at = written.findIndex((t) => t.slug === outline.slug);
 const [previous, next] = [written[at - 1], written[at + 1]];
 ---
 
-<RoboticsLayout title={data.title} description={data.summary} module={module.slug} topic={outline.slug} image={data.images[0]?.src} modifiedTime={data.updated} edit={{ collection: 'robotics-topics', id: outline.slug }}>
+<RoboticsLayout title={data.title} description={data.summary} module={module.slug} topic={outline.slug} image={preview?.src} writer={writer.name} modifiedTime={data.updated} edit={{ collection: 'robotics-topics', id: outline.slug }}>
   <article>
     <header class="th r-wrap">
       <div>
@@ -37,8 +43,8 @@ const [previous, next] = [written[at - 1], written[at + 1]];
           <button type="button" class="r-btn r-btn--main" data-share={data.title}><Icon name="send" /> <span>Send this topic</span></button>
           <span class="th__fact"><Icon name="clock" /> {data.minutes} min read</span>
           <span class="th__fact"><Icon name="calendar" /> Updated {formatDate(data.updated, 'short')}</span>
-          {data.presenter && <span class="th__fact"><Icon name="user" /> <span>By {data.presenter.link ? <a href={data.presenter.link}>{data.presenter.name}</a> : data.presenter.name}</span></span>}
         </div>
+        <p class="th__by"><Icon name="pen" size={18} /> <span>Written by {writer.link ? <a href={writer.link}>{writer.name}</a> : writer.name}, maintained by <a href={url('/about')}>{site.name}</a></span></p>
       </div>
       <div class="th__goals">
         <p class="th__fact"><Icon name="target" size={20} /> After this you can</p>
@@ -54,29 +60,17 @@ const [previous, next] = [written[at - 1], written[at + 1]];
         </ol>
       </nav>
       <div class="tb__main">
-        {
-          data.video && (
-            <iframe
-              class="film"
-              src={toEmbedUrl(data.video)}
-              title={`Video: ${data.title}`}
-              loading="lazy"
-              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen
-              referrerpolicy="strict-origin-when-cross-origin"
-            />
-          )
-        }
+        {(data.video || data.videos.length > 0) && <div class="films"><Videos title={data.title} film={data.video} sessions={data.videos} /></div>}
         <div class="r-prose" data-prose><Content components={topicComponents} /></div>
         <div class="end">
           {practice.quiz.length > 0 && <Quiz questions={practice.quiz} />}
           {
-            (data.videos.length > 0 || data.sources.length > 0) && (
+            data.sources.length > 0 && (
               <section>
                 <Icon name="bookOpen" size={28} />
                 <h2 class="r-title">Go deeper</h2>
                 <ul class="end__links">
-                  {[...data.videos.map((v) => ({ ...v, icon: 'play' })), ...data.sources.map((s) => ({ ...s, icon: 'link' }))].map((s) => <li><a href={s.url} target="_blank" rel="noopener"><Icon name={s.icon} /> {s.title}</a></li>)}
+                  {data.sources.map((s) => <li><a href={s.url} target="_blank" rel="noopener"><Icon name="link" /> {s.title}</a></li>)}
                 </ul>
               </section>
             )
@@ -137,8 +131,26 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .th__fact > :global(svg) {
     color: var(--r-signal);
   }
-  .th__meta a {
+  .th__by {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    color: var(--r-ink-2);
+  }
+  .th__by span {
+    text-wrap: balance;
+  }
+  .th__by :global(svg) {
+    flex: none;
+    color: var(--r-signal);
+  }
+  .th__by a {
+    white-space: nowrap;
+    color: var(--r-ink);
     text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
   .th__goals {
     font-size: 1.08rem;
@@ -218,14 +230,8 @@ const [previous, next] = [written[at - 1], written[at + 1]];
     color: var(--r-ink);
     font-weight: 600;
   }
-  .film {
-    display: block;
-    width: 100%;
-    aspect-ratio: 16 / 9;
+  .films {
     margin-bottom: 3rem;
-    border: 0;
-    border-radius: 1rem;
-    background: var(--r-surface);
   }
   .end {
     display: grid;

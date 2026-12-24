@@ -27,6 +27,7 @@ images:
     credit: "M.I.A. Robotics, Mark1 ROV"
     source: https://youssefabbas.com/projects/mark1-rov/
     license: "from the Mark1 project"
+    trainingRobot: true
   - key: water-fixed
     src: ../../../projects/mark1-rov/color-correction-after.webp
     alt: "The same structure after colour correction, with its red pipes visible"
@@ -34,6 +35,7 @@ images:
     credit: "M.I.A. Robotics, Mark1 ROV"
     source: https://youssefabbas.com/projects/mark1-rov/
     license: "from the Mark1 project"
+    trainingRobot: true
 sources:
   - title: "Light in the ocean, University of Hawaiʻi"
     url: https://manoa.hawaii.edu/exploringourfluidearth/physical/ocean-depths/light-ocean
@@ -81,9 +83,13 @@ Water absorbs light, and it absorbs red first. After a few metres there is almos
 
 <WaterLab />
 
+<TrainingRobots>
+
 <BeforeAfter id="water-compare" a="water-raw" b="water-fixed" labels={['From the camera', 'Corrected']} />
 
-A filter like this scales the colours back up. That works as long as some red is left. Deeper down, multiplying gives you mostly noise, so bring lamps, and bring them close.
+</TrainingRobots>
+
+A colour correction filter scales the lost colours back up. That works as long as some red is left. Deeper down, multiplying gives you mostly noise, so bring lamps, and bring them close.
 
 Two more things to plan for:
 

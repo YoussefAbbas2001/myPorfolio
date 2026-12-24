@@ -9,6 +9,7 @@ import Rule from './Rule.astro';
 import Formula from './Formula.astro';
 import Table from './Table.astro';
 import Check from './Check.astro';
+import TrainingRobots from './TrainingRobots.astro';
 import TwinLab from './labs/TwinLab.astro';
 import LoopLab from './labs/LoopLab.astro';
 import LookRateLab from './labs/LookRateLab.astro';
@@ -51,6 +52,7 @@ export const topicComponents = {
   Formula,
   Table,
   Check,
+  TrainingRobots,
   TwinLab,
   LoopLab,
   LookRateLab,

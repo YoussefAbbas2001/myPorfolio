@@ -370,11 +370,15 @@ const roboticsModules = defineCollection({
     order: z.number().int().positive(),
     /** The part of the robot on the front page that lights up for this module. */
     part: z.enum(robotParts),
+    /** Our own video about the whole module. */
+    video: z.url().optional(),
     /** A topic with a folder needs only its slug. A planned one needs a title. */
     topics: z.array(z.object({
       slug: z.string().regex(/^[a-z0-9-]+$/, 'Use small letters, numbers and dashes'),
       title: z.string().optional(),
       summary: z.string().optional(),
+      /** Our own video, then the recorded sessions of the training team. The same two fields as in a topic. */
+      video: z.url().optional(),
       videos: z.array(video).default([]),
     })).min(1),
   })),
@@ -398,9 +402,12 @@ const roboticsTopics = defineCollection({
       credit: z.string(),
       source: z.url().optional(),
       license: z.string(),
+      /** A picture of the training team's own robot. Keep its <Photo> inside <TrainingRobots>, which can hide it. */
+      trainingRobot: z.boolean().default(false),
     })).default([]),
-    /** My own video about the topic, shown above the text. A YouTube link works. Leave it out until the video is online. */
+    /** Our own video, the main one above the text. A YouTube link works. Leave it out until the video is online. */
     video: z.url().optional(),
+    /** Recorded sessions of the training team, shown beside our own video. */
     videos: z.array(video).default([]),
     /** Where to read more. */
     sources: z.array(z.object({ title: z.string(), url: z.url() })).default([]),

@@ -841,6 +841,7 @@ collections:
           - { label: Camera, value: camera }
           - { label: Arm, value: arm }
           - { label: Connections, value: network }
+      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears above its topics.' }
       - name: topics
         label: Topics
         label_singular: Topic
@@ -851,8 +852,9 @@ collections:
           - { name: slug, label: Address, widget: string, hint: 'Small letters, numbers and dashes. For a written topic, exactly the name of its folder.' }
           - { name: title, label: Title, widget: string, required: false, hint: 'Only for a planned topic. A written topic brings its own.' }
           - { name: summary, label: One line about it, widget: text, required: false }
+          - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
           - name: videos
-            label: Videos
+            label: M.I.A. sessions (beside the main video)
             widget: list
             required: false
             collapsed: true
@@ -887,7 +889,7 @@ collections:
         label: Who wrote this topic
         widget: object
         required: false
-        hint: 'Only when a friend wrote it. Without it, the topic is yours.'
+        hint: 'Only when a friend wrote it. Without it, the page says it is written by Claude.'
         fields:
           - { name: name, label: Name, widget: string }
           - { name: link, label: Link to their page, widget: string, required: false, hint: 'A full address starting with https://' }
@@ -907,9 +909,10 @@ collections:
           - { name: credit, label: Who made it, widget: string }
           - { name: source, label: Where it comes from, widget: string, required: false, hint: 'A full address starting with https://' }
           - { name: license, label: Licence, widget: string, hint: 'For example CC BY-SA 4.0, or "own picture".' }
-      - { name: video, label: Your video about it, widget: string, required: false, hint: 'A YouTube link. The video appears above the text.' }
+          - { name: trainingRobot, label: Shows a robot of M.I.A., widget: boolean, default: false, required: false, hint: 'Keep its <Photo> between <TrainingRobots> and </TrainingRobots> in the text.' }
+      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
       - name: videos
-        label: Videos
+        label: M.I.A. sessions (beside the main video)
         widget: list
         required: false
         collapsed: true
@@ -1134,6 +1137,31 @@ collections:
             fields:
               - { name: title, label: Browser tab title, widget: string, hint: '{tag} becomes the tag.' }
               - { name: description, label: SEO description, widget: text, hint: '{tag} and {name} are filled in.' }
+      - name: robotics-guide
+        label: Robotics reference
+        file: src/data/robotics-guide.json
+        fields:
+          - { name: showTrainingRobots, label: Show the parts about M.I.A. robots, widget: boolean, default: false, hint: 'Everything between <TrainingRobots> and </TrainingRobots> in the topics.' }
+          - name: writer
+            label: Who writes the topics
+            widget: object
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: link, label: Link, widget: string }
+          - name: channel
+            label: Our YouTube channel
+            widget: object
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: link, label: Link, widget: string }
+          - name: training
+            label: Thanks to the training team
+            widget: object
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: link, label: Link, widget: string }
+              - { name: logo, label: Logo, widget: string }
+              - { name: thanks, label: Thank-you text, widget: text }
       - name: analytics
         label: Analytics
         file: src/data/analytics.json
