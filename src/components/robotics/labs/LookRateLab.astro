@@ -1,0 +1,95 @@
+---
+/** The loop has a speed. A robot that looks too rarely drives blind between two looks. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="look-rate" title="How often must it look?" hint="Every blue dot is one look. Lower the looks until it crashes, then save it without touching that slider." alt="A robot drives towards a box. Blue dots along its path mark the places where it looked. With few looks it drives into the box." ratio={1.75}>
+  <Slider k="rate" label="Looks per second" min={0.25} max={20} value={2} digits={1} log />
+  <Slider k="speed" label="Robot speed" min={0.2} max={1.2} value={0.6} step={0.1} unit=" m/s" digits={1} />
+  <Out slot="outs" k="blind" label="Drives blind for" />
+  <Out slot="outs" k="safe" label="Reaches the dock" />
+</Lab>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { latest } from '@/lib/robotics/plot';
+  import { drive, goodLoop, startTrip, wholeTrip, type Room } from '@/lib/robotics/rover';
+  import { drawBox, drawCrash, drawDock, drawRobot, drawSight, drawTrail, floor, loopColour } from '@/lib/robotics/rover-scene';
+
+  const start = { x: 0.35, y: 0.95, a: 0 };
+  const dock = { x: 3.42, y: 0.95 };
+  /** The same 40 trips every time, each with the box in another place. */
+  const rooms: Room[] = Array.from({ length: 40 }, (_, i) => ({ w: 3.8, h: 1.9, boxes: [{ x: 1.4 + 1.2 * ((i * 0.618) % 1), y: 0.95 + 0.24 * (((i * 0.377) % 1) - 0.5), size: 0.36 }] }));
+  const score = latest<number>();
+  let key = '';
+  let turn = 0;
+  let trip = startTrip(start);
+  let trail: { x: number; y: number }[] = [];
+  let looks: { x: number; y: number }[] = [];
+  let rolled = 0;
+  let ended = 0;
+  let last = 0;
+  const restart = () => {
+    trip = startTrip(start);
+    trail = [];
+    looks = [];
+    rolled = ended = 0;
+  };
+  defineLab(
+    'look-rate',
+    (f) => {
+      const { ctx, h, n, t, out } = f;
+      const loop = { ...goodLoop, rate: n.rate!, speed: n.speed! };
+      const now = `${loop.rate} ${loop.speed}`;
+      if (now !== key) {
+        key = now;
+        restart();
+      }
+      const calm = reducedMotion();
+      const room = rooms[turn % rooms.length]!;
+      const advance = (dt: number) => {
+        if (trip.end) ended += dt;
+        const { x, y, next } = trip;
+        drive(trip, room, dock, loop, dt);
+        if (trip.next !== next) looks.push({ x, y });
+        rolled += Math.hypot(trip.x - x, trip.y - y);
+        trail.push({ x: trip.x, y: trip.y });
+      };
+      if (calm) for (let i = 0; i < 1800 && !trip.end; i++) advance(1 / 60);
+      else advance(Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      if (!calm && (ended > 1.4 || trip.time > 25)) {
+        turn++;
+        restart();
+      }
+      const v = floor(f, room, 6, h - 12);
+      drawDock(f, v, dock, trip.end === 'dock');
+      drawTrail(f, v, trail, loopColour.act);
+      ctx.fillStyle = loopColour.sense;
+      for (const p of looks) {
+        ctx.beginPath();
+        ctx.arc(v.X(p.x), v.Y(p.y), 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // The fan stays where the robot was when it looked, and fades: this is all it knows until the next look.
+      const from = looks.at(-1);
+      if (from && !trip.end) {
+        ctx.save();
+        ctx.globalAlpha = 1;
+        drawSight(f, v, from, trip.seen);
+        ctx.restore();
+      }
+      drawBox(f, v, room.boxes[0]!);
+      drawRobot(f, v, trip, { rolled });
+      if (trip.end === 'crash') drawCrash(f, v, trip, calm ? 1 : ended);
+      const blind = (loop.speed / loop.rate) * 100;
+      const arrived = score(now, () => rooms.filter((r) => wholeTrip(start, r, dock, loop).end === 'dock').length);
+      out('blind', blind < 10 ? `${blind.toFixed(1)} cm` : `${blind.toFixed(0)} cm`);
+      out('safe', `${arrived} of ${rooms.length} times`, arrived === rooms.length ? 'good' : arrived < rooms.length / 2 ? 'bad' : '');
+    },
+    { animate: true, setup: () => ((last = 0), restart()) },
+  );
+</script>

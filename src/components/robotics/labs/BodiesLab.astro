@@ -1,0 +1,299 @@
+---
+/** Five kinds of robot. In each one, blue senses, yellow thinks and orange acts. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bodies" title="Same loop, different bodies" hint="Choose a body. Blue parts sense, yellow parts think, orange parts act." alt="A moving drawing of the chosen robot, with its sensors in blue, its computer in yellow and its motors in orange." ratio={1.75}>
+  <Seg k="kind" label="Body" value="wheels" options={[['wheels', 'On wheels'], ['arm', 'Arm'], ['drone', 'Drone'], ['water', 'Underwater'], ['legs', 'On legs']]} />
+  <Out slot="outs" k="sense" label="Senses" />
+  <Out slot="outs" k="think" label="Thinks" />
+  <Out slot="outs" k="act" label="Acts" />
+</Lab>
+
+<style>
+  /* These results are short sentences, not numbers. */
+  :global([data-lab='bodies'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+  }
+  :global([data-lab='bodies'] dd) {
+    font-size: 1.1rem;
+    font-stretch: 100%;
+    line-height: 1.35;
+  }
+  :global([data-lab='bodies'] dl.lab__outs > div) {
+    padding-inline-start: 0.9rem;
+    border-inline-start: 4px solid #5db2f7;
+  }
+  :global([data-lab='bodies'] dl.lab__outs > div:nth-child(2)) {
+    border-color: #ffc94d;
+  }
+  :global([data-lab='bodies'] dl.lab__outs > div:nth-child(3)) {
+    border-color: #ff6b1a;
+  }
+</style>
+
+<script>
+  import { defineLab, type Frame } from '@/lib/robotics/lab';
+  import { loopColour } from '@/lib/robotics/rover-scene';
+  type P = [number, number];
+  const { sense, think, act } = loopColour;
+  const ease = (x: number) => {
+    const p = Math.min(1, Math.max(0, x));
+    return p * p * (3 - 2 * p);
+  };
+
+  /** Every body is drawn on a stage of 360 by 200, with the ground at 170. */
+  function tools({ ctx, c }: Frame) {
+    const line = (points: P[], width: number, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (const p of points) ctx.lineTo(...p);
+      ctx.stroke();
+    };
+    const dot = ([x, y]: P, r: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    const block = (x: number, y: number, w: number, h: number, r: number, color: string) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.fill();
+    };
+    /** A beam of sight. */
+    const beam = (from: P, a: P, b: P) => {
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = sense;
+      ctx.beginPath();
+      for (const p of [from, a, b]) ctx.lineTo(...p);
+      ctx.fill();
+      ctx.restore();
+    };
+    const ground = (y = 170) => line([[-200, y], [560, y]], 2.5, c.line);
+    const eye = (p: P, r: number) => {
+      dot(p, r, sense);
+      dot([p[0] + r * 0.3, p[1] - r * 0.3], r * 0.28, '#ffffff');
+    };
+    return { line, dot, block, beam, ground, eye };
+  }
+  /** The middle joint of two links that join a and b. */
+  function joint(a: P, b: P, l1: number, l2: number, side: 1 | -1): P {
+    const d = Math.min(l1 + l2 - 0.01, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    const turn = Math.acos((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)) * side;
+    const angle = Math.atan2(b[1] - a[1], b[0] - a[0]) + turn;
+    return [a[0] + Math.cos(angle) * l1, a[1] + Math.sin(angle) * l1];
+  }
+
+  type Body = { words: [string, string, string]; draw: (f: Frame) => void };
+  const bodies: Record<string, Body> = {
+    wheels: {
+      words: ['A distance sensor sees how far things are', 'Something is close, so stop', 'Two motors turn the wheels'],
+      draw: (f) => {
+        const { ctx, t, c } = f;
+        const { line, dot, block, beam, ground, eye } = tools(f);
+        ground();
+        // Six seconds: drive, meet a box, wait until it is gone.
+        const lap = t % 6;
+        const x = 70 + 95 * ease(lap / 2.4) + 145 * ease((lap - 4.4) / 1.6);
+        const shown = ease((lap - 0.6) / 0.4) * (1 - ease((lap - 3.7) / 0.4));
+        ctx.save();
+        ctx.globalAlpha = shown;
+        block(252, 132 - (1 - shown) * 30, 38, 38, 3, '#c99a63');
+        block(267, 132 - (1 - shown) * 30, 8, 38, 0, '#e6c999');
+        ctx.restore();
+        beam([x + 40, 128], [x + (shown > 0.5 ? 87 : 125), 108], [x + (shown > 0.5 ? 87 : 125), 152]);
+        block(x - 44, 104, 88, 44, 16, c.ink);
+        block(x - 26, 115, 24, 20, 4, think);
+        line([[x - 34, 104], [x - 40, 86]], 3, c.ink);
+        dot([x - 40, 84], 4, c.ink);
+        eye([x + 32, 124], 11);
+        for (const wx of [x - 20, x + 22]) {
+          dot([wx, 152], 18, act);
+          const a = (x - 70) / 18;
+          line([[wx - Math.cos(a) * 11, 152 - Math.sin(a) * 11], [wx + Math.cos(a) * 11, 152 + Math.sin(a) * 11]], 4, c.ink);
+        }
+      },
+    },
+    arm: {
+      words: ['A camera finds the part, and each joint knows its angle', 'Which angles bring the gripper there?', 'A motor in every joint, and one in the gripper'],
+      draw: (f) => {
+        const { t, c } = f;
+        const { line, dot, block, beam, ground, eye } = tools(f);
+        ground();
+        const lap = t % 6;
+        const left: P = [82, 152];
+        const right: P = [288, 152];
+        const over = ease((lap - 1.2) / 1.4) - ease((lap - 4.2) / 1.4);
+        const down = Math.max(ease(lap / 0.5) * (1 - ease((lap - 0.8) / 0.5)), ease((lap - 2.5) / 0.5) * (1 - ease((lap - 3.4) / 0.5)));
+        const hand: P = [left[0] + (right[0] - left[0]) * over, 90 + 44 * down];
+        const holding = lap > 0.7 && lap < 3.2;
+        line([[82, 20], [82, 34]], 3, c.ink3);
+        line([[40, 20], [124, 20]], 3, c.ink3);
+        beam([82, 42], [46, 170], [118, 170]);
+        eye([82, 40], 8);
+        for (const p of [left, right]) block(p[0] - 32, 164, 64, 6, 2, c.ink3);
+        const part: P = holding ? [hand[0], hand[1] + 20] : lap >= 3.2 ? right : left;
+        block(part[0] - 11, part[1] - 10, 22, 20, 3, '#c99a63');
+        const shoulder: P = [185, 128];
+        const elbow = joint(shoulder, hand, 78, 74, over > 0.5 ? -1 : 1);
+        const up: P = elbow[1] < shoulder[1] ? elbow : joint(shoulder, hand, 78, 74, over > 0.5 ? 1 : -1);
+        line([shoulder, up, hand], 13, c.ink);
+        const grip = holding ? 12 : 16;
+        line([[hand[0] - grip, hand[1] + 20], [hand[0] - grip, hand[1] + 6], [hand[0] + grip, hand[1] + 6], [hand[0] + grip, hand[1] + 20]], 5, act);
+        block(158, 128, 54, 42, 8, c.ink);
+        block(173, 146, 24, 16, 4, think);
+        dot(shoulder, 11, act);
+        dot(up, 10, act);
+        dot(hand, 7, act);
+      },
+    },
+    drone: {
+      words: ['A gyroscope feels the tilt, a camera watches the ground', 'The wind pushes me left, so lean right', 'Four motors, each at its own speed'],
+      draw: (f) => {
+        const { ctx, t, c } = f;
+        const { line, block, beam, ground, eye } = tools(f);
+        ground();
+        const gust = Math.max(0, Math.sin(t * 0.9)) ** 2;
+        const x = 180 - 13 * Math.sin(t * 0.9 - 0.5) * gust;
+        const y = 82 + 4 * Math.sin(t * 1.7);
+        ctx.save();
+        ctx.globalAlpha = gust * 0.8;
+        for (const [i, wy] of [46, 78, 110].entries()) {
+          const wx = 330 - ((t * 90 + i * 50) % 90);
+          line([[wx, wy], [wx - 34, wy]], 3, c.ink3);
+        }
+        ctx.restore();
+        beam([x, y + 16], [x - 40, 170], [x + 40, 170]);
+        line([[164, 170], [196, 170]], 5, c.ink3);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(gust * 0.3);
+        line([[-66, -6], [66, -6]], 7, c.ink);
+        block(-26, -16, 52, 26, 10, c.ink);
+        block(-11, -10, 22, 14, 4, think);
+        eye([0, 14], 7);
+        for (const side of [-1, 1]) {
+          block(side * 66 - 6, -20, 12, 16, 3, act);
+          const wide = 30 * Math.abs(Math.cos(t * 23 + side));
+          ctx.globalAlpha = 0.35;
+          line([[side * 66 - 31, -23], [side * 66 + 31, -23]], 5, act);
+          ctx.globalAlpha = 1;
+          line([[side * 66 - wide, -23], [side * 66 + wide, -23]], 4, act);
+        }
+        ctx.restore();
+      },
+    },
+    water: {
+      words: ['A pressure sensor gives the depth, cameras show the way', 'I am sinking, so push up a little', 'Propellers push water: sideways, up and down'],
+      draw: (f) => {
+        const { ctx, t, c } = f;
+        const { line, dot, block, beam, eye } = tools(f);
+        ctx.save();
+        ctx.fillStyle = sense;
+        ctx.globalAlpha = 0.12;
+        ctx.beginPath();
+        ctx.moveTo(-200, 260);
+        for (let x = -200; x <= 560; x += 8) ctx.lineTo(x, 26 + 4 * Math.sin(x * 0.05 + t * 1.6));
+        ctx.lineTo(560, 260);
+        ctx.fill();
+        ctx.restore();
+        const y = 102 + 9 * Math.sin(t * 1.1);
+        const x = 168 + 12 * Math.sin(t * 0.5);
+        ctx.setLineDash([4, 7]);
+        line([[20, 102], [340, 102]], 1.5, c.ink3);
+        ctx.setLineDash([]);
+        f.text('target depth', 22, 96, { size: 11, color: c.ink2 });
+        beam([x + 52, y + 6], [x + 170, y - 26], [x + 170, y + 50]);
+        // Coral on the sea floor.
+        for (const [cx, s] of [[60, 1], [292, 1.25], [322, 0.8]] as const) line([[cx, 200], [cx, 200 - 34 * s], [cx - 9 * s, 200 - 48 * s]], 6, c.ink3), line([[cx, 200 - 18 * s], [cx + 11 * s, 200 - 32 * s]], 6, c.ink3);
+        block(x - 56, y - 34, 108, 20, 8, c.ink);
+        line([[x - 48, y - 16], [x - 48, y + 32], [x + 44, y + 32], [x + 44, y - 16]], 6, c.ink);
+        block(x - 34, y - 8, 62, 22, 11, think);
+        eye([x + 42, y + 4], 12);
+        const push = Math.max(0, Math.sin(t * 1.1));
+        for (const tx of [x - 22, x + 14]) {
+          block(tx - 11, y + 20, 22, 9, 3, act);
+          ctx.save();
+          ctx.globalAlpha = push * 0.7;
+          for (const dx of [-6, 0, 6]) line([[tx + dx, y + 36], [tx + dx, y + 42 + 14 * push]], 2.5, act);
+          ctx.restore();
+        }
+        block(x - 70, y - 6, 12, 22, 3, act);
+        for (let i = 0; i < 5; i++) {
+          const rise = (t * 0.35 + i * 0.2) % 1;
+          ctx.save();
+          ctx.globalAlpha = 0.5 * (1 - rise);
+          dot([x - 78 - i * 5 + 4 * Math.sin(t * 3 + i), y - rise * 66], 2.5 + (i % 3), sense);
+          ctx.restore();
+        }
+      },
+    },
+    legs: {
+      words: ['Balance sensors, cameras, and a force sensor in each foot', 'I am tipping forward, so where does the next foot go?', 'Motors in the hips, knees, ankles and arms'],
+      draw: (f) => {
+        const { ctx, t, c } = f;
+        const { line, dot, block, ground, eye } = tools(f);
+        ground();
+        const speed = 46;
+        for (let i = 0; i < 9; i++) line([[((i * 60 - t * speed) % 540 + 540) % 540 - 90, 178], [((i * 60 - t * speed) % 540 + 540) % 540 - 66, 178]], 2.5, c.line);
+        const hip: P = [180, 102 + 1.5 * Math.cos(t * speed * 0.105 * 2)];
+        const chest: P = [184, hip[1] - 42];
+        /** The foot stays on the ground for half of a step, and swings forward in the other half. */
+        const foot = (phase: number): P => {
+          const p = (((t * speed) / 60 + phase) % 2 + 2) % 2;
+          return p < 1 ? [180 + 30 - 60 * p, 164] : [180 - 30 + 60 * ease(p - 1), 164 - 16 * Math.sin((p - 1) * Math.PI)];
+        };
+        const limb = (from: P, to: P, l: number, side: 1 | -1, r: number, back: boolean) => {
+          const mid = joint(from, to, l, l, side);
+          line([from, mid, to], back ? 9 : 10, back ? c.ink3 : c.ink);
+          dot(mid, r, act);
+          return mid;
+        };
+        const [near, far] = [foot(0), foot(1)];
+        const shoulder: P = [chest[0], chest[1] + 6];
+        const swing = (p: P): P => [shoulder[0] + (p[0] - 180) * 0.65 + 6, shoulder[1] + 43];
+        limb(shoulder, swing(near), 24, 1, 4, true);
+        limb(hip, far, 34, -1, 5.5, true);
+        line([[far[0] - 5, far[1] + 2], [far[0] + 13, far[1] + 2]], 7, c.ink3);
+        limb(hip, near, 34, -1, 5.5, false);
+        for (const p of [far, near]) dot([p[0] + 4, p[1] + 3], 3, sense);
+        line([[near[0] - 5, near[1] + 2], [near[0] + 13, near[1] + 2]], 7, c.ink);
+        dot([near[0] + 4, near[1] + 2], 3, sense);
+        ctx.save();
+        ctx.translate(hip[0], hip[1]);
+        ctx.rotate(0.06);
+        block(-16, -52, 34, 56, 11, c.ink);
+        block(-5, -64, 12, 16, 3, c.ink);
+        block(-13, -86, 30, 28, 11, c.ink);
+        eye([9, -72], 7);
+        ctx.restore();
+        dot(hip, 6.5, act);
+        limb(shoulder, swing(far), 24, 1, 4, false);
+        dot(shoulder, 5.5, act);
+        block(hip[0] - 7, hip[1] - 28, 17, 15, 4, think);
+      },
+    },
+  };
+
+  defineLab(
+    'bodies',
+    (f) => {
+      const { ctx, w, h, s, out } = f;
+      const body = bodies[s.kind!]!;
+      const k = Math.min(w / 360, h / 200);
+      ctx.save();
+      ctx.translate((w - 360 * k) / 2, (h - 200 * k) / 2);
+      ctx.scale(k, k);
+      body.draw(f);
+      ctx.restore();
+      (['sense', 'think', 'act'] as const).forEach((name, i) => out(name, body.words[i]!));
+    },
+    { animate: true, still: 1.6 },
+  );
+</script>

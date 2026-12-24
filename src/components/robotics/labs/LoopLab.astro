@@ -1,0 +1,180 @@
+---
+/** Sense, think, act: three switches. Turn one off and the robot fails in its own way. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const parts = [
+  { k: 'sense', name: 'Sense' },
+  { k: 'think', name: 'Think' },
+  { k: 'act', name: 'Act' },
+];
+---
+
+<Lab id="loop" title="Break the loop" hint="Switch off one part at a time, and guess what happens before you do." alt="A robot drives around a box towards its dock. A blue fan shows what it sees and a yellow arrow shows where it decided to go." ratio={1.75}>
+  <div class="sw" role="group" aria-label="The parts of the loop">
+    {
+      parts.map((p) => (
+        <button type="button" value={p.k} aria-pressed="true" aria-label={p.name}>
+          <i aria-hidden="true" />
+          <b>{p.name}</b>
+          <span data-say aria-hidden="true">…</span>
+        </button>
+      ))
+    }
+  </div>
+  <Out slot="outs" k="result" label="What happens" />
+</Lab>
+
+<style>
+  .sw {
+    display: grid;
+    gap: 0.6rem;
+  }
+  button {
+    --part: #5db2f7;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: center;
+    gap: 0.2rem 0.8rem;
+    min-height: 3.4rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--part);
+    border-radius: 0.8rem;
+    background: color-mix(in oklab, var(--part) 13%, transparent);
+    color: var(--r-ink);
+    text-align: start;
+    cursor: pointer;
+  }
+  button[value='think'] {
+    --part: #ffc94d;
+  }
+  button[value='act'] {
+    --part: #ff6b1a;
+  }
+  i {
+    width: 2.3rem;
+    height: 1.35rem;
+    border-radius: 1rem;
+    background: radial-gradient(circle 0.45rem at calc(100% - 0.68rem) 50%, #10202f 96%, transparent) var(--part);
+  }
+  b {
+    font-size: 1.1rem;
+  }
+  span {
+    color: var(--r-ink-2);
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  button[aria-pressed='false'] {
+    border-color: var(--r-line);
+    border-style: dashed;
+    background: transparent;
+  }
+  button[aria-pressed='false'] i {
+    background: radial-gradient(circle 0.45rem at 0.68rem 50%, var(--r-surface) 96%, transparent) var(--r-ink-3);
+  }
+  button[aria-pressed='false'] b {
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { body, drive, goodLoop, startTrip, type Room } from '@/lib/robotics/rover';
+  import { drawBox, drawCrash, drawDock, drawRobot, drawSight, drawThought, drawTrail, floor, loopColour } from '@/lib/robotics/rover-scene';
+
+  const room: Room = { w: 3.8, h: 1.9, boxes: [{ x: 1.75, y: 1.02, size: 0.4 }] };
+  const start = { x: 0.35, y: 0.95, a: 0 };
+  const dock = { x: 3.42, y: 0.95 };
+  type Part = 'sense' | 'think' | 'act';
+  const on: Record<Part, boolean> = { sense: true, think: true, act: true };
+  let trip = startTrip(start);
+  let trail: { x: number; y: number }[] = [];
+  let rolled = 0;
+  let ended = 0;
+  let last = 0;
+  let said = -1;
+  const say: Partial<Record<Part, HTMLElement>> = {};
+  const restart = () => {
+    // With its wheels off it starts next to the box, so that it has something to decide.
+    trip = startTrip(on.act ? start : { ...start, x: 1.05 });
+    trail = [];
+    ended = rolled = 0;
+    said = -1;
+  };
+  const advance = (dt: number) => {
+    const { x, y } = trip;
+    // Without the "act" part nothing moves. Start again after a while.
+    if (trip.end || (!on.act && trip.time > 6)) ended += dt;
+    drive(trip, room, dock, { ...goodLoop, ...on, speed: 0.55 }, dt);
+    const step = Math.hypot(trip.x - x, trip.y - y);
+    rolled += step;
+    if (step) trail.push({ x: trip.x, y: trip.y });
+  };
+  const words = (): Record<Part, string> => {
+    const front = trip.seen.filter((r) => Math.abs(r.a - trip.a) < 0.5);
+    const near = front.length ? Math.min(...front.map((r) => r.d)) : body.sight;
+    const turn = Math.atan2(Math.sin(trip.heading - trip.a), Math.cos(trip.heading - trip.a));
+    const way = Math.abs(turn) < 0.08 ? 'straight on' : turn < 0 ? 'turn left' : 'turn right';
+    return {
+      sense: !on.sense ? 'sees nothing' : trip.end === 'dock' ? 'dock reached' : near < body.sight ? `${Math.round(Math.max(0, near - body.radius) * 100)} cm away` : 'clear ahead',
+      think: !on.think ? 'no decision' : trip.end === 'dock' ? 'stop' : way,
+      act: !on.act || trip.end ? 'wheels stopped' : 'wheels turning',
+    };
+  };
+  const result = (): [string, 'good' | 'bad' | ''] => {
+    if (!on.act) return [on.sense && on.think ? 'It knows, but stays still' : 'It stays where it is', 'bad'];
+    if (trip.end === 'dock') return ['It reaches the dock', 'good'];
+    if (trip.end === 'crash') return [!on.sense ? 'It never saw the box' : 'It saw the box and drove on', 'bad'];
+    return ['On its way', ''];
+  };
+
+  defineLab(
+    'loop',
+    (f) => {
+      const { h, t, out } = f;
+      const calm = reducedMotion();
+      if (calm) for (let i = 0; i < 900 && !trip.end; i++) advance(1 / 60);
+      else advance(Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      if (!calm && ended > 2) restart();
+      const v = floor(f, room, 6, h - 12);
+      drawDock(f, v, dock, trip.end === 'dock');
+      drawTrail(f, v, trail, loopColour.act);
+      if (!trip.end) drawSight(f, v, trip, trip.seen);
+      drawBox(f, v, room.boxes[0]!);
+      if (on.think && !trip.end) drawThought(f, v, trip, trip.heading);
+      drawRobot(f, v, trip, { blind: !on.sense, rolled });
+      if (trip.end === 'crash') drawCrash(f, v, trip, calm ? 1 : ended);
+      // Four times a second is as fast as anyone reads.
+      const beat = trip.end ? -2 : Math.floor(trip.time * 4);
+      if (beat !== said) {
+        said = beat;
+        const now = words();
+        for (const p of ['sense', 'think', 'act'] as const) if (say[p]) say[p].textContent = now[p];
+        out('result', ...result());
+      }
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        last = 0;
+        restart();
+        root.querySelectorAll<HTMLButtonElement>('.sw button').forEach((b) => {
+          const part = b.value as Part;
+          on[part] = true;
+          say[part] = b.querySelector<HTMLElement>('[data-say]')!;
+          b.addEventListener('click', () => {
+            on[part] = !on[part];
+            b.setAttribute('aria-pressed', String(on[part]));
+            restart();
+            used();
+            redraw();
+          });
+        });
+      },
+    },
+  );
+</script>
