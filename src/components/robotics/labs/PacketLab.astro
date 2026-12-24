@@ -1,0 +1,85 @@
+---
+/** Cutting a picture into packets: what the headers cost, and what a lost piece costs. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="packets" title="Cut a picture into packets" hint="Make the pieces very small, and watch the overhead. Then make them bigger than 1460 bytes, and watch what one lost piece destroys." alt="One packet with its headers and its video drawn to scale, and below it all packets of one picture." ratio={1.6}>
+  <Slider k="size" label="Size of one picture" min={2} max={150} value={10.4} unit=" KB" digits={1} log />
+  <Slider k="payload" label="Video in each packet" min={100} max={6000} value={1400} step={20} unit=" bytes" />
+  <Slider k="loss" label="Lost pieces" min={0} max={3} value={0.5} step={0.1} unit="%" digits={1} />
+  <Out slot="outs" k="count" label="Packets" />
+  <Out slot="outs" k="over" label="Overhead" />
+  <Out slot="outs" k="hurt" label="Damaged pictures" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { box } from '@/lib/robotics/streaming-scene';
+  import { headers, hurtChance, MTU, packetize } from '@/lib/robotics/streaming';
+  defineLab('packets', ({ ctx, w, h, n, c, out, text }) => {
+    const p = packetize(n.size! * 1000, n.payload!);
+    const each = p.pieces / p.count;
+    const cut = p.pieces > p.count;
+    const pad = 18;
+    const small = w < 480;
+    // One packet, to scale.
+    text(cut ? 'One packet is too big, so the network cuts it' : 'One packet on the cable', pad, 28, { color: cut ? c.bad : c.ink, weight: 700, size: 16 });
+    const parts: [string, number, string][] = [
+      ['Ethernet', headers.ethernet, c.ink3],
+      ['IP', headers.ip, c.ink2],
+      ['UDP', headers.udp, c.bad],
+      ['RTP', headers.rtp, c.good],
+      ['Video', Math.min(n.payload!, n.size! * 1000), c.measure],
+    ];
+    const all = parts.reduce((sum, q) => sum + q[1], 0);
+    const full = w - pad * 2;
+    let x = pad;
+    for (const [name, bytes, color] of parts) {
+      const len = (bytes / all) * full;
+      box(ctx, x, 42, Math.max(2, len - 1.5), 40, color, 3);
+      if (name === 'Video' && len > 130) text(`${Math.round(bytes).toLocaleString('en-US')} bytes of video`, x + len / 2, 63, { align: 'center', base: 'middle', color: c.bg, weight: 700, size: 15 });
+      x += len;
+    }
+    if (cut) {
+      ctx.strokeStyle = c.bad;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 5]);
+      for (let b = MTU - headers.ip; b < n.payload! + 20; b += MTU - headers.ip) {
+        const at = pad + ((b + 58 - 20) / all) * full;
+        if (at > w - pad) break;
+        ctx.beginPath();
+        ctx.moveTo(at, 34);
+        ctx.lineTo(at, 90);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    let lx = pad;
+    parts.slice(0, 4).forEach(([name, bytes, color]) => {
+      box(ctx, lx, 100, 12, 12, color, 3);
+      const label = small ? `${name} ${bytes}` : `${name} ${bytes} bytes`;
+      text(label, lx + 17, 107, { base: 'middle', size: small ? 12 : 14 });
+      lx += small ? 17 + label.length * 6.3 + 9 : 17 + label.length * 7.2 + 18;
+    });
+    // All pieces of one picture.
+    const top = 150;
+    text(`One picture: ${p.count.toLocaleString('en-US')} ${p.count === 1 ? 'packet' : 'packets'}${cut ? `, ${p.pieces} pieces` : ''}`, pad, top, { color: c.ink, weight: 700, size: 16 });
+    const H = h - top - 30;
+    const cols = Math.ceil(Math.sqrt((p.pieces * full) / (H * 1.7)));
+    const cell = Math.min(84, full / cols, (H / Math.ceil(p.pieces / cols)) * 1.55);
+    const perRow = Math.max(1, Math.floor(full / cell));
+    // One example of a lost piece takes its whole packet with it.
+    const lostPacket = n.loss! > 0 ? Math.floor(p.count * 0.4) : -1;
+    const lostPiece = Math.floor(lostPacket * each);
+    for (let i = 0; i < p.pieces; i++) {
+      const mine = Math.floor(i / each) === lostPacket;
+      box(ctx, pad + (i % perRow) * cell, top + 14 + Math.floor(i / perRow) * cell * 0.62, cell * 0.88, cell * 0.5, i === lostPiece ? c.bad : mine ? c.signal : c.measure, Math.min(4, cell / 8));
+    }
+    const hurt = hurtChance(n.loss! / 100, p.pieces);
+    out('count', p.count.toLocaleString('en-US'));
+    out('over', `${(p.overhead * 100).toFixed(p.overhead < 0.1 ? 1 : 0)}%`, p.overhead > 0.12 ? 'bad' : p.overhead < 0.07 ? 'good' : '');
+    out('hurt', !hurt ? 'None' : hurt < 0.01 ? 'Under 1%' : `${Math.round(hurt * 100)} of 100`, hurt > 0.1 ? 'bad' : '');
+  });
+</script>

@@ -1,0 +1,46 @@
+---
+/** Why cameras that fit on average can still make a queue. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tether-queue" title="It fits, and still it waits" hint="Eight cameras fit easily into this link. But look at the start of the second. Then let the cameras start at different moments." alt="One second of traffic in steps of one picture, against what the link carries in the same time, and below it how long the data waits." ratio={1.25} tall>
+  <Slider k="cams" label="Cameras" min={1} max={16} value={8} />
+  <Slider k="mbps" label="Each camera" min={0.3} max={8} value={5} step={0.1} unit=" Mbit/s" digits={1} />
+  <Seg k="link" label="What the link really carries" value="94" options={[['9', '9'], ['40', '40'], ['94', '94'], ['940', '940 Mbit/s']]} />
+  <Seg k="start" label="Keyframes" value="same" options={[['same', 'All at once'], ['spread', 'Spread out']]} />
+  <Out slot="outs" k="load" label="Average load" />
+  <Out slot="outs" k="wait" label="Longest wait" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot, ticks } from '@/lib/robotics/plot';
+  import { oneSecond } from '@/lib/robotics/streaming';
+  defineLab('tether-queue', (f) => {
+    const { w, h, n, s, c, ctx, out, text } = f;
+    const link = Number(s.link);
+    const { offered, wait } = oneSecond(n.cams!, n.mbps!, link, s.start === 'spread');
+    const load = (n.cams! * n.mbps!) / link;
+    const per = link / 30;
+    const top = legend(f, [['Sent by the cameras', c.measure, 'band'], ['The link carries this much', c.signal, 'dash']]);
+    const mid = h * 0.56;
+    const max = Math.max(per * 1.3, ...offered) * 1.08;
+    const a = plot(f, { box: { x: 6, y: top + 20, w: w - 12, h: mid - top - 20 }, x: [0, 30], y: [0, max], xTicks: [], yTicks: ticks(0, max, 3) });
+    text('Mbit in each picture time (33 ms)', a.inner.x, top + 12, { size: 13 });
+    offered.forEach((v, i) => {
+      ctx.fillStyle = v > per ? c.bad : c.measure;
+      ctx.fillRect(a.X(i) + 1.5, a.Y(v), a.inner.w / 30 - 3, a.Y(0) - a.Y(v));
+    });
+    a.line([per, per], 30, { color: c.signal, dash: [7, 6] });
+    const worst = Math.max(...wait);
+    const b = plot(f, { box: { x: 6, y: mid + 22, w: w - 12, h: h - mid - 26 }, x: [0, 1], y: [0, Math.max(60, worst * 1.1)], xUnit: ' s', xTicks: [0, 0.25, 0.5, 0.75, 1] });
+    text('How long new data waits, in ms', b.inner.x, mid + 14, { size: 13 });
+    ctx.fillStyle = worst > 50 ? c.bad : c.measure;
+    wait.forEach((v, i) => ctx.fillRect(b.X(i / 30) + 1.5, b.Y(v), b.inner.w / 30 - 3, b.Y(0) - b.Y(v)));
+    out('load', `${Math.round(load * 100)}%`, load > 1 ? 'bad' : load <= 0.7 ? 'good' : '');
+    out('wait', load > 1 ? 'Grows forever' : `${Math.round(worst)} ms`, load > 1 || worst > 50 ? 'bad' : worst < 20 ? 'good' : '');
+  });
+</script>

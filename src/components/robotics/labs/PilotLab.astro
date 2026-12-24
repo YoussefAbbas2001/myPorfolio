@@ -1,0 +1,173 @@
+---
+/** Drive with a late picture. The reader feels what a delay does before the text explains it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pilot" title="Drive with a late picture" hint="Press Start and keep the robot between the lines for 20 seconds. Move your finger or mouse over the picture, or use the left and right arrow keys. Then do it again with 500 ms." alt="A robot from above on a winding lane. You see it as it was some time ago." ratio={1.35} data-pilot="">
+  <Slider k="delay" label="Delay of the video" min={0} max={1000} value={100} step={50} unit=" ms" />
+  <button type="button" data-start>Start</button>
+  <p data-tell aria-live="polite">Your best result for each delay stays here, until you leave the page.</p>
+  <Out slot="outs" k="time" label="Time" />
+  <Out slot="outs" k="out" label="Outside the lane" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.8rem;
+    padding: 0.4rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  p {
+    margin: 0;
+    min-height: 4.6em;
+  }
+  :global([data-pilot] canvas) {
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { onLeave } from '@/lib/robotics/browser';
+  import { box } from '@/lib/robotics/streaming-scene';
+  interface Now {
+    t: number;
+    /** Metres along and to the side. */
+    y: number;
+    x: number;
+  }
+  const run = 20;
+  const speed = 2;
+  const half = 0.75;
+  const lane = (y: number) => 1.3 * Math.sin(y * 0.42) + 0.7 * Math.sin(y * 0.93 + 1) - 0.59;
+  let log: Now[] = [{ t: 0, y: 0, x: 0 }];
+  let running = false;
+  let steer = 0;
+  let outside = 0;
+  let raf = 0;
+  const best = new Map<number, number>();
+  defineLab(
+    'pilot',
+    ({ ctx, w, h, n, c, out, text }) => {
+      const real = log.at(-1)!;
+      const seen = running ? (log.findLast((q) => q.t <= real.t - n.delay! / 1000) ?? log[0]!) : real;
+      const m = Math.min(w / 7.5, h / 5.5);
+      const X = (x: number) => w / 2 + x * m;
+      const Y = (y: number) => h * 0.78 - (y - seen.y) * m;
+      ctx.fillStyle = c.raised;
+      ctx.beginPath();
+      for (let y = seen.y - 2; y < seen.y + 6; y += 0.1) ctx.lineTo(X(lane(y) - half), Y(y));
+      for (let y = seen.y + 6; y > seen.y - 2; y -= 0.1) ctx.lineTo(X(lane(y) + half), Y(y));
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = c.ink3;
+      for (const side of [-half, half]) {
+        ctx.beginPath();
+        for (let y = seen.y - 2; y < seen.y + 6; y += 0.1) ctx.lineTo(X(lane(y) + side), Y(y));
+        ctx.stroke();
+      }
+      const bot = ({ x, y }: Now, color: string, dashed = false) => {
+        const px = X(x);
+        const py = Y(y);
+        const r = m * 0.24;
+        if (dashed) {
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(px - r, py - r * 1.3, r * 2, r * 2.6, 6);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          box(ctx, px - r * 1.3, py - r, r * 2.6, r * 0.7, c.ink, 3);
+          box(ctx, px - r * 1.3, py + r * 0.4, r * 2.6, r * 0.7, c.ink, 3);
+          box(ctx, px - r, py - r * 1.3, r * 2, r * 2.6, color, 6);
+        }
+      };
+      const off = Math.abs(seen.x - lane(seen.y)) > half;
+      // After the run, show where the robot really was.
+      if (!running && real.t >= run) {
+        const before = log.findLast((q) => q.t <= real.t - n.delay! / 1000) ?? real;
+        bot(before, c.ink3, true);
+      }
+      bot(seen, off ? c.bad : c.signal);
+      if (!running) {
+        box(ctx, w / 2 - 128, 14, 256, 36, c.surface, 8);
+        text(real.t >= run ? 'Finished. Try another delay.' : 'Press Start', w / 2, 33, { align: 'center', base: 'middle', color: c.ink, weight: 700, size: 15 });
+      } else if (Math.abs(steer) > 0.05) text(steer > 0 ? '→' : '←', w / 2, h - 14, { align: 'center', size: 26, color: c.measure, weight: 700 });
+      out('time', `${Math.min(run, real.t).toFixed(0)} of ${run} s`);
+      out('out', `${outside.toFixed(1)} s`, outside > 2 ? 'bad' : outside < 0.5 ? 'good' : '');
+    },
+    {
+      setup: ({ root, canvas, redraw, used }) => {
+        const start = root.querySelector<HTMLButtonElement>('[data-start]')!;
+        const tell = root.querySelector<HTMLElement>('[data-tell]')!;
+        const slider = root.querySelector<HTMLInputElement>('input[data-k="delay"]')!;
+        canvas.tabIndex = 0;
+        const reset = () => {
+          cancelAnimationFrame(raf);
+          running = false;
+          steer = 0;
+          outside = 0;
+          log = [{ t: 0, y: 0, x: 0 }];
+          start.textContent = 'Start';
+          redraw();
+        };
+        reset();
+        const finish = () => {
+          running = false;
+          steer = 0;
+          start.textContent = 'Start again';
+          const delay = Number(slider.value);
+          best.set(delay, Math.min(best.get(delay) ?? Infinity, outside));
+          tell.textContent = `Seconds outside: ${[...best].sort((a, b) => a[0] - b[0]).map(([d, s]) => `${s.toFixed(1)} with ${d} ms`).join(', ')}.`;
+        };
+        let last = 0;
+        const loop = (now: number) => {
+          const dt = Math.min(0.05, (now - last) / 1000);
+          last = now;
+          const { t, x, y } = log.at(-1)!;
+          log.push({ t: t + dt, y: y + speed * dt, x: Math.max(-3.4, Math.min(3.4, x + steer * 2.6 * dt)) });
+          if (Math.abs(log.at(-1)!.x - lane(log.at(-1)!.y)) > half) outside += dt;
+          if (t + dt >= run) finish();
+          redraw();
+          if (running) raf = requestAnimationFrame(loop);
+        };
+        start.addEventListener('click', () => {
+          reset();
+          running = true;
+          start.textContent = 'Start from the beginning';
+          used();
+          canvas.focus({ preventScroll: true });
+          last = performance.now();
+          raf = requestAnimationFrame(loop);
+        });
+        slider.addEventListener('input', reset);
+        // The further from the middle, the stronger it steers.
+        canvas.addEventListener('pointermove', (e) => {
+          if (!running) return;
+          const r = canvas.getBoundingClientRect();
+          steer = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 3));
+        });
+        canvas.addEventListener('pointerleave', () => (steer = 0));
+        canvas.addEventListener('keydown', (e) => {
+          if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+          e.preventDefault();
+          steer = e.key === 'ArrowLeft' ? -0.8 : 0.8;
+        });
+        canvas.addEventListener('keyup', (e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') steer = 0;
+        });
+        onLeave(() => cancelAnimationFrame(raf));
+      },
+    },
+  );
+</script>

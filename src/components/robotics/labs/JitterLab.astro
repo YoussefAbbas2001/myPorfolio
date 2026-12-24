@@ -1,0 +1,71 @@
+---
+/** A buffer trades delay for smoothness. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="jitter-buffer" title="How long should the buffer wait?" hint="Every dot is a picture that travels to you. Move the buffer up until only a few come too late. Then make the network worse." alt="Dots for the extra travel time of 300 pictures, with a line for the buffer. Dots above the line come too late and are red." ratio={1.7}>
+  <Slider k="spread" label="Jitter of the network" min={1} max={60} value={13} unit=" ms" />
+  <Slider k="buffer" label="Buffer" min={0} max={250} value={20} step={2} unit=" ms" />
+  <button type="button" data-best>Choose it for me</button>
+  <Out slot="outs" k="late" label="Too late" />
+  <Out slot="outs" k="cost" label="Price: extra delay" />
+  <Out slot="outs" k="feel" label="What you see" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { lateShare, percentile, travel } from '@/lib/robotics/streaming';
+  const count = 300;
+  let spread = 13;
+  defineLab(
+    'jitter-buffer',
+    (f) => {
+      const { ctx, w, h, n, c, out, text } = f;
+      spread = n.spread!;
+      const extra = travel(spread, count);
+      const late = lateShare(extra, n.buffer!);
+      const top = legend(f, [['In time', c.measure, 'dots'], ['Too late', c.bad, 'dots'], ['Buffer', c.signal, 'line']]);
+      const p = plot(f, { box: { x: 6, y: top + 20, w: w - 12, h: h - top - 24 }, x: [0, 10], y: [0, 260], xUnit: ' s' });
+      text('Extra travel time, in ms', p.inner.x, top + 13, { size: 13 });
+      ctx.fillStyle = c.signal;
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(p.inner.x, p.Y(n.buffer!), p.inner.w, p.Y(0) - p.Y(n.buffer!));
+      ctx.globalAlpha = 1;
+      p.line([n.buffer!, n.buffer!], 10, { color: c.signal, width: 3 });
+      extra.forEach((d, i) => {
+        ctx.fillStyle = d > n.buffer! ? c.bad : c.measure;
+        ctx.beginPath();
+        ctx.arc(p.X((i / count) * 10), Math.max(p.inner.y, p.Y(d)), 3, 0, 7);
+        ctx.fill();
+      });
+      out('late', late && late < 0.01 ? 'Under 1%' : `${Math.round(late * 100)}%`, late > 0.05 ? 'bad' : late <= 0.01 ? 'good' : '');
+      out('cost', `${Math.round(n.buffer!)} ms`, n.buffer! > 120 ? 'bad' : n.buffer! <= 60 ? 'good' : '');
+      const perSecond = late * 30;
+      out('feel', !late ? 'Smooth' : perSecond < 0.5 ? 'A rare hiccup' : perSecond < 2 ? 'A stumble each second' : 'Constant stutter');
+    },
+    {
+      setup: ({ root, set, redraw, used }) =>
+        root.querySelector('[data-best]')!.addEventListener('click', () => {
+          set('buffer', Math.ceil(percentile(travel(spread, count), 0.98) / 2) * 2);
+          used();
+          redraw();
+        }),
+    },
+  );
+</script>

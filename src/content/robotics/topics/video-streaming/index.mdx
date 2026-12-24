@@ -1,0 +1,618 @@
+---
+title: "Live video streaming for robots"
+summary: "Follow a picture from the lens to your eyes. Choose the right way to send it, keep it fresh, survive a bad link, and find out why it is late, broken or frozen."
+minutes: 45
+updated: 2026-12-24
+goals:
+  - "Explain what codec, container and protocol mean, and choose a set that works together"
+  - "Calculate whether your cameras fit through your link, also at the worst moment"
+  - "Measure the delay from light to screen, and bring it under 150 ms"
+  - "Choose what happens when packets get lost or the link gets weak"
+  - "Find the guilty stage of a bad stream in a few minutes"
+sources:
+  - title: "The author's Video Streaming Lab, with the measurements, the problem guide and 27 experiments"
+    url: https://github.com/YoussefAbbas2001/video-streaming
+  - title: "RFC 3550: RTP, a transport protocol for real-time applications"
+    url: https://www.rfc-editor.org/rfc/rfc3550
+  - title: "RFC 6184: RTP payload format for H.264 video"
+    url: https://www.rfc-editor.org/rfc/rfc6184
+  - title: "MDN: codecs used by WebRTC"
+    url: https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/WebRTC_codecs
+  - title: "WHEP, the standard in progress for watching WebRTC streams"
+    url: https://datatracker.ietf.org/doc/draft-ietf-wish-whep/
+  - title: "Haivision: how to choose the latency of SRT"
+    url: https://doc.haivision.com/SRT/1.5.4/Haivision/latency
+  - title: "AWS: Apple low-latency HLS explained"
+    url: https://aws.amazon.com/blogs/media/alhls-apple-low-latency-http-live-streaming-explained
+  - title: "MediaMTX, a small media server for RTSP, WebRTC, SRT and HLS"
+    url: https://github.com/bluenviron/mediamtx
+  - title: "Chen et al.: how added delay changes remote driving (2025)"
+    url: https://arxiv.org/abs/2508.18074
+---
+
+You drive a robot in the next room, and you see only what its camera sees. If that picture is late, you steer too late. If it freezes and nobody tells you, you drive blind. So live video isn't a nice extra. For the driver, it is the most important sensor of the robot.
+
+This lesson explains everything between the lens and your eyes. How a video gets small is a story of its own: read [video compression](/learn/robotics/video-compression/) before or after this one.
+
+<Note title="How to use this long lesson">
+
+You can read it from top to bottom in about 45 minutes, or jump to the part that you need. Do you have a broken stream right now? Go to [What does your picture look like?](#when-the-picture-is-bad). Do you plan a new robot? Read the [plan in six steps](#a-plan-in-six-steps) first.
+
+</Note>
+
+## One picture on its way
+
+A video is a row of still pictures, usually 30 per second. In a live stream, each of them makes a journey through eight stations. Travel with one of them:
+
+<FrameTripLab />
+
+Three things to remember from this trip:
+
+- **The cable is rarely the slow part.** Most of the delay sits in the encoder and in the buffer, and those are only settings.
+- **Every station runs somewhere.** Know which computer does it. Eight cameras on one screen need eight decoders on that laptop.
+- **30 pictures per second say nothing about the delay.** A stream can be perfectly smooth and two seconds old, like a full conveyor belt.
+
+<Check id="fps-delay" />
+
+## Three words that people mix up
+
+"We stream in MP4 over RTSP with H.264." There are three different things in this sentence. Think of a parcel:
+
+<Table>
+
+| Word | What it does | In the parcel | Examples |
+| --- | --- | --- | --- |
+| **Codec** | Makes the pictures small | How you fold the clothes | H.264, H.265, AV1, MJPEG |
+| **Container** | Packs the small pictures with their times | The box with its label | MP4, MKV, MPEG-TS |
+| **Protocol** | Brings it to the other side | The delivery service | RTP, WebRTC, SRT, HLS |
+
+</Table>
+
+A live stream often has no container at all. The protocol **RTP** puts the pieces of H.264 directly into its packets, and writes the number and the time on each.
+
+You choose one codec, one protocol and one player. Not all of them work together:
+
+<StackLab />
+
+### The delivery services
+
+<Table>
+
+| Name | What it is | Usual delay | Take it when |
+| --- | --- | --- | --- |
+| **UDP** | Throws packets into the network. No answer, no waiting | Smallest | Something on top cares for the order, like RTP or WebRTC |
+| **TCP** | Every byte arrives, in the right order. After a loss, everything waits | Grows on a bad link | You send files, commands or web pages |
+| **RTP** | Video in UDP packets, with a number and a time stamp | 0.1 to 0.3 s | You control both ends |
+| **RTSP** | A remote control for RTP: describe, set up, play | 0.1 to 0.3 s | You use IP cameras. Browsers don't know it |
+| **WebRTC** | RTP for browsers: encrypted, follows the link, asks for lost packets | 0.1 to 0.3 s | The driver uses a web page |
+| **SRT** | UDP that sends lost packets again, within a delay that you set | 0.2 to 1 s, more on long ways | The video crosses the internet |
+| **MJPEG over HTTP** | One JPEG after the other in an endless answer | 0.1 to 0.3 s | A quick test, or a simple small camera |
+| **HLS, DASH** | The video in short files on a web server | 6 to 30 s | Thousands of people watch. Never for driving |
+
+</Table>
+
+<Note title="Why is HLS so slow?">
+
+HLS cuts the video into files of about 6 seconds. A player usually starts three files behind, and that is already 18 seconds. Low-latency HLS sends parts of about a third of a second and gets down to about 2 seconds. That's good for a football match, and still far too slow to steer.
+
+</Note>
+
+<Note title="How RTSP starts a stream">
+
+RTSP itself carries no pictures. The player asks **DESCRIBE** and gets a small text, the **SDP**, that says which codec comes. With **SETUP** both sides agree on the ports, and with **PLAY** the video starts, as RTP. Some players choose TCP for this, and then you get the waiting back. In FFmpeg you decide it with `-rtsp_transport udp`.
+
+</Note>
+
+<Note title="How WebRTC finds its way">
+
+Two browsers can't simply call each other, because routers hide their addresses. So WebRTC collects all possible ways (this is called ICE), asks a **STUN** server "how do you see me from outside?", and tests them. If no direct way works, a **TURN** server passes everything on, and you pay with delay. On your own network with a cable between robot and laptop, you need neither.
+
+WebRTC doesn't say how the first messages are exchanged. **WHIP** (to send) and **WHEP** (to watch) do this with one simple web request each. In December 2026, WHEP is still a draft, but many servers already speak it.
+
+</Note>
+
+<Check id="browser-rtsp" />
+
+## Cut into packets
+
+A cable of normal Ethernet carries at most 1500 bytes at once. This limit is called the **MTU**. So each picture is cut into packets, and each packet gets four labels in front: for the cable, for the address, for the program, and for the video.
+
+<PacketLab />
+
+The last label, **RTP**, has only 12 bytes, but these are the most interesting ones:
+
+- The **sequence number** counts the packets. If 41 comes after 39, packet 40 is missing.
+- The **time stamp** says when this picture belongs on the screen. For video it counts 90,000 steps per second.
+- The **marker** says: this was the last packet of the picture. Now you can decode it.
+
+<Rule title="Stay under the limit">
+
+Put 1200 to 1400 bytes of video into each packet. Then there is room for the labels, and also for a tunnel or a VPN. In FFmpeg write `?pkt_size=1300` after the address, in GStreamer `mtu=1300`.
+
+</Rule>
+
+If a packet is too big, the network cuts it once more. Now there are two pieces, and losing one of them destroys the whole packet. You can test which size gets through. `-s 1472` plus 28 bytes of labels is exactly 1500:
+
+```bash
+ping -M do -s 1472 192.168.1.50   # "message too long" means: use smaller packets
+```
+
+## Does it fit?
+
+Four words, four different numbers:
+
+<Table>
+
+| Word | Meaning | Example |
+| --- | --- | --- |
+| **Bitrate** | What the encoder makes | 2.5 Mbit/s for each camera |
+| **Bandwidth** | What the link promises | 100 Mbit/s, written on the switch |
+| **Throughput** | What really arrives. You measure it | 94 Mbit/s with `iperf3` |
+| **Headroom** | What you leave free on purpose | At least 30% |
+
+</Table>
+
+Take care with the letters: network people count **bits**, file sizes are in **bytes**. 100 Mbit/s are 12.5 MB/s.
+
+<Formula of="all cameras together ≤ measured throughput × 0.7 − control and sensor data" />
+
+Why give 30% away? Because the average hides the worst moment. A **keyframe** is a whole picture, and it is about 4.5 times bigger than the changes that follow. If all cameras send theirs in the same moment, the cable is full for a short time, and everything waits:
+
+<TetherLab />
+
+You can do three things against this wave. Start the cameras at different moments. Limit the peaks with `maxrate` and a small `bufsize`. Or use **intra refresh**, which sends a strip of the whole picture each time instead of everything at once.
+
+<Check id="budget" />
+
+<Note title="The 100 Mbit/s that were only 9">
+
+Ethernet with 100 Mbit/s needs two pairs of wires. If one is damaged, both ends quietly agree on 10 Mbit/s, and about 9 are left for you. The lamp on the plug still blinks. So look at the real speed, on both ends:
+
+```bash
+ethtool eth0 | grep -E "Speed|Duplex"   # you want 100Mb/s or 1000Mb/s, and Full
+iperf3 -c 192.168.1.50 -t 30            # then the real throughput, through the real cable
+iperf3 -c 192.168.1.50 -u -b 80M        # with UDP it also shows loss and jitter
+```
+
+</Note>
+
+## A packet is lost
+
+Most pictures of a video say only what changed. So a hole in one picture is copied into the next one, and into the one after that. It even moves with the scene. Only a whole picture ends it.
+
+<LossLab />
+
+Try the two extremes. With a keyframe every half second, damage is short, but you spend many bits on whole pictures. With one every ten seconds you save bits, and one lost packet can stay for ten seconds. For driving, one keyframe per second is a good start.
+
+What can you do about a lost packet? There are only four answers, and each has its price:
+
+<LateLab />
+
+<Table>
+
+| Answer | Good | Price | Used by |
+| --- | --- | --- | --- |
+| Show the damage | No waiting | You see wrong blocks until the next whole picture | RTP over UDP |
+| Ask for it again (**NACK**) | Perfect picture | The buffer must be longer than one trip there and back | WebRTC, SRT |
+| Send spare packets (**FEC**) | No waiting, also on long ways | More bits all the time, and it fails when several neighbours are lost | WebRTC, SRT |
+| Wait for it (**TCP**) | Every byte arrives | Everything behind it waits too | HTTP, HLS |
+
+</Table>
+
+The time there and back is called **RTT**. On your own cable it is 1 or 2 ms, so asking again is cheap. Through the internet it can be 100 ms, and then spare packets are better.
+
+<Rule title="First the cable, then the clever tricks">
+
+On a cable, normal loss is zero. If you see 0.1%, look for a loose plug, a bad crimp, or a motor cable next to the data cable. If the loss grows when the motors run, it is electrical noise.
+
+</Rule>
+
+<Check id="far-loss" />
+
+## Early, late, and the buffer between
+
+Packets leave the camera every 33 ms, but they don't arrive like that. Some wait in a switch, some in a busy computer, and Wi-Fi is worst. These differences are called **jitter**. The player hides them with a **jitter buffer**: it holds each picture back for a short moment, so that late ones can catch up.
+
+<JitterLab />
+
+There is no free choice here. A short buffer stutters, and a long one makes everything old. On a good cable, start with 30 to 60 ms. Then measure how late your packets are, and set the buffer so that 95 to 99 of 100 arrive in time.
+
+<Note title="Players love big buffers">
+
+Most players were made for films. VLC keeps a whole second for network streams, and that one setting can be more than all the rest of your stream together. For a test with little delay:
+
+```bash
+ffplay -fflags nobuffer -flags low_delay -framedrop rtsp://192.168.1.50:8554/front
+vlc --network-caching=100 rtsp://192.168.1.50:8554/front
+```
+
+</Note>
+
+## How late is too late?
+
+Don't read a number yet. Feel it first:
+
+<PilotLab />
+
+With a late picture you correct too much. You steer, nothing happens on the screen, you steer more, and then both arrive. Many drivers start to move, stop, and wait. In a study with ten remote drivers, driving got clearly worse when 200 to 300 ms were added.
+
+<Table>
+
+| Light to eye | How it feels | Good for |
+| --- | --- | --- |
+| Under 100 ms | Direct | Fast driving, drones |
+| 100 to 150 ms | You hardly notice it | A good target for driving and for arms |
+| 150 to 300 ms | You steer too much, and you slow down | Slow and careful work |
+| 300 ms to 1 s | Move, stop, wait | Looking around |
+| Over 1 s | You see the past | Watching only |
+
+</Table>
+
+The whole way from the light on the lens to the light of the screen has a good name: **glass to glass**. It is the sum of all stations. Here is a stream with bad settings. Repair it:
+
+<DelayLab />
+
+The biggest surprise is usually the encoder. With its normal settings, x264 looks at the coming 40 pictures before it writes the first one, because that gives better quality. In my measurement it held 41 pictures. At 30 fps that is 1.4 seconds, before anything has left the robot. One setting brings it to zero:
+
+```bash
+-c:v libx264 -preset veryfast -tune zerolatency \
+-b:v 2500k -maxrate 2500k -bufsize 1250k \
+-g 30 -bf 0
+```
+
+<Table>
+
+| Setting | What it does |
+| --- | --- |
+| `-tune zerolatency` | No looking ahead. Each picture leaves at once |
+| `-b:v` and `-maxrate` | The average and the highest bitrate. The same number for both keeps the stream even |
+| `-bufsize` | How big a peak may be. Half a second of video is a good start |
+| `-g 30` | One keyframe every 30 pictures, so each second |
+| `-bf 0` | No B-frames. They need a picture from the future, so they always wait |
+
+</Table>
+
+### The delay that grows
+
+There is a second kind of delay, and it is worse because you don't see it on the table. If the player is only a tiny bit slower than the camera, a queue grows:
+
+<DriftLab />
+
+<Rule title="Old pictures are worth nothing">
+
+Every queue in a live stream needs a limit of one or two pictures. When it is full, throw the **oldest** away. A file must be complete. A live picture must be new.
+
+</Rule>
+
+In a program with OpenCV, one thread reads all the time and keeps only the last picture. In ROS, use a queue of size 1 with "best effort". In GStreamer, write this before the slow part:
+
+```bash
+queue max-size-buffers=1 max-size-bytes=0 max-size-time=0 leaky=downstream
+```
+
+<Check id="grows" />
+
+## Several cameras
+
+A robot often has four or eight cameras, and you can look at one or two. So don't treat them equally. First give each one a job:
+
+<Table>
+
+| Camera | What it needs most | Example |
+| --- | --- | --- |
+| Driving | Little delay, wide view | 1280 × 720, 30 fps |
+| Arm | Little delay, close view | 1280 × 720, 30 fps |
+| Inspection | Detail. Delay matters less | 1920 × 1080, also recorded on the robot |
+| Back and sides | Only "is something there?" | 640 × 360, 15 fps |
+
+</Table>
+
+### Big stream, small stream
+
+Most IP cameras send two streams at the same time: a **main stream** with full quality, and a **substream** that is small. Show the main stream of the camera that you use, and the substreams of all others. I measured both on the same scene:
+
+- Main stream, 1280 × 720 at 30 fps: 2.5 Mbit/s
+- Substream, 640 × 360 at 15 fps: 0.42 Mbit/s
+- Tiny picture, 320 × 180 at 10 fps: 0.12 Mbit/s
+
+Eight main streams need about 20 Mbit/s. One main stream and seven substreams need 5.4, about a quarter. And your laptop decodes far fewer pixels.
+
+### When you change the camera
+
+You click on another camera, and the screen is black. Why? The decoder can only start with a whole picture, so it waits for the next keyframe:
+
+<SwitchLab />
+
+WebRTC can ask the encoder for a keyframe (the message is called PLI). With plain RTP you need your own way to do it, or a keyframe every second. Also keep the old camera on the screen until the new one is ready. Then nobody sees black.
+
+<Check id="switch" />
+
+### When the link gets weak
+
+Cables get damaged, and Wi-Fi changes when you drive around a corner. An encoder with a fixed bitrate doesn't know about that. It keeps pushing, and the queue in the router grows. A sender that listens to the link makes the picture worse, and keeps it fresh:
+
+<AdaptLab />
+
+WebRTC does this by itself: the receiver reports how the packets arrive, and the sender changes its bitrate. This only works if your encoder can change the bitrate while it runs.
+
+With several cameras, one more question comes up. Who loses quality first? Decide that before the bad day comes:
+
+<ShareLab />
+
+The rule behind this figure is simple, and it runs again each second:
+
+1. Measure the throughput. Keep 30% free, and take away what control and sensors need.
+2. Give each camera its minimum, the most important one first. If it isn't enough, pause the least important ones.
+3. Share the rest in the same order, up to the maximum of each camera.
+4. Tell the driver the truth: LIVE, REDUCED, PAUSED or LOST, on each picture.
+
+The order depends on the job. While you grab something, the arm camera is number one.
+
+<Rule title="Resolution is the last thing you reduce">
+
+First choose a better codec, then limit the bitrate, then pause what nobody looks at, then lower the frame rate of the side cameras. A smaller main picture takes away exactly what the driver needs.
+
+</Rule>
+
+## Where does the work happen?
+
+Somebody has to compress the video. From best to worst for most robots:
+
+<Table>
+
+| Where | Good | Watch out for |
+| --- | --- | --- |
+| In the camera | The robot's computer has nothing to do | Some cameras hide bad settings. Look at the real stream with `ffprobe` |
+| Hardware encoder of the robot's computer, for example a Jetson | Little power, little heat | A fixed number of streams, and a bit less quality |
+| Software on the robot's computer, for example a Raspberry Pi 5 | Flexible, best quality | Heat. Good for one or two streams |
+| On your laptop | Plenty of power | Too late! The cable has already carried the big video |
+
+</Table>
+
+### USB camera or IP camera?
+
+<Table>
+
+| | USB camera | IP camera |
+| --- | --- | --- |
+| Link | 480 Mbit/s, shared by **all** cameras on that bus | Its own port with 100 or 1000 Mbit/s |
+| Cable | Up to 5 m | Up to 100 m |
+| Power | From the USB port | Over the network cable (PoE), about 15 W for each port |
+| Who compresses? | Usually your computer. Some send MJPEG or H.264 | The camera |
+| Delay | Small | Depends on the camera, so measure it before you buy eight |
+| Many cameras | The bus is full first | Add ports to the switch |
+
+</Table>
+
+"No space left on device" from the third USB camera doesn't mean your disk. It means the bus. `lsusb -t` shows which cameras share one, and `v4l2-ctl --list-formats-ext` shows what each camera can send. More about this is in [interfaces, bandwidth and latency](/learn/robotics/camera-interfaces/).
+
+### Heat, the quiet killer
+
+Compressing video is hard work that never stops. On the open desk this is no problem. In a closed case the computer gets hotter and hotter, until it slows itself down. Then the encoder can't follow, and pictures are missing, always a quarter of an hour after the start:
+
+<HeatLab />
+
+A fan inside a closed case only moves the hot air around. Lead the heat to the metal wall with a thermal pad. Show the temperature on the driver's screen, with a warning at 75 °C. And test it closed, with everything running, for 30 minutes. That test costs nothing, and it finds more than any other.
+
+<Check id="heat" />
+
+## Build one yourself
+
+These commands need only FFmpeg, a camera at `/dev/video0` and a network. Replace the addresses with yours. Without a camera, use a test picture: put `-re -f lavfi -i testsrc2=size=1280x720:rate=30` in place of everything from `-f v4l2` to `/dev/video0`. The sending, receiving and server parts of this chapter were tested that way, with FFmpeg 6.1 and MediaMTX 1.15.
+
+### 1. From the robot to a player, with RTP
+
+On the robot, with `192.168.1.100` as your laptop:
+
+```bash
+ffmpeg -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+  -c:v libx264 -preset veryfast -tune zerolatency -pix_fmt yuv420p \
+  -b:v 2500k -maxrate 2500k -bufsize 1250k -g 30 -bf 0 \
+  -f rtp -sdp_file front.sdp "rtp://192.168.1.100:5600?pkt_size=1300"
+```
+
+This writes `front.sdp`, a small text that says "H.264 comes on port 5600". Copy it to the laptop once, and open it there:
+
+```bash
+ffplay -protocol_whitelist file,udp,rtp -fflags nobuffer -flags low_delay front.sdp
+```
+
+In the first second you see "non-existing PPS 0 referenced". Now you know why: the player came in the middle, and waits for a keyframe.
+
+### 2. Into a web page, without any encoder
+
+Many USB cameras already send MJPEG. Then you only pass it on. The processor has almost nothing to do: 1.3% of one core in my test.
+
+```bash
+ffmpeg -f v4l2 -input_format mjpeg -video_size 640x480 -framerate 15 -i /dev/video0 \
+  -c:v copy -f mpjpeg -content_type "multipart/x-mixed-replace;boundary=ffmpeg" \
+  -listen 1 http://0.0.0.0:8080/side.mjpg
+```
+
+```html
+<img src="http://192.168.1.50:8080/side.mjpg" alt="Left camera">
+```
+
+It needs four to five times the bits of H.264, so use it for small pictures. FFmpeg serves one viewer here, and ends when that viewer leaves. A browser also opens only about six such connections to the same address.
+
+### 3. H.264 into a web page, with a media server
+
+A browser wants WebRTC, and most cameras speak RTSP. **MediaMTX** is one small program that translates between them. This is its whole configuration for two cameras:
+
+```yaml
+# mediamtx.yml
+paths:
+  front:                      # an IP camera: MediaMTX fetches the stream
+    source: rtsp://192.168.1.60:554/stream1
+  arm:                        # a USB camera: FFmpeg sends the stream here
+```
+
+```bash
+./mediamtx mediamtx.yml
+ffmpeg -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 30 -i /dev/video0 \
+  -c:v libx264 -preset veryfast -tune zerolatency -pix_fmt yuv420p \
+  -b:v 2500k -maxrate 2500k -bufsize 1250k -g 30 -bf 0 \
+  -f rtsp rtsp://localhost:8554/arm
+```
+
+Open `http://<address>:8889/arm` in a browser, and there is your camera with little delay. The same stream is at `rtsp://<address>:8554/arm` for other players. Your own web page can use the address `/arm/whep`.
+
+A server in the middle has one more advantage. The robot sends each video **once** through the cable, and the server copies it for every viewer. Put it on the laptop side when the cable is the weak part.
+
+### 4. A hardware encoder, with GStreamer
+
+On a Jetson with a hardware encoder, the chip can unpack the camera's MJPEG and compress it again as H.264. The processor stays cool. This pipeline comes from the documentation of the lab. It was not tested again for this lesson, because that needs a Jetson:
+
+```bash
+gst-launch-1.0 v4l2src device=/dev/video0 ! image/jpeg,width=1280,height=720,framerate=30/1 ! \
+  nvv4l2decoder mjpeg=1 ! nvvidconv ! 'video/x-raw(memory:NVMM),format=NV12' ! \
+  nvv4l2h264enc bitrate=2000000 iframeinterval=30 insert-sps-pps=true maxperf-enable=1 ! \
+  h264parse ! rtph264pay config-interval=1 pt=96 mtu=1300 ! \
+  udpsink host=192.168.1.100 port=5600 sync=false
+```
+
+`config-interval=1` sends the settings of the stream again each second, so that a player can join later.
+
+<Note title="Record it too">
+
+Record on the robot, before the cable, and without a second encoder. The `tee` output writes the same packets to two places. Use MKV and not MP4: if the power fails, an MKV file still plays up to that moment.
+
+```bash
+ffmpeg … -c:v libx264 … -map 0:v -flags +global_header \
+  -f tee "[f=rtp]rtp://192.168.1.100:5600|[f=matroska]dive.mkv"
+```
+
+</Note>
+
+<Note title="Who else can watch?">
+
+RTP and MJPEG over HTTP have no password and no encryption. Everybody in the same network can watch. That may be fine on a cable between two devices, and it isn't fine in a public Wi-Fi.
+
+- Give the cameras a network of their own, without a way to the internet.
+- Change the password of every IP camera on the first day.
+- Never open the RTSP port of your router to the internet. Use a VPN.
+- WebRTC always encrypts the video. SRT can do it with a passphrase.
+
+</Note>
+
+<Check id="where-server" />
+
+## Measure it
+
+"It feels fast" isn't a result. Take the clock below, a phone and ten minutes. It works with every camera and every player, and no clock has to be synchronised.
+
+<ClockLab />
+
+Always write down three numbers. The **median** is the usual delay. The **95th percentile** says what 95 of 100 pictures stay under. The **worst** one is what you remember when you hit the wall. A good target for driving is a median of 150 ms and a worst case of 250 ms.
+
+Measure again after 20 minutes. If the number is bigger, you have a queue.
+
+<Table>
+
+| Question | Tool |
+| --- | --- |
+| What does the stream contain? | `ffprobe -hide_banner rtsp://…` |
+| What can the USB camera do? | `v4l2-ctl --list-formats-ext` |
+| Which cameras share a USB bus? | `lsusb -t` |
+| Which speed has the cable? | `ethtool eth0` |
+| What does it really carry? | `iperf3 -c <address>`, and with `-u -b 80M` also loss and jitter |
+| Who uses the network now? | `iftop` or `nload` |
+| What is in the packets? | Wireshark: Telephony, RTP, RTP Streams |
+| What does the browser do? | `chrome://webrtc-internals`: loss, jitter, dropped pictures |
+| Is it hot? | `vcgencmd measure_temp` and `vcgencmd get_throttled`, or `tegrastats` on a Jetson |
+
+</Table>
+
+### What the driver should see
+
+A driver can't watch forty numbers. Show four, and one lamp for each station:
+
+<Table>
+
+| Number | Green | Look at it | Red |
+| --- | --- | --- | --- |
+| Light to eye | Up to 150 ms | Up to 250 ms | Above |
+| Bitrate | Under your budget | Peaks above it | Average above it |
+| Pictures per second on the screen | 28 to 30 | 20 to 28 | Under 20 |
+| Lost packets | Under 0.1% | Up to 1% | Above |
+
+</Table>
+
+And one more that most programs forget: the **age of the picture**. A frozen picture of an empty hall looks exactly like an empty hall. When no new picture has come for half a second, write STALE over it in big letters.
+
+<Check id="frozen" />
+
+## When the picture is bad
+
+A bad picture has one cause, in one station. Don't change five settings. Measure station by station, from the camera to the screen. The first bad number is usually the guilty one, and all bad numbers behind it are only its consequences. Practise it:
+
+<StreamDoctorLab />
+
+Two number pairs solve many cases:
+
+- **Delay and waiting pictures grow together:** a queue. Limit it.
+- **The delay is steady, and the frame rate of the camera falls:** the light, the processor or the heat. The network is innocent.
+
+And here is the whole list, for the day when you need it. Most pictures come from my video streaming lab. The robot there works under water, but the problems are the same on land.
+
+<ProblemGuideLab />
+
+### Break it on purpose
+
+You will lose packets, cables and cameras. It's better to see it first on your table. Linux can make a good network bad for you:
+
+```bash
+sudo tc qdisc add dev eth0 root netem loss 1%        # lose 1 of 100 packets
+sudo tc qdisc change dev eth0 root netem delay 40ms 15ms   # late and uneven
+sudo tc qdisc del dev eth0 root                      # ALWAYS: back to normal
+
+sudo tc qdisc add dev eth0 root tbf rate 5mbit burst 32kbit latency 50ms   # only 5 Mbit/s
+sudo tc qdisc del dev eth0 root                      # and back again
+
+kill -STOP <process id>    # freeze the encoder. Does your screen say STALE?
+kill -CONT <process id>    # and go on
+```
+
+<Rule title="Only on the table, with the wheels in the air">
+
+These commands disturb everything on that network, also your control commands and the stop button of your program. Never use them on a robot that can move. Afterwards look at `tc qdisc show`, and check that nothing is left.
+
+</Rule>
+
+Ask three questions each time. What does the driver see? Does it come back by itself? Does the screen tell the truth?
+
+## A plan in six steps
+
+Do them in this order. Each step makes the next one easier.
+
+1. **Look at what you have.** Cameras, codec, real speed of the cable, load of the computer, delay today.
+2. **Stop wasting bits.** H.264 instead of MJPEG for the big pictures, and a limit for the bitrate.
+3. **Send only what somebody looks at.** Main stream and substreams, priorities, and pause the rest.
+4. **Build for little delay.** Zero latency in the encoder, no B-frames, a keyframe each second, UDP, small buffers.
+5. **Build for the bad day.** Connect again automatically, ask for a keyframe after a change, and show STALE and LOST.
+6. **Prove it.** Case closed, all cameras on, 30 minutes, with numbers written down.
+
+The last thing you test is a person. Let somebody drive who didn't build the robot. If they can do the task and read the smallest sign that matters, your stream is good. If not, no number helps.
+
+<StreamMissionsLab />
+
+<Note title="Little dictionary">
+
+- **Bitrate:** bits per second that a stream makes.
+- **FEC:** forward error correction. Spare packets that can replace a lost one.
+- **Glass to glass:** the delay from the lens to the screen.
+- **GOP:** group of pictures. The distance from one keyframe to the next.
+- **Intra refresh:** whole pictures in strips, spread over many frames.
+- **Jitter:** how unevenly packets arrive.
+- **Keyframe, I-frame:** a whole picture that needs no other one.
+- **MTU:** the biggest packet that a link carries, usually 1500 bytes.
+- **NACK:** the message "packet 40 is missing, send it again".
+- **PLI:** the message "please send me a keyframe".
+- **RTCP:** short reports next to RTP, about loss, jitter and time.
+- **RTT:** the time for a packet there and back.
+- **SDP:** a short text that describes a stream.
+- **SPS and PPS:** the settings of an H.264 stream. Without them, nothing can be decoded.
+- **Substream:** a second, smaller version of the same camera.
+- **Throughput:** what a link really delivers.
+
+</Note>

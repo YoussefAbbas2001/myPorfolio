@@ -1,0 +1,67 @@
+---
+/** Six cameras, one link: who gets how much? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="camera-share" title="Six cameras, one link" hint="Make the link weaker step by step. The camera that you drive with stays good the longest. Then change what you are doing." alt="Six camera tiles with their bitrates. Less important ones become small or pause when the link gets weaker." ratio={1.5} tall>
+  <Slider k="link" label="Measured throughput" min={2} max={60} value={30} step={0.5} unit=" Mbit/s" digits={1} />
+  <Seg k="task" label="What are you doing?" value="drive" options={[['drive', 'Driving'], ['grab', 'Working with the arm']]} />
+  <Out slot="outs" k="budget" label="For video" />
+  <Out slot="outs" k="live" label="Cameras at full quality" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { box, cameraView } from '@/lib/robotics/streaming-scene';
+  import { share, videoBudget, type Cam } from '@/lib/robotics/streaming';
+  const small = document.createElement('canvas');
+  defineLab('camera-share', ({ ctx, w, h, n, s, t, c, out, text }) => {
+    const grab = s.task === 'grab';
+    const cams: Cam[] = [
+      { name: 'Front', priority: grab ? 2 : 1, min: 1.5, max: grab ? 3 : 8 },
+      { name: 'Arm', priority: grab ? 1 : 2, min: grab ? 1.5 : 0.8, max: grab ? 8 : 5 },
+      { name: 'Left', priority: 4, min: 0.15, max: 1 },
+      { name: 'Right', priority: 4, min: 0.15, max: 1 },
+      { name: 'Back', priority: 5, min: 0.15, max: 1 },
+      { name: 'Tool', priority: 6, min: 0.15, max: 1 },
+    ];
+    const budget = videoBudget(n.link!);
+    const got = share(cams, budget);
+    const phone = w < 480;
+    const cols = phone ? 2 : 3;
+    const rows = 6 / cols;
+    const gap = 10;
+    const tw = (w - gap * (cols + 1)) / cols;
+    const th = (h - gap * (rows + 1)) / rows;
+    got.forEach((cam, i) => {
+      const x = gap + (i % cols) * (tw + gap);
+      const y = gap + Math.floor(i / cols) * (th + gap);
+      const ph = th - 30;
+      if (cam.state === 'paused') {
+        box(ctx, x, y, tw, ph, c.raised, 6);
+        text('PAUSED', x + tw / 2, y + ph / 2, { align: 'center', base: 'middle', weight: 700, color: c.ink3 });
+      } else {
+        // Few bits mean few pixels. The picture is drawn small and then blown up.
+        const px = Math.round(Math.min(tw * 2, 60 * Math.sqrt(cam.mbps) + 40));
+        small.width = px;
+        small.height = Math.round((px * ph) / tw);
+        cameraView(small.getContext('2d')!, 0, 0, small.width, small.height, { z: 3 + i * 7 + t * 0.6, turn: Math.sin(t * 0.3 + i) * 0.5 });
+        ctx.imageSmoothingEnabled = cam.state === 'live';
+        ctx.drawImage(small, x, y, tw, ph);
+        ctx.imageSmoothingEnabled = true;
+      }
+      const tone = { live: c.good, reduced: c.signal, paused: c.ink3 }[cam.state];
+      ctx.fillStyle = tone;
+      ctx.beginPath();
+      ctx.arc(x + 6, y + th - 14, 5, 0, 7);
+      ctx.fill();
+      text(cam.name, x + 17, y + th - 9, { color: c.ink, weight: 700, size: 14 });
+      if (cam.mbps) text(phone ? cam.mbps.toFixed(1) : `${cam.mbps.toFixed(1)} Mbit/s`, x + tw, y + th - 9, { align: 'right', size: 13.5 });
+    });
+    out('budget', `${budget.toFixed(1)} Mbit/s`);
+    out('live', `${got.filter((g) => g.state === 'live').length} of 6`);
+  }, { animate: true, still: 2 });
+</script>

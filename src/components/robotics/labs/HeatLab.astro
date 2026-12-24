@@ -1,0 +1,37 @@
+---
+/** Why a stream that works on the desk fails after a quarter of an hour in its case. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="stream-heat" title="Forty minutes in a closed case" hint="It works on the open desk. Now close the case. You can save it in two ways: make less heat, or lead the heat out." alt="The temperature of the computer and its frame rate over forty minutes. Above 80 degrees the frame rate falls." ratio={1.35} tall>
+  <Seg k="work" label="Who compresses the video?" value="5" options={[['5', 'The processor'], ['1.5', 'A hardware encoder'], ['0.3', 'The camera itself']]} />
+  <Seg k="case" label="The case" value="6" options={[['6', 'Open, on the desk'], ['11', 'Closed, only air inside'], ['5', 'Closed, metal leads the heat out']]} />
+  <Slider k="outside" label="Air outside" min={0} max={45} value={25} unit=" °C" />
+  <Out slot="outs" k="hot" label="Hottest" />
+  <Out slot="outs" k="fps" label="After 40 minutes" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { throttleAt, warmUp } from '@/lib/robotics/streaming';
+  defineLab('stream-heat', (f) => {
+    const { w, h, n, s, c, out, text } = f;
+    const all = warmUp({ watts: Number(s.work), resistance: Number(s.case), outside: n.outside! });
+    const top = legend(f, [['Temperature', c.signal, 'line'], ['It slows down from here', c.bad, 'dash'], ['Frame rate', c.measure, 'line']]);
+    const mid = h * 0.6;
+    const a = plot(f, { box: { x: 6, y: top + 4, w: w - 12, h: mid - top - 4 }, x: [0, 40], y: [0, 110], xTicks: [], yTicks: [0, 40, 80], yUnit: '°' });
+    a.line([throttleAt, throttleAt], 40, { color: c.bad, dash: [7, 6], width: 2 });
+    a.line(all.map((m) => m.temperature), 0.25, { color: c.signal, width: 3 });
+    const b = plot(f, { box: { x: 6, y: mid + 14, w: w - 12, h: h - mid - 18 }, x: [0, 40], y: [0, 33], xUnit: ' min', yTicks: [0, 15, 30] });
+    text('Pictures per second', b.inner.x, mid + 8, { size: 13 });
+    b.line(all.map((m) => m.fps), 0.25, { color: c.measure, width: 3 });
+    const hot = Math.max(...all.map((m) => m.temperature));
+    const end = all.at(-1)!.fps;
+    out('hot', `${Math.round(hot)} °C`, hot > throttleAt ? 'bad' : hot < 65 ? 'good' : '');
+    out('fps', `${Math.round(end)} fps`, end < 27 ? 'bad' : 'good');
+  });
+</script>

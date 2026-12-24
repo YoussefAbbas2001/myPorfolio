@@ -1,0 +1,59 @@
+---
+/** The delay from glass to glass, stage by stage, with settings that people really use. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="glass-to-glass" title="Get it under 150 ms" hint="This stream has bad settings. Find the one change that helps most, then the next one. The numbers are typical, so measure your own." alt="Bars for the delay of camera, encoder, network, jitter buffer, decoder and screen, one after the other, with a mark at 150 ms." ratio={1.6}>
+  <Slider k="fps" label="Pictures per second" min={10} max={60} value={30} step={5} unit=" fps" />
+  <Seg k="encoder" label="Encoder" value="default" options={[['default', 'x264 defaults'], ['bframes', 'With 2 B-frames'], ['fast', 'Zero latency']]} />
+  <Seg k="path" label="Way" value="wifi" options={[['cable', 'Cable'], ['wifi', 'Wi-Fi'], ['internet', 'Internet']]} />
+  <Slider k="buffer" label="Buffer of the player" min={0} max={2000} value={1000} step={10} unit=" ms" />
+  <Seg k="screen" label="Screen" value="tv" options={[['tv', 'TV'], ['monitor', 'Monitor']]} />
+  <Out slot="outs" k="total" label="Light to eye" />
+  <Out slot="outs" k="big" label="Biggest part" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { box } from '@/lib/robotics/streaming-scene';
+  import { glassToGlass, total, type Encoder, type Path, type Screen } from '@/lib/robotics/streaming';
+  const target = 150;
+  defineLab('glass-to-glass', ({ ctx, w, h, n, s, c, out, text }) => {
+    const stages = glassToGlass({ fps: n.fps!, encoder: s.encoder as Encoder, path: s.path as Path, buffer: n.buffer!, screen: s.screen as Screen });
+    const sum = total(stages);
+    const big = stages.reduce((a, b) => (b.ms > a.ms ? b : a));
+    const pad = 18;
+    const max = Math.max(200, sum * 1.04);
+    const X = (ms: number) => pad + (ms / max) * (w - pad * 2);
+    const row = (h - 40) / stages.length;
+    ctx.fillStyle = c.good;
+    ctx.globalAlpha = 0.13;
+    ctx.fillRect(pad, 6, X(target) - pad, h - 36);
+    ctx.globalAlpha = 1;
+    let at = 0;
+    for (const [i, { name, ms }] of stages.entries()) {
+      const y = 10 + i * row;
+      const len = Math.max(3, X(ms) - pad);
+      box(ctx, X(at), y + row * 0.18, len, row * 0.58, name === big.name ? c.signal : c.measure, 4);
+      const label = `${name}, ${Math.round(ms)} ms`;
+      ctx.font = `600 ${w < 480 ? 13 : 15}px sans-serif`;
+      const right = X(at) + len + 10 + label.length * (w < 480 ? 7.2 : 8.2) < w;
+      const inside = !right && len > label.length * 8.6;
+      text(label, right ? X(at) + len + 10 : inside ? X(at) + 12 : X(at) - 10, y + row * 0.48, { base: 'middle', align: right || inside ? 'left' : 'right', color: inside ? c.bg : c.ink, weight: 600, size: w < 480 ? 13 : 15 });
+      at += ms;
+    }
+    ctx.strokeStyle = c.good;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(X(target), 6);
+    ctx.lineTo(X(target), h - 30);
+    ctx.stroke();
+    const tight = X(target) < 80;
+    text('150 ms', tight ? pad : X(target), h - 10, { align: tight ? 'left' : 'center', color: c.good, weight: 700 });
+    out('total', sum >= 1000 ? `${(sum / 1000).toFixed(1)} s` : `${Math.round(sum)} ms`, sum <= target ? 'good' : sum > 300 ? 'bad' : '');
+    out('big', big.name);
+  });
+</script>

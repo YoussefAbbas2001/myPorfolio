@@ -1,0 +1,122 @@
+---
+/** A real, tiny codec with a leaky network in between. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="loss" title="Lose a packet, and watch it spread" hint="Set the loss to zero and lose a single packet by hand. Look how long the damage stays, and how it moves. The small codec here really predicts from picture to picture, so nothing is faked." alt="The picture that is sent and the picture that arrives. After a loss, wrong blocks stay and move until a whole picture comes." ratio={1.45} tall>
+  <Slider k="loss" label="Lost packets" min={0} max={8} value={1} step={0.1} unit="%" digits={1} />
+  <Slider k="gop" label="Keyframe every" min={0.5} max={10} value={2} step={0.5} unit=" s" digits={1} />
+  <Seg k="heal" label="How damage heals" value="key" options={[['key', 'With whole pictures (keyframes)'], ['roll', 'One strip at a time (intra refresh)']]} />
+  <button type="button" data-hit>Lose a packet now</button>
+  <Out slot="outs" k="hurt" label="Wrong right now" />
+  <Out slot="outs" k="share" label="Damaged time" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.8rem;
+    padding: 0.4rem 1rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plot } from '@/lib/robotics/plot';
+  import { cameraView } from '@/lib/robotics/streaming-scene';
+  import { decode } from '@/lib/robotics/streaming-codec';
+  const clip = { w: 208, h: 128, block: 8 };
+  const rows = clip.h / clip.block;
+  const columns = clip.w / clip.block;
+  const fps = 15;
+  const make = () => Object.assign(document.createElement('canvas'), { width: clip.w, height: clip.h });
+  const camera = make().getContext('2d', { willReadFrequently: true })!;
+  const received = make();
+  const history: number[] = [];
+  let sent: Uint8ClampedArray | undefined;
+  let shown: Uint8ClampedArray | undefined;
+  let done = -1;
+  let hits = 0;
+  let sinceKey = 0;
+  /** One more picture through the codec and the network. */
+  function step(i: number, loss: number, gop: number, roll: boolean): void {
+    cameraView(camera, 0, 0, clip.w, clip.h, { z: i * 0.055, turn: Math.sin(i / 34) * 0.55 });
+    const now = camera.getImageData(0, 0, clip.w, clip.h).data;
+    const every = Math.round(gop * fps);
+    if (!sent || !shown) shown = now;
+    else {
+      sinceKey = !roll && sinceKey + 1 >= every ? 0 : sinceKey + 1;
+      const strip = i % every;
+      const from = Math.floor((strip / every) * columns);
+      const to = Math.floor(((strip + 1) / every) * columns);
+      const whole = (_: number, column: number) => (roll ? column >= from && column < Math.max(to, from + (every < columns ? 1 : 0)) && (to > from || every < columns) : sinceKey === 0);
+      // One packet carries a third of a row of blocks. A hit by hand takes a bigger one, in the middle.
+      const gone = new Set<number>();
+      for (let p = 0; p < rows * 3; p++) if (Math.random() < loss) gone.add(p);
+      const hand = hits > 0;
+      if (hand) hits--;
+      const r = decode(now, sent, shown, clip, { lost: (row, column) => gone.has(row * 3 + Math.floor((column / columns) * 3)) || (hand && row >= 7 && row < 11 && column > 8 && column < 18), whole }, [0, 0]);
+      shown = r.picture;
+      history.push(r.hurt);
+      if (history.length > fps * 12) history.shift();
+    }
+    sent = now;
+    received.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(shown), clip.w, clip.h), 0, 0);
+  }
+  defineLab(
+    'loss',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const want = Math.floor(t * fps);
+      for (let i = Math.max(done + 1, want - 2); i <= want; i++) step(i, n.loss! / 100, n.gop!, s.heal === 'roll');
+      done = Math.max(done, want);
+      const stacked = w < 480;
+      const gap = 12;
+      const pw = stacked ? Math.min(w - 24, (h * 0.29 * clip.w) / clip.h) : Math.min((w - gap * 3) / 2, (h * 0.56 * clip.w) / clip.h);
+      const ph = (pw * clip.h) / clip.w;
+      const x1 = stacked ? (w - pw) / 2 : w / 2 - pw - gap / 2;
+      const y1 = 26;
+      const x2 = stacked ? x1 : w / 2 + gap / 2;
+      const y2 = stacked ? y1 + ph + 24 : y1;
+      text('Sent', x1, y1 - 8, { color: c.ink, weight: 700 });
+      text('Arrived', x2, y2 - 8, { color: c.ink, weight: 700 });
+      ctx.drawImage(camera.canvas, x1, y1, pw, ph);
+      ctx.drawImage(received, x2, y2, pw, ph);
+      const top = y2 + ph + 30;
+      // The newest value is at the right edge.
+      const curve = [...Array<number>(Math.max(0, fps * 12 - history.length)).fill(0), ...history].map((v) => v * 100);
+      const top100 = Math.max(...curve) > 20 ? 100 : 20;
+      const p = plot(f, { box: { x: 6, y: top, w: w - 12, h: h - top - 4 }, x: [-12, 0], y: [0, top100], xTicks: [-12, -9, -6, -3, 0], xUnit: ' s', yUnit: '%', yTicks: [0, top100 / 2, top100] });
+      text('Share of the picture that is wrong', p.inner.x, top - 6, { size: 13 });
+      p.band(curve.map(() => 0), curve, 1 / fps, c.bad, 0.35);
+      p.line(curve, 1 / fps, { color: c.bad });
+      const hurt = history.at(-1) ?? 0;
+      const share = history.length ? history.filter((v) => v > 0.004).length / history.length : 0;
+      out('hurt', `${Math.round(hurt * 100)}%`, hurt > 0.004 ? 'bad' : 'good');
+      out('share', `${Math.round(share * 100)}%`, share > 0.2 ? 'bad' : share < 0.02 ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 6,
+      setup: ({ root, used, redraw }) => {
+        done = -1;
+        history.length = 0;
+        root.querySelector('[data-hit]')!.addEventListener('click', () => {
+          hits = 1;
+          // Without motion on the page, go forward a second for each press.
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < fps; i++) step(++done, 0, 60, false);
+          used();
+          redraw();
+        });
+      },
+    },
+  );
+</script>
