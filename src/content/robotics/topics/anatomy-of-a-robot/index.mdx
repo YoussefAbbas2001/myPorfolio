@@ -1,0 +1,148 @@
+---
+title: "The anatomy of a robot"
+summary: "Your thumb moves one centimetre, and across the room a robot drives away. Lift its shell and follow that one order, from the stick to the floor."
+minutes: 12
+updated: 2026-12-24
+goals:
+  - "Open any robot and name what each part is for"
+  - "Follow one order from the joystick to the wheels"
+  - "Find the broken part of a robot that doesn't move"
+videos:
+  - title: "Intro to embedded: the brain"
+    url: https://www.youtube.com/watch?v=PtbTTyYZz3Q
+  - title: "Batteries basics: the heart"
+    url: https://www.youtube.com/watch?v=BkCDKD3FS2g
+sources:
+  - title: "Adafruit: the yellow gear motor, with its measured speed and current"
+    url: https://www.adafruit.com/products/3777
+  - title: "SparkFun: how to wire the TB6612FNG motor driver"
+    url: https://learn.sparkfun.com/tutorials/tb6612fng-hookup-guide/all
+  - title: "Arduino: how fast pulses make a motor slower"
+    url: https://docs.arduino.cc/tutorials/generic/secrets-of-arduino-pwm/
+---
+
+## Your thumb did not push it
+
+Take the stick and drive.
+
+<StickLab />
+
+Look at the two distances. Your thumb moved a few centimetres and never touched the robot. Still, the robot crossed the room.
+
+So something else pushed it. **Your thumb only sent an order.** To find out who did the work, take the shell off.
+
+## Eight parts, and what each one is for
+
+<OpenLab />
+
+You carry the same list around with you: bones, muscles, a heart, eyes, ears and a brain. The part that people forget is the **motor driver**. It is small and it looks boring. Remember its name, because everything in this lesson meets there.
+
+<Check id="which-part" />
+
+## One order, seven shapes
+
+Push the stick to 60% and follow what happens. The order never stops, but it changes its shape at every part.
+
+<JourneyLab />
+
+At the start it is a *message*: a tilt, a number, a pulse. After the driver it is *power*: current, turning, a push on the floor.
+
+Now set the push to 10%. The order still makes the whole trip as a number, but the pulse is too short to turn the motor. Every real robot has such a smallest push. When yours hums and doesn't move, this is often why.
+
+<Note title="How can a pulse be a speed?">
+
+A pin of the board can only be on or off, so it can't say "60%". Instead it switches hundreds of times a second and stays on for 60% of each turn. The motor is too slow to follow every switch, so it feels the average. This is called **PWM**, pulse-width modulation.
+
+</Note>
+
+<Note title="Where do these numbers come from?">
+
+They belong to a common yellow gear motor at 6 V, with nothing to push: 250 turns a minute at full power, gears of 1 to 48, and wheels 65 mm across. A robot has weight to move, so yours will be slower.
+
+</Note>
+
+<Check id="after-driver" />
+
+## Two lines run through every robot
+
+A thin one carries the **message**. A thick one carries the **power**. They look so different because they do different jobs, and they meet in one place only: the driver.
+
+Why not save a part, and connect the motor straight to the board? Try it:
+
+<TwoLinesLab />
+
+A pin of an Arduino Uno is made for about 0.02 A. Even with its wheel in the air, this small motor asks for 0.16 A, and for 1.5 A when it is blocked. The board can say *what* to do. It can't *do* it.
+
+<Rule title="The robot in three sentences">
+
+The message says what. The power makes it happen. They meet at the driver.
+
+</Rule>
+
+<Check id="blocked-wheel" />
+
+## Take the stick away
+
+So far you did the thinking, so this was a remote-control car. Now give the order to the robot's own eye:
+
+<StickLab eye />
+
+Look at the line under the room. Only its beginning changed. The driver and the motors do exactly what they did before, and they don't know who sent the order.
+
+That is the step from a remote-control car to a robot. The eye **senses**, the board **thinks**, and the driver and the motors **act**. It also tells you how to build one: make it drive with a stick first, and give it eyes later.
+
+## Be the doctor
+
+One day you push the stick and nothing happens. Beginners change parts until something works. You know the way an order takes, so you can do better: **test in the middle.**
+
+If the middle is fine, everything before it is fine too, and the problem comes later. If it isn't, look earlier. Every test throws away about half of the robot.
+
+<DoctorLab />
+
+Six things could be wrong, and three tests are always enough if you start at the driver's output, test D.
+
+On a real robot you test the same five places:
+
+<Table>
+
+| Test | How you do it on a real robot |
+| --- | --- |
+| **A** Does the board hear a number? | Print what it receives on your screen, and move the stick |
+| **B** Does the pulse reach the driver? | Measure between the driver's PWM pin and ground. At half speed, a multimeter shows about half of 5 V |
+| **C** Does the battery reach the driver? | Measure between the driver's VM pin and ground. You want the voltage of the battery |
+| **D** Does the driver send power out? | Measure between the two motor wires while you push the stick |
+| **E** Does the motor itself spin? | Listen, and look at the axle, not at the wheel |
+
+</Table>
+
+Lift the wheels off the table before you start. A healed robot drives away.
+
+<Check id="half" />
+
+## The same anatomy in other bodies
+
+Now open any robot, and look for the two lines and the place where they meet:
+
+<Table>
+
+| | Small robot on wheels | Robot arm | Drone | Underwater robot |
+| --- | --- | --- | --- | --- |
+| **Bones** | A flat frame | Links and joints | A light cross with four arms | An open frame with floats |
+| **Eyes** | Distance sensor | A sensor in every joint, and often a camera | A sensor that feels every tilt | Cameras and a depth sensor |
+| **Ears** | Radio | A cable from its cabinet | Radio | A long cable, because radio hardly travels in water |
+| **Brain** | One small board | A controller in a cabinet | A flight controller | A computer in a dry tube |
+| **Where the lines meet** | Motor driver | A servo drive for each joint | A speed controller for each motor | A speed controller for each thruster |
+| **Muscles** | Two motors with wheels | A motor in every joint | Four motors with propellers | Thrusters |
+
+</Table>
+
+The names change and the parts get bigger. The way of the order stays the same.
+
+## Where to go next
+
+- **Build this one.** [What is a robot, and how do I begin one?](/learn/robotics/what-is-a-robot/) has the five parts to buy, the code and the order to build it in.
+- **Follow the power:** [Electronics and power](/learn/robotics/electronics/).
+- **Follow the message:** [Embedded systems](/learn/robotics/embedded-systems/).
+- **Give it better eyes:** [Choosing a camera](/learn/robotics/choosing-a-camera/).
+
+When you look at a robot from now on, you will see two lines in it. **The message says what. The power makes it happen. They meet at the driver.**

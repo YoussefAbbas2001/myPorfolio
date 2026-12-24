@@ -1,0 +1,134 @@
+---
+/** The robot from the side. The shell goes up, the layers come apart, and every part says what it does. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+const about = {
+  shell: ['Shell', 'Keeps fingers, dust and water away from the rest', 'your skin'],
+  antenna: ['Radio', 'Hears the orders that come through the air', 'your ears'],
+  eye: ['Distance sensor', 'Measures how far the next thing is', 'your eyes'],
+  board: ['Board', 'Runs the program: it takes in numbers and decides', 'your brain'],
+  driver: ['Motor driver', 'Takes a weak order and lets a strong current through', 'the nerve that tells a muscle to pull'],
+  battery: ['Battery', 'Feeds every other part', 'your heart and your lunch'],
+  motor: ['Motors and wheels', 'Turn current into a push on the floor', 'your muscles and legs'],
+  frame: ['Frame', 'Holds everything in its place', 'your bones'],
+};
+---
+
+<Lab id="open" title="Open it up" hint="Lift the shell. Then tap a part, in the drawing or in the list." alt="The orange robot from the side. Its shell lifts off, and under it are the radio, the board, the motor driver, the battery, the frame, and the motors with their wheels." ratio={1.3} tall>
+  <Slider k="lift" label="Lift the shell" min={0} max={100} value={0} step={1} unit="%" />
+  <div class="pt" role="group" aria-label="The parts">
+    {Object.entries(about).map(([k, [name]]) => <button type="button" value={k} aria-pressed="false">{name}</button>)}
+  </div>
+  <div class="say" aria-live="polite">
+    <p data-say="none">Eight parts are waiting inside.</p>
+    {Object.entries(about).map(([k, [name, job, like]]) => <p data-say={k} hidden><strong>{name}.</strong> {job}. In your body: {like}.</p>)}
+  </div>
+</Lab>
+
+<style>
+  .pt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+    color: var(--r-ink);
+  }
+  .say {
+    min-height: 6.2rem;
+    padding-inline-start: 0.9rem;
+    border-inline-start: 4px solid var(--r-signal-fill);
+    font-size: 1.1rem;
+  }
+  .say p {
+    margin: 0;
+  }
+  :global([data-lab='open'] canvas) {
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawOpenRobot, partAt, partName, partUnder, type Part } from '@/lib/robotics/anatomy-scene';
+
+  let focus: Part | undefined;
+  let lift = 0;
+  /** Where the drawing is on the canvas, to find the part under a finger. */
+  const view = { x: 0, y: 0, k: 1 };
+
+  defineLab(
+    'open',
+    ({ ctx, w, h, n, c, text }) => {
+      lift = n.lift! / 100;
+      const k = Math.min(h / 392, w / 270);
+      // Closed, it stands in the middle. Open, it needs the whole height.
+      view.k = k;
+      view.x = w / 2;
+      view.y = h / 2 + (40 + 93 * lift) * k;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.08, view.y + 49 * k);
+      ctx.lineTo(w * 0.92, view.y + 49 * k);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(view.x, view.y);
+      ctx.scale(k, k);
+      drawOpenRobot({ ctx, c } as Parameters<typeof drawOpenRobot>[0], { lift, focus });
+      ctx.restore();
+      if (lift < 0.55) return;
+      // Names beside the parts, on alternating sides. A narrow drawing only has room for the chosen one.
+      const roomy = w > 600;
+      ctx.globalAlpha = Math.min(1, (lift - 0.55) / 0.25);
+      for (const [part, side] of [['shell', -1], ['eye', 1], ['antenna', -1], ['board', 1], ['driver', 1], ['battery', -1], ['frame', 1], ['motor', -1]] as const) {
+        if (!roomy || (focus && focus !== part)) continue;
+        const at = partAt(part, lift);
+        const [x, y] = [view.x + (at.x + side * at.halfW) * k, view.y + at.y * k];
+        const end = view.x + side * 122 * k;
+        ctx.strokeStyle = c.ink3;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + side * 4, y);
+        ctx.lineTo(end, y);
+        ctx.stroke();
+        text(partName[part], end + side * 8, y, { size: 16, weight: 650, color: c.ink, align: side > 0 ? 'left' : 'right', base: 'middle' });
+      }
+    },
+    {
+      setup: ({ root, canvas, redraw, set, used }) => {
+        focus = undefined;
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('.pt button')];
+        const choose = (part: Part | undefined) => {
+          focus = part;
+          // A part can only be seen when the robot is open.
+          if (part && part !== 'shell' && part !== 'motor' && lift < 0.9) set('lift', 100);
+          buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.value === part)));
+          root.querySelectorAll<HTMLElement>('[data-say]').forEach((p) => (p.hidden = p.dataset.say !== (part ?? 'none')));
+          used();
+          redraw();
+        };
+        buttons.forEach((b) => b.addEventListener('click', () => choose(b.value === focus ? undefined : (b.value as Part))));
+        canvas.addEventListener('click', (e) => {
+          const box = canvas.getBoundingClientRect();
+          choose(partUnder((e.clientX - box.left - view.x) / view.k, (e.clientY - box.top - view.y) / view.k, lift));
+        });
+      },
+    },
+  );
+</script>
