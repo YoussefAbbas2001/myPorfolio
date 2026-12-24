@@ -1,10 +1,10 @@
 ---
-/** A chapter: its text in the middle, the sections on one side, and the score and key words on the other. */
+/** A chapter: a slim index with the reader's score, and the text over the rest of the width. */
 import { render } from 'astro:content';
 import GuideLayout from '@/layouts/GuideLayout.astro';
 import ChapterRail from '@/components/egx/ChapterRail.astro';
 import ChapterEnd from '@/components/egx/ChapterEnd.astro';
-import SidePanel from '@/components/egx/SidePanel.astro';
+import KeyWords from '@/components/egx/KeyWords.astro';
 import GIcon from '@/components/egx/GIcon.astro';
 import TickerTape from '@/components/egx/widgets/TickerTape.astro';
 import { guideComponents } from '@/components/egx/mdx';
@@ -80,11 +80,13 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     {data.ticker && <div class="chh__ticker"><TickerTape /></div>}
 
     <div class="chb g-wrap">
-      <ChapterRail lang={lang} headings={headings} />
-      <div class="g-prose chb__prose">
-        <Content components={guideComponents} />
+      <ChapterRail lang={lang} headings={headings} chapter={chapter} />
+      <div class="chb__main">
+        <KeyWords lang={lang} chapter={chapter} />
+        <div class="g-prose">
+          <Content components={guideComponents} />
+        </div>
       </div>
-      <SidePanel lang={lang} chapter={chapter} />
     </div>
 
     <ChapterEnd lang={lang} chapter={chapter} next={chapters[index + 1]} total={chapters.length} />
@@ -200,14 +202,14 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
     gap: clamp(28px, 3vw, 56px);
     margin-top: 1rem;
   }
-  /* Both sides have the same width, so the text is in the middle of the window. */
-  @media (min-width: 1400px) {
+  /* The index and the text are centered together in the window. */
+  @media (min-width: 1100px) {
     .chb {
-      --side: clamp(230px, 16vw, 320px);
-      grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
+      grid-template-columns: 200px minmax(0, 74rem);
+      justify-content: center;
     }
   }
-  .chb__prose {
+  .chb__main {
     min-width: 0;
   }
 </style>

@@ -271,7 +271,7 @@ line in the module files. Its address stays the same.
 | `<Photo k="hq-camera" />` | A picture from `images:` at the top of the file, with its caption, credit and licence |
 | `<BeforeAfter … />` | Two pictures with a slider between them |
 | `<Check id="first-check" />` | A quick question from `practice.yaml` |
-| `<Note title="…">…</Note>` | Something extra that a reader can skip |
+| `<Note title="…">…</Note>` | Something extra that a reader can skip. It shows as one line with the title, and opens on click |
 | `<Rule title="…">…</Rule>` | The one thing to remember |
 | `<Formula … />`, `<Table>…</Table>` | A formula with its symbols explained, and a table |
 | `<FovLab />`, `<PickerLab />`, … | The interactive figures. The full list is in `src/components/robotics/mdx.ts` |

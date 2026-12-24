@@ -188,14 +188,16 @@ the EGX guide except the idea of one folder per entry.
 
 ### Page layout
 
-Every page is centered and symmetrical, in all three designs (portfolio, EGX guide, robotics reference). See ADR 0013.
+Every page is centered and symmetrical, in all three designs (portfolio, EGX guide, robotics reference). See ADR 0013 and 0014.
 
 - **Page width:** `container-page` (or `g-wrap`, `r-wrap`) fills the window up to 132rem, with equal gaps on both sides.
 - **Titles, intros, buttons, filters and section headings** are centered.
 - **Cards** go in `.cards` with `--cols` for each screen size: `class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]"`. A last row that
   isn't full sits in the middle.
-- **Long reads** use `.with-rails`: the text in the middle, between two side columns of the same width. When both don't fit, neither shows
-  beside the text.
+- **Long reads** use `.with-index`: a slim index, then the text over the rest of the width, centered together. There is never a column on the
+  other side: facts, links and key words go in the page itself, as one compact row or list.
+- **Extra detail opens on click.** Use `<details class="fold">` with a `chevronDown` icon in a `data-chevron` element, and leave the first one open.
+- **Little decoration.** One thin border at most, no shadows on cards, and no small label above a heading that says the same thing.
 - **Running text, code, tables and form fields** stay aligned to the start of the line (the right side in Arabic), inside a centered column.
 
 ## 7. Guarding the design (fitness functions)
@@ -208,7 +210,7 @@ Every page is centered and symmetrical, in all three designs (portfolio, EGX gui
 | Every topic points to a real shelf; shelves have a group and hex colours | Data integrity |
 | No owner name in components, layouts, pages, lib or utils | Data/logic separation, white-labelling |
 | `src/lib` imports neither Astro nor UI code | Modularity, testability |
-| Side columns of a page have the same width on both sides | Centered, symmetrical pages |
+| A page has at most one fixed side column, its index, and never one after the text | Text uses the width of the page |
 
 Add a check here whenever you introduce a rule you'd otherwise have to remember.
 
@@ -239,3 +241,6 @@ significant change.
 | [0009](adr/0009-perception-themed-home-and-menu.md) | A perception theme for the home page and the menu |
 | [0010](adr/0010-egx-course-one-folder-per-chapter.md) | The EGX course keeps each chapter in one folder |
 | [0011](adr/0011-learning-analytics-as-event-paths.md) | Course and quiz analytics as GoatCounter event paths |
+| [0012](adr/0012-robotics-reference-topics-that-stand-alone.md) | The robotics reference is made of topics that stand alone |
+| [0013](adr/0013-centered-symmetrical-pages.md) | Every page is centered and symmetrical |
+| [0014](adr/0014-index-and-full-width-text.md) | A slim index, full-width text, and details that open on click |

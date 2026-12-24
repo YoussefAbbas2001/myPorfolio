@@ -97,7 +97,7 @@
   font-size: 1.125rem;
   line-height: 1.7;
 }
-/* Text, figures and questions share one column in the middle of the window. TopicPage sets its width. */
+/* Text, figures and questions share one column. TopicPage sets its width. */
 @media (min-width: 1500px) {
   .r-prose {
     font-size: 1.1875rem;

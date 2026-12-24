@@ -1,0 +1,45 @@
+---
+/** Jobs as rows. A click opens what was done in each one; the first is open. */
+import Icon from './Icon.astro';
+import OrgLogo from './OrgLogo.astro';
+import type { ExperienceItem } from '@/data/experience';
+
+interface Props {
+  items: ExperienceItem[];
+}
+const { items } = Astro.props;
+---
+
+<ol class="mx-auto max-w-5xl divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+  {
+    items.map((e, i) => (
+      <li>
+        <details class="fold" open={i === 0}>
+          <summary class="flex items-center gap-4 py-5">
+            <OrgLogo name={e.org} logo={e.logo} size="sm" />
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium text-zinc-900 dark:text-zinc-100">{e.title}</span>
+              <span class="block text-sm text-zinc-500">
+                {e.org} · {e.kind}
+              </span>
+              <span class="mt-0.5 block text-sm text-zinc-500 sm:hidden">
+                {e.start} – {e.end}
+              </span>
+            </span>
+            <span class="hidden shrink-0 text-sm text-zinc-500 sm:block">
+              {e.start} – {e.end}
+            </span>
+            <span data-chevron>
+              <Icon name="chevronDown" size={18} />
+            </span>
+          </summary>
+          <ul class="list-disc space-y-1.5 pb-6 pl-[4.5rem] text-sm leading-relaxed text-zinc-600 marker:text-zinc-300 dark:text-zinc-400 dark:marker:text-zinc-700">
+            {e.points.map((p) => (
+              <li>{p}</li>
+            ))}
+          </ul>
+        </details>
+      </li>
+    ))
+  }
+</ol>

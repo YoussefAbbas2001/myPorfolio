@@ -6,11 +6,9 @@ import ProjectCover from './ProjectCover.astro';
 
 interface Props {
   project: WorkEntry;
-  compact?: boolean;
 }
-const { project, compact = false } = Astro.props;
+const { project } = Astro.props;
 const { title, summary, category, stack, period, type, video, links } = project.data;
-const shown = stack.slice(0, compact ? 3 : 5);
 ---
 
 <article class="card card-hover group relative flex h-full flex-col overflow-hidden" data-category={category}>
@@ -33,10 +31,9 @@ const shown = stack.slice(0, compact ? 3 : 5);
     </a>
   </h3>
   <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{summary}</p>
-  <div class="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
-    {shown.map((s) => <span class="chip">{s}</span>)}
-    {stack.length > shown.length && <span class="chip">+{stack.length - shown.length}</span>}
-    <span class="ml-auto text-zinc-400">
+  <div class="mt-auto flex items-end justify-between gap-3 pt-4 text-xs text-zinc-500">
+    <span>{stack.slice(0, 3).join(' · ')}</span>
+    <span class="text-zinc-400">
       <Icon name="arrowUpRight" size={16} class="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-zinc-900 dark:group-hover:text-zinc-100" />
     </span>
   </div>

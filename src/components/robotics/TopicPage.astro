@@ -1,5 +1,5 @@
 ---
-/** A topic: the text in the middle of the window, between its sections on one side and its margin notes on the other. */
+/** A topic: a slim index of its sections, and the text over the rest of the width. */
 import { render } from 'astro:content';
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import Icon from '@/components/Icon.astro';
@@ -164,36 +164,19 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .tb__main {
     min-width: 0;
   }
-  /* Both sides have the same width, so the text is in the middle of the window. */
-  @media (min-width: 1280px) {
+  /* The index and the text are centered together in the window. */
+  @media (min-width: 1100px) {
     .tb {
-      --side: 12rem;
       display: grid;
-      grid-template-columns: minmax(var(--side), 1fr) minmax(0, 64rem) minmax(var(--side), 1fr);
-      column-gap: clamp(2rem, 3vw, 4rem);
-    }
-    .tb__main,
-    .tb__main > .r-prose {
-      display: grid;
-      grid-template-columns: subgrid;
-    }
-    .tb__main {
-      grid-column: 2 / -1;
-      align-content: start;
-    }
-    .tb__main > .r-prose {
-      grid-column: 1 / -1;
+      grid-template-columns: 11.5rem minmax(0, 72rem);
+      justify-content: center;
+      column-gap: clamp(2rem, 3vw, 3.5rem);
     }
     .rail {
       display: block;
       position: sticky;
       top: 6rem;
       align-self: start;
-    }
-  }
-  @media (min-width: 1500px) {
-    .tb {
-      --side: 14rem;
     }
   }
   .rail ol {
@@ -204,8 +187,9 @@ const [previous, next] = [written[at - 1], written[at + 1]];
   .rail a {
     display: block;
     padding: 0.4rem 0 0.4rem 0.9rem;
-    border-inline-start: 3px solid var(--r-line);
+    border-inline-start: 2px solid var(--r-line);
     color: var(--r-ink-2);
+    font-size: 0.95rem;
     line-height: 1.35;
     text-decoration: none;
   }

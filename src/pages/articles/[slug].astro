@@ -33,8 +33,12 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
   <!-- Reading progress -->
   <div class="fixed inset-x-0 top-0 z-50 h-0.5 origin-left scale-x-0 bg-accent-500" data-progress aria-hidden="true"></div>
 
-  <div class="container-wide with-rails pt-10 sm:pt-14">
-    <article class="w-full min-w-0 xl:col-start-2 xl:row-start-1">
+  <div class="container-wide with-index pt-10 sm:pt-14">
+    <aside>
+      <div class="sticky top-24"><TableOfContents headings={headings} /></div>
+    </aside>
+
+    <article class="w-full min-w-0">
       <a href={url('/articles')} class="mx-auto flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100">
         <Icon name="arrowLeft" size={16} /> All articles
       </a>
@@ -87,7 +91,7 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
         }
         <div class="flex justify-center"><ShareButtons title={title} link={shareUrl} /></div>
 
-        <div class="card flex items-center gap-4 p-5 xl:hidden">
+        <div class="card flex items-center gap-4 p-5">
           <img src={url(site.avatar)} alt="" width="56" height="56" class="size-14 shrink-0 rounded-full" />
           <div class="text-sm">
             <p class="font-medium text-zinc-900 dark:text-zinc-100">Written by {site.name}</p>
@@ -122,25 +126,6 @@ const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
         }
       </footer>
     </article>
-
-    <aside class="hidden xl:col-start-1 xl:row-start-1 xl:block">
-      <div class="sticky top-24">
-        <TableOfContents headings={headings} />
-      </div>
-    </aside>
-
-    <aside class="hidden xl:col-start-3 xl:row-start-1 xl:block">
-      <div class="card sticky top-28 p-6 text-sm">
-        <img src={url(site.avatar)} alt="" width="64" height="64" class="size-16 rounded-full" />
-        <p class="mt-4 font-medium text-zinc-900 dark:text-zinc-100">Written by {site.name}</p>
-        <p class="mt-1 leading-relaxed text-zinc-600 dark:text-zinc-400">{site.tagline}</p>
-        <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1">
-          <a href={url('/about')} class="link">About me</a>
-          <a href={site.socials.linkedin} class="link" target="_blank" rel="noopener">LinkedIn</a>
-          <a href={url('/rss.xml')} class="link">RSS</a>
-        </p>
-      </div>
-    </aside>
   </div>
 </BaseLayout>
 

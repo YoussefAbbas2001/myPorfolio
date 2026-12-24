@@ -2,21 +2,18 @@
   "projects": {
     "title": "Projects",
     "description": "Projects by {name} across AI, computer vision, robotics, simulation and embedded systems.",
-    "eyebrow": "Projects",
     "heading": "Things I've built",
     "intro": "From sensor fusion on autonomous platforms to real-time C++ simulators and competition robots. Each project has its own page with the details, stack and demos."
   },
   "labs": {
     "title": "Labs & Tutorials",
     "description": "Hands-on labs, workshops and from-scratch implementations by {name}, for learning video streaming, machine learning and robotics.",
-    "eyebrow": "Labs & Tutorials",
     "heading": "Learn by building",
     "intro": "Workshops, hands-on labs and from-scratch implementations I made to teach others (and myself). Each one is open, practical and ready to run."
   },
   "articles": {
     "title": "Articles",
     "description": "Articles by {name} on robotics, computer vision, sensor fusion and engineering practice.",
-    "eyebrow": "Articles",
     "heading": "Notes & write-ups",
     "intro": "What I learn while building robots and AI systems. Every article has its own page, so you can share it on its own."
   },
@@ -27,28 +24,24 @@
   "books": {
     "title": "Books",
     "description": "The books {name} has read and is reading, across software, AI, robotics and the stock market, with a short brief and reading progress for each.",
-    "eyebrow": "Books",
     "heading": "My bookshelf",
     "intro": "Books I've read, am reading or keep as a reference, sorted onto shelves. Open a book for my notes and the chapters I've covered."
   },
   "courses": {
     "title": "Courses taken",
     "description": "Courses and lecture series {name} has completed or is following, with progress and lessons learned.",
-    "eyebrow": "Courses taken",
     "heading": "Courses I've taken",
     "intro": "Courses and lecture series I've completed or am still working through, and how far I've got."
   },
   "papers": {
     "title": "Papers",
     "description": "Research papers {name} has read, with a short summary and notes for each.",
-    "eyebrow": "Papers",
     "heading": "Papers I've read",
     "intro": "Research papers I've studied, kept like my books. Open one for what it's about and my notes."
   },
   "publications": {
     "title": "Publications",
     "description": "Research papers {name} is working on and has published.",
-    "eyebrow": "Publications",
     "heading": "My research",
     "intro": "Papers I'm taking part in, from work in progress to published."
   }

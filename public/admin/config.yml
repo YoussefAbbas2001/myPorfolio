@@ -1116,7 +1116,6 @@ collections:
             fields: &pagecopy
               - { name: title, label: Browser tab title, widget: string }
               - { name: description, label: SEO description, widget: text, hint: '{name} becomes your name.' }
-              - { name: eyebrow, label: Small label above the heading, widget: string, required: false }
               - { name: heading, label: Heading, widget: string, required: false }
               - { name: intro, label: Intro, widget: text, required: false }
           - { name: labs, label: Labs page, widget: object, fields: *pagecopy }

@@ -13,7 +13,6 @@ const copy = pageCopy('articles');
 <BaseLayout title={copy.title} description={copy.description}>
   <section class="container-page pt-16 pb-10 sm:pt-24">
     <div class="page-header">
-      <p class="eyebrow mb-2">{copy.eyebrow}</p>
       <h1 class="page-title">{copy.heading}</h1>
       <p class="page-intro">{copy.intro}</p>
       <a href={url('/rss.xml')} class="btn btn-ghost mt-5 !px-3" title="Subscribe via RSS"><Icon name="rss" size={16} /> Subscribe via RSS</a>

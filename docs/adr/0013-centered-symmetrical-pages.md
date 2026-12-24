@@ -1,6 +1,6 @@
 # 0013. Every page is centered and symmetrical
 
-- Status: accepted
+- Status: accepted, except the paired side columns, replaced by [ADR 0014](0014-index-and-full-width-text.md)
 - Date: 2026-12-24
 
 ## Context
