@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 12 1328 136" fill="none" stroke="currentColor" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <g style="--i: 0"><path pathLength="1" d="M30,30 L30,50 L60,80"/><path pathLength="1" d="M90,30 L90,50 L60,80 L60,130"/><circle cx="30" cy="30" r="12.5"/><circle cx="90" cy="30" r="12.5"/><circle cx="60" cy="130" r="12.5"/></g>
+  <g style="--i: 1"><path pathLength="1" d="M142,30 L162,30 L182,50 L182,110 L162,130 L142,130 L122,110 L122,50 L142,30"/></g>
+  <g style="--i: 2"><path pathLength="1" d="M214,30 L214,110 L234,130 L254,130 L274,110 L274,30"/><circle cx="214" cy="30" r="12.5"/><circle cx="274" cy="30" r="12.5"/></g>
+  <g style="--i: 3"><path pathLength="1" d="M366,30 L326,30 L306,50 L306,60 L326,80 L346,80 L366,100 L366,110 L346,130 L306,130"/><circle cx="366" cy="30" r="12.5"/><circle cx="306" cy="130" r="12.5"/></g>
+  <g style="--i: 4"><path pathLength="1" d="M458,30 L418,30 L398,50 L398,60 L418,80 L438,80 L458,100 L458,110 L438,130 L398,130"/><circle cx="458" cy="30" r="12.5"/><circle cx="398" cy="130" r="12.5"/></g>
+  <g style="--i: 5"><path pathLength="1" d="M550,30 L490,30 L490,130 L550,130"/><path pathLength="1" d="M490,80 L530,80"/><circle cx="550" cy="30" r="12.5"/><circle cx="550" cy="130" r="12.5"/><circle cx="530" cy="80" r="12.5"/></g>
+  <g style="--i: 6"><path pathLength="1" d="M642,30 L582,30 L582,130"/><path pathLength="1" d="M582,80 L622,80"/><circle cx="642" cy="30" r="12.5"/><circle cx="582" cy="130" r="12.5"/><circle cx="622" cy="80" r="12.5"/></g>
+  <g style="--i: 7"><path pathLength="1" d="M726,130 L726,60 L756,30 L786,60 L786,130"/><path pathLength="1" d="M726,90 L786,90"/><circle cx="726" cy="130" r="12.5"/><circle cx="786" cy="130" r="12.5"/></g>
+  <g style="--i: 8"><path pathLength="1" d="M818,130 L818,30 L858,30 L878,50 L878,60 L858,80 L818,80"/><path pathLength="1" d="M858,80 L878,100 L878,110 L858,130 L818,130"/><circle cx="818" cy="130" r="12.5"/></g>
+  <g style="--i: 9"><path pathLength="1" d="M910,130 L910,30 L950,30 L970,50 L970,60 L950,80 L910,80"/><path pathLength="1" d="M950,80 L970,100 L970,110 L950,130 L910,130"/><circle cx="910" cy="130" r="12.5"/></g>
+  <g style="--i: 10"><path pathLength="1" d="M1002,130 L1002,60 L1032,30 L1062,60 L1062,130"/><path pathLength="1" d="M1002,90 L1062,90"/><circle cx="1002" cy="130" r="12.5"/><circle cx="1062" cy="130" r="12.5"/></g>
+  <g style="--i: 11"><path pathLength="1" d="M1154,30 L1114,30 L1094,50 L1094,60 L1114,80 L1134,80 L1154,100 L1154,110 L1134,130 L1094,130"/><circle cx="1154" cy="30" r="12.5"/><circle cx="1094" cy="130" r="12.5"/></g>
+  <g class="mark" style="--i: 12" stroke-width="7.6"><path pathLength="1" d="M1186,80 L1237,80"/><path pathLength="1" d="M1211.5,54.5 L1211.5,105.5"/><circle cx="1186" cy="80" r="10"/><circle cx="1237" cy="80" r="10"/><circle cx="1211.5" cy="54.5" r="10"/><circle cx="1211.5" cy="105.5" r="10"/></g>
+  <g class="mark" style="--i: 13" stroke-width="7.6"><path pathLength="1" d="M1271,80 L1322,80"/><path pathLength="1" d="M1296.5,54.5 L1296.5,105.5"/><circle cx="1271" cy="80" r="10"/><circle cx="1322" cy="80" r="10"/><circle cx="1296.5" cy="54.5" r="10"/><circle cx="1296.5" cy="105.5" r="10"/></g>
+</svg>

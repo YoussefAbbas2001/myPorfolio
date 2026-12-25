@@ -87,7 +87,8 @@ Rules (an arrow may only point down):
 | File | Holds | Edited in |
 | --- | --- | --- |
 | `src/data/profile.json` | Name, role, bio, email, socials, CV path, photo | /admin → Profile & Site |
-| `src/data/navigation.json` | The main menu and the Teaching and Knowledge dropdowns | code editor |
+| `src/data/navigation.json` | The main menu and the Teaching and Knowledge dropdowns. Pages of a group with `"signed": true` show their section's name at the top and the owner's signature in the footer | code editor |
+| `src/data/wordmark.svg` | The owner's name as a drawing, used by the footer signature (`Signature.astro`) | code editor |
 | `src/data/taxonomy.json` | Project categories, book shelves (with groups and cover palettes), book topics, statuses | code editor, then `npm run admin:sync` |
 | `src/data/pages.json` | Titles, intros and SEO descriptions of the section pages (`{name}` is filled in) | /admin → Page text |
 | `src/data/analytics.json` | Analytics provider, GoatCounter code, counting options | /admin → Analytics |

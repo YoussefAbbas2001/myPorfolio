@@ -1,12 +1,16 @@
 ---
 import { site } from '@/config/site';
 import { url } from '@/utils';
+import { signedSection } from '@/utils/nav';
 import Icon from './Icon.astro';
+import Signature from './Signature.astro';
 
 const year = new Date().getFullYear();
+const signed = signedSection(Astro.url.pathname);
 ---
 
 <footer class="mt-24 border-t border-zinc-200 py-10 dark:border-zinc-800">
+  {signed && <div class="container-wide sign-here"><Signature /></div>}
   <div class="container-wide flex flex-col items-center justify-between gap-6 text-center text-sm text-zinc-500 sm:flex-row">
     <p>© {year} {site.name}. Built with Astro. <a href={url('/ar/')} lang="ar" dir="rtl" hreflang="ar" class="ml-2 underline-offset-4 transition hover:text-zinc-900 hover:underline dark:hover:text-zinc-100">{site.arabic.name}</a></p>
     <div class="flex items-center gap-1">
@@ -17,3 +21,15 @@ const year = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+<style>
+  .sign-here {
+    --sign-ink: var(--color-zinc-900);
+    --sign-accent: var(--color-accent-600);
+    padding-block: 1.5rem 3.5rem;
+  }
+  :global(.dark) .sign-here {
+    --sign-ink: var(--color-zinc-50);
+    --sign-accent: var(--color-accent-400);
+  }
+</style>

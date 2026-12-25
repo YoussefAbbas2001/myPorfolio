@@ -44,6 +44,7 @@
     },
     {
       "label": "Teaching",
+      "signed": true,
       "icon": "teach",
       "description": "Courses, labs and articles I make for you",
       "children": [

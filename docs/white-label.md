@@ -33,6 +33,7 @@ Remove `/learn/robotics` the same way: `src/content/robotics`, `src/components/r
 
 - Accent colour: the `--color-accent-*` variables at the top of `src/styles/global.css`.
 - Fonts: imported in `src/layouts/BaseLayout.astro` (`@fontsource-variable/inter`).
+- Footer signature on the teaching pages: `src/data/wordmark.svg` (strokes in `currentColor`; each letter is a `<g>` numbered with `--i`).
 - Favicon and app icons: `public/favicon.svg`, `public/favicon.ico`, `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png` and `public/site.webmanifest`. Default share image: `public/images/og-default.png`.
 - Book cover colours: each shelf's `palette` in `taxonomy.json`.
 

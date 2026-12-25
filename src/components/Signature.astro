@@ -1,0 +1,137 @@
+---
+/**
+ * The owner's signature at the foot of what they teach: the wordmark from src/data/wordmark.svg, drawn
+ * stroke by stroke when the reader reaches it. The whole signature links to the portfolio, and it is the
+ * only way back there from the teaching pages, whose top bars show the name of the course or section instead.
+ *
+ * Colours come from the page: --sign-ink, --sign-soft and --sign-accent.
+ */
+import wordmark from '@/data/wordmark.svg?raw';
+import { site } from '@/config/site';
+import { url } from '@/utils';
+
+interface Props {
+  /** A few words above the name, such as "Created by". */
+  lead?: string;
+  /** What the link invites the reader to do. */
+  invite?: string;
+}
+const { lead, invite = 'See my other work' } = Astro.props;
+---
+
+<a class="sign" href={url('/')} data-signature>
+  {lead && <span class="sign__lead">{lead}</span>}
+  <span class="sign__name" role="img" aria-label={site.name} set:html={wordmark} />
+  <span class="sign__invite">
+    {invite}
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"></path></svg>
+  </span>
+</a>
+
+<style>
+  .sign {
+    display: grid;
+    justify-items: center;
+    gap: 1.1rem;
+    width: min(100%, 46rem);
+    margin-inline: auto;
+    padding-block: 1rem;
+    color: var(--sign-ink);
+    text-align: center;
+    text-decoration: none;
+  }
+  .sign__lead {
+    color: var(--sign-soft);
+  }
+  .sign__name {
+    display: block;
+    width: 100%;
+    direction: ltr;
+  }
+  .sign__name :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .sign__name :global(g) {
+    transition: color 0.25s ease calc(var(--i) * 22ms);
+  }
+  .sign__name :global(circle) {
+    fill: currentColor;
+    stroke: none;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .sign__name :global(.mark),
+  .sign:hover .sign__name :global(g),
+  .sign:focus-visible .sign__name :global(g) {
+    color: var(--sign-accent);
+  }
+  .sign__invite {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+  }
+  .sign__invite svg {
+    color: var(--sign-accent);
+    transition: translate 0.25s ease;
+  }
+  .sign:hover .sign__invite svg {
+    translate: 0.3rem 0;
+  }
+  :global([dir='rtl']) .sign__invite svg {
+    scale: -1 1;
+  }
+  :global([dir='rtl']) .sign:hover .sign__invite svg {
+    translate: -0.3rem 0;
+  }
+
+  /* The script below adds data-drawn, so without it (or with reduced motion) the name is simply there. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sign[data-drawn='no'] .sign__name :global(:is(path, circle)) {
+      visibility: hidden;
+    }
+    .sign[data-drawn='yes'] .sign__name :global(path) {
+      stroke-dasharray: 1;
+      animation: sign-trace 0.75s cubic-bezier(0.5, 0, 0.2, 1) calc(var(--i) * 85ms) backwards;
+    }
+    .sign[data-drawn='yes'] .sign__name :global(circle) {
+      animation: sign-node 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) calc(var(--i) * 85ms + 0.45s) backwards;
+    }
+  }
+  @keyframes sign-trace {
+    from {
+      stroke-dashoffset: 1;
+      /* A round line end shows as a dot even at zero length. */
+      stroke-opacity: 0;
+    }
+    10% {
+      stroke-opacity: 1;
+    }
+  }
+  @keyframes sign-node {
+    from {
+      scale: 0;
+    }
+  }
+</style>
+
+<script>
+  function init() {
+    const sign = document.querySelector<HTMLElement>('[data-signature]');
+    if (!sign || !('IntersectionObserver' in window)) return;
+    sign.dataset.drawn = 'no';
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        sign.dataset.drawn = 'yes';
+        seen.disconnect();
+      },
+      { threshold: 0.4 },
+    );
+    seen.observe(sign);
+  }
+  document.addEventListener('astro:page-load', init);
+</script>
