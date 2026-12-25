@@ -1,0 +1,212 @@
+---
+/** Six jobs, five materials. Pick one and hear what happens a week later. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import { materialKeys, materials } from '@/lib/robotics/frame';
+---
+
+<Lab id="material-pick" title="Which material would you take?" hint="Read the job, pick a material, and see how it went. Often more than one is right." alt="A plate in the colour of the chosen material, with bars for how light, how stiff and how easy to cut it is." ratio={1.75}>
+  <p class="job" data-job></p>
+  <div class="row" role="group" aria-label="Material">
+    {materialKeys.map((k) => <button type="button" value={k} data-pick aria-pressed="false">{materials[k].name}</button>)}
+  </div>
+  <p class="say" data-say aria-live="polite"></p>
+  <button type="button" class="next" data-next>Next job</button>
+  <Out slot="outs" k="job" label="Job" />
+  <Out slot="outs" k="score" label="Good choices" />
+</Lab>
+
+<style>
+  .job {
+    min-height: 4.4rem;
+    margin: 0;
+    font-weight: 700;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+  }
+  .say {
+    min-height: 6rem;
+    margin: 0;
+  }
+  .next {
+    justify-self: start;
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { materialKeys, materials, type MaterialKey } from '@/lib/robotics/frame';
+  import { materialColour } from '@/lib/robotics/frame-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  type Verdict = [good: boolean, why: string];
+  const jobs: { job: string; ask: string; says: Record<MaterialKey, Verdict> }[] = [
+    {
+      job: 'First robot',
+      ask: 'Your first robot, 1 kg, for the floor at home. You have a hand saw, a drill and one weekend.',
+      says: {
+        ply: [true, 'Sawn, drilled and screwed on Saturday. You drilled three holes in the wrong place, and it doesn’t matter.'],
+        pla: [true, 'It works well for small plates and brackets. The big plate took a night, so next time you print only the odd shapes.'],
+        alu: [true, 'Strong and neat. It took you longer than wood, and you filed the sharp edges.'],
+        hdpe: [false, 'Easy to cut, but the plate hung down in the middle, and the glue fell off.'],
+        carbon: [false, 'Expensive, and you needed a mask and gloves for each new hole. Too much for a robot that changes every day.'],
+      },
+    },
+    {
+      job: 'Racing drone',
+      ask: 'The arms of a small racing drone. Every gram counts, and the arms must not shake.',
+      says: {
+        carbon: [true, 'Light and stiff in a thin plate. That is why almost all of them are cut from it.'],
+        alu: [false, 'Stiff enough, but heavier. And after the first crash the arm stayed bent.'],
+        ply: [false, 'Stiff for its weight, but only when it is thick. A thick arm stands in the wind of the propeller.'],
+        pla: [false, 'It shook, and the controller tried to fight the shaking. It broke in the first crash.'],
+        hdpe: [false, 'It survived every crash, and it wobbled like rubber.'],
+      },
+    },
+    {
+      job: 'Underwater gripper',
+      ask: 'The jaws of a gripper in salt water. You cut them yourself, and they hit rocks every day.',
+      says: {
+        hdpe: [true, 'It doesn’t rust, it hardly drinks water, and it even floats a little. The jaws are thick, so they are stiff enough.'],
+        alu: [true, 'Fine, if you rinse it after each dive and keep steel screws from touching it. Salt water eats the metal where the two meet.'],
+        ply: [false, 'Water got into the layers, and they came apart.'],
+        pla: [false, 'Good enough for a first test. After some weeks of rocks, it had cracked between its layers.'],
+        carbon: [false, 'Strong, but the edges chipped on the rocks, and it ate the aluminium screws beside it.'],
+      },
+    },
+    {
+      job: 'Odd bracket',
+      ask: 'A holder for a sensor, with a strange angle. It carries 30 grams, and you need it tomorrow.',
+      says: {
+        pla: [true, 'Drawn in the evening, printed over night. The second version fitted.'],
+        alu: [false, 'You bent four of them before the angle was right.'],
+        ply: [false, 'A strange angle in wood is a lot of work for 30 grams.'],
+        hdpe: [false, 'You had a flat plate, and you needed a strange angle.'],
+        carbon: [false, 'It comes as a flat plate, and it can’t be bent. That was the end of it.'],
+      },
+    },
+    {
+      job: 'In the sun',
+      ask: 'A mount for the motors of a robot that works outside in Alexandria, in August. The motors get hot too.',
+      says: {
+        alu: [true, 'It doesn’t care about the sun, and it carries the heat away from the motors.'],
+        carbon: [true, 'It stayed stiff. The motors got warmer than on metal, so keep an eye on them.'],
+        pla: [false, 'It gets soft at about 55 °C. The motors sank slowly, and the wheels stood at an angle.'],
+        hdpe: [false, 'It grew in the heat and got softer, and the gears no longer met.'],
+        ply: [false, 'It was fine at first. Then came sweat, dew and dust, and the screws got loose.'],
+      },
+    },
+    {
+      job: 'Long arm',
+      ask: 'A straight arm of 60 cm with a gripper at its end. It must not hang down, and the shoulder motor is weak.',
+      says: {
+        carbon: [true, 'As a tube. Light and straight, so the motor has power left for the load.'],
+        alu: [true, 'As a thin tube. A bit heavier, and much easier to fix the ends to.'],
+        ply: [true, 'As a box of thin strips it is surprisingly good. Not the prettiest arm, but a cheap one.'],
+        pla: [false, 'Too soft over 60 cm, and longer than most printers. The gripper nodded at every stop.'],
+        hdpe: [false, 'The arm hung down before it had lifted anything.'],
+      },
+    },
+  ];
+  /** Bars from 0 to 1. Light and stiff follow the numbers of the lesson, easy to work is my judgement. */
+  const ease: Record<MaterialKey, number> = { alu: 0.55, carbon: 0.2, ply: 0.95, pla: 0.9, hdpe: 0.85 };
+  const dense = Math.max(...materialKeys.map((k) => materials[k].dense));
+  const stiffest = Math.max(...materialKeys.map((k) => materials[k].stiff));
+  let picked: MaterialKey | undefined;
+  let good = false;
+
+  defineLab(
+    'material-pick',
+    ({ ctx, w, h, c, text }) => {
+      if (!picked) {
+        text('?', w / 2, h * 0.5, { size: h * 0.4, align: 'center', base: 'middle', weight: 700, color: c.line });
+        return;
+      }
+      const m = materials[picked];
+      const plateH = h * 0.26;
+      ctx.fillStyle = materialColour[picked];
+      ctx.beginPath();
+      ctx.roundRect(w * 0.06, h * 0.08, w * 0.88, plateH, 8);
+      ctx.fill();
+      ctx.fillStyle = c.bg;
+      for (const [x, y] of [[0.1, 0.13], [0.9, 0.13], [0.1, 0.29], [0.9, 0.29]] as const) {
+        ctx.beginPath();
+        ctx.arc(w * x, h * y, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      text(m.name, w / 2, h * 0.08 + plateH / 2, { size: w < 460 ? 19 : 25, align: 'center', base: 'middle', weight: 700, color: picked === 'carbon' ? '#ffffff' : '#10202f' });
+      ([['light', 1.12 - m.dense / dense], ['stiff', m.stiff / stiffest], ['easy to work', ease[picked]]] as const).forEach(([name, part], i) => {
+        const y = h * (0.5 + i * 0.16);
+        text(name, w * 0.06, y, { size: w < 460 ? 14 : 16, base: 'middle', color: c.ink });
+        const [x, long] = [w * 0.36, w * 0.58];
+        ctx.fillStyle = c.raised;
+        ctx.beginPath();
+        ctx.roundRect(x, y - 8, long, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = good ? c.good : c.measure;
+        ctx.beginPath();
+        ctx.roundRect(x, y - 8, Math.max(16, long * Math.min(1, part)), 16, 8);
+        ctx.fill();
+      });
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const q = <T extends HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+        const [job, say, next] = [q('[data-job]'), q('[data-say]'), q<HTMLButtonElement>('[data-next]')];
+        const [count, score] = [q('[data-out="job"]'), q('[data-out="score"]')];
+        const picks = [...root.querySelectorAll<HTMLButtonElement>('[data-pick]')];
+        let at = 0;
+        const firsts: (boolean | undefined)[] = [];
+        const show = () => {
+          picked = undefined;
+          job.textContent = jobs[at]!.ask;
+          say.textContent = '';
+          count.textContent = `${at + 1} of ${jobs.length}: ${jobs[at]!.job}`;
+          picks.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          redraw();
+        };
+        const tally = () => (score.textContent = `${firsts.filter(Boolean).length} of ${firsts.filter((x) => x !== undefined).length}`);
+        picks.forEach((b) =>
+          b.addEventListener('click', () => {
+            used();
+            picked = b.value as MaterialKey;
+            const [right, why] = jobs[at]!.says[picked];
+            good = right;
+            // Only the first choice counts. The others are for the curious.
+            firsts[at] ??= right;
+            say.textContent = `${right ? 'Good choice.' : 'Not this time.'} ${why}`;
+            picks.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            tally();
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          at = (at + 1) % jobs.length;
+          show();
+        });
+        tally();
+        show();
+      },
+    },
+  );
+</script>

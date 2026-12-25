@@ -36,6 +36,14 @@ import StopLab from './labs/StopLab.astro';
 import CellLab from './labs/CellLab.astro';
 import BatteryDeskLab from './labs/BatteryDeskLab.astro';
 import ChecklistLab from './labs/ChecklistLab.astro';
+import TipLab from './labs/TipLab.astro';
+import BrakeTipLab from './labs/BrakeTipLab.astro';
+import BendLab from './labs/BendLab.astro';
+import ShapeLab from './labs/ShapeLab.astro';
+import CornerLab from './labs/CornerLab.astro';
+import LayersLab from './labs/LayersLab.astro';
+import MaterialPickLab from './labs/MaterialPickLab.astro';
+import MyRobotLab from './labs/MyRobotLab.astro';
 import LiteralLab from './labs/LiteralLab.astro';
 import KnotLab from './labs/KnotLab.astro';
 import ChartLab from './labs/ChartLab.astro';
@@ -140,6 +148,14 @@ export const topicComponents = {
   CellLab,
   BatteryDeskLab,
   ChecklistLab,
+  TipLab,
+  BrakeTipLab,
+  BendLab,
+  ShapeLab,
+  CornerLab,
+  LayersLab,
+  MaterialPickLab,
+  MyRobotLab,
   LiteralLab,
   KnotLab,
   ChartLab,

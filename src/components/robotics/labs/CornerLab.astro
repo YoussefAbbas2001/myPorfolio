@@ -1,0 +1,86 @@
+---
+/** Push a frame of four bars from the side: loose square, a diagonal, a plate in the corner. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="corner" title="Push the frame" hint="Four bars with one bolt in each corner. Push it, then add one more part." alt="A square frame of four bars. When it is pushed from the side it folds into a slanted shape, unless a diagonal bar holds it." ratio={1.9}>
+  <Seg k="brace" label="Hold it with" value="none" options={[['none', 'nothing'], ['diagonal', 'one diagonal bar'], ['corner', 'plates in the corners']]} />
+  <Slider k="push" label="Push from the side" min={0} max={10} value={0} step={0.5} unit=" kg" digits={1} />
+  <Out slot="outs" k="state" label="The frame" />
+</Lab>
+
+<style>
+  :global([data-lab='corner'] dl.lab__outs > div) {
+    min-height: 5.4rem;
+  }
+  :global([data-lab='corner'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+
+  defineLab('corner', ({ ctx, w, h, n, s, c, out, text }) => {
+    const size = Math.min(w * 0.36, h * 0.62);
+    const [x, y] = [w * 0.44 - size / 2, h * 0.86];
+    // One bolt in a corner only holds by friction, until it slips. The angles are for the eye: real ones depend on the bolts.
+    const slip = Math.max(0, n.push! - 2);
+    const lean = s.brace === 'none' ? Math.min(1.12, slip * 0.16) : s.brace === 'corner' ? n.push! * 0.0025 : 0;
+    const [dx, up] = [Math.sin(lean) * size, Math.cos(lean) * size];
+    const at = { bl: [x, y], br: [x + size, y], tl: [x + dx, y - up], tr: [x + size + dx, y - up] } as const;
+    const bar = (a: readonly [number, number], b: readonly [number, number], width: number, color: string) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(...a);
+      ctx.lineTo(...b);
+      ctx.stroke();
+    };
+    ctx.fillStyle = c.raised;
+    ctx.fillRect(0, y + 8, w, h - y);
+    if (s.brace === 'diagonal') bar(at.bl, at.tr, 9, '#ff6b1a');
+    const thick = Math.max(10, size * 0.07);
+    bar(at.bl, at.br, thick, '#8296a8');
+    bar(at.tl, at.tr, thick, '#8296a8');
+    bar(at.bl, at.tl, thick, '#9fb0bf');
+    bar(at.br, at.tr, thick, '#9fb0bf');
+    if (s.brace === 'corner') {
+      const cut = size * 0.26;
+      ctx.fillStyle = '#ff6b1a';
+      for (const [px, py, sx, sy] of [[...at.bl, 1, -1], [...at.br, -1, -1], [...at.tl, 1, 1], [...at.tr, -1, 1]] as const) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + sx * cut, py);
+        ctx.lineTo(px, py + sy * cut);
+        ctx.fill();
+        ctx.fillStyle = '#10202f';
+        for (const [bx, by] of [[0.55, 0.12], [0.12, 0.55]] as const) {
+          ctx.beginPath();
+          ctx.arc(px + sx * cut * bx, py + sy * cut * by, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#ff6b1a';
+      }
+    }
+    ctx.fillStyle = '#10202f';
+    for (const p of Object.values(at)) {
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], thick * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (n.push) {
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 5;
+      const long = 20 + n.push * size * 0.035;
+      arrow(ctx, at.tl[0] - 14 - long, at.tl[1], at.tl[0] - 14, at.tl[1], 13);
+    }
+    text(s.brace === 'none' ? 'four bars' : s.brace === 'diagonal' ? 'two triangles' : 'four small triangles', 14, 26, { size: 15, weight: 700, color: c.ink });
+    if (!n.push) out('state', 'Nobody pushes yet.');
+    else if (s.brace === 'none') out('state', slip === 0 ? 'The bolts still hold it by friction.' : lean > 1 ? 'It lies flat. Nothing is broken, the bars only turned around their bolts.' : 'It leans. The bars turn around their bolts.', slip ? 'bad' : '');
+    else out('state', s.brace === 'diagonal' ? 'It stands. To lean, the diagonal would have to get longer.' : 'It stands, and the middle stays free for your parts.', 'good');
+  });
+</script>

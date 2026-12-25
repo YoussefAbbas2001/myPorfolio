@@ -1,6 +1,6 @@
 title: "Sensors and signals"
 summary: "Measure the world, then clean up what you measured."
-order: 6
+order: 7
 part: lidar
 topics:
   - slug: choosing-sensors

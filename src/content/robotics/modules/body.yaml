@@ -1,0 +1,9 @@
+title: "Body and actuators"
+summary: "Choose how the robot moves, what holds it together, and what gives it force."
+order: 2
+part: wheels
+topics:
+  - slug: choosing-how-it-moves
+    title: "Choosing how it moves"
+    summary: "Two wheels, four wheels, mecanum, tracks, legs, propellers or thrusters? Drive the same path with each one, and let the job choose."
+  - slug: frame-and-materials

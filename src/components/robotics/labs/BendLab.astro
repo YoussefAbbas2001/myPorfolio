@@ -1,0 +1,56 @@
+---
+/** Five plates with the same load. Compare them at the same thickness, then at the same weight. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bend" title="Which plate bends the least?" hint="Look at the plates with the same thickness first. Then give all of them the same weight." alt="Five plates between two supports, each with the same weight on its middle. Aluminium stays almost straight, and HDPE hangs down the most." ratio={1.15} tall>
+  <Seg k="mode" label="Give all plates" value="thickness" options={[['thickness', 'the same thickness'], ['weight', 'the same weight']]} />
+  <Slider k="thick" label="Aluminium plate" min={1.5} max={6} value={3} step={0.5} unit=" mm" digits={1} />
+  <Slider k="load" label="Load in the middle" min={0.5} max={5} value={2} step={0.5} unit=" kg" digits={1} />
+  <Out slot="outs" k="best" label="Bends the least" />
+  <Out slot="outs" k="light" label="The lightest" />
+</Lab>
+
+<style>
+  :global([data-lab='bend'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { flat, materialKeys, materials, plate, plateWeight, sag, sameWeight } from '@/lib/robotics/frame';
+  import { drawPlank, materialColour } from '@/lib/robotics/frame-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  defineLab('bend', (f) => {
+    const { w, h, n, s, c, out, text } = f;
+    const all = materialKeys.map((key) => {
+      const m = materials[key];
+      const thick = s.mode === 'weight' ? sameWeight(m, n.thick!) : n.thick!;
+      return { key, name: m.name, thick, grams: plateWeight(m, thick), low: sag(m, flat(plate.width, thick), { length: plate.length, load: n.load! }) };
+    });
+    const row = h / all.length;
+    const small = w < 520;
+    const long = Math.min(small ? w * 0.5 : w * 0.55, row * 5);
+    const k = long / plate.length;
+    const left = small ? w * 0.46 - 6 : w * 0.38;
+    const best = all.reduce((a, b) => (b.low < a.low ? b : a));
+    all.forEach((p, i) => {
+      const y = row * i + row * 0.36;
+      // A plate that would touch the next row has given up.
+      const gone = p.low * k > row * 0.52;
+      const winner = p === best;
+      text(p.name, 12, y - 2, { size: small ? 14 : 17, weight: 700, color: winner ? c.good : c.ink });
+      text(`${p.thick.toFixed(1)} mm, ${Math.round(p.grams)} g`, 12, y + 17, { size: small ? 12 : 14 });
+      drawPlank(f, left, y, long, Math.max(2, p.thick * k), gone ? row * 0.52 : p.low * k, materialColour[p.key], small ? 20 : 26);
+      const words = gone ? 'far too soft' : `${p.low < 10 ? p.low.toFixed(1) : Math.round(p.low)} mm down`;
+      text(words, 12, y + (small ? 34 : 39), { size: small ? 12.5 : 15, weight: 700, color: gone ? c.bad : winner ? c.good : c.ink2 });
+    });
+    out('best', `${best.name}, ${best.low.toFixed(1)} mm`, 'good');
+    const light = all.reduce((a, b) => (b.grams < a.grams ? b : a));
+    out('light', s.mode === 'weight' ? `all ${Math.round(light.grams)} g` : `${light.name}, ${Math.round(light.grams)} g`);
+  });
+</script>

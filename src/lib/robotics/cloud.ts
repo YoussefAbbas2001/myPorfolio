@@ -111,14 +111,14 @@ export function buildRobot(density = 1): Cloud {
   is('robot');
   box([0, 0, 0.24], [0.92, 0.54, 0.17], 700, 900);
   box([0, 0, 0.345], [0.8, 0.48, 0.015], 260, 480);
+  tube([-0.36, 0, 0.35], [-0.36, 0, 0.99], 0.016, 230, 20);
+  is('wheels');
   for (const x of [-0.29, 0.29]) {
     for (const y of [-0.33, 0.33]) {
       tube([x, y - 0.045, 0.14], [x, y + 0.045, 0.14], 0.14, 190, 330);
       tube([x, y - 0.045, 0.14], [x, y + 0.045, 0.14], 0.055, 10, 90);
     }
   }
-  tube([-0.36, 0, 0.35], [-0.36, 0, 0.99], 0.016, 230, 20);
-
   is('battery');
   box([-0.24, 0, 0.24], [0.26, 0.3, 0.1], 260, 420);
   is('board');
@@ -164,6 +164,8 @@ export function buildRobot(density = 1): Cloud {
       return [name, sum.map((q) => q / k) as Vec];
     }),
   ) as Record<RobotPart, Vec>;
+  // The middle of the four wheels is inside the body, so point at the front left one.
+  centre.wheels = [0.29, 0.375, 0.14];
   // The middle of the arm is empty air, so point at its elbow. The network meets at the computer.
   centre.arm = elbow;
   centre.network = links[0]![0];

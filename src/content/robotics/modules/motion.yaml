@@ -1,6 +1,6 @@
 title: "Motion and control"
 summary: "Describe where things are, then move them there."
-order: 8
+order: 9
 part: arm
 topics:
   - slug: transformations
