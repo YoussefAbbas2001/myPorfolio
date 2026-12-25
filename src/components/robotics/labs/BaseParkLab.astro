@@ -1,0 +1,254 @@
+---
+/** Drive it yourself: park the same robot between two shelves, on three different bases. */
+import Icon from '@/components/Icon.astro';
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+const pad = [
+  { k: 'left-turn', name: 'Turn left', key: 'A', icon: 'reset' },
+  { k: 'ahead', name: 'Ahead', key: 'W', icon: 'arrowRight' },
+  { k: 'right-turn', name: 'Turn right', key: 'D', icon: 'reset' },
+  { k: 'left', name: 'Slide left', key: 'Q', icon: 'arrowUp' },
+  { k: 'back', name: 'Back', key: 'S', icon: 'arrowLeft' },
+  { k: 'right', name: 'Slide right', key: 'E', icon: 'arrowUp' },
+];
+---
+
+<Lab id="base-park" title="Park it yourself" hint="Hold a button, or use the keys. Bring the robot into the gap, looking to the right." alt="A robot from above, in front of a wall of shelves. Between the shelves is a gap that is a little longer than the robot." ratio={1.75}>
+  <Seg k="base" label="It stands on" value="car" options={[['car', 'Car steering'], ['two', 'Two wheels'], ['mecanum', 'Mecanum wheels']]} />
+  <div class="pad" role="group" aria-label="Drive">
+    {
+      pad.map((b) => (
+        <button type="button" data-go={b.k}>
+          <Icon name={b.icon} size={18} />
+          <span>{b.name}</span>
+          <kbd>{b.key}</kbd>
+        </button>
+      ))
+    }
+  </div>
+  <button type="button" class="again" data-again><Icon name="reset" size={16} /> Start again</button>
+  <Out slot="outs" k="state" label="It is" />
+  <Out slot="outs" k="moves" label="Moves" />
+  <Out slot="outs" k="time" label="Time" />
+</Lab>
+
+<style>
+  .pad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .pad button {
+    display: grid;
+    justify-items: center;
+    gap: 0.1rem;
+    padding: 0.55rem 0.2rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.7rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .pad button:hover {
+    border-color: var(--r-ink-3);
+  }
+  .pad button[data-on] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 26%, transparent);
+  }
+  .pad button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  [data-go='right-turn'] :global(svg) {
+    transform: scaleX(-1);
+  }
+  [data-go='right'] :global(svg) {
+    transform: scaleY(-1);
+  }
+  kbd {
+    color: var(--r-ink-3);
+    font: inherit;
+    font-size: 0.8rem;
+  }
+  .again {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.4rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-signal);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  @media (hover: none) {
+    kbd {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { inGap, obey, parking, rims, sideways, step, steering, touches, type Driven, type Four, type Move, type Pose } from '@/lib/robotics/bases';
+  import { drawBase, drawShelf } from '@/lib/robotics/bases-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import type { View } from '@/lib/robotics/rover-scene';
+
+  const start: Pose = { x: 0.95, y: 0.42, a: 0 };
+  const wishes: Record<string, Move> = {
+    ahead: { ahead: 1, left: 0, turn: 0 },
+    back: { ahead: -1, left: 0, turn: 0 },
+    left: { ahead: 0, left: 1, turn: 0 },
+    right: { ahead: 0, left: -1, turn: 0 },
+    'left-turn': { ahead: 0, left: 0, turn: 1 },
+    'right-turn': { ahead: 0, left: 0, turn: -1 },
+  };
+  const keys: Record<string, string> = { w: 'ahead', s: 'back', a: 'left-turn', d: 'right-turn', q: 'left', e: 'right', arrowup: 'ahead', arrowdown: 'back', arrowleft: 'left-turn', arrowright: 'right-turn' };
+  const held = new Set<string>();
+  let pose = { ...start };
+  let trail: Pose[] = [];
+  let rolled: Four = [0, 0, 0, 0];
+  let [time, moves, bump, was, last] = [0, 0, 0, '', 0];
+  let parked = false;
+  const restart = () => {
+    pose = { ...start };
+    trail = [];
+    [time, moves, bump, was] = [0, 0, 0, ''];
+    parked = false;
+  };
+
+  defineLab(
+    'base-park',
+    (f) => {
+      const { ctx, w, h, s, t, c, out, text } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const base = s.base as Driven;
+      const wish = [...held].reduce((sum, k) => ({ ahead: sum.ahead + wishes[k]!.ahead, left: sum.left + wishes[k]!.left, turn: sum.turn + wishes[k]!.turn }), { ahead: 0, left: 0, turn: 0 });
+      const move = obey(base, wish);
+      const going = !parked && (move.ahead !== 0 || move.left !== 0 || move.turn !== 0);
+      bump = Math.max(0, bump - dt * 3);
+      if (going) {
+        const name = [Math.sign(move.ahead), Math.sign(move.left), Math.sign(move.turn)].join();
+        if (name !== was) moves++;
+        was = name;
+        time += dt;
+        const next = step(pose, move, dt);
+        const free = !parking.shelves.some((r) => touches(next, r));
+        if (free) {
+          pose = next;
+          const rim = rims(base, move);
+          rolled = [rolled[0] + rim[0] * dt, rolled[1] + rim[1] * dt, rolled[2] + rim[2] * dt, rolled[3] + rim[3] * dt];
+          if (!trail.length || Math.hypot(trail.at(-1)!.x - pose.x, trail.at(-1)!.y - pose.y) > 0.03) trail.push(pose);
+        } else bump = 1;
+      } else was = '';
+      if (inGap(pose)) parked = true;
+
+      const { room, gap } = parking;
+      const k = Math.min((w - 12) / room.w, (h - 12) / room.h);
+      const [left, bottom] = [(w - room.w * k) / 2, (h + room.h * k) / 2];
+      const v: View = { X: (x) => left + x * k, Y: (y) => bottom - y * k, k };
+      ctx.fillStyle = c.surface;
+      ctx.beginPath();
+      ctx.roundRect(left, bottom - room.h * k, room.w * k, room.h * k, 10);
+      ctx.fill();
+      for (const r of parking.shelves) if (r.shelf) drawShelf(f, v.X(Math.max(0, r.x0)), v.Y(Math.min(room.h, r.y1)), (Math.min(room.w, r.x1) - Math.max(0, r.x0)) * k, (Math.min(room.h, r.y1) - r.y0) * k);
+      ctx.strokeStyle = parked ? c.good : c.ink3;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.roundRect(v.X(gap.x - gap.size / 2) + 5, v.Y(room.h) + 7, gap.size * k - 10, gap.deep * k - 12, 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (!parked) text('park here', v.X(gap.x), v.Y(room.h - gap.deep / 2), { align: 'center', base: 'middle', size: 15, weight: 650, color: c.ink3 });
+      ctx.strokeStyle = c.signal;
+      ctx.globalAlpha = 0.5;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([1, 7]);
+      ctx.beginPath();
+      for (const p of trail) ctx.lineTo(v.X(p.x), v.Y(p.y));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      const asked = Math.max(-0.4, Math.min(0.4, Math.sign(wish.turn) * 0.38));
+      drawBase(f, v, base, pose, { rolled, steer: base === 'car' ? (move.ahead ? steering(move) : asked) : 0, t });
+      if (bump > 0) {
+        ctx.strokeStyle = c.bad;
+        ctx.globalAlpha = bump;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(v.X(pose.x), v.Y(pose.y), 0.3 * k, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      const stuck = !parked && held.size > 0 && !going;
+      out('state', parked ? 'Parked!' : bump > 0.3 ? 'Touching' : stuck ? 'Not moving' : moves ? 'Driving' : 'Waiting', parked ? 'good' : bump > 0.3 || stuck ? 'bad' : '');
+      out('moves', String(moves));
+      out('time', `${time.toFixed(1)} s`);
+    },
+    {
+      animate: true,
+      setup: ({ root, used, redraw }) => {
+        restart();
+        held.clear();
+        last = 0;
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-go]')];
+        const allow = (base: Driven) => buttons.forEach((b) => (b.disabled = /^(left|right)$/.test(b.dataset.go!) && !sideways(base)));
+        allow('car');
+        const press = (go: string, on: boolean) => {
+          const b = buttons.find((x) => x.dataset.go === go);
+          if (!b || (on && b.disabled)) return;
+          if (on) held.add(go);
+          else held.delete(go);
+          b.toggleAttribute('data-on', on);
+          used();
+          redraw();
+        };
+        for (const b of buttons) {
+          const go = b.dataset.go!;
+          b.addEventListener('pointerdown', (e) => {
+            b.setPointerCapture(e.pointerId);
+            press(go, true);
+          });
+          for (const name of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'] as const) b.addEventListener(name, () => press(go, false));
+          b.addEventListener('contextmenu', (e) => e.preventDefault());
+          // Without a pointer: space and enter hold the button too.
+          b.addEventListener('keydown', (e) => (e.key === ' ' || e.key === 'Enter') && (e.preventDefault(), press(go, true)));
+          b.addEventListener('keyup', (e) => (e.key === ' ' || e.key === 'Enter') && press(go, false));
+        }
+        // The driving keys work while the mouse or the focus is on the figure.
+        let near = false;
+        root.addEventListener('mouseenter', () => (near = true));
+        root.addEventListener('mouseleave', () => (near = false));
+        const key = (e: KeyboardEvent, on: boolean) => {
+          const go = keys[e.key.toLowerCase()];
+          if (!root.isConnected || !go || e.ctrlKey || e.metaKey || e.altKey) return;
+          if (on && (!(near || root.contains(document.activeElement)) || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? ''))) return;
+          if (on) e.preventDefault();
+          press(go, on);
+        };
+        const off = new AbortController();
+        document.addEventListener('keydown', (e) => key(e, true), { signal: off.signal });
+        document.addEventListener('keyup', (e) => key(e, false), { signal: off.signal });
+        document.addEventListener('astro:before-swap', () => off.abort(), { once: true });
+        root.addEventListener('choice', (e) => {
+          allow((e as CustomEvent<{ value: Driven }>).detail.value);
+          restart();
+        });
+        root.querySelector('[data-again]')!.addEventListener('click', () => {
+          restart();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

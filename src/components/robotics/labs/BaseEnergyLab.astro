@@ -1,0 +1,65 @@
+---
+/** One battery for every base. How long does it last, and what does standing still cost? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="base-energy" title="The same battery for everyone" hint="Let the robots stand still more often. Who still gets hungry?" alt="Five robots of the same weight with one bar each. The bar shows for how many hours the same battery lasts." ratio={1.35} tall>
+  <Slider k="battery" label="The battery holds" min={20} max={150} value={50} step={5} unit=" Wh" />
+  <Slider k="moves" label="It is on the move" min={0} max={100} value={50} step={5} unit="% of the time" />
+  <Out slot="outs" k="wheels" label="On wheels" />
+  <Out slot="outs" k="drone" label="In the air" />
+</Lab>
+
+<script>
+  import { hours, type Eater } from '@/lib/robotics/bases';
+  import { drawSide, type SideKind } from '@/lib/robotics/bases-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const rows: { kind: Eater; look: SideKind; name: string; color: string }[] = [
+    { kind: 'wheels', look: 'thin', name: 'Wheels', color: '#3ddc97' },
+    { kind: 'mecanum', look: 'mecanum', name: 'Mecanum', color: '#3ddc97' },
+    { kind: 'tracks', look: 'tracks', name: 'Tracks', color: '#ffc94d' },
+    { kind: 'legs', look: 'legs', name: 'Legs', color: '#ff9f5a' },
+    { kind: 'drone', look: 'drone', name: 'Propellers', color: '#ff5a5f' },
+  ];
+  const say = (x: number) => (x < 1 ? `${Math.round(x * 60)} minutes` : `${x.toFixed(1)} hours`);
+
+  defineLab(
+    'base-energy',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const share = n.moves! / 100;
+      const all = rows.map((r) => hours(r.kind, n.battery!, share));
+      const most = Math.max(...all);
+      const left = Math.min(150, w * 0.27);
+      const right = w - 14;
+      const each = h / rows.length;
+      const size = Math.min(each * 0.95, left * 0.62);
+      // In a period of 6 seconds, everyone moves for the chosen part of it.
+      const moving = (t % 6) / 6 < share;
+      rows.forEach((r, i) => {
+        const y = each * (i + 0.5);
+        const floor = y + size * (r.look === 'drone' ? 0.3 : 0.34);
+        const air = r.look === 'drone' ? 5 + Math.sin(t * 3) * 2 : 0;
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(8, floor);
+        ctx.lineTo(left - 10, floor);
+        ctx.stroke();
+        drawSide(f, r.look, left / 2, floor - air, size, { rolled: moving ? t * 0.5 : 0, t, walking: moving, tilt: r.look === 'drone' && moving ? 0.14 : 0 });
+        const long = Math.max(4, ((right - left) * all[i]!) / most);
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.roundRect(left, y - 2, long, Math.min(24, each * 0.3), 5);
+        ctx.fill();
+        text(r.name, left, y - 11, { size: 16, weight: 700, color: c.ink });
+        text(say(all[i]!), right, y - 11, { size: 16, weight: 600, align: 'right', color: c.ink });
+      });
+      out('wheels', say(all[0]!), 'good');
+      out('drone', say(all[4]!), 'bad');
+    },
+    { animate: true, still: 1 },
+  );
+</script>

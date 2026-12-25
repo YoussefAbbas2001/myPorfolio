@@ -1,0 +1,102 @@
+---
+/** Turning on the spot: a wheel rolls along its own direction and is dragged over the rest. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="base-drag" title="What the wheels do when it turns" hint="Make the robot longer, and watch the red marks on the floor. Then make it wider." alt="A robot from above turns on the spot. At every wheel, a green arrow shows how it rolls and a red arrow how it is dragged sideways." ratio={1.35}>
+  <Seg k="kind" label="It stands on" value="four" options={[['four', 'Four fixed wheels'], ['two', 'Two wheels and a caster'], ['tracks', 'Tracks'], ['mecanum', 'Mecanum wheels']]} />
+  <Slider k="long" label="From front to back axle" min={14} max={50} value={24} step={1} unit=" cm" />
+  <Slider k="wide" label="From left to right wheel" min={16} max={50} value={26} step={1} unit=" cm" />
+  <Out slot="outs" k="rolled" label="In one turn, a wheel rolls" />
+  <Out slot="outs" k="dragged" label="and is dragged" />
+  <Out slot="outs" k="says" label="So" />
+</Lab>
+
+<style>
+  :global([data-lab='base-drag'] dl.lab__outs > div:last-child) {
+    grid-column: 1 / -1;
+    min-height: 4.4rem;
+  }
+  :global([data-lab='base-drag'] dl.lab__outs > div:last-child dd) {
+    font-size: 1.15rem;
+    font-stretch: 100%;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { fullTurn, type Turner } from '@/lib/robotics/bases';
+  import { baseColour, drawTop, wheelPlaces } from '@/lib/robotics/bases-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+
+  defineLab(
+    'base-drag',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const kind = s.kind as Turner;
+      const [long, wide] = [n.long! / 100, n.wide! / 100];
+      const a = t * 0.5;
+      const k = Math.min(w * 0.94, h * 0.94) / 0.86;
+      const [x, y] = [w / 2, h / 2];
+      // The body is a little wider than the middles of its wheels.
+      const width = wide + 0.056;
+      const places = kind === 'two' ? wheelPlaces('two', long, width) : wheelPlaces('four', long, width);
+      const at = (u: number, v: number, q: number): [number, number] => [x + (u * Math.cos(q) - -v * Math.sin(q)) * k, y + (u * Math.sin(q) + -v * Math.cos(q)) * k];
+      // Rubber on the floor.
+      const drags = kind === 'four' || kind === 'tracks';
+      if (drags) {
+        ctx.strokeStyle = baseColour.drags;
+        const spots: [number, number][] = kind === 'four' ? places : ([-1, -0.6, 0.6, 1] as const).flatMap((p) => [[(p * long) / 2, wide / 2], [(p * long) / 2, -wide / 2]] as [number, number][]);
+        for (const [u, v] of spots) {
+          const strong = (2 * Math.abs(u)) / 0.5;
+          ctx.globalAlpha = 0.12 + 0.3 * strong;
+          ctx.lineWidth = 0.05 * k * (kind === 'tracks' ? 0.6 : 1);
+          ctx.beginPath();
+          // The canvas turns clockwise and so does the robot: the mark is behind the wheel.
+          const now = Math.atan2(-v, u) - a;
+          ctx.arc(x, y, Math.hypot(u, v) * k, now, now + Math.min(1.5, Math.max(0.6, t * 0.5)));
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      const roll = (a * wide) / 2;
+      drawTop(f, kind, x, y, k, -a, { axles: long, width, rolled: [-roll, roll, -roll, roll] });
+      // Two arrows at each wheel: along its own direction, and across it.
+      const size = 1.05;
+      ctx.lineWidth = 5;
+      const spots: [number, number][] = kind === 'tracks' ? wheelPlaces('four', long, width) : places;
+      for (const [u, v] of spots) {
+        const [px, py] = at(u, v, -a);
+        // The speed of a point of a body that turns to the left is (-v, u).
+        const [rx, ry] = at(u - v * size, v, -a);
+        ctx.strokeStyle = baseColour.rolls;
+        arrow(ctx, px, py, rx, ry, 12);
+        if (!drags || Math.abs(u) < 0.01) continue;
+        const [dx, dy] = at(u, v + u * size, -a);
+        ctx.strokeStyle = baseColour.drags;
+        arrow(ctx, px, py, dx, dy, 12);
+      }
+      const size2 = w < 460 ? 13 : 15;
+      for (const [i, [name, color]] of ([['rolls', baseColour.rolls], ['is dragged', baseColour.drags]] as const).entries()) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(18, h - 38 + i * 21, 6, 0, Math.PI * 2);
+        ctx.fill();
+        text(name, 31, h - 37 + i * 21, { size: size2, color: c.ink, base: 'middle' });
+      }
+      const turn = fullTurn(kind, long, wide);
+      const [r, d] = [Math.round(turn.rolled * 100), Math.round(turn.dragged * 100)];
+      out('rolled', `${r} cm`);
+      out('dragged', `${d} cm`, d ? 'bad' : 'good');
+      out(
+        'says',
+        kind === 'two' ? 'Both wheels stand on the line through the middle, so nothing is dragged. The caster swings around.' : kind === 'mecanum' ? 'The small rollers turn, so nothing is dragged.' : d > r * 1.1 ? 'More dragging than rolling. It will jump, and lose its way.' : d > r * 0.6 ? 'It turns, but it eats current and tyres.' : 'Short and wide: it turns easily.',
+        kind === 'two' || kind === 'mecanum' ? 'good' : d > r * 1.1 ? 'bad' : d > r * 0.6 ? '' : 'good',
+      );
+    },
+    { animate: true, still: 1.2 },
+  );
+</script>

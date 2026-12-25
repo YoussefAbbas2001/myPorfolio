@@ -1,0 +1,191 @@
+---
+/** Four mecanum wheels: each one pushes at an angle, and the four pushes add up. The equations are in the kinematics topic. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const tries = [
+  { name: 'Ahead', w: '1 1 1 1' },
+  { name: 'Slide right', w: '1 -1 -1 1' },
+  { name: 'Slide left', w: '-1 1 1 -1' },
+  { name: 'Turn', w: '-1 1 -1 1' },
+  { name: 'At an angle', w: '1 0 0 1' },
+];
+---
+
+<Lab id="base-push" title="Four wheels that push at an angle" hint="Tap a wheel to change its direction: ahead, stop, back. Can you find the way to the side?" alt="A mecanum robot from above. A blue arrow at each wheel shows which way that wheel pushes the robot. The floor moves under it." ratio={1.35}>
+  <div class="tries" role="group" aria-label="Try one of these">
+    {tries.map((x) => <button type="button" data-wheels={x.w}>{x.name}</button>)}
+  </div>
+  <div class="ws" role="group" aria-label="Each wheel on its own">
+    {['Front left', 'Front right', 'Back left', 'Back right'].map((name, i) => <button type="button" data-wheel={i}><span>{name}</span> <b data-out={`w${i}`}>ahead</b></button>)}
+  </div>
+  <Out slot="outs" k="does" label="The robot" />
+</Lab>
+
+<style>
+  .tries,
+  .ws {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .ws {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  button {
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ws button {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.6rem;
+    border: 1.5px solid var(--r-line);
+    background: transparent;
+    color: var(--r-ink-2);
+  }
+  .ws b {
+    color: var(--r-ink);
+  }
+  button:hover {
+    color: var(--r-signal);
+  }
+  :global([data-lab='base-push'] dd) {
+    min-height: 2.8em;
+    font-size: 1.3rem;
+    line-height: 1.3;
+  }
+  :global([data-lab='base-push'] canvas) {
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { axles, body, inWords, pushes, together } from '@/lib/robotics/bases';
+  import { baseColour, drawTop, wheelPlaces } from '@/lib/robotics/bases-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+
+  type Wheels = [number, number, number, number];
+  let wheels: Wheels = [1, 1, 1, 1];
+  const rolled: Wheels = [0, 0, 0, 0];
+  const floor = { x: 0, y: 0, a: 0 };
+  let last = 0;
+  /** Middle of each wheel on the canvas, to find the one under a finger. */
+  let spots: [number, number][] = [];
+
+  defineLab(
+    'base-push',
+    (f) => {
+      const { ctx, w, h, t, c, out, text } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const move = together(wheels);
+      wheels.forEach((q, i) => (rolled[i]! += q * 0.3 * dt));
+      const k = Math.min(w / 0.95, h / 0.72);
+      const [x, y] = [w / 2, h / 2];
+      // The robot stays in the picture and looks up. The floor moves the other way.
+      const [ahead, left, turn] = [move.ahead * 0.3 * dt, move.left * 0.3 * dt, move.turn * 0.9 * dt];
+      floor.a -= turn;
+      const [cs, sn] = [Math.cos(-turn), Math.sin(-turn)];
+      const [px, py] = [floor.x + left, floor.y - ahead];
+      [floor.x, floor.y] = [px * cs + py * sn, -px * sn + py * cs];
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, h);
+      ctx.clip();
+      ctx.translate(x, y);
+      ctx.scale(k, k);
+      ctx.translate(floor.x, -floor.y);
+      ctx.rotate(-floor.a * -1);
+      ctx.fillStyle = c.surface;
+      const tile = 0.12;
+      // The pattern repeats, so only the tiles near the robot are drawn.
+      const [mx, my] = [-(floor.x * Math.cos(floor.a) - floor.y * Math.sin(floor.a)), floor.x * Math.sin(floor.a) + floor.y * Math.cos(floor.a)];
+      const [ci, cj] = [Math.round(mx / tile), Math.round(my / tile)];
+      for (let i = ci - 8; i <= ci + 8; i++) for (let j = cj - 8; j <= cj + 8; j++) if ((i + j) % 2 === 0) ctx.fillRect(i * tile, j * tile, tile, tile);
+      ctx.restore();
+
+      drawTop(f, 'mecanum', x, y, k, -Math.PI / 2, { rolled });
+      spots = wheelPlaces('mecanum', axles, body.width).map(([u, v]) => [x - v * k, y - u * k]);
+      const reach = 0.1 * k;
+      ctx.lineCap = 'round';
+      spots.forEach(([sx, sy], i) => {
+        const q = wheels[i]!;
+        const side = i % 2 ? 1 : -1;
+        const ox = sx + side * 0.09 * k;
+        if (!q) {
+          ctx.fillStyle = c.ink3;
+          ctx.beginPath();
+          ctx.arc(ox, sy, 5, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+        const [a, l] = pushes[i]!;
+        const [dx, dy] = [-l * q * Math.SQRT1_2 * reach, -a * q * Math.SQRT1_2 * reach];
+        ctx.strokeStyle = baseColour.push;
+        ctx.lineWidth = 7;
+        arrow(ctx, ox - dx / 2, sy - dy / 2, ox + dx / 2, sy + dy / 2, 16);
+      });
+      // What is left when the four are added.
+      const [ex, ey] = [-move.left * 0.2 * k, -move.ahead * 0.2 * k];
+      if (Math.hypot(ex, ey) > 4) {
+        for (const [color, width] of [[c.bg, 17], [c.good, 10]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          arrow(ctx, x, y, x + ex, y + ey, 24);
+        }
+      } else if (Math.abs(move.turn) > 0.01) {
+        const s = move.turn > 0 ? -1 : 1;
+        for (const [color, width] of [[c.bg, 17], [c.good, 10]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          ctx.arc(x, y, 0.075 * k, -Math.PI / 2 - s * 1.9, -Math.PI / 2 + s * 1.9, s < 0);
+          ctx.stroke();
+          const q = -Math.PI / 2 + s * 1.9;
+          const [tx, ty] = [x + Math.cos(q) * 0.075 * k, y + Math.sin(q) * 0.075 * k];
+          arrow(ctx, tx, ty, tx + Math.cos(q + (s * Math.PI) / 2) * 6, ty + Math.sin(q + (s * Math.PI) / 2) * 6, 20);
+        }
+      }
+      text('front', x, y - (axles / 2 + 0.125) * k, { align: 'center', size: 14, color: c.ink2, weight: 600 });
+      wheels.forEach((q, i) => out(`w${i}`, q > 0 ? 'ahead' : q < 0 ? 'back' : 'stop'));
+      const words = inWords(move);
+      out('does', words, words === 'Stands still' ? 'bad' : '');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: ({ root, canvas, redraw, used }) => {
+        wheels = [1, 1, 1, 1];
+        Object.assign(floor, { x: 0, y: 0, a: 0 });
+        last = 0;
+        const change = (i: number) => {
+          wheels[i] = wheels[i] === 1 ? 0 : wheels[i] === 0 ? -1 : 1;
+          used();
+          redraw();
+        };
+        root.querySelectorAll<HTMLButtonElement>('[data-wheel]').forEach((b) => b.addEventListener('click', () => change(Number(b.dataset.wheel))));
+        root.querySelectorAll<HTMLButtonElement>('[data-wheels]').forEach((b) =>
+          b.addEventListener('click', () => {
+            wheels = b.dataset.wheels!.split(' ').map(Number) as Wheels;
+            used();
+            redraw();
+          }),
+        );
+        canvas.addEventListener('click', (e) => {
+          const box = canvas.getBoundingClientRect();
+          const far = spots.map(([x, y]) => Math.hypot(e.clientX - box.left - x, e.clientY - box.top - y));
+          const i = far.indexOf(Math.min(...far));
+          if (far[i]! < box.width * 0.14) change(i);
+        });
+      },
+    },
+  );
+</script>
