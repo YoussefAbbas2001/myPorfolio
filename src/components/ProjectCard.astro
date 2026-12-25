@@ -12,7 +12,7 @@ const { project } = Astro.props;
 const { title, summary, category, stack, period, type, video, links } = project.data;
 ---
 
-<article class="card card-hover group relative flex h-full flex-col overflow-hidden" data-category={category}>
+<article data-orgs="off" class="card card-hover group relative flex h-full flex-col overflow-hidden" data-category={category}>
   <ProjectCover project={project} class="border-b border-zinc-200/80 dark:border-zinc-800/80" />
   <div class="flex flex-1 flex-col p-6">
   <div class="mb-3 flex items-center justify-between gap-3 text-xs text-zinc-500">

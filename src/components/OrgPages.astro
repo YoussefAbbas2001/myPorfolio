@@ -1,0 +1,32 @@
+---
+/** The official pages of an organization, as a small row of links. Shows nothing for one that isn't in organizations.json. */
+import Icon from './Icon.astro';
+import type { IconName } from '@/config/icon-set';
+import { organization } from '@/data/organizations';
+import { orgPages, type OrgPage } from '@/lib/content/org-links';
+
+interface Props {
+  name: string;
+}
+const org = organization(Astro.props.name);
+const shown: Record<OrgPage, { label: string; icon: IconName }> = {
+  website: { label: 'Website', icon: 'globe' },
+  linkedin: { label: 'LinkedIn', icon: 'linkedin' },
+  facebook: { label: 'Facebook', icon: 'users' },
+  youtube: { label: 'YouTube', icon: 'play' },
+  instagram: { label: 'Instagram', icon: 'camera' },
+};
+const links = org ? orgPages.flatMap((page) => (org[page] ? [{ ...shown[page], href: org[page] }] : [])) : [];
+---
+
+{
+  links.length > 0 && (
+    <p class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+      {links.map((l) => (
+        <a href={l.href} target="_blank" rel="noopener" aria-label={`${Astro.props.name}: ${l.label}`} class="inline-flex items-center gap-1.5 font-medium text-zinc-700 transition hover:text-accent-600 dark:text-zinc-300 dark:hover:text-accent-400">
+          <Icon name={l.icon} size={15} /> {l.label}
+        </a>
+      ))}
+    </p>
+  )
+}

@@ -24,8 +24,8 @@ export interface PersonInput {
   sameAs: string[];
   /** "City, Country" */
   location: string;
-  worksFor?: string;
-  alumniOf?: string;
+  worksFor?: { name: string; url?: string };
+  alumniOf?: { name: string; url?: string };
   knowsAbout: string[];
 }
 
@@ -42,8 +42,8 @@ export function personSchema(p: PersonInput): Node {
     image: p.image,
     sameAs: p.sameAs.filter(Boolean),
     address: { '@type': 'PostalAddress', addressLocality: city, ...(country && { addressCountry: country }) },
-    ...(p.worksFor && { worksFor: { '@type': 'Organization', name: p.worksFor } }),
-    ...(p.alumniOf && { alumniOf: { '@type': 'CollegeOrUniversity', name: p.alumniOf } }),
+    ...(p.worksFor && { worksFor: { '@type': 'Organization', ...p.worksFor } }),
+    ...(p.alumniOf && { alumniOf: { '@type': 'CollegeOrUniversity', ...p.alumniOf } }),
     ...(p.knowsAbout.length > 0 && { knowsAbout: p.knowsAbout }),
   };
 }

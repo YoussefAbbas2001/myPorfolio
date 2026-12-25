@@ -55,7 +55,7 @@ const meta = [
               <div class="flex items-center gap-1.5">
                 <Icon name={m.icon} size={16} class="text-accent-600 dark:text-accent-400" />
                 <dt class="text-zinc-500">{m.label}</dt>
-                <dd class="font-medium text-zinc-900 dark:text-zinc-100">{m.value}</dd>
+                <dd class="font-medium text-zinc-900 dark:text-zinc-100" data-orgs="each">{m.value}</dd>
               </div>
             ))
           }
@@ -94,7 +94,7 @@ const meta = [
               {highlights.map((h) => (
                 <li class="flex gap-2.5 leading-relaxed text-zinc-700 dark:text-zinc-300">
                   <Icon name="check" size={18} class="mt-1 shrink-0 text-accent-500" />
-                  {h}
+                  <span>{h}</span>
                 </li>
               ))}
             </ul>
@@ -103,7 +103,7 @@ const meta = [
       }
       {
         stack.length > 0 && (
-          <section class="mt-8 flex flex-wrap justify-center gap-1.5" aria-label="Tech stack">
+          <section class="mt-8 flex flex-wrap justify-center gap-1.5" aria-label="Tech stack" data-orgs="off">
             <Icon name="layers" size={18} class="mr-1 self-center text-zinc-400" />
             {stack.map((s) => (
               <span class="chip">{s}</span>

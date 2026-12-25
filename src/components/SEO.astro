@@ -1,6 +1,7 @@
 ---
 import { site } from '@/config/site';
 import { education, experience } from '@/data/experience';
+import { organization } from '@/data/organizations';
 import { pageTitle } from '@/data/pages';
 import { skills } from '@/data/skills';
 import { articleSchema, breadcrumbSchema, graph, personSchema, profilePageSchema, webSiteSchema } from '@/lib/seo/schema';
@@ -44,6 +45,10 @@ const imageUrl = new URL(imageSrc(image), Astro.site);
 
 const abs = (path: string) => new URL(url(path), Astro.site).href;
 const home = abs('/');
+const named = (name: string) => {
+  const website = organization(name)?.website;
+  return { name, ...(website && { url: website }) };
+};
 const job = experience.find((e) => e.end === 'Present');
 
 // "/projects/foo/" → Home › Projects › Foo. Only for sections listed in pages.json.
@@ -70,8 +75,8 @@ const jsonLd = graph([
     image: abs(site.avatar),
     sameAs: Object.values(site.socials),
     location: site.location,
-    worksFor: job?.org,
-    alumniOf: education.school,
+    worksFor: job && named(job.org),
+    alumniOf: named(education.school),
     knowsAbout: skills.flatMap((g) => g.items.slice(0, 5)),
   }),
   type === 'profile' && profilePageSchema({ home, url: canonical.href, name: fullTitle, lang: locale.split('_')[0]! }),

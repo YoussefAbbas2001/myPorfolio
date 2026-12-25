@@ -51,7 +51,7 @@ const { community, training } = guide;
       </div>
       {topic && <span class="bar__progress" data-progress aria-hidden="true"></span>}
     </header>
-    <main id="main"><slot /></main>
+    <main id="main" data-orgs="once"><slot /></main>
     <footer class="foot r-wrap">
       {
         community.link && (
@@ -62,7 +62,7 @@ const { community, training } = guide;
         )
       }
       {thanks && <a class="foot__logo" href={training.link} target="_blank" rel="noopener"><img src={url(training.logo)} alt={`${training.name} on YouTube`} width="113" height="45" loading="lazy" /></a>}
-      {thanks && <p>{training.thanks}</p>}
+      {thanks && <p data-orgs="once">{training.thanks}</p>}
       <p>Created by <a href={url('/about')}>{site.name}</a>, using <a href={guide.assistant.link}>{guide.assistant.name}</a>.</p>
     </footer>
     <AdminBar edit={edit} />

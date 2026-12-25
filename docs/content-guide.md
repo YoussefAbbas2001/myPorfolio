@@ -308,12 +308,29 @@ Write the text around them so that it also reads well without them.
 - `correct` counts from 1, and the site shuffles the answers. Avoid "all of the above".
 - Run code before you publish it, and check prices, models and library versions when you update a topic.
 
+## Links to organizations
+
+Every company, university, team, competition and publisher named on the site links to its official page. The links live in one file,
+`src/data/organizations.json` (or /admin → Organizations), and the build adds them to the text on its own. Write the name as usual, in any page or language.
+
+```json
+{ "id": "acme-saico", "names": ["ACME Saico"], "website": "https://acmesaico.com", "linkedin": "https://…" }
+```
+
+- A name links to the `website`, or else to the first of `linkedin`, `facebook`, `youtube` and `instagram`. The Experience list shows all of them.
+- In running text only the first mention is linked. Headings, buttons, code and cards that are one big link are left alone.
+- `"fieldsOnly": true` is for names that are also ordinary words, such as Penguin: they link as a publisher or issuer, not inside sentences.
+- **When you mention a new organization, add it to the file.** A test fails if an employer, school, certificate issuer, course provider or book
+  publisher isn't there. If it has no page of its own, list it under `withoutPage`.
+- Use the official page, and open it once to check that it's the right one.
+
 ## Everything else
 
 | I want to… | Edit |
 | --- | --- |
 | Change name, bio, email, socials, CV, photo | `src/data/profile.json` |
 | Update experience, education, home page numbers | `src/data/experience.json` (logos go in `public/logos/`) |
+| Add or change the link of a company, university, team or publisher | `src/data/organizations.json`, see [below](#links-to-organizations) |
 | Update skills | `src/data/skills.json` |
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |

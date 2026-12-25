@@ -22,13 +22,13 @@ const links = [
 ].filter((l): l is { label: string; href: string; icon: string } => !!l);
 ---
 
-<article id={publication.id} class="card scroll-mt-24 p-6 text-center sm:p-8">
+<article data-orgs="once" id={publication.id} class="card scroll-mt-24 p-6 text-center sm:p-8">
   <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs">
     <span class="inline-flex items-center gap-1.5 rounded-full bg-accent-50 px-2.5 py-1 font-medium text-accent-700 dark:bg-accent-500/15 dark:text-accent-400">
       <Icon name={statusIcons[d.status]} size={13} />
       {publicationStatuses[d.status]}
     </span>
-    <span class="text-zinc-500">{[bookTopics[d.topic], d.venue, d.published && formatPartialDate(d.published)].filter(Boolean).join(' · ')}</span>
+    <span class="text-zinc-500" data-orgs="each">{[bookTopics[d.topic], d.venue, d.published && formatPartialDate(d.published)].filter(Boolean).join(' · ')}</span>
   </div>
   <h2 class="mt-4 text-xl leading-snug font-semibold tracking-tight sm:text-2xl">{d.title}</h2>
   {
@@ -43,7 +43,7 @@ const links = [
       </p>
     )
   }
-  {d.affiliation && <p class="mt-2 flex items-center justify-center gap-1.5 text-sm text-zinc-500"><Icon name="building" size={15} /> {d.affiliation}</p>}
+  {d.affiliation && <p class="mt-2 flex items-center justify-center gap-1.5 text-sm text-zinc-500"><Icon name="building" size={15} /> <span data-orgs="each">{d.affiliation}</span></p>}
   <p class="mt-4 leading-relaxed text-zinc-600 dark:text-zinc-400">{d.brief}</p>
   {d.tags.length > 0 && <div class="mt-5 flex flex-wrap justify-center gap-1.5">{d.tags.map((t) => <span class="chip">{t}</span>)}</div>}
   {

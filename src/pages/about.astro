@@ -76,7 +76,7 @@ const mainProjects = (await getProjects()).filter((p) => p.data.main);
       <OrgLogo name={education.school} logo={education.logo} size="sm" />
       <div class="min-w-0 flex-1">
         <p class="font-semibold text-zinc-900 dark:text-zinc-100">{education.degree}</p>
-        <p class="text-sm text-zinc-500">{education.school} · {education.detail}</p>
+        <p class="text-sm text-zinc-500" data-orgs="each">{education.school} · {education.detail}</p>
       </div>
       <p class="flex items-center gap-1.5 text-sm text-zinc-500"><Icon name="calendar" size={15} /> {education.year}</p>
     </div>
@@ -95,7 +95,7 @@ const mainProjects = (await getProjects()).filter((p) => p.data.main);
               </span>
             )}
             <h3 class="font-semibold">{g.title}</h3>
-            <p class="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-400">{g.items.join(' · ')}</p>
+            <p class="mt-2 leading-relaxed text-zinc-600 dark:text-zinc-400" data-orgs="off">{g.items.join(' · ')}</p>
           </div>
         ))
       }
