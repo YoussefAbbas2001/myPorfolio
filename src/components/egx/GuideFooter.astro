@@ -1,6 +1,7 @@
 ---
 import GIcon from './GIcon.astro';
 import GuideLogo from './GuideLogo.astro';
+import Signature from '@/components/Signature.astro';
 import { site } from '@/config/site';
 import { url } from '@/utils';
 import { guidePath, type Lang } from '@/i18n/egx';
@@ -24,11 +25,11 @@ const year = new Date().getFullYear();
       <p><strong>{t.notAdviceTitle}.</strong> {t.notAdviceText}</p>
       <p>{t.writtenBy}</p>
       <p class="g-footer__links">
-        <a href={url('/')}><GIcon name="home" size={16} /> {t.backToPortfolio}</a>
         <a href={`mailto:${site.email}?subject=${encodeURIComponent(t.guideName)}`}><GIcon name="mail" size={16} /> {t.feedback}</a>
         <span class="g-num">© {year}</span>
       </p>
     </div>
+    <Signature invite={t.seeOtherWork} />
   </div>
 </footer>
 
@@ -38,6 +39,9 @@ const year = new Date().getFullYear();
     border-top: 1px solid var(--g-outline);
     background: var(--g-surface-1);
     color: var(--g-text-2);
+    --sign-ink: var(--g-text);
+    --sign-soft: var(--g-text-2);
+    --sign-accent: var(--g-primary);
     font-size: 0.9rem;
     line-height: 1.65;
   }

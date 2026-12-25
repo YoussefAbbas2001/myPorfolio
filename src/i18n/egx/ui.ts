@@ -6,7 +6,7 @@ import type { Lang } from './index';
  * The course's own words (its name, hub text, part titles) are in src/data/egx-course.json, editable in /admin.
  */
 const en = {
-  backToPortfolio: 'Back to Youssef’s portfolio',
+  seeOtherWork: 'See my other work',
   switchTo: 'اقرأ بالعربية',
   switchToShort: 'عربي',
   languageLabel: 'Language',
@@ -60,7 +60,7 @@ const en = {
 export type UIStrings = { [K in keyof typeof en]: string };
 
 const ar: UIStrings = {
-  backToPortfolio: 'ارجع لصفحة يوسف',
+  seeOtherWork: 'شوف باقي شغلي',
   switchTo: 'Read in English',
   switchToShort: 'EN',
   languageLabel: 'اللغة',
