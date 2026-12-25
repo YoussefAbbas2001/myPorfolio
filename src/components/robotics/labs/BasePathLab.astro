@@ -1,0 +1,156 @@
+---
+/** The same path with every base: a square, a gap in a shelf, and a statue to look at. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="base-path" title="Same path, different base" hint="Choose a path, then change what is under the robot. Everything else stays the same." alt="A robot from above drives the chosen path on a metre grid. The floor that its body covers is coloured." ratio={1.35}>
+  <Seg k="path" label="The path" value="square" options={[['square', 'A square'], ['gap', 'Into the gap'], ['statue', 'Around the statue']]} />
+  <Seg k="base" label="It moves on" value="two" options={[['two', 'Two wheels'], ['car', 'Car steering'], ['four', 'Four fixed wheels'], ['tracks', 'Tracks'], ['mecanum', 'Mecanum wheels'], ['legs', 'Legs']]} />
+  <Out slot="outs" k="time" label="Time" />
+  <Out slot="outs" k="turned" label="Turned, all together" />
+  <Out slot="outs" k="dragged" label="Each wheel dragged" />
+  <Out slot="outs" k="special" label="On this path" />
+</Lab>
+
+<style>
+  :global([data-lab='base-path'] dl.lab__outs) {
+    grid-template-columns: 1fr 1fr;
+  }
+  :global([data-lab='base-path'] dl.lab__outs > div:last-child) {
+    grid-column: 1 / -1;
+    min-height: 4.2rem;
+  }
+  :global([data-lab='base-path'] dl.lab__outs > div:last-child dd) {
+    font-size: 1.15rem;
+    font-stretch: 100%;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { route, shelfLine, sideways, trip, type Driven, type PathKey, type Trip } from '@/lib/robotics/bases';
+  import { drawBase, drawShelf, drawSwept } from '@/lib/robotics/bases-scene';
+  import { defineLab, ruler } from '@/lib/robotics/lab';
+  import type { View } from '@/lib/robotics/rover-scene';
+
+  /** The part of the floor that each path needs. */
+  const seen: Record<PathKey, { x0: number; y0: number; x1: number; y1: number }> = {
+    square: { x0: -1.4, y0: -0.4, x1: 1.4, y1: 2.4 },
+    gap: { x0: -0.85, y0: -0.45, x1: 1.55, y1: 1.1 },
+    statue: { x0: -1.3, y0: -0.4, x1: 1.3, y1: 2 },
+  };
+  const trips = new Map<string, Trip>();
+  const tripOf = (b: Driven, p: PathKey) => {
+    const key = `${b} ${p}`;
+    if (!trips.has(key)) trips.set(key, trip(b, p));
+    return trips.get(key)!;
+  };
+  let [shown, since] = ['', 0];
+
+  defineLab(
+    'base-path',
+    (f) => {
+      const { ctx, w, h, s, t, c, out, text } = f;
+      const [base, path] = [s.base as Driven, s.path as PathKey];
+      const run = tripOf(base, path);
+      if (shown !== `${base} ${path}`) [shown, since] = [`${base} ${path}`, t];
+      // At rest (reduced motion) the whole trip is shown, with the robot half way.
+      const calm = t === 1e4;
+      const clock = calm ? run.seconds * 0.55 : (t - since) % (run.seconds + 1.6);
+      const at = Math.min(run.poses.length - 1, Math.floor(clock / run.dt));
+      const pose = run.poses[at]!;
+
+      const view = seen[path];
+      const k = Math.min((w - 16) / (view.x1 - view.x0), (h - 16) / (view.y1 - view.y0));
+      const [left, bottom] = [w / 2 - ((view.x0 + view.x1) / 2) * k, h / 2 + ((view.y0 + view.y1) / 2) * k];
+      const v: View = { X: (x) => left + x * k, Y: (y) => bottom - y * k, k };
+      // Half a metre between two lines.
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = Math.ceil(-left / k / 0.5) * 0.5; v.X(x) < w; x += 0.5) {
+        ctx.moveTo(v.X(x), 0);
+        ctx.lineTo(v.X(x), h);
+      }
+      for (let y = Math.ceil((bottom - h) / k / 0.5) * 0.5; v.Y(y) > 0; y += 0.5) {
+        ctx.moveTo(0, v.Y(y));
+        ctx.lineTo(w, v.Y(y));
+      }
+      ctx.stroke();
+
+      drawSwept(f, v, calm ? run.poses : run.poses.slice(0, at + 1), c.signal);
+      if (path === 'square') {
+        const half = route.side / 2;
+        ctx.strokeStyle = c.ink3;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 7]);
+        ctx.strokeRect(v.X(-half), v.Y(route.side), route.side * k, route.side * k);
+        ctx.setLineDash([]);
+        for (const [x, y] of [[half, 0], [half, route.side], [-half, route.side], [-half, 0]] as const) {
+          ctx.fillStyle = run.missed < 0.05 ? c.good : c.bad;
+          ctx.beginPath();
+          ctx.arc(v.X(x), v.Y(y), 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (path === 'gap') {
+        // The shelves stand as close as this base allows.
+        const xs = run.gap / 2;
+        // A car's gap isn't in the middle of its last place.
+        const [from, to] = base === 'car' ? [-0.2 - 0.02, run.gap - 0.2] : [-xs, xs];
+        const y = v.Y(shelfLine);
+        const deep = y - Math.max(6, v.Y(shelfLine + 0.42));
+        drawShelf(f, 4, y - deep, v.X(from) - 4, deep);
+        drawShelf(f, v.X(to), y - deep, w - 4 - v.X(to), deep);
+        ctx.strokeStyle = c.ink;
+        ctx.lineWidth = 2;
+        const line = y - deep - 12;
+        ruler(ctx, v.X(from) + 1, line, v.X(to) - 1, line);
+        text(`${Math.round(run.gap * 100)} cm`, v.X((from + to) / 2), line - 11, { align: 'center', size: 16, weight: 700, color: c.ink });
+      } else {
+        const [x, y] = [v.X(0), v.Y(route.orbit)];
+        const r = 0.2 * k;
+        // What its eye can see.
+        ctx.save();
+        ctx.translate(v.X(pose.x), v.Y(pose.y));
+        ctx.rotate(-pose.a);
+        ctx.fillStyle = '#5db2f7';
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.moveTo(0.14 * k, 0);
+        ctx.lineTo(0.75 * k, -0.24 * k);
+        ctx.lineTo(0.75 * k, 0.24 * k);
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = c.ink3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = c.measure;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const q = (i / 10) * Math.PI * 2 - Math.PI / 2;
+          ctx.lineTo(x + Math.cos(q) * r * (i % 2 ? 0.3 : 0.72), y + Math.sin(q) * r * (i % 2 ? 0.3 : 0.72));
+        }
+        ctx.fill();
+      }
+      drawBase(f, v, base, pose, { rolled: run.rolled[at], steer: run.steer[Math.max(1, at)], t: clock, walking: clock < run.seconds });
+
+      out('time', `${run.seconds.toFixed(1)} s`);
+      out('turned', `${Math.round(run.turned)}°`);
+      out('dragged', base === 'legs' ? 'no wheels' : run.dragged < 0.005 ? '0 cm' : `${Math.round(run.dragged * 100)} cm`, run.dragged > 0.005 ? 'bad' : '');
+      const cm = Math.round((path === 'square' ? run.missed : run.gap) * 100);
+      if (path === 'square') out('special', run.missed > 0.05 ? `It cuts every corner by ${cm} cm` : 'It touches all four corners', run.missed > 0.05 ? 'bad' : 'good');
+      else if (path === 'gap') out('special', `It needs a gap of ${cm} cm. The robot itself is 40 cm long`, cm <= 41 ? 'good' : cm > 60 ? 'bad' : '');
+      else out('special', sideways(base) ? 'It looks at the statue all the way' : 'It looks along its path, and never at the statue', sideways(base) ? 'good' : 'bad');
+    },
+    {
+      animate: true,
+      still: 1e4,
+      setup: () => {
+        [shown, since] = ['', 0];
+      },
+    },
+  );
+</script>

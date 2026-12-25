@@ -1,0 +1,185 @@
+---
+/** Write a few lines, and the robot drives them. The same lines run in real Python with the script on the page. */
+import Icon from '@/components/Icon.astro';
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const square = `for side in range(4):
+    wheels(20, 20, 4)
+    wheels(-12, 12, 2)`;
+const tries = [
+  { name: 'The square', code: square },
+  { name: 'A circle', code: 'wheels(15, 25, 18.85)' },
+  { name: 'Into the gap', code: 'wheels(12, -12, 2)\nwheels(20, 20, 3)\nwheels(-12, 12, 2)' },
+  { name: 'A flower', code: 'for leaf in range(6):\n    wheels(10, 30, 9.4)\n    wheels(10, -10, 1.55)' },
+];
+---
+
+<Lab id="base-code" title="Your turn: program two wheels" hint="Press Run. The square doesn't close. Change one number in the last line, and close it." alt="A robot from above drives the program and draws its path on the floor." ratio={1.35}>
+  <label class="code">
+    <span>wheels(left, right, seconds), in centimetres a second</span>
+    <textarea data-code rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">{square}</textarea>
+  </label>
+  <div class="row">
+    <button type="button" class="run" data-run><Icon name="play" size={18} /> Run</button>
+    {tries.map((x) => <button type="button" data-program={x.code}>{x.name}</button>)}
+  </div>
+  <Out slot="outs" k="line" label="Now" />
+  <Out slot="outs" k="miss" label="From its start" />
+</Lab>
+
+<style>
+  .code span {
+    display: block;
+    margin-bottom: 0.4rem;
+    color: var(--r-ink-2);
+  }
+  textarea {
+    display: block;
+    width: 100%;
+    padding: 0.8rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.7rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+    font-size: 1rem;
+    line-height: 1.6;
+    resize: vertical;
+  }
+  textarea:focus-visible {
+    outline: 3px solid color-mix(in oklab, var(--r-signal-fill) 60%, transparent);
+    outline-offset: 1px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .run {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--r-signal-fill);
+    color: #10202f;
+  }
+  :global([data-lab='base-code'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+  }
+  :global([data-lab='base-code'] dd) {
+    font-size: 1.15rem;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { follow, read, type Pose } from '@/lib/robotics/bases';
+  import { drawBase } from '@/lib/robotics/bases-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import type { View } from '@/lib/robotics/rover-scene';
+
+  let program = '';
+  let trip: (Pose & { line: number })[] = [];
+  let problem = '';
+  let since: number | undefined;
+  let now = 0;
+  const load = (code: string) => {
+    program = code;
+    const { orders, error } = read(code);
+    problem = error ?? '';
+    trip = error ? [] : follow(orders);
+    since = undefined;
+  };
+
+  defineLab(
+    'base-code',
+    (f) => {
+      const { ctx, w, h, t, c, out } = f;
+      now = t;
+      since ??= t;
+      // Three times as fast as the real robot, or the whole trip at once when motion is reduced.
+      const calm = t === 1e4;
+      const at = Math.min(trip.length - 1, calm ? Infinity : Math.floor(((t - since) * 3) / 0.05));
+      // The camera fits the whole trip, in centimetres.
+      const xs = trip.map((p) => p.x);
+      const ys = trip.map((p) => p.y);
+      const [x0, x1, y0, y1] = trip.length ? [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] : [0, 0, 0, 0];
+      const k = Math.min(w / Math.max(150, x1 - x0 + 70), h / Math.max(110, y1 - y0 + 70));
+      const [ox, oy] = [w / 2 - ((x0 + x1) / 2) * k, h / 2 + ((y0 + y1) / 2) * k];
+      const v: View = { X: (x) => ox + x * 100 * k, Y: (y) => oy - y * 100 * k, k: 100 * k };
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const line = 0.5;
+      for (let x = Math.ceil(-ox / v.k / line) * line; v.X(x) < w; x += line) {
+        ctx.moveTo(v.X(x), 0);
+        ctx.lineTo(v.X(x), h);
+      }
+      for (let y = Math.ceil((oy - h) / v.k / line) * line; v.Y(y) > 0; y += line) {
+        ctx.moveTo(0, v.Y(y));
+        ctx.lineTo(w, v.Y(y));
+      }
+      ctx.stroke();
+      if (!trip.length) {
+        out('line', problem, 'bad');
+        out('miss', '–');
+        drawBase(f, v, 'two', { x: 0, y: 0, a: 0 });
+        return;
+      }
+      ctx.strokeStyle = c.measure;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(v.X(0), v.Y(0), 9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = 0; i <= at; i++) ctx.lineTo(v.X(trip[i]!.x / 100), v.Y(trip[i]!.y / 100));
+      ctx.stroke();
+      const p = trip[Math.max(0, at)]!;
+      const roll = (t - since) * 0.4;
+      drawBase(f, v, 'two', { x: p.x / 100, y: p.y / 100, a: p.a }, { rolled: at < trip.length - 1 ? [roll, roll] : [0, 0] });
+      const end = trip.at(-1)!;
+      const miss = Math.hypot(end.x, end.y);
+      const done = at >= trip.length - 1;
+      out('line', done ? 'Finished' : `Line ${p.line}: ${program.split('\n')[p.line - 1]?.trim() ?? ''}`, done ? 'good' : '');
+      out('miss', done ? (miss < 1 ? 'It is back where it began' : `It stops ${miss < 10 ? miss.toFixed(1) : Math.round(miss)} cm away`) : `${Math.round(Math.hypot(p.x, p.y))} cm`, done && miss < 1 ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 1e4,
+      setup: ({ root, redraw, used }) => {
+        const area = root.querySelector<HTMLTextAreaElement>('[data-code]')!;
+        const run = () => {
+          load(area.value);
+          since = now;
+          used();
+          redraw();
+        };
+        load(area.value);
+        root.querySelector('[data-run]')!.addEventListener('click', run);
+        area.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            run();
+          }
+        });
+        root.querySelectorAll<HTMLButtonElement>('[data-program]').forEach((b) =>
+          b.addEventListener('click', () => {
+            area.value = b.dataset.program!;
+            run();
+          }),
+        );
+      },
+    },
+  );
+</script>

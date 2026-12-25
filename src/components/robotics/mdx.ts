@@ -126,6 +126,16 @@ import WheelOdomLab from './labs/WheelOdomLab.astro';
 import WheelDoctorLab from './labs/WheelDoctorLab.astro';
 import HandLab from './labs/HandLab.astro';
 import RaceLab from './labs/RaceLab.astro';
+import BaseParkLab from './labs/BaseParkLab.astro';
+import BasePathLab from './labs/BasePathLab.astro';
+import BaseDragLab from './labs/BaseDragLab.astro';
+import BasePushLab from './labs/BasePushLab.astro';
+import BaseSinkLab from './labs/BaseSinkLab.astro';
+import BaseStepLab from './labs/BaseStepLab.astro';
+import BaseEnergyLab from './labs/BaseEnergyLab.astro';
+import BaseThrustLab from './labs/BaseThrustLab.astro';
+import BasePickLab from './labs/BasePickLab.astro';
+import BaseCodeLab from './labs/BaseCodeLab.astro';
 
 export const topicComponents = {
   Photo,
@@ -252,4 +262,14 @@ export const topicComponents = {
   WheelDoctorLab,
   HandLab,
   RaceLab,
+  BaseParkLab,
+  BasePathLab,
+  BaseDragLab,
+  BasePushLab,
+  BaseSinkLab,
+  BaseStepLab,
+  BaseEnergyLab,
+  BaseThrustLab,
+  BasePickLab,
+  BaseCodeLab,
 };

@@ -1,0 +1,138 @@
+checks:
+  - id: missing
+    q: "Which movement is missing on a car?"
+    options:
+      - "Turning on the spot, and going sideways"
+      - "Only going back"
+      - "None. A car can reach every place"
+    correct: 1
+    why: "It does reach every place, but only with bends. That is why parking takes so many moves."
+  - id: look
+    q: "A robot has to film a statue from all sides, and its camera is fixed to its nose. Which base does it?"
+    options:
+      - "Mecanum wheels"
+      - "Two wheels and a caster"
+      - "Car steering"
+    correct: 1
+    why: "It has to look at the statue and move sideways at the same time. The other two always look along their path. With a camera that turns, they could do it too."
+  - id: shape
+    q: "Your robot with four fixed wheels jumps when it turns. What helps?"
+    options:
+      - "Bring the front and the back wheels closer together"
+      - "Make it longer"
+      - "Put on tyres with more grip"
+    correct: 1
+    why: "The length decides how far the wheels are dragged. More grip makes the dragging harder, not easier."
+  - id: slide
+    q: "One of the four mecanum wheels hangs in the air over a hole. What happens when the robot slides to the side?"
+    options:
+      - "It drifts away and turns, because one push is missing"
+      - "Nothing changes, three wheels are enough"
+      - "It becomes faster"
+    correct: 1
+    why: "The four pushes cancel each other only when all four are there. Without one of them, the rest turns the robot."
+  - id: press
+    q: "Your robot sinks into the sand. Which change helps the most?"
+    options:
+      - "Wheels that are twice as wide"
+      - "Motors that are twice as strong"
+      - "Thinner wheels with deep grooves"
+    correct: 1
+    why: "Twice the area is half the pressure. Stronger motors only dig the hole faster."
+  - id: sill
+    q: "A robot has two wheels and a small caster of 2 cm in front. It stops at every door sill. Why?"
+    options:
+      - "The small caster runs into the edge, and nothing pulls it up"
+      - "Its motors turn too fast"
+      - "It presses too hard on the ground"
+    correct: 1
+    why: "A small wheel without a motor climbs only a few millimetres. Let the big, driven wheels meet the sill first, and the caster follow."
+  - id: hover
+    q: "A drone hangs still in the air for five minutes. What does that cost?"
+    options:
+      - "About as much as flying slowly"
+      - "Nothing, it isn't moving"
+      - "Half, because only two propellers turn"
+    correct: 1
+    why: "It has to hold its whole weight every second. Slow flying adds very little to that."
+  - id: lean
+    q: "Why does a drone lean forward to fly ahead?"
+    options:
+      - "Its propellers only push along their own direction, so it has to tilt that direction"
+      - "To see better with its camera"
+      - "To save energy"
+    correct: 1
+    why: "All four push up. When the drone leans, a part of that push points ahead."
+  - id: choose
+    q: "Four bases pass all five questions. Which one do you take?"
+    options:
+      - "The one that is easiest to build and to repair"
+      - "The one with the most motors"
+      - "The one that can do the most movements"
+    correct: 1
+    why: "They all do the job. Everything extra costs money, weight and evenings with a screwdriver."
+  - id: code
+    q: "What does wheels(10, 20, 3) do?"
+    options:
+      - "The robot drives a bend to the left"
+      - "The robot drives a bend to the right"
+      - "The robot turns on the spot"
+    correct: 1
+    why: "The right wheel is faster, so it goes the longer way around. The robot turns to the side of the slower wheel."
+quiz:
+  - id: first
+    q: "Which question do you ask first when you choose a base?"
+    options:
+      - "What is under the robot?"
+      - "How fast should it be?"
+      - "How many motors can I afford?"
+    correct: 1
+    why: "The ground throws out more bases than any other question. A drive that sinks in doesn't need a speed."
+  - id: gap
+    q: "A robot is 40 cm long and 30 cm wide. Why does it need a gap of 50 cm to turn inside it?"
+    options:
+      - "From corner to corner it is 50 cm long"
+      - "Its wheels slip by 10 cm"
+      - "Its motors are not exact"
+    correct: 1
+    why: "30 and 40 make 50, by Pythagoras. While it turns, its corners need that room."
+  - id: twowheels
+    q: "What makes two wheels and a caster so good for a first robot?"
+    options:
+      - "Two motors are enough, it turns on the spot, and nothing is dragged"
+      - "It climbs every step"
+      - "It can go sideways"
+    correct: 1
+    why: "The caster swings around freely, and both wheels stand on the line through the middle of the turn."
+  - id: mecanum
+    q: "Where is a mecanum robot a bad idea?"
+    options:
+      - "On gravel"
+      - "In a narrow aisle between shelves"
+      - "On the smooth floor of a workshop"
+    correct: 1
+    why: "The rollers are small and need a flat floor. Stones get into them, and wheels that hang in the air can't push."
+  - id: tracks
+    q: "Why do tracks stay on top of soft ground?"
+    options:
+      - "They spread the same weight over a much larger area"
+      - "They make the robot lighter"
+      - "They turn more slowly"
+    correct: 1
+    why: "The weight stays the same. The area grows, so every square centimetre of ground carries less."
+  - id: thrusters
+    q: "An underwater robot has two thrusters that push ahead and one that pushes up. How does it get to a place on its left?"
+    options:
+      - "It turns to the left, and then drives ahead"
+      - "It slides to the left"
+      - "It leans to the left"
+    correct: 1
+    why: "No thruster points to the side. Its two thrusters can push against each other, though, and that turns it."
+  - id: average
+    q: "The left wheel drives 10 cm a second, and the right one 30. How fast is the middle of the robot?"
+    options:
+      - "20 cm a second, on a bend to the left"
+      - "40 cm a second, straight ahead"
+      - "20 cm a second, on a bend to the right"
+    correct: 1
+    why: "The average drives it: (10 + 30) ÷ 2 = 20. The difference turns it, to the side of the slower wheel."

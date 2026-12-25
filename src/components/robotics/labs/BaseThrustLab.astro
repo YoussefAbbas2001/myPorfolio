@@ -1,0 +1,209 @@
+---
+/** Propellers and thrusters: which of the six movements can this layout make, and who has to push for it? */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="base-thrust" title="No floor to push on" hint="Choose a machine, then ask it for a movement. Blue ones push, grey ones rest." alt="A machine drawn at an angle from above, with an arrow at each thruster that pushes. It makes the chosen movement." ratio={1.35}>
+  <Seg k="layout" label="The machine" value="three" options={[['three', '3 thrusters'], ['six', '6 thrusters'], ['eight', '8 thrusters'], ['drone', 'Drone']]} />
+  <Seg k="wish" label="Move" value="ahead" options={[['ahead', 'Ahead'], ['side', 'To the side'], ['up', 'Up'], ['yaw', 'Turn'], ['pitch', 'Nose up'], ['roll', 'Roll']]} />
+  <Out slot="outs" k="can" label="It can do" />
+  <Out slot="outs" k="says" label="This movement" />
+</Lab>
+
+<style>
+  :global([data-lab='base-thrust'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+  }
+  :global([data-lab='base-thrust'] dl.lab__outs > div:last-child dd) {
+    min-height: 4.1em;
+    font-size: 1.15rem;
+    font-stretch: 100%;
+    line-height: 1.35;
+  }
+</style>
+
+<script>
+  import { freedoms, layouts, mix, type Freedom, type Layout } from '@/lib/robotics/bases';
+  import { baseColour } from '@/lib/robotics/bases-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { loopColour } from '@/lib/robotics/rover-scene';
+
+  type V3 = [number, number, number];
+  const dark = '#10202f';
+  /** What it does instead, when the layout can't make a movement by itself. */
+  const instead: Partial<Record<`${Layout} ${Freedom}`, string>> = {
+    'three side': 'No thruster points to the side. It has to turn first, and then drive.',
+    'three pitch': 'It can\'t lean by itself. Weight below and foam above keep it level.',
+    'three roll': 'It can\'t roll by itself. Weight below and foam above keep it level.',
+    'six pitch': 'Its two upward thrusters stand side by side, so they can\'t lift only the nose.',
+    'drone ahead': 'All propellers push up. It has to lean forward first, and then it slides ahead.',
+    'drone side': 'All propellers push up. It has to lean to the side first, and then it slides.',
+  };
+  let since = 0;
+  let was = '';
+
+  defineLab(
+    'base-thrust',
+    (f) => {
+      const { ctx, w, h, s, t, c, out } = f;
+      const layout = s.layout as Layout;
+      const wish = s.wish as Freedom;
+      const all = layouts[layout];
+      const drone = layout === 'drone';
+      const force = mix(layout, wish);
+      if (was !== `${layout} ${wish}`) [was, since] = [`${layout} ${wish}`, t];
+      const swing = Math.sin((t - since) * 1.8);
+      const go = force ? swing : 0;
+      // Where it is and how it is turned, from the chosen movement.
+      const move: V3 = [wish === 'ahead' ? go * 0.35 : 0, wish === 'side' ? go * 0.35 : 0, wish === 'up' ? go * 0.3 : 0];
+      const [roll, pitch, yaw] = [wish === 'roll' ? go * 0.4 : 0, wish === 'pitch' ? go * 0.4 : 0, wish === 'yaw' ? go * 0.7 : 0];
+      const turn = ([x, y, z]: V3): V3 => {
+        const [cr, sr, cp, sp, cy, sy] = [Math.cos(roll), Math.sin(roll), Math.cos(pitch), Math.sin(pitch), Math.cos(yaw), Math.sin(yaw)];
+        [y, z] = [y * cr - z * sr, y * sr + z * cr];
+        [x, z] = [x * cp - z * sp, x * sp + z * cp];
+        return [x * cy - y * sy, x * sy + y * cy, z];
+      };
+      const k = Math.min(w / 3.1, h / 2.35);
+      /** From above, behind and to the right: ahead is up and to the right. */
+      const flat = ([x, y, z]: V3): [number, number] => [w / 2 + (x * 0.86 - y * 0.62) * k, h / 2 - (x * 0.4 + y * 0.44 + z * 0.8) * k];
+      const at = (p: V3): [number, number] => {
+        const q = turn(p);
+        return flat([q[0] + move[0], q[1] + move[1], q[2] + move[2]]);
+      };
+      const shape = (points: V3[], fill: string) => {
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        for (const p of points) ctx.lineTo(...at(p));
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      };
+      // The floor below: air or water, with a shadow.
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.fillStyle = drone ? c.ink3 : loopColour.sense;
+      ctx.beginPath();
+      const [sx, sy] = flat([move[0], move[1], -1.05]);
+      ctx.ellipse(sx, sy, k * 0.8, k * 0.3, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      if (!drone) {
+        ctx.strokeStyle = loopColour.sense;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 9; i++) {
+          const up = (t * 0.12 + i / 9) % 1;
+          ctx.globalAlpha = 0.5 * Math.sin(up * Math.PI);
+          ctx.beginPath();
+          ctx.arc(w * (0.07 + 0.87 * ((i * 0.618) % 1)), h * (1 - up), 3 + (i % 4), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      const drawThruster = (i: number) => {
+        const { at: place, push } = all[i]!;
+        const level = force?.[i] ?? 0;
+        const on = Math.abs(level) > 0.05;
+        const p = place as V3;
+        const vertical = push[2] !== 0;
+        const mark = on ? baseColour.push : c.ink3;
+        if (vertical) {
+          // A ring that lies flat, with its propeller.
+          const r = drone ? 0.34 : 0.17;
+          ctx.fillStyle = on ? 'rgb(93 178 247 / 0.4)' : 'rgb(120 135 150 / 0.3)';
+          ctx.strokeStyle = on ? baseColour.push : c.ink3;
+          ctx.lineWidth = drone ? 3 : 6;
+          ctx.beginPath();
+          for (let q = 0; q < 24; q++) ctx.lineTo(...at([p[0] + Math.cos((q / 12) * Math.PI) * r, p[1] + Math.sin((q / 12) * Math.PI) * r, drone ? 0.1 : 0.2]));
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          const spin = t * (drone ? 21 : on ? 13 : 0) * (all[i]!.twist ?? 1);
+          ctx.strokeStyle = dark;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(...at([p[0] + Math.cos(spin) * r * 0.9, p[1] + Math.sin(spin) * r * 0.9, drone ? 0.1 : 0.2]));
+          ctx.lineTo(...at([p[0] - Math.cos(spin) * r * 0.9, p[1] - Math.sin(spin) * r * 0.9, drone ? 0.1 : 0.2]));
+          ctx.stroke();
+        } else {
+          const end = (q: number) => at([p[0] + push[0] * q, p[1] + push[1] * q, 0]);
+          ctx.lineCap = 'butt';
+          ctx.strokeStyle = dark;
+          ctx.lineWidth = k * 0.2;
+          ctx.beginPath();
+          ctx.moveTo(...end(-0.15));
+          ctx.lineTo(...end(0.15));
+          ctx.stroke();
+          ctx.strokeStyle = mark;
+          ctx.lineWidth = k * 0.13;
+          ctx.beginPath();
+          ctx.moveTo(...end(-0.13));
+          ctx.lineTo(...end(0.13));
+          ctx.stroke();
+          ctx.lineCap = 'round';
+        }
+      };
+      /** Arrows come last, so that the body never hides one. */
+      const drawPush = (i: number) => {
+        const { at: p, push } = all[i]!;
+        const level = force?.[i] ?? 0;
+        const now = level * (Math.sign(swing) || 1);
+        const vertical = push[2] !== 0;
+        if (Math.abs(level) < 0.05) return;
+        const [px, py] = at([p[0], p[1], drone ? 0.1 : p[2]]);
+        const far = 0.52 * Math.abs(level);
+        const dir = Math.sign(now);
+        const a = drone ? 0.1 : vertical ? 0.2 : 0;
+        const [ex, ey] = at([p[0] + push[0] * far * dir, p[1] + push[1] * far * dir, a + push[2] * far * dir]);
+        for (const [color, width] of [[c.bg, 11], [baseColour.push, 6]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          arrow(ctx, px, py, ex, ey, 14);
+        }
+      };
+      // Far ones first.
+      const order = all.map((_, i) => i).sort((a, b) => all[b]!.at[1] + all[b]!.at[0] * 0.5 - all[a]!.at[1] - all[a]!.at[0] * 0.5);
+      if (drone) {
+        ctx.strokeStyle = '#4b5b6b';
+        ctx.lineWidth = k * 0.07;
+        for (const [a, b] of [[[0.6, 0.6, 0], [-0.6, -0.6, 0]], [[0.6, -0.6, 0], [-0.6, 0.6, 0]]] as [V3, V3][]) {
+          ctx.beginPath();
+          ctx.moveTo(...at(a));
+          ctx.lineTo(...at(b));
+          ctx.stroke();
+        }
+      }
+      const behind = order.filter((i) => all[i]!.at[1] > 0 && !drone);
+      behind.forEach(drawThruster);
+      const [lx, ly, z0, z1] = drone ? [0.32, 0.2, -0.12, 0.1] : [0.62, 0.3, -0.22, 0.2];
+      shape([[-lx, -ly, z0], [lx, -ly, z0], [lx, -ly, z1], [-lx, -ly, z1]], '#d95410');
+      shape([[lx, -ly, z0], [lx, ly, z0], [lx, ly, z1], [lx, -ly, z1]], '#b8440a');
+      shape([[-lx, -ly, z1], [lx, -ly, z1], [lx, ly, z1], [-lx, ly, z1]], loopColour.act);
+      // The eye, on the side that we see, near the nose.
+      for (const [r, color] of [[0.13, dark], [0.09, loopColour.sense]] as const) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let q = 0; q < 24; q++) ctx.lineTo(...at([lx - 0.17 + Math.cos((q / 12) * Math.PI) * r * (drone ? 0.7 : 1), -ly - 0.005, (z0 + z1) / 2 + Math.sin((q / 12) * Math.PI) * r * (drone ? 0.7 : 1)]));
+        ctx.fill();
+      }
+      order.filter((i) => !behind.includes(i)).forEach(drawThruster);
+      order.forEach(drawPush);
+
+      const can = freedoms.filter((q) => mix(layout, q)).length;
+      out('can', `${can} of 6 movements`);
+      const busy = force?.filter((q) => Math.abs(q) > 0.05).length ?? 0;
+      out('says', force ? `Yes. ${busy} of its ${all.length} ${drone ? 'propellers change their push' : 'thrusters work for it'}, and nothing else moves.` : `Not directly. ${instead[`${layout} ${wish}`] ?? ''}`, force ? 'good' : 'bad');
+    },
+    {
+      animate: true,
+      still: 0.8,
+      setup: () => {
+        [was, since] = ['', 0];
+      },
+    },
+  );
+</script>

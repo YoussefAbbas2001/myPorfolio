@@ -1,0 +1,322 @@
+---
+title: "Choosing how it moves"
+summary: "Two wheels, four wheels, mecanum, tracks, legs, propellers or thrusters? Drive the same path with each one, and let the job choose."
+minutes: 18
+updated: 2026-12-25
+goals:
+  - "Name what each kind of base can do, and what it can't"
+  - "Predict where a robot will drag, sink, get stuck or run empty"
+  - "Choose a base with five questions, and defend your choice"
+  - "Program two wheels to drive a shape, in the browser and in Python"
+sources:
+  - title: "Carnegie Mellon University: turning by dragging the wheels takes about twice the power on the spot"
+    url: https://publications.ri.cmu.edu/experimental-comparison-of-skid-steering-vs-explicit-steering-for-a-wheeled-mobile-robot
+  - title: "Game Manual 0: mecanum and omni bases, with their strong and weak sides"
+    url: https://game-manual-0.readthedocs.io/en/stable/docs/drivetrains/holonomic.html
+  - title: "Wikipedia: ground pressure of shoes, cars and tanks"
+    url: https://en.wikipedia.org/wiki/Ground_pressure
+  - title: "Boston Dynamics: the data sheet of Spot, on four legs"
+    url: https://bostondynamics.com/wp-content/uploads/2020/05/spot-spec-sheet.pdf
+  - title: "Bitcraze: the Crazyflie, a drone of 29 grams"
+    url: https://www.bitcraze.io/documentation/hardware/crazyflie_2_1/crazyflie_2_1-datasheet.pdf
+  - title: "Blue Robotics: the T200 thruster"
+    url: https://bluerobotics.com/store/thrusters/t200-thruster/
+  - title: "Python: turtle, the drawing robot that comes with Python"
+    url: https://docs.python.org/3/library/turtle.html
+---
+
+## Forty centimetres that a car can't do
+
+There is a gap between two shelves, and your robot belongs in it. The gap is twice as long as the robot, and it is only one step away. Start with the car, and hold **Ahead**, **Back** and the two **Turn** buttons.
+
+<BaseParkLab />
+
+Now do the same with two wheels, and then with mecanum wheels. The robot, the motors and the gap stay the same. Only the wheels are different, and a puzzle becomes a single press on a button.
+
+**What is under the robot decides which movements exist at all.** Good software can't add one later. That is why you choose this part first.
+
+## The three questions behind every base
+
+A robot on a floor has only three ways to move:
+
+1. **Ahead and back**
+2. **Left and right**, without turning
+3. **Turn**
+
+Every base gives you some of them, and takes something for it.
+
+<Table>
+
+| Base | Ahead | Sideways | Turns on the spot | What it asks for |
+| --- | --- | --- | --- | --- |
+| **Two wheels and a caster** | Yes | No | Yes | A floor without high edges |
+| **Four fixed wheels** | Yes | No | Yes, by dragging | Strong motors and some current |
+| **Car steering** | Yes | No | No | Room for its bends, and a steering mechanism |
+| **Mecanum wheels** | Yes | Yes | Yes | A clean, flat floor and four good motors |
+| **Tracks** | Yes | No | Yes, by dragging | Current, cleaning and care |
+| **Legs** | Yes | Yes | Yes | Many motors, a lot of software and money |
+| **Propellers** | It leans | It leans | Yes | A big battery, and a plan for falling |
+| **Thrusters** | Yes | If one points there | If two work together | Waterproof everything |
+
+</Table>
+
+<Note title="A word that you will meet: holonomic">
+
+Engineers call a base **holonomic** when it can go in every direction at once, without turning first. Mecanum is, a car isn't. If somebody asks for a holonomic base, they want to move sideways.
+
+</Note>
+
+<Check id="missing" />
+
+## Drive the same path with each one
+
+Three paths, six bases. Guess first who will be the best, and then look at the numbers.
+
+<BasePathLab />
+
+What to look for:
+
+- **The square.** Two wheels stop at each corner and turn. The car doesn't stop, so it is the quickest, but it cuts every corner. Mecanum wheels never turn at all, and the robot looks in the same direction all the way.
+- **The gap.** Two wheels need 50 cm for a robot of 40 cm, because it is longer from corner to corner than from end to end. The car needs more than a metre. Mecanum just slides in.
+- **The statue.** This one is about eyes. Two wheels always look along their path. If the camera must keep looking at one thing while the robot goes around it, you need a base that moves sideways, or a camera that turns.
+
+<Rule title="Turning the camera is cheaper">
+
+Before you pay for four mecanum wheels, ask what has to go sideways: the robot, or only its eyes? One small servo under the camera can be enough.
+
+</Rule>
+
+<Check id="look" />
+
+## Why four wheels don't like to turn
+
+Two wheels turn on the spot without a sound. Put two more on, and the robot begins to hum, jump and eat its battery. What changed?
+
+A wheel only rolls in one direction. In a turn, every point of the robot moves on a circle. If a wheel doesn't stand in the direction of its circle, the rest of the way is **dragged** over the floor.
+
+<BaseDragLab />
+
+Did you find it? For four wheels, the way they roll depends on the **width**, and the way they are dragged depends on the **length**. So a robot that turns well is short and wide. A robot that drives straight well is long and narrow. You can't have both.
+
+Researchers at [Carnegie Mellon University](https://www.ri.cmu.edu/) measured it on a real robot. On the spot, turning by dragging took about twice the power of turning with steered wheels. In a straight line, there was no difference.
+
+<Note title="Then why does anybody build it?">
+
+Because it is strong and simple. There is no caster that gets stuck in a hole, all four wheels push, and nothing has to steer. For grass and gravel, that is often worth the current. On loose ground the wheels usually drag more easily than on a rubber mat.
+
+</Note>
+
+<Check id="shape" />
+
+## How can a wheel push sideways?
+
+A mecanum wheel carries small rollers around its edge, at an angle of 45°. The motor turns the wheel, and the rollers turn freely. So a wheel can only push **along the roller that touches the floor**, at an angle. The rest slips away. From above you see the rollers on top of the wheel, and those lean the other way.
+
+One wheel alone pushes the robot in a strange direction. Four of them together can cancel what you don't want:
+
+<BasePushLab />
+
+For sliding to the right, the front left and the back right wheel turn ahead, and the other two turn back. The pushes ahead and back cancel each other. The pushes to the right add up.
+
+You also see the price. While it slides, the wheels work against each other all the time. It is slower than driving ahead, it pushes less, and a roller that hangs in the air on a bump pushes nothing. Mecanum wheels need all four on a flat floor.
+
+<Note title="Omni wheels are the sister">
+
+An **omni wheel** has rollers at 90°, so it pushes ahead and lets everything sideways slip away. Three of them in a triangle, or four in a cross, can move in every direction as well. They are common on small robots that play football.
+
+</Note>
+
+How do you get from "go there" to four wheel speeds? That is a topic of its own: [Kinematics of wheeled robots](/learn/robotics/wheeled-robot-kinematics/).
+
+<Check id="slide" />
+
+## Soft ground asks how large your feet are
+
+On sand, the motor isn't the first problem. The question is whether the robot stays on top. That depends on its weight, and on **how much ground carries it**.
+
+<BaseSinkLab />
+
+A robot of 10 kg on four thin wheels presses with about 41 kPa. Your shoes press with about 17 when you stand. So this small robot sinks where you can still walk. On tracks, the same 10 kg press with 3.3 kPa, like a person on snowshoes. That is the whole secret of tracks.
+
+<Rule title="The shoe test">
+
+Walk over the ground first. If your shoes sink in, and your robot presses harder than your shoes, it will sink deeper than you.
+
+Pressure in kPa ≈ weight in kg × 100 ÷ area in cm².
+
+</Rule>
+
+<Note title="How large is the part that touches?">
+
+You can measure it. Put the robot on a sheet of paper with some paint or flour under the wheels, lift it up and count the square centimetres. The areas in the figure are typical for a robot about 40 cm long. How deep it sinks is a sketch, because real soil has many moods. The pressure is a real calculation.
+
+</Note>
+
+<Check id="press" />
+
+## Then comes a step
+
+A door sill has 2 cm, and a stair has about 17. Try both:
+
+<BaseStepLab />
+
+If only the back wheels push, the front wheels run into the edge like a shopping trolley. With wheels of 8 cm, that ends at a step of about 1.2 cm. Give the front wheels a motor too, and they pull themselves up. On paper it is then possible to climb about as high as the axle.
+
+A track lays its own road, and its raised nose reaches the edge first. Legs do something that no wheel can do: they don't touch the edge at all. [Spot](https://bostondynamics.com/products/spot/), a robot on four legs from [Boston Dynamics](https://bostondynamics.com/), climbs steps of 30 cm.
+
+<Note title="What the figure calculates, and what it doesn't">
+
+For wheels, it balances all forces in the moment when the front wheel leaves the floor, with rubber on a dry, clean edge. A wet or round edge is much worse. The back axle still has to follow, and the weight may be in the wrong place. For tracks and legs, it uses simple limits: the height of the nose, and half the height of the robot. So take a third of the result as your promise, and test the rest.
+
+For a whole stair, a track must also be long enough to lie on two edges at once. And a robot that climbs can fall over backwards: [Frame and materials](/learn/robotics/frame-and-materials/) shows where to put the battery.
+
+</Note>
+
+<Check id="sill" />
+
+## What does it cost to stand still?
+
+Five robots of 2 kg get the same battery and the same computer. Pull "on the move" down to zero:
+
+<BaseEnergyLab />
+
+A robot on wheels that stands still pays nothing for its wheels. Legs have to hold it up. And a drone pays the full price every second, because **it has to hold its own weight with air**. With 50 Wh, wheels last for more than 8 hours, and the propellers for 12 minutes.
+
+This is no weakness of a cheap drone. The [Crazyflie](https://www.bitcraze.io/products/crazyflie-2-1-plus/) from [Bitcraze](https://www.bitcraze.io/) weighs 29 grams and flies for 7 minutes. So fly only if nothing else gets there. Land whenever you can.
+
+<Note title="Where do these numbers come from?">
+
+They are my estimates, for a robot of 2 kg at half a metre a second, with 5 W for the computer.
+
+- **Wheels, mecanum, tracks:** 20%, 30% and 50% of the weight as a push, with the losses of motor and gears. On a hard floor it can be less, on grass much more.
+- **Legs:** the battery of Spot has 564 Wh, it runs for about 90 minutes and weighs about 33 kg. That is 11 W for each kilogram. For standing I took half.
+- **Propellers:** physics gives the least power that can hold 2 kg in the air with four propellers of 25 cm. Half of what the battery gives is lost on the way.
+
+</Note>
+
+<Check id="hover" />
+
+## When there is no floor
+
+In the air and in water, there is no floor to push on, so the robot throws air or water away. Now there are six movements instead of three: ahead, sideways, up, and three ways of turning.
+
+The rule is beautifully simple: **you can only push where a propeller points.** Everything else needs a trick, or a second thruster.
+
+<BaseThrustLab />
+
+- **Three thrusters** do most of the work for little money. To go sideways, it turns first.
+- **Six thrusters**, with four of them at 45°, slide in every direction. Do you recognise it? It is the idea of the mecanum robot again.
+- **Eight thrusters** can make all six movements. That is what you want when an arm has to work while the water pulls at the robot.
+- **A drone** has four propellers that all point up. To fly ahead, it leans ahead. A camera that is fixed to it leans too, so good drones carry it on a gimbal.
+
+Water has one great gift: a robot that floats in balance stands still for almost nothing. When it does push, it gets hungry. One [T200 thruster](https://bluerobotics.com/store/thrusters/t200-thruster/) from [Blue Robotics](https://bluerobotics.com/) pushes with more than 5 kg at 16 V, and takes 390 W for it.
+
+<Check id="lean" />
+
+## Let the job choose
+
+You now know what each base gives and takes. So stop asking "which one is the best?" and ask five questions, in this order:
+
+1. **What is under it?** This throws out the most.
+2. **Must it move sideways**, or keep looking at one thing?
+3. **Must it turn on the spot?**
+4. **How much does it carry?**
+5. **How many hours on one charge?**
+
+Several bases may be left. Then take the one that is easiest to build and to repair.
+
+<BasePickLab />
+
+Look at what wins again and again. For a first robot, it is two wheels and a caster, and that isn't a compromise. Most robot vacuum cleaners stand on exactly that.
+
+<Rule title="The simplest base that passes">
+
+The ground throws out, the space throws out, and the simplest one that is left wins. Every extra motor has to earn its place.
+
+</Rule>
+
+<Note title="How rough are these numbers?">
+
+Rough. The hours and loads in this figure are normal for robots that one person can lift, and they only sort the list. You will find a drone that carries more and a tracked robot that runs longer. When two bases are left, look at real data sheets, and use the method of [From requirements to parts](/learn/robotics/from-requirements-to-parts/).
+
+</Note>
+
+<Check id="choose" />
+
+## Now drive one yourself
+
+Enough reading. Here is a robot on two wheels that are 30 cm apart. You give it lines like this one:
+
+`wheels(left, right, seconds)`
+
+Both the same: it drives straight. One faster: it drives a bend. One back: it turns on the spot.
+
+<BaseCodeLab />
+
+The square misses its start by 6.5 cm, because the robot turns a little too far at each corner. Which number closes it? Try before you open the answer.
+
+<Note title="The answer, without a formula">
+
+For a quarter turn, each wheel rolls a quarter of a circle around the middle of the robot. The wheel is 15 cm from the middle, so that is 2 × 3.1416 × 15 ÷ 4 = 23.56 cm. In 2 seconds, it has to roll 11.78 cm a second.
+
+So write `wheels(-11.78, 11.78, 2)`.
+
+</Note>
+
+Three more missions, from easy to hard:
+
+1. Drive a triangle. How far does it have to turn at each corner? It isn't 60°.
+2. Drive an eight with only two lines.
+3. Drive into the gap: 60 cm to the left, and in the end look to the right again.
+
+### The same robot on your computer
+
+[Python](https://www.python.org/) comes with a small drawing robot, the turtle. Save this as `robot.py` and start it with `python robot.py`. There is nothing to install.
+
+```python
+import math
+import turtle
+
+WIDTH = 30                             # cm between the two wheels
+robot = turtle.Turtle()
+
+def wheels(left, right, seconds):
+    for _ in range(round(seconds * 20)):       # 20 small steps a second
+        robot.forward((left + right) / 2 / 20)               # the middle of both
+        robot.left(math.degrees((right - left) / WIDTH / 20))  # the difference turns it
+
+for side in range(4):
+    wheels(20, 20, 4)
+    wheels(-12, 12, 2)
+
+turtle.done()
+```
+
+The two lines in the middle are the whole secret of a robot on two wheels: **the average of the wheels drives it, and the difference turns it.** The same two lines run on real robots.
+
+<Note title="On a real robot, the square will not close either">
+
+One motor is always a little stronger, a wheel slips, and the battery gets weaker. So the numbers that close the square on your screen miss it on the floor. Try it: put a coin under your robot, let it drive the square, and measure how far it stops from the coin.
+
+That distance is your first real measurement as a robot builder. Making it smaller needs wheels that count their own turns, and that is where [the kinematics topic](/learn/robotics/wheeled-robot-kinematics/) continues.
+
+</Note>
+
+### Try it with your hands
+
+You don't need a motor to feel the difference. It takes two minutes:
+
+- **Dragging:** take a toy car with four fixed wheels and turn it on the spot with one finger. Then lift its front wheels a little, and turn it again.
+- **Pressure:** press the flat side of a coin into a piece of dough or soft butter, and then its edge, with the same force.
+- **Leaning:** hold a sheet of cardboard flat in front of a fan. Then tilt it, and feel where it wants to go.
+
+<Check id="code" />
+
+## Where to go next
+
+- **The maths of the wheels:** [Kinematics of wheeled robots](/learn/robotics/wheeled-robot-kinematics/), for two wheels, omni and mecanum.
+- **What stands on the wheels:** [Frame and materials](/learn/robotics/frame-and-materials/).
+- **How strong must the motors be?** [From requirements to parts](/learn/robotics/from-requirements-to-parts/).
+- **Your first robot on two wheels:** [What is a robot, and how do I begin one?](/learn/robotics/what-is-a-robot/) has the parts and the program.
+
+The next time you see a robot, look at its feet first. They tell you where its builder thought it would go. **The ground chooses. The space chooses. Then the simplest one wins.**
