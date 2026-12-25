@@ -1,0 +1,78 @@
+---
+/** The stick says "up" all the time while the robot spins. Whose up is it? */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-view" title="Whose ahead?" hint="The order is always the same: go up. The robot spins at the same time. Change whose up it means." alt="A mecanum robot spins while it drives. Its way is a circle, or a straight line up the room." ratio={1.3}>
+  <Seg k="whose" label="Up on the stick means" value="robot" options={[['robot', "The robot's ahead"], ['room', 'Up in the room']]} />
+  <Slider k="spin" label="It spins by" min={0} max={180} value={90} step={10} unit="° per second" />
+  <Out slot="outs" k="heading" label="Its heading" />
+  <Out slot="outs" k="order" label="Order for the wheels" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-view'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  :global([data-lab='wheel-view'] dd) {
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawArrow, ownColour } from '@/lib/robotics/maths-scene';
+  import { fromRoom, mecanum, move, wheelSpeeds, type Pose } from '@/lib/robotics/wheels';
+  import { drawBase, drawWay, rollOn, tiledFloor, type Rolled } from '@/lib/robotics/wheels-scene';
+
+  const room = { w: 2.6, h: 2 };
+  const speed = 0.35;
+  const wheels = mecanum();
+  let rolled: Rolled = [];
+  let [since, last, key] = [0, 0, ''];
+  const say = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−');
+  defineLab(
+    'wheel-view',
+    (f) => {
+      const { n, s, t, c, out } = f;
+      if (key !== `${s.whose}${n.spin}`) {
+        key = `${s.whose}${n.spin}`;
+        since = t;
+      }
+      const lap = 4.4;
+      const now = Math.min(4, (t - since) % lap);
+      const spin = (n.spin! * Math.PI) / 180;
+      const own = s.whose === 'robot';
+      const order = (a: number) => ({ ...(own ? { ahead: speed, left: 0 } : fromRoom(0, speed, a)), turn: spin });
+      const way: Pose[] = [{ x: 1.45, y: 0.42, a: Math.PI / 2 }];
+      const steps = Math.max(1, Math.round(now * 60));
+      for (let i = 0; i < steps; i++) way.push(move(way.at(-1)!, order(way.at(-1)!.a), now / steps));
+      const pose = way.at(-1)!;
+      const body = order(pose.a);
+      rollOn(rolled, wheelSpeeds(wheels, body), Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      const v = tiledFloor(f, room);
+      drawWay(f, v, way, c.signal, { width: 4 });
+      drawBase(f, v, pose, wheels, { rolled });
+      const a = own ? pose.a : Math.PI / 2;
+      drawArrow(f, v, pose, { x: pose.x + Math.cos(a) * 0.34, y: pose.y + Math.sin(a) * 0.34 }, ownColour.ahead, { width: 7 });
+      const deg = Math.round(((pose.a - Math.PI / 2) * 180) / Math.PI);
+      out('heading', deg ? `${deg % 360}° to the left` : 'Straight up');
+      out('order', `x ${say(body.ahead)}, y ${say(body.left)}`);
+    },
+    {
+      animate: true,
+      still: 2.6,
+      setup: () => {
+        rolled = [];
+        last = since = 0;
+        key = 'robot90';
+      },
+    },
+  );
+</script>

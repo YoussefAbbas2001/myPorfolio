@@ -1,0 +1,314 @@
+---
+title: "Frame and materials"
+summary: "Aluminium, carbon fibre, plywood, plastic or a 3D print? Choose what holds the robot together, make it stiff without making it heavy, and keep it on its wheels."
+minutes: 18
+updated: 2026-12-25
+goals:
+  - "Find the centre of mass of your robot, and say when it will tip over"
+  - "Make a frame stiffer without making it heavier"
+  - "Choose a material for a job, and know how to cut and join it"
+images:
+  - key: mark1-cad
+    src: ../../../projects/mark1-rov/mark1-cad.webp
+    alt: "A drawing of the Mark1 underwater robot, with its frame of plates and bars"
+    caption: "Mark1, the underwater robot I worked on with my team: aluminium bars, carbon fibre plates and rods, HDPE tools and printed holders."
+    credit: "M.I.A. Robotics, Mark1 ROV"
+    source: https://youssefabbas.com/projects/mark1-rov/
+    license: "from the Mark1 project"
+    trainingRobot: true
+sources:
+  - title: "National Academies: how track width and the height of the centre of mass decide when a car rolls over"
+    url: https://www.nationalacademies.org/read/10308/chapter/7
+  - title: "MakeItFrom: 6061-T6 aluminium, stiffness and weight"
+    url: https://www.makeitfrom.com/material-properties/6061-T6-Aluminum
+  - title: "Rockwest Composites: a carbon fibre plate with its stiffness and weight"
+    url: https://www.rockwestcomposites.com/204-24.html
+  - title: "Riga Wood: plywood handbook, with the stiffness of each thickness"
+    url: https://www.dhhpanelproducts.co.uk/wp-content/uploads/2023/01/Riga-Plywood-Handbook.pdf
+  - title: "Curbell Plastics: HDPE data sheet"
+    url: https://www.curbellplastics.com/wp-content/uploads/2022/11/HDPE-Data-Sheet.pdf
+  - title: "Prusa: PLA data sheet, with the strength of prints in three directions"
+    url: https://store.metatechtr.com/Data/EditorFiles/MaterialSafetySheet/PLA_TechSheet_ENG.pdf
+  - title: "Prusa: why walls make a print stronger than infill does"
+    url: https://help.prusa3d.com/article/infill_42
+  - title: "UNSW: working safely with carbon fibre and its dust"
+    url: https://www.unsw.edu.au/content/dam/pdfs/unsw-adobe-websites/planning-assurance/safety/documents-resources/other/2018-05-UNSW-Carbon-fibre-safety-information-sheet.pdf
+---
+
+## The robot that fell on its nose
+
+This robot is well built. Good motors, good code, a strong frame. It carries a box to the door, and on the way it falls over. Nobody pushed it. Can you find out why?
+
+<TipLab />
+
+Its weight was in the wrong place. The battery is the heaviest part of most robots, so **where you put the battery decides whether the robot stands**. That costs nothing, and you choose it on the first day.
+
+This lesson is about the part that nobody looks at. The frame has three jobs: keep the weight over the wheels, stay straight, and hold everything together. We take them in that order.
+
+## Where the weight sits
+
+You can balance a ruler on one finger. All of its weight then acts as if it sat in the one point above your finger. That point is the **centre of mass**, and every robot has one, even if it hangs in empty air between the parts.
+
+Now drop a line from this point straight down to the floor:
+
+- The line lands **between the wheels**: the robot stands.
+- It lands **outside of them**: the robot falls, to that side.
+
+That is the whole rule. Go back to the figure and watch the dashed line while you move the battery. On the level floor, the height of the battery makes no difference at all. Then tilt the ramp, and suddenly the height decides everything. With the battery 40 mm behind the middle, the same robot survives a ramp of **37 degrees** when the battery is low, and only **18 degrees** when it is high.
+
+<Rule title="Low, and in the middle">
+
+Put the heaviest part in first, as low as you can and between the wheels. Then build the rest around it.
+
+</Rule>
+
+<Note title="Three wheels, and corners">
+
+Draw lines on the floor from wheel to wheel, all the way around. The plumb line has to land inside this shape. With four wheels it is a rectangle. With three, or with two wheels and a ball, it is a **triangle**, and a triangle has much less room near its single wheel. If your robot has two wheels and a ball in front, keep the battery close to the two wheels.
+
+</Note>
+
+<Check id="plumb" />
+
+### Try it now: find the point with a string
+
+You need a piece of cardboard, a pin, a string and something small and heavy.
+
+1. Cut any strange shape out of the cardboard.
+2. Push the pin through it near the edge, so that it can swing freely. Hang the string with the weight from the same pin.
+3. When everything hangs still, draw a line along the string.
+4. Do the same from another point at the edge. The two lines cross.
+5. Put your finger under the crossing. **The shape balances on it.**
+
+It also works for a small robot. Hang it from two different corners, take a photo each time, and see where the lines cross.
+
+## Then you hit the brakes
+
+The robot stands, and it survives the ramp. Now it drives at full speed, a cat jumps out, and your code does the right thing: it brakes.
+
+<BrakeTipLab />
+
+The wheels stop. The body wants to go on. **A high weight has a long lever, so it turns the whole robot over its front wheels.** With the battery low, this robot may brake with 7.5 m/s². With the battery high, only with 3.3.
+
+Look at the speed too. With the same brakes, a slow robot lifts its back wheels and drops down again. A faster one goes over. That is why a robot can pass every slow test on your desk and fall on the first real day.
+
+<Formula of="hardest braking = 9.81 × d ÷ h" where={{ d: 'from the centre of mass forward to the front wheels', h: 'height of the centre of mass' }} />
+
+Engineers use the same idea for cars. Half of the width between the wheels, divided by the height of the centre of mass, tells them how easily a car rolls over in a curve.
+
+<Note title="My robot slides. Is that bad?">
+
+If the wheels lose their grip before the robot tips, it slides. For the robot that is the safer end. It happens when the floor is smooth, or when d is long and h is short. So don't "repair" a tall robot with stickier tyres: they let it brake harder, and then it falls.
+
+</Note>
+
+There are three cures, and the first two are free: **put the weight lower, put the wheels further apart, or brake more gently in the code.**
+
+<Check id="brakes" />
+
+## Your own robot, in five minutes
+
+You don't have to guess where the centre of mass is. It is an average, where heavy parts count more. All you need is a kitchen scale and a ruler. Weigh each part, measure how far it is in front of the middle between the wheels (behind it is minus) and how high it is.
+
+<MyRobotLab />
+
+Do this *before* you build. A robot on paper can be repaired with a pencil.
+
+And here is the same calculation in Python. Copy it, change the four parts to yours and run it. It needs no extra library, so it also works in the browser at [python.org/shell](https://www.python.org/shell/).
+
+```python
+import math
+
+# name: grams, cm in front of the middle, cm above the floor
+parts = {
+    "frame":   (900,  0,  5),
+    "battery": (600, -4,  6),
+    "camera":  (300,  2, 25),
+    "gripper": (200,  9, 15),
+}
+front_wheels = 8   # cm in front of the middle
+
+total  = sum(g for g, x, y in parts.values())
+x      = sum(g * x for g, x, y in parts.values()) / total
+height = sum(g * y for g, x, y in parts.values()) / total
+
+room = front_wheels - x
+print("Centre of mass:", round(x, 1), "cm in front,", round(height, 1), "cm high")
+print("Steepest ramp down:", round(math.degrees(math.atan2(room, height))), "degrees")
+print("Hardest braking:", round(9.81 * room / height, 1), "m/s2")
+```
+
+It prints 0.0 cm, 9.3 cm, 41 degrees and 8.4 m/s². Now write `25` instead of `6` for the height of the battery. What happened to the ramp?
+
+## Stiff is not the same as strong
+
+The robot stands. Next job: stay straight. Two words get mixed up here, all the time:
+
+- **Strong** means that it doesn't break.
+- **Stiff** means that it doesn't bend.
+
+A rubber band is quite strong, and not stiff at all. A dry biscuit is stiff, and not strong. In a small robot, the frame almost never breaks. It **bends**. Then the wheels lean, the gears lose each other, and the camera shakes. So first look for stiffness.
+
+Here is the floor plate of a robot, 30 cm long, with a load of 2 kg in the middle. Five materials:
+
+<BendLab />
+
+At the same thickness, the metal wins. A 3 mm plate of aluminium goes down 0.7 mm. HDPE goes down 36 mm, **fifty times as much**. And look at the famous carbon fibre: with the same thickness, this plate bends *more* than aluminium.
+
+Now press "the same weight". Carbon fibre passes aluminium, and is almost 4 times as stiff. But the winner is **plywood**, more than 8 times as stiff as aluminium. Did you expect that?
+
+It isn't magic. Plywood is light, so for the same weight you get a plate that is four times as thick. And thickness is the strongest thing you have:
+
+<Rule title="The rule of eight">
+
+Twice as thick is **8 times** as stiff. Twice as long bends **8 times** as much. Before you buy a better material, make the part shorter or thicker.
+
+</Rule>
+
+<Note title="Then why doesn't everybody build with plywood?">
+
+Because a robot often has no room for a plate of 12 mm. Plywood also drinks water, it varies from sheet to sheet, and thin threads don't hold in it. Carbon fibre is worth its price when the part has to be light **and thin**, like the arm of a drone.
+
+For a first robot on a dry floor, 6 mm plywood is an excellent frame. You can cut it with a hand saw, and nobody cries when you drill a hole in the wrong place.
+
+</Note>
+
+<Note title="Where do these numbers come from?">
+
+The figure uses the usual formula for a bar on two supports: how far it goes down = F × L³ ÷ (48 × E × I). F is the load, L the length and I = width × thickness³ ÷ 12. E is the stiffness of the material.
+
+From the data sheets below: aluminium 69 GPa, a carbon fibre plate 46, birch plywood 10, printed PLA 2.2, HDPE 1.4. The carbon plate has fibres in all directions, which is what you normally buy. Along its fibres only, carbon is much stiffer. Plywood is for bending along its outer grain, at 6.5 to 12 mm. Across it, 12 mm plywood has about two thirds of that, and still wins. The PLA is printed solid.
+
+For very soft plates the formula isn't exact any more. Where the figure says 36 mm, read "far too much".
+
+</Note>
+
+<Check id="eight" />
+
+## Shape beats material
+
+Can you make a frame stiffer without a gram more? You can, and paper is enough to prove it.
+
+### Try it now: the paper bridge
+
+You need one sheet of paper, two cups and some coins.
+
+1. Put the cups 15 cm apart and lay the sheet over them, flat. Put a coin in the middle. **The bridge falls.**
+2. Take the same sheet and fold it like a fan, in folds of about 2 cm. Lay it over the cups again.
+3. Add coins, one after another. Count them.
+
+Same paper, same weight. You only moved some of it **up and down, away from the middle**. A metal bar does the same:
+
+<ShapeLab />
+
+A flat strip of 100 × 3 mm, folded into a U, is 76 times as stiff. As a square tube, it is over 300 times as stiff. This is why bicycles are made of tubes, and why robot builders love aluminium profiles: they are tubes with slots for the bolts.
+
+The strip on its edge looks like the winner. Don't trust it alone. It is very stiff up and down, and as soft as before from side to side, so it twists away under a load. Use it in pairs, or as the side wall of a box.
+
+<Rule title="Fold it before you buy it">
+
+Too soft? First make it shorter. Then change its shape: fold an edge, use a tube, or join two thin plates with spacers between them. A better material comes last.
+
+</Rule>
+
+<Check id="shape" />
+
+## Triangles don't fold
+
+Long parts are stiff now. But the frame is more than one part, and it can fold at its corners:
+
+<CornerLab />
+
+A square of four bars can lean without bending any bar. **A triangle can't**, because one side would have to get longer. So look at your robot from the front, from the side and from above, and ask for each view: where is the triangle?
+
+You don't always need a diagonal bar. A plate that is screwed on at four corners does the same work, and so do small corner plates. A box with a floor, a roof and side walls is triangles everywhere.
+
+And the bolts? A robot shakes all day, and shaking turns nuts loose. Use **lock nuts** (with the nylon ring), or a drop of medium thread glue in metal threads. After the first hour of driving, tighten everything once.
+
+### Try it now: the straw frame
+
+Take four straws and four pins, and make a square. Push it, and it folds flat. Now add a fifth straw from corner to corner. That is the cheapest engineering lesson in the world.
+
+## Printing it
+
+A 3D printer makes shapes that no saw can cut. It also builds in **layers**, and a print is weakest between them:
+
+<LayersLab />
+
+Same plastic, same grams, same printer. Lying down, the hook holds almost twice as much. In the data sheet of one common PLA, a print survives 51 MPa along its layers and 27 MPa when they are pulled apart.
+
+Four habits for printed robot parts:
+
+1. **Turn the part** so that the load runs along the layers, not across them.
+2. **More walls, not more infill.** The strength of a print sits mostly in its walls, for the same reason as in the tube. Go from two walls to four or five before you touch the infill.
+3. **Round the inner corners.** Cracks start in sharp ones.
+4. **Keep PLA out of the sun.** It gets soft at about 55 °C, and the dashboard of a car in summer gets hotter than that. Next to hot motors, use PETG, ABS or metal.
+
+<Note title="The numbers of the hook">
+
+An arm of 10 mm width carries the load 50 mm from the wall. It breaks when the pull at its upper edge reaches the strength of the print: load = strength × width × thickness² ÷ 6 ÷ reach. It is for a solid print without any flaw, so a real hook holds less. Give it at least twice the thickness that the figure asks for. That makes it four times as strong.
+
+</Note>
+
+<Check id="layers" />
+
+## Which one do I take?
+
+<Table>
+
+| Material | Take it for | Cut and join | Watch out |
+| --- | --- | --- | --- |
+| **Plywood**, 4 to 9 mm | First robots, big plates | Hand saw or laser cutter. Wood glue and bolts with washers | Water, and bolts that press into the wood |
+| **Aluminium** profile or sheet | Bars, motor mounts, anything that gets hot | Metal saw, drill, file. Bolts and corner brackets | Sharp edges. Chips are metal, so keep them away from your boards |
+| **Carbon fibre** plate or tube | Light and thin at the same time: drones, long arms | Diamond or carbide tools. Bolts, or epoxy glue | The dust. It irritates skin and lungs, and it **conducts electricity** |
+| **HDPE** sheet, 8 mm and more | Water, sliding parts, things that get hit | Cuts like hard cheese, with wood tools. Bolts, because glue doesn't stick | Soft, and it grows in the heat: 30 cm get 1 mm longer when it is 30 °C warmer |
+| **PLA** print | Strange shapes, holders, first versions | A printer. Bolts with nuts, or brass inserts | Heat, and a load that pulls the layers apart |
+
+</Table>
+
+Most good robots mix them: a stiff plate, some profile, and prints for everything with a strange shape.
+
+<Rule title="Before you cut carbon fibre">
+
+Never dry on the kitchen table. Cut it wet or with a vacuum at the blade, and wear a mask for fine dust (P2 or N95), goggles and gloves. Clean up with a wet cloth. Switch electronics off and cover them first, because the dust can short them. If you can, let the shop cut it for you.
+
+</Rule>
+
+Now you choose. Six jobs, and some have more than one good answer:
+
+<MaterialPickLab />
+
+<TrainingRobots>
+
+### A real frame
+
+The underwater robot Mark1 uses four of these materials, each one where it is good. The skeleton is aluminium profile of 20 × 20 mm. Two carbon fibre plates sit on it, with many holes that let the water through, and carbon fibre rods hold it stiff. The jaws of the grippers are HDPE of 8 mm, because it doesn't rust and cuts easily. Small holders are printed.
+
+<Photo k="mark1-cad" />
+
+Under water, the rule of the plumb line changes. A robot there hangs from its floats like a lamp from the ceiling. So the floats go up, the heavy parts go down, and the robot turns itself upright.
+
+</TrainingRobots>
+
+<Check id="choose" />
+
+## A frame in one afternoon
+
+A plan for a first frame that you can defend:
+
+1. **Lay the parts on paper**, in real size. The battery goes first, in the middle. Draw the wheels around it, as far apart as your doorways allow.
+2. **Put the numbers into the figure above.** Aim for 25 degrees or more in every direction.
+3. **Build it from cardboard and tape.** You find the cable that doesn't fit, and it costs one hour.
+4. **Cut it from 6 mm plywood.** Two plates with spacers between them, not one thick one.
+5. **Push it.** Hold one wheel and push the opposite corner. What moves? Add a triangle there.
+6. **Tilt it.** Put the robot on a board, lift one end until it starts to tip, with your hand behind it. Measure the angle with your phone, and compare it with the number from step 2.
+
+If the angle and the number are close, you understand your robot. If they aren't, some part is heavier or higher than you thought.
+
+## Where to go next
+
+- **Choose the wheels that stand on this floor:** [Choosing how it moves](/learn/robotics/choosing-how-it-moves/).
+- **Give the frame a weight budget:** [From requirements to parts](/learn/robotics/from-requirements-to-parts/) shows what each extra gram costs you.
+- **Drill, cut and switch on without getting hurt:** [Working safely](/learn/robotics/working-safely/).
+
+The next time you see a robot that falls over, don't ask for better code. Ask where its battery is. **Weight low. Parts short and folded. Triangles everywhere.**

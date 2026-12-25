@@ -1,0 +1,108 @@
+---
+/** Drag the battery until the robot falls over. Then tilt the floor. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tip" title="Move the battery until it tips over" hint="Drag the red battery, or use the sliders. Make the robot fall, then find the place where it is hardest to push over." alt="A tall orange robot from the side. It holds a box out in front. A round mark shows its centre of mass, and a dashed line goes down to the floor between its wheels." ratio={1.35} tall>
+  <Slider k="x" label="Battery, in front of the middle" min={-130} max={130} value={40} step={5} unit=" mm" />
+  <Slider k="y" label="Height of the battery" min={85} max={300} value={190} step={5} unit=" mm" />
+  <Slider k="ramp" label="Ramp" min={-30} max={30} value={0} unit="°" />
+  <Out slot="outs" k="state" label="The robot" />
+  <Out slot="outs" k="room" label="Room before it tips" />
+  <Out slot="outs" k="up" label="Steepest ramp, driving up" />
+  <Out slot="outs" k="down" label="Steepest ramp, driving down" />
+</Lab>
+
+<style>
+  :global([data-lab='tip'] canvas) {
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  :global([data-lab='tip'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { battery, falls, feet, plumb, steepest, withBattery } from '@/lib/robotics/frame';
+  import { drawGround, drawPlumb, drawTall, onFloor, placeOf, type Ground } from '@/lib/robotics/frame-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  let lean = 0;
+  let speed = 0;
+  let last = 0;
+  let held = false;
+  let ground: Ground = { x: 0, y: 0, k: 1, tilt: 0 };
+
+  defineLab(
+    'tip',
+    (f) => {
+      const { w, h, n, t, c, out, text } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const at = { x: n.x!, y: n.y! };
+      const all = withBattery(at.x, at.y);
+      const way = falls(all, feet, n.ramp!);
+      // Falling gets faster and faster. Standing up again is only for the reader's comfort.
+      if (!way) {
+        speed = 0;
+        lean *= Math.exp(-dt * 9);
+        if (Math.abs(lean) < 0.004) lean = 0;
+      } else {
+        const goal = way === 'forward' ? onFloor : -onFloor;
+        const side = Math.sign(goal);
+        speed += dt * 5;
+        lean = side * Math.min(Math.abs(goal), Math.max(0, lean * side) + speed * dt);
+        if (lean === goal) speed = 0;
+        if (reducedMotion()) lean = goal;
+      }
+      ground = { x: w * 0.45, y: h * 0.77, k: Math.min(w / 700, h / 510), tilt: (n.ramp! * Math.PI) / 180 };
+      drawGround(f, ground);
+      drawTall(f, ground, at, { lean, held });
+      drawPlumb(f, ground, all, !way, lean);
+      const size = w < 460 ? 13 : 15;
+      text('centre of mass', 14, 24, { size, color: c.ink, weight: 700 });
+      text('and its plumb line', 14, 24 + size * 1.3, { size });
+
+      const room = Math.min(feet.front - plumb(all, n.ramp!), plumb(all, n.ramp!) - feet.back);
+      const { up, down } = steepest(all, feet);
+      const angle = (a: number) => (a > 0 ? `${Math.floor(a)}°` : 'none');
+      out('state', way === 'forward' ? 'falls on its nose' : way === 'back' ? 'falls on its back' : room < 20 ? 'stands, just' : 'stands', way ? 'bad' : room < 20 ? '' : 'good');
+      out('room', way ? '0 mm' : `${Math.round(room)} mm`, way ? 'bad' : '');
+      out('up', angle(up));
+      out('down', angle(down));
+    },
+    {
+      animate: true,
+      setup: ({ canvas, redraw, set, used }) => {
+        lean = speed = last = 0;
+        const move = (e: PointerEvent) => {
+          const r = canvas.getBoundingClientRect();
+          const [dx, dy] = [(e.clientX - r.left - ground.x) / ground.k, (e.clientY - r.top - ground.y) / ground.k];
+          const [cos, sin] = [Math.cos(ground.tilt), Math.sin(ground.tilt)];
+          const snap = (v: number, low: number, high: number) => Math.min(high, Math.max(low, Math.round(v / 5) * 5));
+          set('x', snap(dx * cos - dy * sin, -battery.reach, battery.reach));
+          set('y', snap(-(dx * sin + dy * cos), battery.low, battery.high));
+          redraw();
+        };
+        canvas.addEventListener('pointerdown', (e) => {
+          const r = canvas.getBoundingClientRect();
+          const value = (k: string) => Number(canvas.closest('[data-lab]')!.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!.value);
+          const at = placeOf(ground, { x: value('x'), y: value('y') }, lean);
+          // On a phone, a finger anywhere else still scrolls the page.
+          if (Math.hypot(e.clientX - r.left - at.x, e.clientY - r.top - at.y) > 60 * ground.k + 14) return;
+          held = true;
+          used();
+          canvas.setPointerCapture(e.pointerId);
+          move(e);
+        });
+        canvas.addEventListener('pointermove', (e) => held && move(e));
+        for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => (held = false));
+        canvas.addEventListener('touchmove', (e) => held && e.preventDefault(), { passive: false });
+      },
+    },
+  );
+</script>

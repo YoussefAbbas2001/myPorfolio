@@ -1,0 +1,94 @@
+---
+/** A motor has a top speed. The shape shows how fast the robot can go in every direction, and what happens outside of it. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-limit" title="Too fast for the motors" hint="Drag the orange tip out of the blue shape. Then change what the program does with wheels that are too fast." alt="A blue shape around a robot shows its top speed in every direction. An orange arrow is the wish, and a green one is what really happens." ratio={1.15}>
+  <Seg k="base" label="Four wheels" value="mecanum" options={[['mecanum', 'Mecanum'], ['omni', 'Omni']]} />
+  <Seg k="how" label="A wheel is too fast" value="cut" options={[['cut', 'Cut only that one'], ['scale', 'Slow down all four']]} />
+  <Out slot="outs" k="wish" label="You wish" />
+  <Out slot="outs" k="real" label="You get" />
+  <Out slot="outs" k="off" label="Wrong direction by" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-limit'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawArrow, drawGrip, ownColour } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+  import { limit, mecanum, motionOf, omni, topSpeed, wheelSpeeds } from '@/lib/robotics/wheels';
+  import { drawBase } from '@/lib/robotics/wheels-scene';
+
+  const max = 0.5;
+  const pose = { x: 0, y: 0, a: Math.PI / 2 };
+  let view: View | undefined;
+  let wish = { ahead: 0.62, left: 0.3 };
+  defineLab(
+    'wheel-limit',
+    (f) => {
+      const { ctx, w, h, s, c, out, text } = f;
+      const wheels = s.base === 'omni' ? omni(4) : mecanum();
+      const k = Math.min(w, h) / 1.75;
+      // Speeds are drawn like places: 1 m/s is 1 m.
+      const v: View = (view = { X: (x) => w / 2 + x * k, Y: (y) => h / 2 - y * k, k });
+      ctx.fillStyle = ctx.strokeStyle = c.measure;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let deg = 0; deg < 360; deg += 1) {
+        const a = (deg * Math.PI) / 180;
+        const far = topSpeed(wheels, a, max);
+        ctx.lineTo(v.X(-Math.sin(a) * far), v.Y(Math.cos(a) * far));
+      }
+      ctx.closePath();
+      ctx.save();
+      ctx.globalAlpha = 0.18;
+      ctx.fill();
+      ctx.restore();
+      ctx.stroke();
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      drawBase(f, { ...v, k: k * 0.75 }, pose, wheels);
+      ctx.restore();
+
+      const speeds = limit(wheelSpeeds(wheels, { ...wish, turn: 0 }), max, s.how as 'cut' | 'scale');
+      const real = motionOf(wheels, speeds);
+      const at = (q: { ahead: number; left: number }) => ({ x: -q.left, y: q.ahead });
+      const o = { x: 0, y: 0 };
+      drawArrow(f, v, o, at(wish), ownColour.ahead, { width: 6 });
+      drawArrow(f, v, o, at(real), c.good, { width: 9 });
+      drawGrip(f, v.X(at(wish).x), v.Y(at(wish).y), ownColour.ahead, 11);
+      text('ahead', v.X(0), 22, { size: 15, align: 'center', color: c.ink3 });
+      text('left', 10, v.Y(0), { size: 15, base: 'middle', color: c.ink3 });
+
+      const angle = (q: { ahead: number; left: number }) => (Math.atan2(q.left, q.ahead) * 180) / Math.PI;
+      const turned = Math.abs(((angle(real) - angle(wish) + 540) % 360) - 180);
+      const off = Math.round(turned);
+      out('wish', `${Math.hypot(wish.ahead, wish.left).toFixed(2)} m/s`);
+      out('real', `${Math.hypot(real.ahead, real.left).toFixed(2)} m/s`);
+      out('off', `${off}°`, off ? 'bad' : 'good');
+    },
+    {
+      setup: ({ canvas, redraw, used }) => {
+        wish = { ahead: 0.62, left: 0.3 };
+        dragging(
+          canvas,
+          (x, y) => !!view && Math.hypot(x - view.X(0), y - view.Y(0)) < view.k * 0.86,
+          (x, y) => {
+            const [ahead, left] = [(view!.Y(0) - y) / view!.k, (view!.X(0) - x) / view!.k];
+            const cut = Math.min(1, 0.78 / Math.max(0.01, Math.hypot(ahead, left)));
+            wish = { ahead: ahead * cut, left: left * cut };
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

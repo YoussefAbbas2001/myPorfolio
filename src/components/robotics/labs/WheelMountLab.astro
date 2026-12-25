@@ -1,0 +1,72 @@
+---
+/** The same program on a robot whose wheels were put on in the wrong place. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-mount" title="X or O?" hint="Look at the rollers from above. Give all three orders to each robot, and compare it with the dashed one, which does it right." alt="A mecanum robot from above, and a dashed copy that shows the motion that was ordered." ratio={1.35}>
+  <Seg k="mount" label="The rollers form" value="x" options={[['x', 'An X'], ['o', 'An O'], ['swapped', 'Front pair swapped']]} />
+  <Seg k="wish" label="The order" value="turn" options={[['ahead', 'Ahead'], ['left', 'Slide left'], ['turn', 'Turn left']]} />
+  <Out slot="outs" k="does" label="The robot" />
+  <Out slot="outs" k="scrape" label="Its wheels" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-mount'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  :global([data-lab='wheel-mount'] dd) {
+    min-height: 1.4em;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { inWords, mecanum, motionOf, move, wheelSpeeds, type Mount } from '@/lib/robotics/wheels';
+  import { drawBase, rollOn, tiledFloor, type Rolled } from '@/lib/robotics/wheels-scene';
+
+  const room = { w: 1.6, h: 1.2 };
+  const wishes = { ahead: { ahead: 0.22, left: 0, turn: 0 }, left: { ahead: 0, left: 0.22, turn: 0 }, turn: { ahead: 0, left: 0, turn: 1.1 } };
+  const starts = { ahead: { x: 0.8, y: 0.35 }, left: { x: 0.8, y: 0.6 }, turn: { x: 0.8, y: 0.6 } };
+  let rolled: Rolled = [];
+  let [since, last, key] = [0, 0, ''];
+  defineLab(
+    'wheel-mount',
+    (f) => {
+      const { s, t, out } = f;
+      if (key !== `${s.mount}${s.wish}`) {
+        key = `${s.mount}${s.wish}`;
+        since = t;
+      }
+      const wheels = mecanum(s.mount as Mount);
+      const order = s.wish as keyof typeof wishes;
+      const wish = wishes[order];
+      // The program always calculates for an X.
+      const speeds = wheelSpeeds(mecanum(), wish);
+      const real = motionOf(wheels, speeds);
+      const now = Math.min(1.9, (t - since) % 2.9);
+      if (now < 1.9) rollOn(rolled, speeds, Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      const v = tiledFloor(f, room);
+      const start = { ...starts[order], a: Math.PI / 2 };
+      drawBase(f, v, move(start, real, now), wheels, { rolled });
+      drawBase(f, v, move(start, wish, now), mecanum(), { ghost: true });
+      const words = inWords(real);
+      const fine = Math.hypot(real.ahead - wish.ahead, real.left - wish.left, real.turn - wish.turn) < 0.01;
+      out('does', words.charAt(0).toUpperCase() + words.slice(1), fine ? 'good' : 'bad');
+      out('scrape', real.scrape > 0.02 ? 'Scrape over the floor' : 'Roll cleanly', real.scrape > 0.02 ? 'bad' : 'good');
+    },
+    {
+      animate: true,
+      still: 1.2,
+      setup: () => {
+        rolled = [];
+        last = since = 0;
+        key = 'xturn';
+      },
+    },
+  );
+</script>

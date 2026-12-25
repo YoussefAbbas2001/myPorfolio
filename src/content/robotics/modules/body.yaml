@@ -5,5 +5,3 @@ part: wheels
 topics:
   - slug: choosing-how-it-moves
   - slug: frame-and-materials
-    title: "Frame and materials"
-    summary: "Aluminium, carbon fibre, plastic or a 3D print? Choose what holds the robot together, make it stiff without making it heavy, and keep it on its wheels."

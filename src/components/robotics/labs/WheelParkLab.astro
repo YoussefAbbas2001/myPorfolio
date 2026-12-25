@@ -1,0 +1,128 @@
+---
+/** The dock is beside the robot. Drive there with two wheels, then with wheels that can slide. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Pad from '../Pad.astro';
+---
+
+<Lab id="wheel-park" title="Get into the gap" hint="Park between the boxes, still looking up. Drag the stick, hold a round button to turn, or use the arrow keys with Q and E." alt="A robot in a room, seen from above. On the right, a charging dock lies in a gap between two boxes." ratio={1.6}>
+  <Seg k="base" label="It stands on" value="two" options={[['two', 'Two wheels'], ['omni', 'Three omni'], ['mecanum', 'Four mecanum']]} />
+  <Pad label="Joystick. Arrow keys drive, Q and E turn." />
+  <Out slot="outs" k="time" label="Time" />
+  <Out slot="outs" k="turned" label="Turned in total" />
+  <Out slot="outs" k="state" label="Now" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-park'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { joystick, type Stick } from '@/lib/robotics/pad';
+  import { touches, type Room } from '@/lib/robotics/rover';
+  import { drawBox, drawDock } from '@/lib/robotics/rover-scene';
+  import { mecanum, move, omni, twoWheels, wheelSpeeds, type Pose } from '@/lib/robotics/wheels';
+  import { drawBase, drawWay, drawWheelArrows, rollOn, tiledFloor, type Rolled } from '@/lib/robotics/wheels-scene';
+
+  const bases = { two: twoWheels, omni: omni(3), mecanum: mecanum() };
+  const room = { w: 2.4, h: 1.5 };
+  const dock = { x: 2.16, y: 0.75 };
+  const boxes = [{ x: 2.2, y: 0.33, size: 0.4 }, { x: 2.2, y: 1.17, size: 0.4 }];
+  const start: Pose = { x: 0.4, y: 0.4, a: Math.PI / 2 };
+  const world: Room = { ...room, boxes };
+  let base: keyof typeof bases = 'two';
+  let pose = { ...start };
+  let way = [pose];
+  let rolled: Rolled = [];
+  let [time, turned, last, parked, bumped] = [0, 0, 0, false, 0];
+  let stick: Stick | undefined;
+  const reset = () => {
+    pose = { ...start };
+    way = [pose];
+    rolled = [];
+    time = turned = bumped = 0;
+    parked = false;
+  };
+  defineLab(
+    'wheel-park',
+    (f) => {
+      const { c, s, out, text } = f;
+      if (s.base !== base) {
+        base = s.base as typeof base;
+        reset();
+      }
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const wheels = bases[base];
+      const { ahead = 0, left = 0, turn = 0 } = stick ?? {};
+      const pushed = Math.abs(ahead) + Math.abs(left) + Math.abs(turn) > 0.02;
+      // Once parked, it rests until the stick is let go. The next push starts a new try.
+      if (pushed && !parked) {
+        const wish = { ahead: ahead * 0.55, left: base === 'two' ? 0 : left * 0.55, turn: turn * 2.2 };
+        const next = move(pose, wish, dt);
+        time += dt;
+        if (touches(world, next, 0.145)) bumped = 0.5;
+        else {
+          turned += Math.abs(next.a - pose.a);
+          pose = next;
+          way.push(pose);
+          rollOn(rolled, wheelSpeeds(wheels, wish), dt);
+        }
+        const off = Math.abs(Math.atan2(Math.sin(pose.a - start.a), Math.cos(pose.a - start.a)));
+        parked = Math.hypot(pose.x - dock.x, pose.y - dock.y) < 0.07 && off < 0.2;
+      }
+      bumped = Math.max(0, bumped - dt);
+
+      const v = tiledFloor(f, room, 0.3);
+      drawDock(f, { ...v, k: v.k * 0.75 }, dock, parked);
+      for (const b of boxes) drawBox(f, v, b);
+      drawWay(f, v, way, c.signal, { width: 3, dash: [1, 8], alpha: 0.7 });
+      drawBase(f, v, pose, wheels, { rolled });
+      if (pushed && !parked) drawWheelArrows(f, v, pose, wheels, wheelSpeeds(wheels, { ahead, left: base === 'two' ? 0 : left, turn: turn * 3 }), { long: 0.2, width: 5 });
+      if (parked) text('Parked!', v.X(pose.x) - v.k * 0.3, v.Y(pose.y), { size: 22, weight: 700, color: c.good, align: 'right', base: 'middle' });
+
+      const slides = base === 'two' && Math.abs(left) > 0.6 && Math.abs(ahead) < 0.5;
+      out('time', `${time.toFixed(1)} s`);
+      out('turned', `${Math.round((turned * 180) / Math.PI)}°`);
+      out('state', parked ? 'In the dock' : bumped ? 'Something is in the way' : slides ? 'Two wheels can’t slide' : pushed ? 'Driving' : 'Waiting for you', parked ? 'good' : bumped || slides ? 'bad' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        base = 'two';
+        reset();
+        let running = false;
+        /** Set once it is parked and the stick was let go. */
+        let again = false;
+        const mine = (stick = joystick(root, () => {
+          const pushed = Math.abs(mine.ahead) + Math.abs(mine.left) + Math.abs(mine.turn) > 0;
+          if (!pushed) {
+            again = parked;
+            return;
+          }
+          used();
+          if (again) {
+            again = false;
+            reset();
+          }
+          // With reduced motion the figure stands still, except while the reader drives.
+          if (!reducedMotion() || running) return;
+          running = true;
+          last = performance.now();
+          const loop = () => {
+            redraw();
+            running = Math.abs(mine.ahead) + Math.abs(mine.left) + Math.abs(mine.turn) > 0;
+            if (running) requestAnimationFrame(loop);
+          };
+          requestAnimationFrame(loop);
+        }));
+      },
+    },
+  );
+</script>

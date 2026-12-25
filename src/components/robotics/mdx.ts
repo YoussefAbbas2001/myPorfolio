@@ -36,6 +36,14 @@ import StopLab from './labs/StopLab.astro';
 import CellLab from './labs/CellLab.astro';
 import BatteryDeskLab from './labs/BatteryDeskLab.astro';
 import ChecklistLab from './labs/ChecklistLab.astro';
+import TipLab from './labs/TipLab.astro';
+import BrakeTipLab from './labs/BrakeTipLab.astro';
+import BendLab from './labs/BendLab.astro';
+import ShapeLab from './labs/ShapeLab.astro';
+import CornerLab from './labs/CornerLab.astro';
+import LayersLab from './labs/LayersLab.astro';
+import MaterialPickLab from './labs/MaterialPickLab.astro';
+import MyRobotLab from './labs/MyRobotLab.astro';
 import LiteralLab from './labs/LiteralLab.astro';
 import KnotLab from './labs/KnotLab.astro';
 import ChartLab from './labs/ChartLab.astro';
@@ -102,6 +110,20 @@ import HallwayLab from './labs/HallwayLab.astro';
 import BeliefLab from './labs/BeliefLab.astro';
 import KalmanLab from './labs/KalmanLab.astro';
 import TiltLab from './labs/TiltLab.astro';
+import WheelParkLab from './labs/WheelParkLab.astro';
+import WheelRollLab from './labs/WheelRollLab.astro';
+import WheelTwoLab from './labs/WheelTwoLab.astro';
+import WheelCarLab from './labs/WheelCarLab.astro';
+import WheelRollerLab from './labs/WheelRollerLab.astro';
+import WheelOmniLab from './labs/WheelOmniLab.astro';
+import WheelCrabLab from './labs/WheelCrabLab.astro';
+import WheelRecipeLab from './labs/WheelRecipeLab.astro';
+import WheelCodeLab from './labs/WheelCodeLab.astro';
+import WheelLimitLab from './labs/WheelLimitLab.astro';
+import WheelViewLab from './labs/WheelViewLab.astro';
+import WheelMountLab from './labs/WheelMountLab.astro';
+import WheelOdomLab from './labs/WheelOdomLab.astro';
+import WheelDoctorLab from './labs/WheelDoctorLab.astro';
 import HandLab from './labs/HandLab.astro';
 import RaceLab from './labs/RaceLab.astro';
 import BaseParkLab from './labs/BaseParkLab.astro';
@@ -150,6 +172,14 @@ export const topicComponents = {
   CellLab,
   BatteryDeskLab,
   ChecklistLab,
+  TipLab,
+  BrakeTipLab,
+  BendLab,
+  ShapeLab,
+  CornerLab,
+  LayersLab,
+  MaterialPickLab,
+  MyRobotLab,
   LiteralLab,
   KnotLab,
   ChartLab,
@@ -216,6 +246,20 @@ export const topicComponents = {
   BeliefLab,
   KalmanLab,
   TiltLab,
+  WheelParkLab,
+  WheelRollLab,
+  WheelTwoLab,
+  WheelCarLab,
+  WheelRollerLab,
+  WheelOmniLab,
+  WheelCrabLab,
+  WheelRecipeLab,
+  WheelCodeLab,
+  WheelLimitLab,
+  WheelViewLab,
+  WheelMountLab,
+  WheelOdomLab,
+  WheelDoctorLab,
   HandLab,
   RaceLab,
   BaseParkLab,

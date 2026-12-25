@@ -1,5 +1,5 @@
 /** Motion and control, and ROS. */
-import { backdrop, C, circle, clip, crate, curve, dots, fade, flag, floor, group, H, line, many, path, random, rays, rect, ring, robot, shadow, text, tip, topRobot } from '../parts.mjs';
+import { backdrop, C, circle, clip, crate, curve, dots, fade, flag, floor, group, H, line, many, path, random, rays, rect, ring, robot, shadow, text, tip, topRobot, W } from '../parts.mjs';
 
 const axes = (x, y, a, s = 1) =>
   group(`translate(${x} ${y}) rotate(${a}) scale(${s})`, line('M0 0H52', C.red, 10), tip(56, 0, 0, C.red, 13), line('M0 0V-52', C.green, 10), tip(0, -56, -90, C.green, 13), circle(0, 0, 11, C.sky, { stroke: C.ink, 'stroke-width': 4 }));
@@ -25,6 +25,18 @@ export default {
     line('M92 300C130 210 180 232 226 296', C.violet, 7, { 'stroke-dasharray': '1 15' }), line('M338 196C400 90 490 120 536 222', C.violet, 7, { 'stroke-dasharray': '1 15' }), tip(540, 230, 66, C.violet, 13), line('M250 296C226 250 262 208 312 222', C.white, 7, { 'stroke-dasharray': '1 15' }),
     axes(66, 332, 0, 1.3), axes(246, 316, 0, 1.15), axes(332, 226, 16, 1.25), axes(540, 262, -20, 1.2),
   ],
+  // A mecanum robot from above slides into its dock like a crab. The wheels show their rollers in an X.
+  'wheeled-robot-kinematics': () => {
+    const mecanum = (x, y, lean) => group(`translate(${x} ${y})`, clip(`w${x}${y}`, rect(-22, -46, 44, 92, 10, C.ink), rect(-22, -46, 44, 92, 0, C.ink), many(5, (i) => line(`M-20 ${-44 + i * 24 - lean * 18}L20 ${-44 + i * 24 + lean * 18}`, C.steel, 11))), rect(-22, -46, 44, 92, 10, 'none', { stroke: C.ink, 'stroke-width': 5 }));
+    return [
+      backdrop(C.forest), fade(0.16, many(8, (i) => rect(68 + i * 84, 0, 3, H, 0, C.white)), many(5, (i) => rect(0, 32 + i * 84, W, 3, 0, C.white))),
+      crate(110, 112, 104), crate(110, 392, 104), rect(52, 134, 122, 132, 16, 'none', { stroke: C.yellow, 'stroke-width': 7, 'stroke-dasharray': '16 13' }),
+      many(3, (i) => fade(0.16 + i * 0.1, rect(520 - i * 36, 128, 112, 144, 34, C.orange))),
+      line('M300 200H214', C.white, 15), tip(206, 200, 180, C.white, 30),
+      mecanum(334, 128, 1), mecanum(478, 128, -1), mecanum(334, 272, -1), mecanum(478, 272, 1),
+      line('M334 128H478M334 272H478', C.grey, 13), rect(350, 112, 112, 176, 38, C.orange), rect(370, 214, 72, 56, 14, '#ff8a3f'), circle(406, 164, 40, C.ink), circle(406, 164, 31, C.sky), circle(400, 164, 15, C.ink), circle(392, 154, 8, C.white),
+    ];
+  },
   // An arm, the angles of its joints, and the cup it has to reach.
   kinematics: () => {
     const now = arm(180, 314, 62, -8, [C.orange, C.slate]);

@@ -1,0 +1,458 @@
+---
+title: "Wheeled robot kinematics"
+summary: "Turn a wish like \"slide left\" into a speed for every wheel, and back again. Drive two wheels, a car, omni and mecanum wheels, then write the four lines of code yourself."
+minutes: 35
+updated: 2026-12-25
+goals:
+  - "Say what a wheel lets a robot do, and what it forbids"
+  - "Calculate the wheel speeds of a two-wheeled robot, a car, an omni and a mecanum robot"
+  - "Explain why a mecanum robot can slide sideways, and put its wheels on the right way round"
+  - "Write the four lines that drive it, and test them"
+  - "Find a swapped plug or a wrong wheel with three short tests"
+videos:
+  - title: "Kinematics"
+    url: https://www.youtube.com/watch?v=MyJb7kSQB90
+sources:
+  - title: "Modern Robotics, 13.2: omnidirectional wheeled mobile robots (Lynch and Park)"
+    url: https://modernrobotics.northwestern.edu/nu-gm-book-resource/13-2-omnidirectional-wheeled-mobile-robots-part-1-of-2/
+  - title: "ros2_control: wheeled mobile robot kinematics, with two wheels, cars and omni wheels"
+    url: https://control.ros.org/jazzy/doc/ros2_controllers/doc/mobile_robot_kinematics.html
+  - title: "ROS REP 103: x is ahead, y is to the left"
+    url: https://reps.openrobotics.org/rep-0103/
+  - title: "Game Manual 0: mecanum drive code, top speed and driving in the view of the field"
+    url: https://gm0.org/en/latest/docs/software/tutorials/mecanum-drive.html
+  - title: "Borenstein and Feng (1996): why a square in one direction hides odometry errors"
+    url: https://cs.au.dk/~ocaprani/legolab/DigitalControl.dir/NXT/Lesson10.dir/paper58.pdf
+  - title: "The mecanum wheel, its inventor Bengt Ilon and its patent"
+    url: https://en.wikipedia.org/wiki/Mecanum_wheel
+---
+
+A robot is looking straight up the room. Its charging dock is right beside it, in a narrow gap. A crab would take one step to the side. Can your robot do that? Try it with two wheels first, then with four strange ones.
+
+<WheelParkLab />
+
+With two wheels you turn, drive, and turn back. With mecanum wheels you just slide in. The motors are the same, and so is the stick. Only the wheels are different, and **the few lines of code that tell each wheel how fast to turn**.
+
+Those lines are called **kinematics**: how things move, without asking which force moves them. There are two questions, and everything on this page is one of them:
+
+- **From the wish to the wheels.** I want to slide left. How fast must each wheel turn? This is *inverse* kinematics, and it drives the robot.
+- **From the wheels to the motion.** The wheels turned this fast. Where am I now? This is *forward* kinematics, and it keeps track of the robot.
+
+<Note title="Which base should my robot have?">
+
+That is a question about floor, load, price and battery, and it has its own lesson: [Choosing how it moves](/learn/robotics/choosing-how-it-moves/). Here you learn to drive the base that you have chosen.
+
+</Note>
+
+## Three numbers for every motion
+
+However complicated the way looks, at any moment a robot on a flat floor does only three things:
+
+- **x**: it drives ahead, in metres per second. Minus is back.
+- **y**: it slides to the left. Minus is to the right.
+- **turn**: it turns to the left, in radians per second. One full turn is 2π, about 6.28 radians.
+
+These three together are called a **twist**. In this lesson they always have the same colours: ahead is orange, left is blue and turning is violet.
+
+A car has no y. It can't slide, however hard you push the pedal. That is why you need to go back and forth to park it.
+
+## One turn, one length of floor
+
+Everything starts with one wheel. When it rolls, it lays its edge down on the floor like a tape. One full turn lays down one full edge.
+
+<WheelRollLab />
+
+<Formula of="v = r × ω" where={{ v: 'speed of the robot, in metres per second', r: 'radius of the wheel, in metres', 'ω': 'how fast the wheel turns, in radians per second. Turns per minute × 0.105' }} />
+
+Look at the red dot again. At the top it flies ahead, twice as fast as the robot. At the bottom it stands still. **A wheel that rolls well never moves over the floor at the point where it touches it.** Each wheel makes this promise, and all the formulas on this page come from it.
+
+<Rule title="Try it: measure your wheel">
+
+Put tape on the floor, and a mark on the wheel. Roll the robot by hand for exactly ten turns, and measure the way. Divide by 10 × 2π and you have the radius that counts, with the rubber pressed flat. It is often a millimetre or two smaller than the one in the data sheet.
+
+</Rule>
+
+<Check id="ten-turns" />
+
+## Two wheels: always a circle
+
+Most small robots have two driven wheels and something that only rolls along. Give both wheels a speed:
+
+<WheelTwoLab />
+
+The robot always drives a circle. The red point is its middle. It is called the **instantaneous centre of rotation**, and it always lies on the line through both axles. When the wheels are equally fast, the point is infinitely far away, and the circle becomes a straight line. When they turn against each other, it is right under the robot.
+
+Now the first pair of formulas. When the robot turns to the left, its right wheel runs on the outer circle, so it needs a bit more. How much more depends on how far it is from the middle, which is half of the track:
+
+<Formula of="left = x − turn × track ÷ 2" where={{ x: 'speed ahead, in m/s', turn: 'to the left, in radians per second', track: 'distance between the two wheels, in metres' }} />
+
+<Formula of="right = x + turn × track ÷ 2" />
+
+And back again, when you know the wheels and want the motion:
+
+<Formula of="x = (right + left) ÷ 2" where={{ x: 'ahead is the average of both wheels' }} />
+
+<Formula of="turn = (right − left) ÷ track" where={{ turn: 'the turn is their difference, over the track' }} />
+
+Did you notice what is missing? There is no y. **No pair of numbers makes this robot slide**, because its rubber wheels hold the floor sideways.
+
+<Check id="one-stands" />
+
+### Your turn: drive a turtle
+
+Python can already draw this. Save these lines as `drive.py` and run them. A small turtle drives with your two wheel speeds, and it is steered by the two formulas that you have just read:
+
+```python
+import math
+import turtle
+
+pen = turtle.Turtle()
+pen.shape("turtle")
+track = 40            # distance between the two wheels, in pixels
+
+def drive(left, right, seconds):
+    for _ in range(seconds * 20):              # 20 small steps a second
+        ahead = (left + right) / 2
+        turn = (right - left) / track          # radians per second
+        pen.forward(ahead / 20)
+        pen.left(math.degrees(turn) / 20)
+
+drive(60, 60, 2)      # straight on
+drive(40, 80, 3)      # a curve to the left
+drive(-30, 30, 2)     # turns on the spot
+turtle.done()
+```
+
+**Three small missions:** draw a circle, a square, and then the first letter of your name. If you don't have Python yet, the installer from [python.org](https://www.python.org/downloads/) brings everything, and opens with a program called IDLE.
+
+## A car: all axles point at one place
+
+A car turns its front wheels instead of driving them at different speeds. Again there is one point that everything circles around, and again you find it with the axles:
+
+<WheelCarLab />
+
+The rear axle can't turn, so the point is somewhere on its line. Each front wheel must point along its own circle, so its axle must aim at the same point. **The inner wheel stands on a smaller circle and has to steer more.** This is called Ackermann steering. If both front wheels get the same angle, the lines miss each other, and at least one tyre is dragged over the floor.
+
+<Formula of="radius = wheelbase ÷ tan(steering)" where={{ radius: 'from the middle of the rear axle to the point', wheelbase: 'from the front axle to the rear axle', steering: 'the angle of an imagined wheel in the middle of the front axle' }} />
+
+So a car has a smallest circle, and a two-wheeled robot doesn't. That is the price for being calm and stable at high speed.
+
+## The wheel that lets go sideways
+
+Until now, a wheel had one direction in which it rolls, and one in which it holds. What if it could let go?
+
+Put small rollers all around the edge, and the wheel slides over them. There are two kinds:
+
+- **Omni wheel:** the rollers stand straight. It is driven ahead and is completely free to the side.
+- **Mecanum wheel:** the rollers lie at 45°. It is free along one diagonal, and holds the other one. The Swedish engineer Bengt Ilon invented it in the 1970s.
+
+Drag the robot around, and see how the work is shared:
+
+<WheelRollerLab />
+
+The dotted line is the direction in which the rollers run freely. **Everything along that line costs the motor nothing.** So take the motion of the robot, remove the free part, and what is left is the speed for the motor.
+
+Try three directions with the mecanum wheel. Straight to the left, the motor turns *backwards* at full speed, although nothing goes backwards. Along the free diagonal, it stands still. Along the other diagonal, it has to turn 1.41 times as fast as the robot drives.
+
+<Rule title="Try it at your table: a book on a pencil">
+
+Put a round pencil on the table, and a book on top of it. Push the book across the pencil: it rolls away easily. Now push it along the pencil: it holds. Then lay the pencil at 45° and push the book straight ahead. Do you feel how it wants to run off to the side? You have just built one roller of a mecanum wheel.
+
+</Rule>
+
+<Check id="free-diagonal" />
+
+## Omni wheels: three are enough
+
+Put three omni wheels on a circle, each one looking along the edge. Then you can go anywhere without turning first:
+
+<WheelOmniLab />
+
+Wheel 2 sits right at the back. If you drive ahead, it doesn't turn at all: its rollers carry it. If you slide left, it does most of the work.
+
+Each wheel asks the same two questions: *how much of this motion is along my direction?* and *how much do I have to add for the turn?* If the wheel sits at the angle α on the circle, counted from ahead to the left, this is:
+
+<Formula of="wheel = −sin(α) × x + cos(α) × y + R × turn" where={{ 'α': 'where the wheel sits: 60°, 180° and 300° for three wheels', R: 'from the middle of the robot to the wheel, in metres', 'x, y, turn': 'the wish' }} />
+
+For three wheels, the whole program is three lines, because sin 60° is 0.866 and cos 60° is 0.5:
+
+```python
+wheel_1 = -0.866 * x + 0.5 * y + R * turn
+wheel_2 =             -1.0 * y + R * turn
+wheel_3 =  0.866 * x + 0.5 * y + R * turn
+```
+
+**Three wheels never fight.** For three motions there are three wheels, so any three speeds fit together. With four wheels you get more pull, but the fourth one has to agree with the others.
+
+<Check id="omni-sideways" />
+
+## Mecanum: crack the crab code
+
+Now the famous one. Its four wheels point straight ahead like those of a car, and each of them pulls along its own diagonal. What do you get if you add up four diagonals? Don't look for a formula yet. Play:
+
+<WheelCrabLab />
+
+This is why it works. If all four turn ahead, the front left wheel pulls ahead and to the *right*, and the front right wheel ahead and to the *left*. The sideways parts cancel, and the robot drives straight on. Now turn two of them around, on one diagonal. The parts that went ahead cancel, and only the sideways parts stay. **The robot slides, and no wheel ever pointed to the side.**
+
+<Table>
+
+| Motion | Front left | Front right | Rear left | Rear right |
+| --- | --- | --- | --- | --- |
+| Ahead | + | + | + | + |
+| Slide left | − | + | + | − |
+| Turn left | − | + | − | + |
+| Diagonal, ahead and left | 0 | + | + | 0 |
+
+</Table>
+
+Read the columns now, not the rows. The front left wheel likes ahead (+), and it dislikes left (−) and turning left (−). These three signs are already its formula.
+
+## Four lines that move a crab
+
+Take the signs from the table, and put x, y and turn behind them:
+
+```python
+front_left  = x - y - k * turn
+front_right = x + y + k * turn
+rear_left   = x + y - k * turn
+rear_right  = x - y + k * turn
+```
+
+That is all. The only new letter is **k**. It says how far the wheels are from the middle: half of the distance between the axles, plus half of the track. On our robot this is 0.10 m + 0.10 m = 0.20 m. The further out the wheels are, the faster they have to run for the same turn.
+
+<WheelRecipeLab />
+
+Every speed is a sum of three coloured bars. If two bars point in opposite directions, the wheel gets slower, and sometimes it stops. This is not a mistake. That wheel is just being carried by its rollers.
+
+You get the speed at the edge of the wheel, in metres per second. Divide it by the radius for the motor: 0.5 m/s with a wheel of 5 cm is 0.5 ÷ 0.05 = 10 radians per second, or 95 turns per minute.
+
+<Note title="Where does k × turn come from, and why a sum?">
+
+When the robot turns to the left, its front left wheel is carried along a circle: a bit back, because it is on the left, and a bit to the left, because it is at the front. With the distances a (middle to front axle) and b (middle to side), that is −b × turn ahead and +a × turn to the left.
+
+Now use the rule of this wheel, *ahead minus left*: −b × turn − a × turn = −(a + b) × turn. So k = a + b, for all four wheels.
+
+</Note>
+
+<Note title="The same four lines as a matrix">
+
+In books you will see the lines in one block. Each row is a wheel, and the three columns belong to x, y and turn:
+
+| | x | y | turn |
+| --- | --- | --- | --- |
+| Front left | 1 | −1 | −k |
+| Front right | 1 | 1 | k |
+| Rear left | 1 | 1 | −k |
+| Rear right | 1 | −1 | k |
+
+Multiply it by the wish (x, y, turn), and you get the four speeds. Two wheels, omni wheels and mecanum wheels differ only in the numbers of this table. If columns and matrices are new for you, start with [The maths you really need](/learn/robotics/the-maths-you-really-need/).
+
+</Note>
+
+<Check id="spin-and-go" />
+
+## Your turn: write it yourself
+
+Reading a formula is easy. Writing it is how you learn it. The first line has two of its three parts, and the other three are for you. **k is 0.2 here.**
+
+<WheelCodeLab />
+
+Do you like watching mistakes? Change one minus into a plus and press Run again. The way in which the robot goes wrong tells you which sign it was, and later you will recognise it on a real one.
+
+### Take it to your computer
+
+The same thing in Python, both ways. It needs no library:
+
+```python
+r = 0.05    # radius of a wheel, in metres
+k = 0.20    # middle to axle + middle to side: 0.10 + 0.10
+
+def wheels(x, y, turn):          # from a wish to the wheels
+    fl = x - y - k * turn
+    fr = x + y + k * turn
+    rl = x + y - k * turn
+    rr = x - y + k * turn
+    return fl, fr, rl, rr        # speed of each rim, in m/s
+
+def motion(fl, fr, rl, rr):      # from the wheels back to the motion
+    x = (fl + fr + rl + rr) / 4
+    y = (-fl + fr + rl - rr) / 4
+    turn = (-fl + fr - rl + rr) / (4 * k)
+    return x, y, turn
+
+speeds = wheels(0, 0.5, 0)       # slide left with half a metre per second
+print(speeds)                    # (-0.5, 0.5, 0.5, -0.5)
+print([round(v / r) for v in speeds])   # [-10, 10, 10, -10] rad/s for the motors
+print(motion(*speeds))           # (0.0, 0.5, 0.0): the same wish again
+```
+
+### Or to an Arduino, without buying one
+
+Open [Wokwi](https://wokwi.com/), a simulator in your browser, and start a new Arduino Uno project. Paste this, press play, and type `a` into the Serial Monitor. The board answers with the direction and the power for each motor:
+
+<details>
+<summary>Show the Arduino sketch</summary>
+
+```cpp
+// Type w, s, a, d, q or e in the Serial Monitor and press Enter.
+const float K = 0.20;   // middle to axle + middle to side, in metres
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println("w s = ahead, back   a d = slide   q e = turn");
+}
+
+void loop() {
+  if (!Serial.available()) return;
+  char key = Serial.read();
+  float x = 0, y = 0, turn = 0;
+  if (key == 'w') x = 0.3;
+  else if (key == 's') x = -0.3;
+  else if (key == 'a') y = 0.3;
+  else if (key == 'd') y = -0.3;
+  else if (key == 'q') turn = 1.5;
+  else if (key == 'e') turn = -1.5;
+  else return;
+
+  float wheel[4] = {
+    x - y - K * turn,   // front left
+    x + y + K * turn,   // front right
+    x + y - K * turn,   // rear left
+    x - y + K * turn    // rear right
+  };
+  for (int i = 0; i < 4; i++) {
+    int pwm = constrain(abs(wheel[i]) * 500, 0, 255);
+    Serial.print(wheel[i] < 0 ? "back " : "ahead ");
+    Serial.print(pwm);
+    Serial.print(i < 3 ? " | " : "\n");
+    // On a real robot: digitalWrite(dir[i], wheel[i] > 0); analogWrite(pin[i], pwm);
+  }
+}
+```
+
+</details>
+
+**A small extra:** add the keys `r` and `f` for the two diagonals ahead. Which two wheels stand still?
+
+The 500 is a guess that turns metres per second into power. On a real robot, power is not speed: the same number is slower uphill and with an empty battery. Encoders and [PID control](/learn/robotics/pid-control/) take care of that later.
+
+## When a wheel can't keep up
+
+Every motor has a top speed. Ask for ahead and left at full speed, and two wheels should turn twice as fast as they can. What happens then?
+
+<WheelLimitLab />
+
+If you only cut the wheels that are too fast, the four speeds don't fit together any more, and the robot **drives in the wrong direction**. Divide all four by the same number instead. It gets slower, but it goes where you want:
+
+```python
+most = max(abs(fl), abs(fr), abs(rl), abs(rr))
+if most > top_speed:
+    fl, fr, rl, rr = [v * top_speed / most for v in (fl, fr, rl, rr)]
+```
+
+The blue shape is worth a second look. A mecanum robot is fastest straight ahead, and on the diagonal only two of its wheels work, so it reaches just 71%. Four omni wheels at the corners are the other way round.
+
+<Check id="too-fast" />
+
+## Whose ahead?
+
+You stand in the room with the remote control. The robot has turned around and looks at you. You push the stick away from you, and it comes closer. Annoying, isn't it?
+
+<WheelViewLab />
+
+A robot that slides can do better, because it doesn't have to look where it goes. Turn your order from the room into the view of the robot, and then use the same four lines:
+
+```python
+ahead = x_room * cos(heading) + y_room * sin(heading)
+left  = y_room * cos(heading) - x_room * sin(heading)
+```
+
+`heading` is how far the robot has turned to the left, in radians. It usually comes from a gyroscope. Now "up" is always up in the room, and the robot can spin while it drives in a straight line. Teams at robot competitions call this *field-centric* driving.
+
+## X or O?
+
+You unpack four mecanum wheels. They look the same, but there are two left ones and two right ones. If you put them on in the wrong place, the code is perfect and the robot isn't:
+
+<WheelMountLab />
+
+<Rule title="From above, the rollers form an X">
+
+Look down at your robot. The rollers that you see on top must point to its middle and form an **X**. On the floor, the same rollers form an O. It is easy to mix this up, because pictures often don't say from which side you look.
+
+</Rule>
+
+With an O, left becomes right, and a square robot can't turn at all: its wheels try, and only scrape. It is a dangerous mistake, because *ahead* still works perfectly. So never test only that.
+
+## Where am I? Counting the wheels
+
+Now the second question, from the wheels to the motion. Measure how far each wheel has turned, put it into the formulas that go back, and add up all the small steps. This is called **odometry**, and almost every robot on wheels does it.
+
+It works, but not for long:
+
+<WheelOdomLab />
+
+One wheel that is 1% larger, half a millimetre on ours, turns the robot by almost 3° for every metre. After two laps with two wheels, it is 32 cm from the place where it believes it is, and nothing tells it so.
+
+Then switch to mecanum, set the wheels to 0% and lose 15% while sliding. The robot is 15 cm wrong on the way, and at the end it is *back at the right place*. It lost as much to the right as to the left. **A closed square can hide the mistake.** So measure on a single line, and drive your square in both directions.
+
+<Note title="Why does a mecanum robot lose so much when it slides?">
+
+The formulas say that it slides as fast as it drives. In reality, the small rollers bend, slip and jump from one to the next, and this depends on the floor and on the weight above each wheel. So drivers often multiply y by a number of their own. Game Manual 0 uses 1.1, and says that it is up to you.
+
+Measure it for your floor. Order 1 m to the left, and measure what you get. If it is 0.9 m, multiply y by 1 ÷ 0.9 = 1.11.
+
+This also means that you shouldn't trust the counted way for long. Add a gyroscope for the heading, and something that sees the room. [Digital filters](/learn/robotics/digital-filters/) shows how to mix them.
+
+</Note>
+
+<Check id="hidden-error" />
+
+## The wheel doctor
+
+Your robot is built and the code is right, but it dances instead of driving. Now you know enough to find out why. Give the three orders, and watch:
+
+<WheelDoctorLab />
+
+<Table>
+
+| What you see | Look here first |
+| --- | --- |
+| "Ahead" bends away, "left" is strange, everything is a bit wrong | One motor turns backwards. Swap its two wires, or its sign in the code |
+| "Ahead" and "turn" are fine, but "left" only scrapes | Two motor plugs on the same side are swapped |
+| "Ahead" is fine, "left" goes right, "turn" does nothing | The rollers form an O. Swap the left and the right wheels |
+| "Ahead" is fine, "left" goes right and spins, "turn" slides | Only the front or only the rear pair is swapped |
+| It pulls to one side, the more, the longer it drives | A wheel is smaller, slips or carries less weight |
+
+</Table>
+
+"Ahead" is fine in three of these five rows. That is why one test is never enough.
+
+### The first ten minutes with a real robot
+
+Put it on a box so that its wheels are in the air, and keep your hand near the switch, as in [Working safely](/learn/robotics/working-safely/).
+
+1. **One wheel at a time.** Order +0.1 m/s for the front left wheel. Is it the front left one, and does it turn ahead? Then the next one.
+2. **Look from above.** Do you see an X?
+3. **On the floor, slowly:** ahead, left, turn. All three, always.
+4. **Measure 1 m** ahead and 1 m to the left with a tape measure. Correct the radius with the first one and y with the second one.
+5. **Turn ten times** on the spot, and compare with a mark on the floor. If it isn't ten, correct k.
+
+## One rule for all of them
+
+Look back. Two wheels, a car, omni, mecanum: it was the same thought every time.
+
+<Rule title="Ask each wheel two questions">
+
+**Where does the robot carry you?** That is x and y, plus a bit from the turn. **Which part of it do your rollers give away for free?** The rest is the speed for your motor.
+
+</Rule>
+
+If somebody shows you a base that you have never seen, with five wheels or with wheels that steer, you can now write its formulas yourself.
+
+## Where to go next
+
+- **Compare the bases in the same room:** [Choosing how it moves](/learn/robotics/choosing-how-it-moves/).
+- **Go deeper into arrows and matrices:** [The maths you really need](/learn/robotics/the-maths-you-really-need/).
+- **Try it in ROS 2:** [ros2_control](https://control.ros.org/jazzy/doc/ros2_controllers/doc/mobile_robot_kinematics.html) has ready-made controllers for most of these bases, with the same formulas inside.
+
+**Where does the robot carry this wheel, and what is free?** Two questions for each wheel, and your robot walks like a crab.

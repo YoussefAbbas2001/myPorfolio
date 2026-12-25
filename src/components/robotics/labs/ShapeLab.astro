@@ -1,0 +1,58 @@
+---
+/** The same metal in four shapes. Which one stays straight? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="shape" title="Same metal, other shape" hint="All four bars are aluminium and weigh the same. Change the shape, then make the bar longer." alt="Left, the cut end of an aluminium bar. Right, the bar between two supports with a weight in the middle." ratio={1.75}>
+  <Seg k="shape" label="Shape" value="flat" options={[['flat', 'Flat strip'], ['channel', 'Folded into a U'], ['tube', 'Square tube'], ['edge', 'On its edge']]} />
+  <Slider k="length" label="Length" min={200} max={600} value={300} step={50} unit=" mm" />
+  <Slider k="load" label="Load in the middle" min={1} max={10} value={5} unit=" kg" />
+  <Out slot="outs" k="low" label="The middle goes down" />
+  <Out slot="outs" k="times" label="Against the flat strip" />
+</Lab>
+
+<style>
+  :global([data-lab='shape'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { inertia, materials, sag, shapes, type ShapeKey } from '@/lib/robotics/frame';
+  import { drawPlank, materialColour } from '@/lib/robotics/frame-scene';
+  import { defineLab, ruler } from '@/lib/robotics/lab';
+
+  const flatStrip = inertia(shapes.flat.boxes);
+  defineLab('shape', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const { boxes } = shapes[s.shape as ShapeKey];
+    const stiff = inertia(boxes);
+    const low = sag(materials.alu, stiff, { length: n.length!, load: n.load! });
+    const size = w < 460 ? 13 : 15;
+    // The cut end, large.
+    const [wide, tall] = [Math.max(...boxes.map(([x, , bw]) => x + bw)), Math.max(...boxes.map(([, y, , bh]) => y + bh))];
+    const k = Math.min((w * 0.3) / 100, (h * 0.62) / 100);
+    const [x0, y0] = [w * 0.18 - (wide * k) / 2, h * 0.46 - (tall * k) / 2];
+    ctx.fillStyle = materialColour.alu;
+    for (const [x, y, bw, bh] of boxes) ctx.fillRect(x0 + x * k, y0 + y * k, bw * k + 0.4, bh * k + 0.4);
+    ctx.strokeStyle = c.ink3;
+    ruler(ctx, x0, y0 + tall * k + 16, x0 + wide * k, y0 + tall * k + 16);
+    text(`${wide} mm`, w * 0.18, y0 + tall * k + 36, { size, align: 'center' });
+    text('the cut end', w * 0.18, 24, { size, align: 'center', weight: 700, color: c.ink });
+    // The bar from the side.
+    const kl = (w * 0.56) / 600;
+    const long = n.length! * kl;
+    const x = w * 0.68 - long / 2;
+    const y = h * 0.42;
+    const over = low * kl > h * 0.42;
+    drawPlank(f, x, y, long, Math.max(3, tall * kl), over ? h * 0.42 : low * kl, materialColour.alu, 18 + n.load! * 2);
+    text(`${n.load} kg`, w * 0.68, y - 34 - n.load! * 2, { size, align: 'center', weight: 700, color: c.ink });
+    text('from the side', w * 0.68, 24, { size, align: 'center', weight: 700, color: c.ink });
+    out('low', low < 0.1 ? 'less than 0.1 mm' : `${low.toFixed(low < 10 ? 1 : 0)} mm`, low > n.length! / 100 ? 'bad' : 'good');
+    const times = Math.round(stiff / flatStrip);
+    out('times', times === 1 ? 'the same' : `${times.toLocaleString('en-US')} times as stiff`);
+  });
+</script>

@@ -1,0 +1,62 @@
+---
+/** The robot counts its wheels around a square. The dashed one is where it believes it is. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-odom" title="Lost by counting" hint="The dashed robot is what it believes. Start with a tiny mistake in the wheels, and add laps." alt="Two paths around a square: the one that the robot adds up from its wheels, and the one that it really drives." ratio={1.2}>
+  <Seg k="base" label="It stands on" value="two" options={[['two', 'Two wheels'], ['mecanum', 'Four mecanum']]} />
+  <Slider k="wheel" label="Right wheels are larger by" min={0} max={3} value={1} step={0.25} unit="%" digits={2} />
+  <Slider k="slip" label="Lost while sliding sideways" min={0} max={30} value={0} step={5} unit="%" />
+  <Slider k="laps" label="Laps around the square" min={1} max={5} value={2} step={1} />
+  <Out slot="outs" k="end" label="Wrong at the end" />
+  <Out slot="outs" k="most" label="Wrong at the worst moment" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { mecanum, squareTrip, twoWheels, type Lap, type Pose } from '@/lib/robotics/wheels';
+  import { drawBase, drawWay, tiledFloor } from '@/lib/robotics/wheels-scene';
+
+  const room = { w: 2.8, h: 2.2 };
+  const put = (p: Pose): Pose => ({ x: p.x + 0.9, y: p.y + 0.6, a: p.a });
+  let trip: Lap = { real: [], belief: [] };
+  let [since, key] = [0, ''];
+  const cm = (m: number) => (m < 0.995 ? `${Math.round(m * 100)} cm` : `${m.toFixed(2)} m`);
+  defineLab(
+    'wheel-odom',
+    (f) => {
+      const { ctx, n, s, t, c, out } = f;
+      const base = s.base as 'two' | 'mecanum';
+      const now = [base, n.wheel, n.slip, n.laps].join();
+      if (now !== key) {
+        key = now;
+        since = t;
+        const { real, belief } = squareTrip(base, { wheel: n.wheel! / 100, slip: n.slip! / 100, laps: n.laps });
+        trip = { real: real.map(put), belief: belief.map(put) };
+      }
+      const count = trip.real.length - 1;
+      // A lap takes four seconds, and the end stays for a while. Without motion, only the end is shown.
+      const long = n.laps! * 4;
+      const i = t === since ? count : Math.min(count, Math.round((((t - since) % (long + 2.5)) / long) * count));
+      const v = tiledFloor(f, room);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(v.X(0), v.Y(room.h), room.w * v.k, room.h * v.k);
+      ctx.clip();
+      drawWay(f, v, trip.belief, c.ink3, { width: 3, dash: [7, 7] });
+      drawWay(f, v, trip.real.slice(0, i + 1), c.signal, { width: 4 });
+      const wheels = base === 'two' ? twoWheels : mecanum();
+      drawBase(f, v, trip.real[i]!, wheels, { rolled: wheels.map(() => i * 0.02) });
+      drawBase(f, v, trip.belief[i]!, wheels, { ghost: true });
+      ctx.restore();
+      const off = trip.real.map((p, j) => Math.hypot(p.x - trip.belief[j]!.x, p.y - trip.belief[j]!.y));
+      const [end, most] = [off.at(-1)!, Math.max(...off)];
+      out('end', cm(end), end < 0.03 ? 'good' : 'bad');
+      out('most', cm(most), most < 0.03 ? 'good' : 'bad');
+    },
+    { animate: true, setup: () => void (key = '') },
+  );
+</script>

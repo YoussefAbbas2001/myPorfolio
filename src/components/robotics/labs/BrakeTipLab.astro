@@ -1,0 +1,124 @@
+---
+/** Full speed, then the brakes. The same robot with its battery low and high. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="brake-tip" title="Hit the brakes" hint="Press Brake, and watch the back wheels. Then find a height at which nothing happens." alt="The tall robot drives over a floor with marks. When it brakes hard with its battery high, it turns over its front wheels and falls on its nose." ratio={1.75}>
+  <Slider k="y" label="Height of the battery" min={85} max={300} value={300} step={5} unit=" mm" />
+  <Slider k="v" label="Speed" min={0.3} max={2} value={1.2} step={0.1} unit=" m/s" digits={1} />
+  <Slider k="a" label="How hard it brakes" min={1} max={8} value={5} step={0.5} unit=" m/s²" digits={1} />
+  <button type="button" data-go>Brake!</button>
+  <p class="say" data-say aria-live="polite"></p>
+  <Out slot="outs" k="limit" label="Safe up to" />
+  <Out slot="outs" k="way" label="Way to stop" />
+</Lab>
+
+<style>
+  button {
+    min-height: 3.2rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-size: 1.15rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .say {
+    min-height: 4.4rem;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { brakeRun, feet, hardestBrake, withBattery } from '@/lib/robotics/frame';
+  import { drawCentre, drawGround, drawTall, onFloor, placeOf, type Ground } from '@/lib/robotics/frame-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+
+  const batteryX = -40;
+  /** The fall takes a fraction of a second, so it plays slower than it is. */
+  const slow = 0.35;
+  let run: ReturnType<typeof brakeRun> | undefined;
+  let clock = 0;
+  let last = 0;
+  let driven = 0;
+
+  defineLab(
+    'brake-tip',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const dt = Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const at = { x: batteryX, y: n.y! };
+      const all = withBattery(at.x, at.y);
+      let now = { t: 0, x: 0, lean: 0 };
+      if (run) {
+        clock += dt * slow;
+        const i = Math.min(run.moments.length - 1, Math.round(clock * 480));
+        now = run.moments[reducedMotion() ? run.moments.length - 1 : i]!;
+      } else driven += dt * n.v!;
+      const ground: Ground = { x: w * 0.42, y: h * 0.84, k: Math.min(w / 690, h / 460), tilt: 0 };
+      const far = driven + now.x;
+      drawGround(f, ground);
+      // The floor runs past under the robot.
+      const gap = 100 * ground.k;
+      ctx.strokeStyle = c.ink3;
+      ctx.beginPath();
+      for (let x = -((far * 1000 * ground.k) % gap); x < w; x += gap) {
+        ctx.moveTo(x, ground.y + 12);
+        ctx.lineTo(x - 12, ground.y + 24);
+      }
+      ctx.stroke();
+      drawTall(f, ground, at, { lean: Math.min(now.lean, onFloor), turned: far / 0.19 });
+      const p = placeOf(ground, all, Math.min(now.lean, onFloor));
+      const braking = run && clock < n.v! / n.a! && !reducedMotion();
+      if (braking || !run) {
+        ctx.strokeStyle = braking ? c.bad : c.ink3;
+        ctx.lineWidth = 4;
+        const long = braking ? n.a! * 11 : n.v! * 30;
+        arrow(ctx, p.x + 16, p.y, p.x + 16 + long, p.y, 10);
+      }
+      drawCentre(f, p.x, p.y, Math.max(9, 14 * ground.k));
+      text(!run ? 'driving' : 'slow motion', 14, 26, { size: 15, weight: 700, color: run ? c.bad : c.ink2 });
+      const limit = hardestBrake(all, feet);
+      out('limit', `${limit.toFixed(1)} m/s²`, limit < n.a! ? 'bad' : 'good');
+      out('way', `${Math.round((n.v! ** 2 / (2 * n.a!)) * 100)} cm`);
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const say = root.querySelector<HTMLElement>('[data-say]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-go]')!;
+        const value = (k: string) => Number(root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!.value);
+        const reset = () => {
+          run = undefined;
+          clock = 0;
+          go.textContent = 'Brake!';
+          say.textContent = 'The arrow shows how it drives. When you brake, the body wants to go on.';
+        };
+        go.addEventListener('click', () => {
+          used();
+          if (run) {
+            reset();
+            return redraw();
+          }
+          run = brakeRun(withBattery(batteryX, value('y')), value('v'), value('a'));
+          clock = 0;
+          go.textContent = 'Drive again';
+          say.textContent = {
+            stands: 'It stops, and all wheels stay on the floor.',
+            lifts: 'The back wheels left the floor and came back down. That was luck. A little more speed, and it falls.',
+            falls: 'On its nose. The wheels stopped, and the high weight went on.',
+          }[run.end];
+          redraw();
+        });
+        root.querySelectorAll('input').forEach((i) => i.addEventListener('input', reset));
+        last = driven = 0;
+        reset();
+      },
+    },
+  );
+</script>

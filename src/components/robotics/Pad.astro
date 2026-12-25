@@ -1,0 +1,61 @@
+---
+/** A joystick for a <Lab>, with two buttons that turn while they are held. The figure connects it with joystick() from pad.ts. */
+interface Props {
+  label: string;
+}
+const { label } = Astro.props;
+---
+
+<div class="pd" data-stick>
+  <button type="button" data-turn="1" aria-label="Turn left while held"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13a7.5 7.5 0 1 0 2.6-5.7L4 10M4 4.5V10h5.5" /></svg></button>
+  <div class="pd__pad" data-pad tabindex="0" role="application" aria-label={label}><i aria-hidden="true"></i></div>
+  <button type="button" data-turn="-1" aria-label="Turn right while held"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="M4.5 13a7.5 7.5 0 1 0 2.6-5.7L4 10M4 4.5V10h5.5" /></svg></button>
+</div>
+
+<style>
+  .pd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    user-select: none;
+  }
+  .pd__pad {
+    position: relative;
+    width: 9rem;
+    aspect-ratio: 1;
+    border: 2px solid var(--r-line);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--r-raised) 0 38%, var(--r-bg) 39%);
+    cursor: grab;
+    touch-action: none;
+  }
+  .pd__pad:active {
+    cursor: grabbing;
+  }
+  .pd__pad i {
+    position: absolute;
+    inset: 28%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 32%, #ff9a5c, #ff6b1a 60%);
+    box-shadow: 0 0.35rem 0.8rem rgb(16 32 47 / 0.35);
+    transform: translate(calc(var(--x, 0) * 2.4rem), calc(var(--y, 0) * 2.4rem));
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border: 2px solid var(--r-line);
+    border-radius: 50%;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    cursor: pointer;
+    touch-action: none;
+  }
+  button:hover,
+  button[data-held] {
+    border-color: var(--r-signal);
+    color: var(--r-signal);
+  }
+</style>
