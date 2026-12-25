@@ -1,6 +1,6 @@
 title: "Electronics and power"
 summary: "From a single resistor to a battery that runs the whole robot safely."
-order: 2
+order: 3
 part: battery
 topics:
   - slug: circuit-basics

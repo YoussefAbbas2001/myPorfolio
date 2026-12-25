@@ -836,6 +836,7 @@ collections:
         widget: select
         options:
           - { label: Whole robot, value: robot }
+          - { label: Wheels, value: wheels }
           - { label: Battery, value: battery }
           - { label: Circuit board, value: board }
           - { label: Chip, value: chip }

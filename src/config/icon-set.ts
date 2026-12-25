@@ -47,6 +47,7 @@ export const iconSet = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   /** Coming soon, and how long something takes. */
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  wheel: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21"/>',
   arm: '<path d="M3 21h9M7.5 21v-4"/><circle cx="7.5" cy="15" r="2"/><path d="m8.4 13.2 3-6"/><circle cx="12.3" cy="5.4" r="2"/><path d="m14.2 6.2 3.8 2.3"/><path d="M16.6 11.6 18 8.5l3.4-.4"/>',
 
   calendar: '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>',

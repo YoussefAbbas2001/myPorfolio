@@ -1,6 +1,6 @@
 title: "Cameras and computer vision"
 summary: "Choose the right camera, get a clean image, and turn pixels into positions a robot can act on."
-order: 7
+order: 8
 part: camera
 topics:
   - slug: how-a-camera-sees

@@ -1,6 +1,6 @@
 title: "Embedded systems"
 summary: "The small computers that read sensors and drive motors on time."
-order: 4
+order: 5
 part: chip
 topics:
   - slug: intro-to-embedded

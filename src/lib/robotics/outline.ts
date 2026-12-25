@@ -5,7 +5,7 @@
  */
 
 /** The part of the robot on the front page that stands for a module. */
-export const robotParts = ['robot', 'battery', 'board', 'chip', 'computer', 'lidar', 'camera', 'arm', 'network'] as const;
+export const robotParts = ['robot', 'wheels', 'battery', 'board', 'chip', 'computer', 'lidar', 'camera', 'arm', 'network'] as const;
 export type RobotPart = (typeof robotParts)[number];
 
 export interface Video {
