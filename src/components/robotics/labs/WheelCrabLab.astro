@@ -1,0 +1,152 @@
+---
+/** Four switches, one for each mecanum wheel. Find the pattern for every motion. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const wheels = ['Front left', 'Front right', 'Rear left', 'Rear right'];
+const goals = [
+  { k: 'ahead', name: 'Drive ahead' },
+  { k: 'left', name: 'Slide left' },
+  { k: 'right', name: 'Slide right' },
+  { k: 'turn', name: 'Turn left on the spot' },
+  { k: 'diagonal', name: 'Ahead and left, diagonally' },
+];
+---
+
+<Lab id="wheel-crab" title="Crack the crab code" hint="Tap a wheel: forwards, backwards, stop. The blue arrows show how each wheel pulls. Find all five motions." alt="A robot with four mecanum wheels from above. Each wheel pulls the robot along a diagonal, and the arrows add up to one motion." ratio={1.15}>
+  <div class="four" role="group" aria-label="The four wheels, as you see them from above">
+    {wheels.map((name, i) => <button type="button" data-wheel={i} data-way="0"><span>{name}</span><b>stop</b></button>)}
+  </div>
+  <ul class="goals">
+    {goals.map((g) => <li data-goal={g.k}><i aria-hidden="true"></i>{g.name}</li>)}
+  </ul>
+  <Out slot="outs" k="does" label="The robot" />
+  <Out slot="outs" k="scrape" label="The wheels" />
+</Lab>
+
+<style>
+  .four {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  button {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.55rem 0.7rem;
+    border: 2px solid var(--r-line);
+    border-radius: 0.8rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+  }
+  button span {
+    color: var(--r-ink-2);
+  }
+  button[data-way='1'] {
+    border-color: var(--r-good);
+  }
+  button[data-way='1'] b {
+    color: var(--r-good);
+  }
+  button[data-way='-1'] {
+    border-color: var(--r-bad);
+  }
+  button[data-way='-1'] b {
+    color: var(--r-bad);
+  }
+  .goals {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .goals li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+  }
+  .goals i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 2px solid var(--r-ink-3);
+    border-radius: 50%;
+    font-style: normal;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+  .goals li[data-done] {
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  .goals li[data-done] i {
+    border-color: var(--r-good);
+  }
+  .goals li[data-done] i::after {
+    content: '✓';
+  }
+  :global([data-lab='wheel-crab'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='wheel-crab'] dd) {
+    min-height: 1.4em;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { inWords, mecanum, motionOf } from '@/lib/robotics/wheels';
+  import { drawBase, drawMotion, drawWheelArrows, motor, movingFloor } from '@/lib/robotics/wheels-scene';
+
+  const wheels = mecanum();
+  const fast = 0.4;
+  const ways: Record<string, string> = { '1': 'forwards', '-1': 'backwards', '0': 'stop' };
+  const goals: Record<string, string> = { 'drives ahead': 'ahead', 'slides left': 'left', 'slides right': 'right', 'turns left': 'turn', 'drives ahead and left': 'diagonal' };
+  let speeds = [0, 0, 0, 0];
+  let drive = motor(() => wheels);
+  defineLab(
+    'wheel-crab',
+    (f) => {
+      const { t, c, out } = f;
+      const body = motionOf(wheels, speeds);
+      drive.go(t, body, speeds);
+      const { view, pose } = movingFloor(f, drive.pose, 0.8);
+      drawBase(f, view, pose, wheels, { rolled: drive.rolled });
+      drawWheelArrows(f, view, pose, wheels, speeds, { along: 'grip', color: c.measure, long: 0.5, width: 7 });
+      drawMotion(f, view, pose, body, { long: 0.55 });
+      const words = inWords(body);
+      out('does', words.charAt(0).toUpperCase() + words.slice(1));
+      const on = speeds.some(Boolean);
+      out('scrape', !on ? 'Tap one to start' : body.scrape > 0.02 ? 'Fight each other and scrape' : 'Agree with each other', !on ? '' : body.scrape > 0.02 ? 'bad' : 'good');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        speeds = [0, 0, 0, 0];
+        drive = motor(() => wheels);
+        root.querySelectorAll<HTMLButtonElement>('[data-wheel]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const next = { '0': '1', '1': '-1', '-1': '0' }[b.dataset.way!]!;
+            b.dataset.way = next;
+            b.querySelector('b')!.textContent = ways[next]!;
+            speeds[Number(b.dataset.wheel)] = Number(next) * fast;
+            const body = motionOf(wheels, speeds);
+            const goal = body.scrape < 0.02 && goals[inWords(body)];
+            if (goal) root.querySelector(`[data-goal="${goal}"]`)!.toggleAttribute('data-done', true);
+            used();
+            redraw();
+          }),
+        );
+      },
+    },
+  );
+</script>

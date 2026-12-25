@@ -1,0 +1,96 @@
+---
+/** One wheel rolls along a tape measure. A dot of paint shows that the lowest point stands still. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-roll" title="One turn, one length of floor" hint="Make the wheel larger, then slower. Follow the red dot: at the floor, it stands still for a moment." alt="A wheel from the side rolls along a tape measure. A red dot on its edge draws arches." ratio={1.9}>
+  <Slider k="r" label="Radius of the wheel" min={2} max={10} value={5} step={0.5} unit=" cm" digits={1} />
+  <Slider k="rpm" label="Turns per minute" min={10} max={200} value={60} step={5} />
+  <Out slot="outs" k="one" label="One turn rolls" />
+  <Out slot="outs" k="v" label="Speed of the robot" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+
+  /** Metres of tape in the picture. */
+  const tape = 1.2;
+  let gone = 0;
+  let last = 0;
+  defineLab(
+    'wheel-roll',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const r = n.r! / 100;
+      const v = (n.rpm! / 60) * 2 * Math.PI * r;
+      gone = (gone + v * Math.max(0, Math.min(0.05, t - last))) % tape;
+      last = t;
+      const at = gone || 0.55;
+      const k = (w - 40) / tape;
+      const ground = h - 58;
+      const X = (m: number) => 20 + m * k;
+
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, ground, w, h - ground);
+      ctx.strokeStyle = c.ink3;
+      ctx.beginPath();
+      for (let cm = 0; cm <= tape * 100; cm += 5) {
+        ctx.moveTo(X(cm / 100), ground);
+        ctx.lineTo(X(cm / 100), ground + (cm % 10 ? 7 : 13));
+        if (cm % 20 === 0) text(cm ? String(cm) : '0 cm', X(cm / 100), ground + 32, { size: 14, align: cm ? 'center' : 'left', color: c.ink2 });
+      }
+      ctx.stroke();
+
+      // The way of the red dot, up to now.
+      const dot = (m: number): [number, number] => [X(m - r * Math.sin(m / r)), ground - r * k * (1 - Math.cos(m / r))];
+      ctx.strokeStyle = c.bad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let m = 0; m <= at; m += 0.004) ctx.lineTo(...dot(m));
+      ctx.lineTo(...dot(at));
+      ctx.stroke();
+      // Where it touched the floor: one turn apart.
+      for (let m = 0; m <= at + 1e-6; m += 2 * Math.PI * r) {
+        ctx.beginPath();
+        ctx.arc(X(m), ground, 5, 0, Math.PI * 2);
+        ctx.fillStyle = c.bad;
+        ctx.fill();
+      }
+
+      ctx.save();
+      ctx.translate(X(at), ground - r * k);
+      ctx.rotate(at / r);
+      ctx.fillStyle = '#33475a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * k, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff6b1a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * k * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#33475a';
+      ctx.lineWidth = Math.max(3, r * k * 0.09);
+      ctx.beginPath();
+      for (let i = 0; i < 5; i++) {
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(i * 1.2566) * r * k * 0.7, Math.sin(i * 1.2566) * r * k * 0.7);
+      }
+      ctx.stroke();
+      ctx.restore();
+      const [dx, dy] = dot(at);
+      ctx.fillStyle = c.bad;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(dx, dy, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      out('one', `${(2 * Math.PI * n.r!).toFixed(1)} cm`);
+      out('v', `${v.toFixed(2)} m/s`);
+    },
+    { animate: true, setup: () => void (gone = last = 0) },
+  );
+</script>
