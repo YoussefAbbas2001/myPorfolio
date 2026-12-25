@@ -15,6 +15,7 @@ export const categoryIcons: Record<ProjectCategory, IconName> = {
   simulation: 'plane',
   embedded: 'chip',
   networking: 'network',
+  finance: 'candles',
   tools: 'terminal',
 };
 

@@ -16,7 +16,7 @@ import { getArticles, getLabs, getProjects, url } from '@/utils';
 import { getBooks, isTechBook } from '@/utils/books';
 
 const projects = await getProjects();
-const featured = projects.filter((p) => p.data.featured).slice(0, 6);
+const featured = projects.filter((p) => p.data.featured).slice(0, 9);
 const articles = (await getArticles()).slice(0, 3);
 const labs = await getLabs();
 const books = (await getBooks()).filter((b) => isTechBook(b) && b.data.status !== 'want').slice(0, 6);

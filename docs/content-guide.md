@@ -22,6 +22,7 @@ src/content/projects/my-project-title/
 - The **folder name is the URL**: `/projects/my-project-title`.
 - In `index.mdx`, point to images in the same folder with `./`, e.g. `cover: ./cover.webp`. Astro resizes and optimizes them automatically.
 - Optional extras: `video` (shown at the top), `videos` (a Videos section, normal YouTube links work), `gallery` (a photo grid with click-to-zoom), `links`, `highlights`, `featured: true` (shows it on the home page).
+- `main: true` lists a project before all the others and shows it on the About page. Use it for long or professional work. Visitors see no label, only the order. Inside each group, the newest `date` comes first.
 - Set `draft: false` when it's ready.
 
 See [`src/content/projects/mark1-rov/`](../src/content/projects/mark1-rov/) for a full example with a gallery, or [`robocon-robots/`](../src/content/projects/robocon-robots/) for videos.

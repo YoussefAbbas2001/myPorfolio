@@ -2,6 +2,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/Icon.astro';
 import ExperienceList from '@/components/ExperienceList.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
 import OrgLogo from '@/components/OrgLogo.astro';
 import CertificateGallery from '@/components/CertificateGallery.astro';
 import ContactCTA from '@/components/ContactCTA.astro';
@@ -11,7 +12,9 @@ import { site } from '@/config/site';
 import { education, experience } from '@/data/experience';
 import { interests } from '@/data/interests';
 import { skills } from '@/data/skills';
-import { url } from '@/utils';
+import { getProjects, url } from '@/utils';
+
+const mainProjects = (await getProjects()).filter((p) => p.data.main);
 ---
 
 <BaseLayout
@@ -48,6 +51,23 @@ import { url } from '@/utils';
     <h2 class="section-title">Experience</h2>
     <div class="mt-8"><ExperienceList items={experience} /></div>
   </section>
+
+  {
+    mainProjects.length > 0 && (
+      <section class="container-page mt-24 sm:mt-32" data-reveal id="projects">
+        <Icon name="folder" size={28} class="title-icon" />
+        <h2 class="section-title">Projects</h2>
+        <div class="cards mt-10 [--cols:1] sm:[--cols:2] lg:[--cols:3]">
+          {mainProjects.map((p) => (
+            <ProjectCard project={p} />
+          ))}
+        </div>
+        <p class="mt-8 text-center">
+          <a href={url('/projects')} class="btn btn-ghost">All projects <Icon name="arrowRight" size={16} /></a>
+        </p>
+      </section>
+    )
+  }
 
   <section class="container-page mt-24 sm:mt-32" data-reveal id="education">
     <Icon name="graduation" size={28} class="title-icon" />
