@@ -142,7 +142,8 @@ export function drawTop({ ctx }: Ctx, kind: BaseKey, x: number, y: number, k: nu
         const r = steer ? length / Math.tan(steer) : 0;
         ctx.rotate(steer ? -Math.atan(length / (r + v)) : 0);
       }
-      const rollers = kind === 'mecanum' ? (i === 0 || i === 3 ? 1 : -1) : 0;
+      // From above, the four sets of rollers form an X.
+      const rollers = kind === 'mecanum' ? (i === 0 || i === 3 ? -1 : 1) : 0;
       drawWheelTop(ctx, kind === 'two' ? 0.13 : 0.105, 0.056, rolled[i] ?? 0, rollers);
       ctx.restore();
     });
