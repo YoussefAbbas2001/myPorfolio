@@ -1,0 +1,146 @@
+checks:
+  - id: plumb
+    q: "Your robot stands on a level floor. You lift the battery straight up by 20 cm. What happens?"
+    options:
+      - "It still stands, but a smaller ramp or push will tip it now"
+      - "It falls at once"
+      - "Nothing changes, the weight is the same"
+    correct: 1
+    why: "The plumb line still lands on the same spot between the wheels. But from higher up, the same tilt moves it further to the side."
+  - id: brakes
+    q: "A tall robot falls on its nose when it brakes. What do you try first?"
+    options:
+      - "Move the battery lower and a little to the back"
+      - "Put on tyres with more grip"
+      - "Build the frame from a stronger material"
+    correct: 1
+    why: "Lower makes the lever shorter, and further back gives more room to the front wheels. More grip lets it brake harder, so it falls sooner. The frame didn't break, so strength doesn't help."
+  - id: eight
+    q: "A plate of 3 mm hangs down 8 mm. You take 6 mm of the same material. How far does it hang down now?"
+    options:
+      - "1 mm"
+      - "4 mm"
+      - "2 mm"
+    correct: 1
+    why: "Twice as thick is 2 × 2 × 2 = 8 times as stiff. So 8 mm become 1 mm, for twice the weight."
+  - id: shape
+    q: "Why does a folded sheet of paper hold coins when a flat one doesn't?"
+    options:
+      - "Some of the paper is now further above and below the middle"
+      - "Folding makes the paper stronger"
+      - "The folded sheet is heavier"
+    correct: 1
+    why: "The paper and its weight are the same. Material far from the middle resists bending much more. A tube or a profile does the same with metal."
+  - id: layers
+    q: "You print a hook that carries a load on a long arm. How do you put it on the printer?"
+    options:
+      - "On its side, so that the layers run along the arm"
+      - "Standing up, so that it looks nicer"
+      - "It doesn't matter with 100% infill"
+    correct: 1
+    why: "Standing up, the load pulls the layers of the arm apart, and that is where a print is weakest. More infill doesn't change the direction of the layers."
+  - id: choose
+    q: "A plate has to be light and stiff, and there is a lot of room for it. Which is a cheap and good answer?"
+    options:
+      - "Thick plywood"
+      - "Thin HDPE"
+      - "Thin aluminium"
+    correct: 1
+    why: "With room, thickness wins. For the same weight, plywood is four times as thick as aluminium, and more than eight times as stiff."
+quiz:
+  - id: stands
+    q: "When does a robot stand on its wheels?"
+    options:
+      - "When the line straight down from its centre of mass lands between the wheels"
+      - "When its centre of mass is lower than its wheels"
+      - "When the parts on the left and on the right look the same"
+    correct: 1
+    why: "Low is good, but the plumb line decides. A tall robot stands too, until something tilts it far enough."
+  - id: ramp
+    q: "Two robots have the same wheels. The centre of mass of the first is twice as high. Which one tips first on a ramp?"
+    options:
+      - "The one with the high centre of mass"
+      - "The one with the low centre of mass"
+      - "Both at the same angle"
+    correct: 1
+    why: "When the ramp tilts, the plumb line of a high point moves further to the side, so it leaves the wheels sooner."
+  - id: average
+    q: "The frame weighs 1 kg with its middle at 5 cm height. A battery of 1 kg sits at 15 cm. How high is the centre of mass?"
+    options:
+      - "10 cm"
+      - "15 cm"
+      - "20 cm"
+    correct: 1
+    why: "Equal weights, so it is the middle between 5 and 15. If the battery were heavier, the point would move closer to the battery."
+  - id: faster
+    q: "Your robot brakes well at walking speed. At twice the speed, with the same brakes, it falls over. Why?"
+    options:
+      - "It brakes for longer, so the back has time to go all the way over"
+      - "The centre of mass moves up at high speed"
+      - "The motors get weaker"
+    correct: 1
+    why: "The back wheels already lifted a little at low speed. There the robot stopped before it went over. At twice the speed, the push lasts twice as long."
+  - id: words
+    q: "The wheels of your robot lean outwards when it carries a load. Nothing is broken. What is missing?"
+    options:
+      - "Stiffness"
+      - "Strength"
+      - "Weight"
+    correct: 1
+    why: "Stiff means that it doesn't bend. Strong means that it doesn't break. This frame is strong enough and too soft."
+  - id: carbon
+    q: "You replace a 3 mm aluminium plate with a normal 3 mm carbon fibre plate. What do you get?"
+    options:
+      - "A lighter plate that bends a little more"
+      - "A plate that is lighter and much stiffer"
+      - "A heavier plate that never bends"
+    correct: 1
+    why: "At the same thickness, a carbon plate with fibres in all directions is less stiff than aluminium. Its strength is the weight, so use some of the saved weight for thickness."
+  - id: shorter
+    q: "An arm of 40 cm hangs down too much. You find a way to make it 20 cm long. How much less does it bend under the same load?"
+    options:
+      - "8 times less"
+      - "2 times less"
+      - "4 times less"
+    correct: 1
+    why: "Length counts three times over: 2 × 2 × 2 = 8. Shorter parts are the cheapest stiffness that you can get."
+  - id: tube
+    q: "You have 300 g of aluminium for one long bar that must not bend in any direction. Which shape do you choose?"
+    options:
+      - "A square tube"
+      - "A flat strip on its edge"
+      - "A flat strip lying down"
+    correct: 1
+    why: "The tube has its metal far from the middle on all sides. The strip on its edge is stiff up and down, and soft from side to side."
+  - id: triangle
+    q: "A frame of four bars leans to the side when you push it. The bars are straight. What helps most?"
+    options:
+      - "A diagonal bar, or a plate screwed to the corners"
+      - "Thicker bars"
+      - "Bars from carbon fibre"
+    correct: 1
+    why: "The bars only turn around their bolts, so better bars change nothing. A diagonal makes two triangles, and a triangle can't fold."
+  - id: print
+    q: "A printed bracket keeps breaking. You have already turned it the right way. What do you change next?"
+    options:
+      - "Print it with more walls and rounder inner corners"
+      - "Raise the infill from 20% to 100%"
+      - "Print it in a darker colour"
+    correct: 1
+    why: "The strength of a print sits mostly in its walls. Infill far inside adds weight and little strength, and cracks begin in sharp corners."
+  - id: sun
+    q: "A robot with motor mounts from PLA works outside in summer. After an hour its wheels stand at an angle. What happened?"
+    options:
+      - "The PLA got warm and soft"
+      - "The layers were printed too thin"
+      - "The battery was empty"
+    correct: 1
+    why: "PLA gets soft at about 55 °C. Sun and hot motors together reach that easily. Metal, PETG or ABS stays in shape."
+  - id: dust
+    q: "Why do you keep the dust of carbon fibre away from your robot's electronics?"
+    options:
+      - "It conducts electricity and can make a short circuit"
+      - "It is sticky"
+      - "It is magnetic"
+    correct: 1
+    why: "Carbon conducts. It is also bad for your lungs and skin, so catch the dust at the blade, and wear a mask, goggles and gloves."

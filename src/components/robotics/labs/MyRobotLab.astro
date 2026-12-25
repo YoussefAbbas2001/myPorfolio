@@ -1,0 +1,210 @@
+---
+/** The reader's own robot: weigh the parts, measure where they are, and read when it tips. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+/** The same robot as in the Python code of the lesson. Weight in grams, places in centimetres. */
+const rows = [
+  ['Frame', 900, 0, 5],
+  ['Battery', 600, -4, 6],
+  ['Camera', 300, 2, 25],
+  ['Gripper', 200, 9, 15],
+  ['', 0, 0, 0],
+  ['', 0, 0, 0],
+] as const;
+---
+
+<Lab id="my-robot" title="Your own robot" hint="Weigh your parts on a kitchen scale, measure where they are, and type it in. It stays on this device." alt="The parts of a robot as circles above a floor. Heavier parts are larger. A round mark shows the centre of mass." ratio={1.3} tall>
+  <div class="scroll">
+    <table>
+      <thead><tr><th scope="col">Part</th><th scope="col">Grams</th><th scope="col">In front (cm)</th><th scope="col">Height (cm)</th></tr></thead>
+      <tbody>
+        {rows.map(([name, ...values], i) => (
+          <tr data-row>
+            <td><input type="text" value={name} maxlength="14" placeholder="Part" aria-label={`Name of part ${i + 1}`} /></td>
+            {values.map((v, j) => <td><input type="number" inputmode="decimal" step="any" value={name ? v : ''} aria-label={`Part ${i + 1}: ${['grams', 'centimetres in front of the middle', 'height in centimetres'][j]}`} /></td>)}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <label class="base">Front wheels to back wheels <span><input type="number" inputmode="decimal" min="1" step="any" value="16" data-base /> cm</span></label>
+  <button type="button" data-reset>Start again with the example</button>
+  <Out slot="outs" k="centre" label="Centre of mass" />
+  <Out slot="outs" k="up" label="Steepest ramp, up" />
+  <Out slot="outs" k="down" label="Steepest ramp, down" />
+  <Out slot="outs" k="brake" label="Hardest braking" />
+</Lab>
+
+<style>
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-spacing: 0.25rem;
+    font-size: 0.95rem;
+  }
+  th {
+    color: var(--r-ink-2);
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    vertical-align: bottom;
+  }
+  td {
+    padding: 0;
+  }
+  input {
+    width: 100%;
+    min-width: 3.4rem;
+    min-height: 2.4rem;
+    padding: 0.2rem 0.45rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.4rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font: inherit;
+    font-size: 1rem;
+  }
+  td:first-child input {
+    min-width: 5.6rem;
+  }
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    color: var(--r-ink-2);
+  }
+  .base input {
+    width: 4.6rem;
+  }
+  button {
+    justify-self: start;
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  :global([data-lab='my-robot'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { store } from '@/lib/robotics/browser';
+  import { centre, falls, hardestBrake, steepest, type Feet, type Part } from '@/lib/robotics/frame';
+  import { drawCentre } from '@/lib/robotics/frame-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  const key = 'robotics:my-robot';
+  const colours = ['#9fb0bf', '#ff8488', '#5db2f7', '#ffc94d', '#3ddc97', '#a98bf0'];
+  let parts: (Part & { name: string; color: string })[] = [];
+  let feet: Feet = { back: -80, front: 80 };
+
+  defineLab(
+    'my-robot',
+    (f) => {
+      const { ctx, w, h, c, out, text } = f;
+      const floor = h * 0.86;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, h - floor);
+      if (!parts.length) {
+        text('Add a part with its weight.', w / 2, h * 0.45, { size: 17, align: 'center' });
+        for (const name of ['centre', 'up', 'down', 'brake']) out(name, '–');
+        return;
+      }
+      const all = centre(parts);
+      const wide = Math.max(60, feet.front, ...parts.map((p) => Math.abs(p.x)));
+      const tall = Math.max(120, ...parts.map((p) => p.y));
+      const k = Math.min((w * 0.42) / wide, (floor * 0.8) / tall);
+      const [X, Y] = [(x: number) => w / 2 + x * k, (y: number) => floor - y * k];
+      const way = falls(all, feet);
+      ctx.strokeStyle = way ? c.ink3 : c.good;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(X(feet.back), floor + 8);
+      ctx.lineTo(X(feet.front), floor + 8);
+      ctx.stroke();
+      ctx.fillStyle = c.ink3;
+      for (const x of [feet.back, feet.front]) {
+        ctx.beginPath();
+        ctx.moveTo(X(x), floor);
+        ctx.lineTo(X(x) - 9, floor + 17);
+        ctx.lineTo(X(x) + 9, floor + 17);
+        ctx.fill();
+      }
+      text('front', w - 12, floor - 10, { size: 13, align: 'right' });
+      const most = Math.max(...parts.map((p) => p.mass));
+      for (const p of [...parts].sort((a, b) => b.mass - a.mass)) {
+        const r = Math.max(7, Math.sqrt(p.mass / most) * Math.min(w, h) * 0.085);
+        ctx.fillStyle = p.color;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(X(p.x), Y(p.y), r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        // The name goes outside, or inside where the drawing ends.
+        const left = p.x < 0 ? X(p.x) > w * 0.25 : X(p.x) > w * 0.75;
+        text(p.name, X(p.x) + (left ? -r - 5 : r + 5), Y(p.y), { size: 13.5, base: 'middle', color: c.ink, align: left ? 'right' : 'left', weight: 600 });
+      }
+      ctx.strokeStyle = way ? c.bad : c.good;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(X(all.x), Y(all.y));
+      ctx.lineTo(X(all.x), floor + 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawCentre(f, X(all.x), Y(all.y), 12);
+      const near = (v: number) => (Math.abs(v) < 0.05 ? 0 : v).toFixed(1).replace('-', '−');
+      out('centre', `${near(all.x / 10)} cm in front, ${near(all.y / 10)} cm high`);
+      const { up, down } = steepest(all, feet);
+      out('up', way ? 'it falls' : `${Math.round(up)}°`, way ? 'bad' : '');
+      out('down', way ? 'it falls' : `${Math.round(down)}°`, way ? 'bad' : '');
+      out('brake', way ? '–' : `${hardestBrake(all, feet).toFixed(1)} m/s²`);
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const inputs = [...root.querySelectorAll<HTMLInputElement>('input')];
+        const rows = [...root.querySelectorAll<HTMLElement>('[data-row]')];
+        const base = root.querySelector<HTMLInputElement>('[data-base]')!;
+        const read = () => {
+          parts = rows.flatMap((row, i) => {
+            const [name, grams, x, y] = [...row.querySelectorAll('input')].map((el) => el.value);
+            const mass = Number(grams) / 1000;
+            return mass > 0 ? [{ name: name || `Part ${i + 1}`, mass, x: Number(x) * 10, y: Math.max(0, Number(y) * 10), color: colours[i]! }] : [];
+          });
+          const half = Math.max(1, Number(base.value)) * 5;
+          feet = { back: -half, front: half };
+        };
+        const example = inputs.map((i) => i.value);
+        const fill = (values: string[]) => {
+          inputs.forEach((i, at) => (i.value = values[at] ?? ''));
+          read();
+          redraw();
+        };
+        const kept = store.get<string[] | null>(key, null);
+        if (Array.isArray(kept) && kept.length === inputs.length) fill(kept.map(String));
+        else read();
+        inputs.forEach((i) =>
+          i.addEventListener('input', () => {
+            used();
+            store.set(key, inputs.map((x) => x.value));
+            read();
+            redraw();
+          }),
+        );
+        root.querySelector('[data-reset]')!.addEventListener('click', () => {
+          store.set(key, null);
+          fill(example);
+        });
+      },
+    },
+  );
+</script>
