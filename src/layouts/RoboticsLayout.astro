@@ -7,9 +7,9 @@ import '@/styles/global.css';
 import '@/styles/robotics.css';
 import BaseHead from '@/components/BaseHead.astro';
 import Icon from '@/components/Icon.astro';
+import Signature from '@/components/Signature.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
 import AdminBar, { type EditTarget } from '@/components/AdminBar.astro';
-import { site } from '@/config/site';
 import guide from '@/data/robotics-guide.json';
 import { url, type ImageRef } from '@/utils';
 import { roboticsPath } from '@/utils/robotics';
@@ -45,7 +45,6 @@ const { community, training } = guide;
         <nav aria-label="Reference">
           <a href={`${url(roboticsPath())}#topics`}><Icon name="list" size={18} /> All topics</a>
           {community.link && <a class="bar__site" href={community.link} target="_blank" rel="noopener"><Icon name="users" size={18} /> Community</a>}
-          <a class="bar__site" href={url('/')}><Icon name="home" size={18} /> {site.name}</a>
           <ThemeToggle />
         </nav>
       </div>
@@ -63,7 +62,8 @@ const { community, training } = guide;
       }
       {thanks && <a class="foot__logo" href={training.link} target="_blank" rel="noopener"><img src={url(training.logo)} alt={`${training.name} on YouTube`} width="113" height="45" loading="lazy" /></a>}
       {thanks && <p data-orgs="once">{training.thanks}</p>}
-      <p>Created by <a href={url('/about')}>{site.name}</a>, using <a href={guide.assistant.link}>{guide.assistant.name}</a>.</p>
+      <div class="foot__sign"><Signature lead="Created by" /></div>
+      <p>Made using <a href={guide.assistant.link}>{guide.assistant.name}</a>.</p>
     </footer>
     <AdminBar edit={edit} />
   </body>
@@ -122,7 +122,7 @@ const { community, training } = guide;
     color: var(--r-ink-2);
   }
   nav a:hover,
-  .foot a {
+  .foot p a {
     color: var(--r-ink);
     text-decoration: underline;
     text-underline-offset: 0.25em;
@@ -155,6 +155,12 @@ const { community, training } = guide;
   }
   .foot__community {
     margin-bottom: 3rem;
+  }
+  .foot__sign {
+    --sign-ink: var(--r-ink);
+    --sign-soft: var(--r-ink-2);
+    --sign-accent: var(--r-signal);
+    margin-block: 3.5rem 2rem;
   }
   .foot p {
     margin: 1rem auto 0;

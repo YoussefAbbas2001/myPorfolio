@@ -1,11 +1,12 @@
 ---
 import { site, type NavGroup, type NavItem, type NavLink } from '@/config/site';
 import { url } from '@/utils';
-import { visibleNav } from '@/utils/nav';
+import { signedSection, visibleNav } from '@/utils/nav';
 import Icon from './Icon.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
 const nav = await visibleNav();
+const section = signedSection(Astro.url.pathname);
 const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/';
 const isActive = (href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`));
 const isGroup = (item: NavItem): item is NavGroup => 'children' in item;
@@ -19,10 +20,19 @@ const tab = (active: boolean) => [
 
 <header class="sticky top-0 z-40 border-b border-transparent bg-white/80 backdrop-blur-lg transition-colors data-scrolled:border-zinc-200/80 dark:bg-zinc-950/80 dark:data-scrolled:border-zinc-800/80" data-header>
   <div class="container-wide flex h-[4.5rem] items-center justify-between gap-4 md:grid md:grid-cols-[1fr_auto_1fr]">
-    <a href={url('/')} class="flex items-center gap-3 justify-self-start font-semibold text-zinc-900 dark:text-zinc-50" aria-label={`${site.name}, home`}>
-      <img src={url(site.avatar)} alt="" width="36" height="36" class="size-9 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
-      <span class="tracking-tight md:max-lg:sr-only">{site.name}</span>
-    </a>
+    {
+      section ? (
+        <a href={url(section.href)} class="flex items-center gap-2.5 justify-self-start font-semibold text-zinc-900 dark:text-zinc-50">
+          {section.icon && <Icon name={section.icon} size={22} class="text-accent-600 dark:text-accent-400" />}
+          <span class="tracking-tight">{section.label}</span>
+        </a>
+      ) : (
+        <a href={url('/')} class="flex items-center gap-3 justify-self-start font-semibold text-zinc-900 dark:text-zinc-50" aria-label={`${site.name}, home`}>
+          <img src={url(site.avatar)} alt="" width="36" height="36" class="size-9 rounded-full ring-1 ring-zinc-200 dark:ring-zinc-800" />
+          <span class="tracking-tight md:max-lg:sr-only">{site.name}</span>
+        </a>
+      )
+    }
 
     <nav class="relative hidden items-center md:flex" aria-label="Main" data-tabs>
       <!-- Detector brackets, like a vision model tracking the tab you point at. Glides between tabs and pages. -->

@@ -36,6 +36,8 @@ export interface NavGroup {
   icon?: string;
   /** One line shown at the top of the dropdown. */
   description?: string;
+  /** On this group's pages the top bar shows the section's name, and the owner signs the footer instead. */
+  signed?: boolean;
   children: NavLink[];
 }
 export type NavItem = NavLink | NavGroup;

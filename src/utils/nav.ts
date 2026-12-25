@@ -15,6 +15,12 @@ function hasEntries(collection: string): Promise<boolean> {
 
 const isVisible = async (link: NavLink) => !link.collection || hasEntries(link.collection);
 
+/** The section a page belongs to, if its menu group is signed in the footer (see `signed` in navigation.json). */
+export function signedSection(pathname: string): NavLink | undefined {
+  const path = pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
+  return nav.flatMap((item) => ('children' in item && item.signed ? item.children : [])).find(({ href }) => path === href || path.startsWith(`${href}/`));
+}
+
 /** The main menu without links to collections that have nothing published yet (see `collection` in navigation.json). */
 export async function visibleNav(): Promise<NavItem[]> {
   return Promise.all(

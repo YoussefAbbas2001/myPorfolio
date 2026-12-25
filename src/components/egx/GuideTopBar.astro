@@ -1,7 +1,6 @@
 ---
 import GuideLogo from './GuideLogo.astro';
 import GIcon from './GIcon.astro';
-import { site } from '@/config/site';
 import { url } from '@/utils';
 import { guidePath, langMeta, langs, type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
@@ -18,9 +17,6 @@ const short: Record<Lang, string> = { en: 'EN', ar: 'عربي' };
 
 <header class="g-topbar">
   <div class="g-topbar__inner">
-    <a href={url('/')} class="g-home" aria-label={t.backToPortfolio} title={t.backToPortfolio}>
-      <img src={url(site.avatar)} alt="" width="28" height="28" />
-    </a>
     <a href={url(guidePath(lang))} class="g-brand">
       <GuideLogo size={30} />
       <span>{t.guideName}</span>
@@ -50,24 +46,6 @@ const short: Record<Lang, string> = { en: 'EN', ar: 'عربي' };
 </header>
 
 <style>
-  .g-home {
-    display: inline-grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    flex: none;
-    transition: background-color 0.2s;
-  }
-  .g-home:hover {
-    background: var(--g-surface-2);
-  }
-  .g-home img {
-    width: 28px;
-    height: 28px;
-    border-radius: 999px;
-    object-fit: cover;
-  }
   .g-lang {
     flex: none;
   }
@@ -111,9 +89,6 @@ const short: Record<Lang, string> = { en: 'EN', ar: 'عربي' };
   @media (max-width: 420px) {
     .g-brand span {
       font-size: 0.95rem;
-    }
-    .g-home {
-      display: none;
     }
   }
 </style>
