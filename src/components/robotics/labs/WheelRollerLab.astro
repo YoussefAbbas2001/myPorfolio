@@ -1,0 +1,116 @@
+---
+/** One wheel, very close. What the motor does, and what the rollers do, for any direction of the robot. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-roller" title="What does this wheel feel?" hint="Drag the orange arrow: that is where the robot carries this wheel, at 1 m/s. Green is the part that the motor has to do." alt="One wheel from above with three arrows: the motion of the robot, the part of the motor, and the part that the rollers give away for free." ratio={1.15}>
+  <Seg k="kind" label="The wheel" value="mecanum" options={[['rubber', 'Rubber'], ['omni', 'Omni'], ['mecanum', 'Mecanum']]} />
+  <Out slot="outs" k="motor" label="The motor turns with" />
+  <Out slot="outs" k="free" label="The rollers give" />
+  <Out slot="outs" k="say" label="So" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-roller'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+  :global([data-lab='wheel-roller'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawArrow, drawGrip, ownColour } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+  import { mecanum } from '@/lib/robotics/wheels';
+  import { drawWheel } from '@/lib/robotics/wheels-scene';
+
+  // The front left wheel, moved to the middle of the picture.
+  const wheel = { ...mecanum()[0]!, x: 0, y: 0 };
+  let view: View | undefined;
+  /** The direction of the robot, in degrees to the left of ahead. */
+  let way = 60;
+  let [rolled, last] = [0, 0];
+  defineLab(
+    'wheel-roller',
+    (f) => {
+      const { ctx, w, h, s, t, c, out, text } = f;
+      const rubber = s.kind === 'rubber';
+      const grip = s.kind === 'mecanum' ? wheel.grip : 0;
+      const a = (way * Math.PI) / 180;
+      const go = { x: Math.cos(a), y: Math.sin(a) };
+      // The motion is so much along the wheel, plus so much along the direction in which the rollers run freely.
+      const motor = (go.x * Math.cos(grip) + go.y * Math.sin(grip)) / Math.cos(grip);
+      const free = { x: go.x - motor, y: go.y };
+      const slide = Math.hypot(free.x, free.y);
+      rolled += motor * 0.03 * Math.max(0, Math.min(0.05, t - last));
+      last = t;
+
+      // Up is ahead, so x of the robot goes up and y goes to the left.
+      const k = Math.min(w, h) * 0.3;
+      const v: View = (view = { X: (x) => w / 2 + x * k, Y: (y) => h * 0.52 - y * k, k });
+      const p = ({ x, y }: { x: number; y: number }) => ({ x: -y, y: x });
+      const o = { x: 0, y: 0 };
+
+      // The direction in which nothing holds.
+      if (!rubber) {
+        const g = p({ x: -Math.sin(grip) * 3, y: Math.cos(grip) * 3 });
+        ctx.save();
+        ctx.strokeStyle = c.ink3;
+        ctx.globalAlpha = 0.5;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 9]);
+        ctx.beginPath();
+        ctx.moveTo(v.X(-g.x), v.Y(-g.y));
+        ctx.lineTo(v.X(g.x), v.Y(g.y));
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.translate(v.X(0), v.Y(0));
+      ctx.rotate(-Math.PI / 2);
+      ctx.scale(1, -1);
+      drawWheel(f, k * 9, { ...wheel, grip }, { rolled, rubber });
+      ctx.restore();
+
+      const [tip, mid] = [p(go), p({ x: motor, y: 0 })];
+      if (slide > 0.03) drawArrow(f, v, mid, tip, rubber ? c.bad : c.measure, { width: 8 });
+      if (Math.abs(motor) > 0.03) drawArrow(f, v, o, mid, c.good, { width: 9 });
+      drawArrow(f, v, o, tip, ownColour.ahead, { width: 9 });
+      drawGrip(f, v.X(tip.x), v.Y(tip.y), ownColour.ahead, 10);
+      text('ahead', v.X(0), 24, { size: 15, align: 'center', color: c.ink3 });
+
+      const big = `${Math.abs(motor).toFixed(2)} m/s${Math.abs(motor) < 0.005 ? '' : motor > 0 ? ', forwards' : ', backwards'}`;
+      out('motor', big, 'good');
+      out('free', rubber ? 'Nothing. It has none' : `${slide.toFixed(2)} m/s`);
+      out('say', rubber && slide > 0.03 ? `It scrapes sideways with ${slide.toFixed(2)} m/s` : Math.abs(motor) < 0.03 ? 'The wheel stands still, only rollers turn' : slide < 0.03 ? 'It rolls like a normal wheel' : 'Motor and rollers share the work', rubber && slide > 0.03 ? 'bad' : '');
+    },
+    {
+      animate: true,
+      setup: ({ canvas, redraw, used }) => {
+        way = 60;
+        rolled = last = 0;
+        dragging(
+          canvas,
+          (x, y) => {
+            if (!view) return false;
+            const far = Math.hypot(x - view.X(0), y - view.Y(0));
+            return far > 20 && far < view.k * 1.5;
+          },
+          (x, y) => {
+            const deg = (Math.atan2(view!.X(0) - x, view!.Y(0) - y) * 180) / Math.PI;
+            // It snaps to every 45°, where the interesting answers are.
+            const near = Math.round(deg / 45) * 45;
+            way = Math.abs(deg - near) < 5 ? near : Math.round(deg);
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

@@ -1,0 +1,86 @@
+---
+/** Three or four omni wheels: point anywhere, and read the wheels. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-omni" title="Point anywhere" hint="Drag the orange arrow around the robot. Can you find a direction where one wheel stands still? Then add a turn." alt="A round robot from above with three or four omni wheels. An arrow shows where it goes, and each wheel shows its own speed." ratio={1.15}>
+  <Seg k="count" label="Omni wheels" value="3" options={[['3', 'Three'], ['4', 'Four']]} />
+  <Slider k="turn" label="And turn to the left" min={-2} max={2} value={0} step={0.1} unit=" rad/s" digits={1} />
+  <Out slot="outs" k="w1" label="Wheel 1" />
+  <Out slot="outs" k="w2" label="Wheel 2" />
+  <Out slot="outs" k="w3" label="Wheel 3" />
+  <Out slot="outs" k="w4" label="Wheel 4" />
+</Lab>
+
+<style>
+  :global([data-lab='wheel-omni'] dl.lab__outs) {
+    grid-template-columns: 1fr 1fr;
+  }
+  :global([data-lab='wheel-omni'] dd) {
+    font-size: 1.2rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawGrip, ownColour } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+  import { omni, wheelSpeeds } from '@/lib/robotics/wheels';
+  import { drawBase, drawMotion, drawWheelArrows, motor, movingFloor, onRobot } from '@/lib/robotics/wheels-scene';
+
+  const long = 0.75;
+  let view: View | undefined;
+  let wish = { ahead: 0, left: 0.4 };
+  let wheels = omni(3);
+  let drive = motor(() => wheels);
+  defineLab(
+    'wheel-omni',
+    (f) => {
+      const { n, s, t, c, out, text } = f;
+      wheels = omni(s.count === '4' ? 4 : 3);
+      const body = { ...wish, turn: n.turn! };
+      const speeds = wheelSpeeds(wheels, body);
+      drive.go(t, body, speeds);
+      const { view: v, pose } = movingFloor(f, drive.pose, 0.95);
+      view = v;
+      drawBase(f, v, pose, wheels, { rolled: drive.rolled });
+      drawWheelArrows(f, v, pose, wheels, speeds, { long: 0.32 });
+      drawMotion(f, v, pose, body, { long });
+      const tip = onRobot(pose, { x: wish.ahead * long, y: wish.left * long });
+      drawGrip(f, v.X(tip.x), v.Y(tip.y), ownColour.ahead, 10);
+      wheels.forEach((w, i) => {
+        const p = onRobot(pose, { x: w.x * 1.42, y: w.y * 1.42 });
+        text(w.short, v.X(p.x), v.Y(p.y), { size: 18, weight: 700, align: 'center', base: 'middle', color: c.ink });
+        const q = speeds[i]!;
+        out(`w${i + 1}`, Math.abs(q) < 0.005 ? '0, it stands' : `${q.toFixed(2).replace('-', '−')} m/s`, Math.abs(q) < 0.005 ? '' : q > 0 ? 'good' : 'bad');
+      });
+      if (wheels.length === 3) out('w4', 'not there');
+    },
+    {
+      animate: true,
+      setup: ({ canvas, redraw, used }) => {
+        wish = { ahead: 0, left: 0.4 };
+        drive = motor(() => wheels);
+        dragging(
+          canvas,
+          (x, y) => !!view && Math.hypot(x - view.X(0), y - view.Y(0)) < view.k * 0.42,
+          (x, y) => {
+            let [ahead, left] = [(view!.Y(0) - y) / view!.k / long, (view!.X(0) - x) / view!.k / long];
+            const size = Math.hypot(ahead, left);
+            // It snaps to steps of 30° and 45°, where wheels stand still.
+            const deg = (Math.atan2(left, ahead) * 180) / Math.PI;
+            const near = [30, 45].map((q) => Math.round(deg / q) * q).find((q) => Math.abs(q - deg) < 4) ?? deg;
+            const much = Math.min(0.45, size);
+            [ahead, left] = [Math.cos((near * Math.PI) / 180) * much, Math.sin((near * Math.PI) / 180) * much];
+            wish = { ahead, left };
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

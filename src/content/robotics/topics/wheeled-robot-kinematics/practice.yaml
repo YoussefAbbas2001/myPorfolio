@@ -1,0 +1,122 @@
+checks:
+  - id: ten-turns
+    q: "A wheel has a radius of 5 cm. How far does the robot drive with ten turns?"
+    options:
+      - "About 3.1 m"
+      - "About 1.6 m"
+      - "50 cm"
+    correct: 1
+    why: "One turn is 2 × π × 5 cm = 31.4 cm, and ten turns are 3.14 m. If you got 1.6 m, you forgot the 2."
+  - id: one-stands
+    q: "The left wheel stands still, and the right one drives ahead. Where is the middle of the circle?"
+    options:
+      - "Exactly at the left wheel"
+      - "Between the two wheels"
+      - "Far away on the left"
+    correct: 1
+    why: "The point that doesn't move is the middle of the circle. The left wheel doesn't move, so it is there."
+  - id: free-diagonal
+    q: "The robot moves exactly in the direction in which the rollers of a mecanum wheel run freely. What does the motor of this wheel do?"
+    options:
+      - "It stands still"
+      - "It turns at full speed"
+      - "It turns backwards"
+    correct: 1
+    why: "The rollers do all of the work. The motor even has to hold the wheel, so that only the rollers turn."
+  - id: omni-sideways
+    q: "A robot with three omni wheels slides left with 1 m/s. What do its wheels do?"
+    options:
+      - "The rear one turns at 1 m/s, the other two at half of that, the other way round"
+      - "All three turn at 1 m/s"
+      - "The rear one stands still, and the other two turn at 0.866 m/s"
+    correct: 1
+    why: "Put x = 0 and y = 1 into the three lines: 0.5, −1 and 0.5. The third answer is what happens when it drives ahead."
+  - id: spin-and-go
+    q: "x is 0.2 m/s, y is 0.2 m/s and turn is 0. How fast is the front left wheel?"
+    options:
+      - "0, it stands still"
+      - "0.4 m/s"
+      - "0.2 m/s"
+    correct: 1
+    why: "Front left is x − y − k × turn = 0.2 − 0.2 − 0 = 0. The robot drives along the diagonal on which this wheel rolls freely."
+  - id: too-fast
+    q: "Your motors manage 0.5 m/s, and the formulas ask for 0.2, 0.8, 0.8 and 0.2. What do you send?"
+    options:
+      - "0.125, 0.5, 0.5 and 0.125"
+      - "0.2, 0.5, 0.5 and 0.2"
+      - "0.5, 0.5, 0.5 and 0.5"
+    correct: 1
+    why: "Multiply all four by 0.5 ÷ 0.8 = 0.625. The robot gets slower and keeps its direction. In the second answer it turns away from it."
+  - id: hidden-error
+    q: "A mecanum robot drives a square, and ends exactly where it started. Is its counting right?"
+    options:
+      - "Not sure. Errors to the left and to the right can cancel"
+      - "Yes, it came back to the start"
+      - "No, a mecanum robot never comes back to the start"
+    correct: 1
+    why: "If it loses 15% in both directions, the square is only narrower, and still closed. Measure one straight line instead."
+quiz:
+  - id: which-way
+    q: "\"The encoders say that the wheels have turned so far. Where is the robot?\" Which kind of question is this?"
+    options:
+      - "Forward kinematics: from the wheels to the motion"
+      - "Inverse kinematics: from the wish to the wheels"
+      - "Ackermann steering"
+    correct: 1
+    why: "You know the wheels and look for the motion. Added up over time, it is called odometry."
+  - id: no-y
+    q: "Why can't a robot with two rubber wheels slide sideways?"
+    options:
+      - "Its wheels hold the floor sideways, and no pair of speeds changes that"
+      - "Its motors are too weak"
+      - "Its program is missing a line"
+    correct: 1
+    why: "There is no y in its formulas. With rollers, the wheel would let go in one direction."
+  - id: slide-right
+    q: "You want to slide to the RIGHT with mecanum wheels. Which wheels turn backwards?"
+    options:
+      - "Front right and rear left"
+      - "Front left and rear right"
+      - "Both on the right side"
+    correct: 1
+    why: "Right is minus y. Front right and rear left have +y in their lines, so they become negative. If both on one side turn backwards, the robot spins."
+  - id: motor-speed
+    q: "A mecanum robot (k = 0.2 m, wheels with a radius of 5 cm) should turn left on the spot with 2 radians per second. How fast does the front right motor turn?"
+    options:
+      - "8 radians per second"
+      - "2 radians per second"
+      - "0.4 radians per second"
+    correct: 1
+    why: "The edge of the wheel needs k × turn = 0.2 × 2 = 0.4 m/s. Divided by the radius of 0.05 m, that is 8 radians per second."
+  - id: from-above
+    q: "You look at a well-built mecanum robot from above. What do the rollers on top of the wheels form?"
+    options:
+      - "An X, and they point to the middle"
+      - "An O, like a diamond"
+      - "Four lines that point ahead"
+    correct: 1
+    why: "From above it is an X. The rollers that touch the floor form an O, because they lie the other way round."
+  - id: only-ahead
+    q: "A new mecanum robot drives ahead perfectly. What do you know now?"
+    options:
+      - "Not much. Wrong wheels and swapped plugs also drive ahead perfectly"
+      - "The wheels are on the right corners"
+      - "The program and the wires are right"
+    correct: 1
+    why: "For ahead, all four wheels get the same speed, so most mistakes don't show. Test left and turn as well."
+  - id: small-wheel
+    q: "The right wheels of a robot are 1% larger than the program believes. What happens when it should drive straight on?"
+    options:
+      - "It turns slowly to the left, more and more"
+      - "It drives straight on, just 1% too far"
+      - "It turns slowly to the right"
+    correct: 1
+    why: "The right side runs a little further, and that turns the robot to the left. The angle grows with every metre, and the program doesn't notice."
+  - id: room-view
+    q: "The robot looks to the left in the room (heading 90°). You want it to drive up in the room, in the direction in which it started. What does it have to do?"
+    options:
+      - "Slide to its own right"
+      - "Drive ahead"
+      - "Slide to its own left"
+    correct: 1
+    why: "It has turned left, so \"up\" is now on its right side. The formula says the same: left = 0 × cos 90° − 1 × sin 90° = −1."

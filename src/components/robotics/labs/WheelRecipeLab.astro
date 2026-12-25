@@ -1,0 +1,105 @@
+---
+/** Three wishes, four wheels: every speed is a sum of three coloured parts. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-recipe" title="Mix the motion" hint="Move one slider and see which wheels like it. Then mix all three: every wheel only adds up its three parts." alt="A mecanum robot from above on a moving floor. Beside each wheel stands its speed, as a sum of an orange, a blue and a violet part." ratio={1.2}>
+  <div class="mix">
+    <Slider k="x" label="x, ahead" min={-0.4} max={0.4} value={0.3} step={0.05} unit=" m/s" digits={2} />
+    <Slider k="y" label="y, to the left" min={-0.4} max={0.4} value={0.1} step={0.05} unit=" m/s" digits={2} />
+    <Slider k="turn" label="turn, to the left" min={-1.5} max={1.5} value={0.5} step={0.25} unit=" rad/s" digits={2} />
+  </div>
+  <Out slot="outs" k="does" label="The robot" />
+  <Out slot="outs" k="rpm" label="Its fastest motor" />
+</Lab>
+
+<style>
+  .mix {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .mix :global(label) {
+    padding-left: 0.8rem;
+    border-left: 6px solid #ff6b1a;
+    border-radius: 3px;
+  }
+  .mix :global(label:nth-child(2)) {
+    border-color: #2f8fe0;
+  }
+  .mix :global(label:nth-child(3)) {
+    border-color: #8b5cf6;
+  }
+  :global([data-lab='wheel-recipe'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.7rem;
+  }
+  :global([data-lab='wheel-recipe'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { inWords, mecanum, robot, shares, wheelSpeeds } from '@/lib/robotics/wheels';
+  import { drawBase, drawMotion, motor, movingFloor, partColour } from '@/lib/robotics/wheels-scene';
+
+  const wheels = mecanum();
+  let drive = motor(() => wheels);
+  const say = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2).replace('-', '−');
+  defineLab(
+    'wheel-recipe',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const body = { ahead: n.x!, left: n.y!, turn: n.turn! };
+      const speeds = wheelSpeeds(wheels, body);
+      drive.go(t, body, speeds);
+      const { view, pose } = movingFloor(f, drive.pose, 1.15);
+      drawBase(f, view, pose, wheels, { rolled: drive.rolled });
+      drawMotion(f, view, pose, body, { long: 0.85 });
+
+      // A card in each corner: three bars that start where the last one ended, and their sum.
+      const small = w < 460;
+      const [cw, ch] = [Math.min(w * 0.31, 190), small ? 96 : 112];
+      wheels.forEach((q, i) => {
+        const left = q.y > 0;
+        const x = left ? 8 : w - cw - 8;
+        const y = q.x > 0 ? 8 : h - ch - 8;
+        ctx.fillStyle = c.surface;
+        ctx.strokeStyle = c.line;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cw, ch, 10);
+        ctx.fill();
+        ctx.stroke();
+        const part = shares(q);
+        const parts = [part.ahead * body.ahead, part.left * body.left, part.turn * body.turn];
+        const mid = x + cw / 2;
+        const k = (cw / 2 - 8) / 1.1;
+        let at = 0;
+        text(small ? q.short : q.name, mid, y + 19, { size: small ? 14 : 15, weight: 700, align: 'center', color: c.ink });
+        parts.forEach((p, j) => {
+          const color = [partColour.ahead, partColour.left, partColour.turn][j]!;
+          const by = y + 28 + j * (small ? 12 : 15);
+          ctx.fillStyle = color;
+          ctx.fillRect(mid + Math.min(at, at + p) * k, by, Math.max(2, Math.abs(p) * k), small ? 9 : 11);
+          at += p;
+        });
+        ctx.strokeStyle = c.ink3;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(mid, y + 26);
+        ctx.lineTo(mid, y + (small ? 65 : 74));
+        ctx.stroke();
+        text(`${say(speeds[i]!)} m/s`, mid, y + ch - 11, { size: small ? 15 : 18, weight: 700, align: 'center', color: Math.abs(speeds[i]!) < 0.005 ? c.ink2 : speeds[i]! > 0 ? c.good : c.bad });
+      });
+
+      const words = inWords(body);
+      out('does', words.charAt(0).toUpperCase() + words.slice(1));
+      const most = Math.max(...speeds.map(Math.abs));
+      out('rpm', `${Math.round((most / (2 * Math.PI * robot.radius)) * 60)} turns per minute`);
+    },
+    { animate: true, setup: () => void (drive = motor(() => wheels)) },
+  );
+</script>

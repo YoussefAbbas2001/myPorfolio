@@ -1,0 +1,264 @@
+---
+/** The reader writes the four lines of a mecanum robot, and it drives them. The lines are read by a small calculator, never run as code. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const lines = ['front_left', 'front_right', 'rear_left', 'rear_right'];
+const tests = ['Drive ahead', 'Slide left', 'Turn left', 'All three together'];
+---
+
+<Lab id="wheel-code" title="Write the four lines" hint="Finish the formulas with x, y and turn, then press Run. The robot tries four orders. The first line is almost done." alt="A mecanum robot carries out an order with the reader's own formulas. A dashed robot shows the right motion." ratio={1.35}>
+  <form class="code" data-code slot="stage">
+    {
+      lines.map((name, i) => (
+        <label>
+          <span>{name} =</span>
+          <input type="text" value={i ? 'x' : 'x - y'} data-line={i} autocomplete="off" autocapitalize="off" spellcheck="false" />
+        </label>
+      ))
+    }
+    <p class="err" data-error role="alert" hidden></p>
+    <div class="row">
+      <button type="submit" class="run">Run</button>
+      <button type="button" data-hint>Help me with one line</button>
+    </div>
+  </form>
+  <ol class="tests">
+    {tests.map((name, i) => <li data-order={i}><button type="button" value={i}>{name}</button></li>)}
+  </ol>
+  <Out slot="outs" k="does" label="The robot" />
+  <Out slot="outs" k="done" label="Orders it understands" />
+</Lab>
+
+<style>
+  .code {
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+    color: #e8eef4;
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+    font-size: 1rem;
+  }
+  label {
+    display: grid;
+    grid-template-columns: 8.6rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  input {
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.4rem;
+    background: #1b3145;
+    color: #ffffff;
+    font: inherit;
+  }
+  input[aria-invalid='true'] {
+    border-color: #ff8a8d;
+  }
+  .err {
+    margin: 0;
+    color: #ffb3b5;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+  .row button {
+    min-height: 2.6rem;
+    padding: 0.35rem 1rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #e8eef4;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .row .run {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+    font-weight: 700;
+  }
+  .tests {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .tests li {
+    margin: 0;
+    padding: 0;
+  }
+  .tests button {
+    width: 100%;
+    min-height: 2.6rem;
+    padding: 0.35rem 0.6rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .tests [data-shown] button {
+    border-color: var(--r-ink-2);
+    border-width: 2.5px;
+  }
+  .tests [data-ok='yes'] button {
+    border-color: var(--r-good);
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  .tests [data-ok='yes'] button::after {
+    content: ' ✓';
+  }
+  .tests [data-ok='no'] button::after {
+    content: ' ✗';
+    color: var(--r-bad);
+  }
+  :global([data-lab='wheel-code'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='wheel-code'] dd) {
+    min-height: 1.4em;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { reducedMotion } from '@/lib/robotics/browser';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { inWords, mecanum, motionOf, move, readFormula, wheelSpeeds, type Twist } from '@/lib/robotics/wheels';
+  import { drawBase, rollOn, tiledFloor, type Rolled } from '@/lib/robotics/wheels-scene';
+
+  const room = { w: 1.6, h: 1.2 };
+  const wheels = mecanum();
+  const orders: Twist[] = [
+    { ahead: 0.24, left: 0, turn: 0 },
+    { ahead: 0, left: 0.24, turn: 0 },
+    { ahead: 0, left: 0, turn: 1.2 },
+    { ahead: 0.15, left: 0.12, turn: 0.7 },
+  ];
+  const answers = ['x - y - 0.2 * turn', 'x + y + 0.2 * turn', 'x + y - 0.2 * turn', 'x - y + 0.2 * turn'];
+  type Line = ReturnType<typeof readFormula>;
+  const names = ['x', 'y', 'turn'];
+  const run = (lines: Line[], o: Twist) => lines.map((line) => line({ x: o.ahead, y: o.left, turn: o.turn }));
+  const right = (lines: Line[], o: Twist) => run(lines, o).every((v, i) => Math.abs(v - wheelSpeeds(wheels, o)[i]!) < 0.004);
+  let lines: Line[] = [];
+  let shown = 0;
+  let since = 0;
+  let last = 0;
+  let fresh = false;
+  let rolled: Rolled = [];
+  let show: (i: number) => void = () => {};
+  /** Go through all the orders, one after the other. */
+  let tour = false;
+  defineLab(
+    'wheel-code',
+    (f) => {
+      const { t, out } = f;
+      if (fresh) {
+        fresh = false;
+        since = t;
+      }
+      if (tour && t - since > 2.5) {
+        if (shown === orders.length - 1) tour = false;
+        else show(shown + 1);
+        since = t;
+      }
+      const v = tiledFloor(f, room);
+      const start = { x: 0.8, y: 0.45, a: Math.PI / 2 };
+      const wish = orders[shown]!;
+      const speeds = run(lines, wish);
+      const ok = speeds.every(Number.isFinite);
+      const real = ok ? motionOf(wheels, speeds) : { ahead: 0, left: 0, turn: 0 };
+      const now = reducedMotion() ? 1.4 : Math.min(1.7, (t - since) % 2.6);
+      if (now < 1.7 && ok) rollOn(rolled, speeds, Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      drawBase(f, v, move(start, real, now), wheels, { rolled });
+      drawBase(f, v, move(start, wish, now), wheels, { ghost: true });
+      const words = inWords(real);
+      const done = orders.filter((o) => right(lines, o)).length;
+      out('does', words.charAt(0).toUpperCase() + words.slice(1), right(lines, wish) ? 'good' : 'bad');
+      out('done', done === orders.length ? 'All four. This is real robot code!' : `${done} of ${orders.length}`, done === orders.length ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-line]')];
+        const items = [...root.querySelectorAll<HTMLElement>('[data-order]')];
+        const error = root.querySelector<HTMLElement>('[data-error]')!;
+        rolled = [];
+        since = last = 0;
+        tour = false;
+        lines = inputs.map((i) => readFormula(i.value, names));
+        show = (i) => {
+          shown = i;
+          items.forEach((el, j) => el.toggleAttribute('data-shown', j === i));
+        };
+        show(0);
+        const go = () => {
+          used();
+          let wrong: HTMLInputElement | undefined;
+          const read = inputs.map((input) => {
+            input.removeAttribute('aria-invalid');
+            try {
+              return readFormula(input.value, names);
+            } catch (e) {
+              if (!wrong) {
+                wrong = input;
+                error.textContent = `${input.previousElementSibling!.textContent!.replace(' =', '')}: ${(e as Error).message}.`;
+              }
+              input.setAttribute('aria-invalid', 'true');
+              return undefined;
+            }
+          });
+          error.hidden = !wrong;
+          if (wrong) return wrong.focus();
+          lines = read as Line[];
+          items.forEach((el, i) => (el.dataset.ok = right(lines, orders[i]!) ? 'yes' : 'no'));
+          tour = !reducedMotion();
+          fresh = true;
+          show(0);
+          redraw();
+        };
+        root.querySelector('[data-code]')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          go();
+        });
+        root.querySelector('[data-hint]')!.addEventListener('click', () => {
+          const i = inputs.findIndex((input, j) => {
+            try {
+              const line = readFormula(input.value, names);
+              const good = readFormula(answers[j]!, names);
+              return orders.some((o) => Math.abs(line({ x: o.ahead, y: o.left, turn: o.turn }) - good({ x: o.ahead, y: o.left, turn: o.turn })) > 0.004);
+            } catch {
+              return true;
+            }
+          });
+          if (i < 0) return;
+          inputs[i]!.value = answers[i]!;
+          go();
+        });
+        items.forEach((el, i) =>
+          el.firstElementChild!.addEventListener('click', () => {
+            tour = false;
+            fresh = true;
+            show(i);
+            used();
+            redraw();
+          }),
+        );
+      },
+    },
+  );
+</script>

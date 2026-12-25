@@ -11,8 +11,9 @@ topics:
         url: https://www.youtube.com/watch?v=u2AJ8TD0Cgs
       - title: "Transformations, session 2"
         url: https://www.youtube.com/watch?v=02WbdQnYXkg
+  - slug: wheeled-robot-kinematics
   - slug: kinematics
-    title: "Kinematics"
+    title: "Arm kinematics"
     summary: "Set the joint angles and find where the gripper ends up. Then turn the question around: which angles bring it to the cup?"
   - slug: pid-control
     title: "PID control"

@@ -110,6 +110,20 @@ import HallwayLab from './labs/HallwayLab.astro';
 import BeliefLab from './labs/BeliefLab.astro';
 import KalmanLab from './labs/KalmanLab.astro';
 import TiltLab from './labs/TiltLab.astro';
+import WheelParkLab from './labs/WheelParkLab.astro';
+import WheelRollLab from './labs/WheelRollLab.astro';
+import WheelTwoLab from './labs/WheelTwoLab.astro';
+import WheelCarLab from './labs/WheelCarLab.astro';
+import WheelRollerLab from './labs/WheelRollerLab.astro';
+import WheelOmniLab from './labs/WheelOmniLab.astro';
+import WheelCrabLab from './labs/WheelCrabLab.astro';
+import WheelRecipeLab from './labs/WheelRecipeLab.astro';
+import WheelCodeLab from './labs/WheelCodeLab.astro';
+import WheelLimitLab from './labs/WheelLimitLab.astro';
+import WheelViewLab from './labs/WheelViewLab.astro';
+import WheelMountLab from './labs/WheelMountLab.astro';
+import WheelOdomLab from './labs/WheelOdomLab.astro';
+import WheelDoctorLab from './labs/WheelDoctorLab.astro';
 import HandLab from './labs/HandLab.astro';
 import RaceLab from './labs/RaceLab.astro';
 
@@ -222,6 +236,20 @@ export const topicComponents = {
   BeliefLab,
   KalmanLab,
   TiltLab,
+  WheelParkLab,
+  WheelRollLab,
+  WheelTwoLab,
+  WheelCarLab,
+  WheelRollerLab,
+  WheelOmniLab,
+  WheelCrabLab,
+  WheelRecipeLab,
+  WheelCodeLab,
+  WheelLimitLab,
+  WheelViewLab,
+  WheelMountLab,
+  WheelOdomLab,
+  WheelDoctorLab,
   HandLab,
   RaceLab,
 };

@@ -1,0 +1,102 @@
+---
+/** A car: four axle lines that have to meet in one point. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="wheel-car" title="Where do the axles meet?" hint="Steer, and follow the dashed lines. Then give both front wheels the same angle, and look at the lines again." alt="A small car from above. Dashed lines through its axles meet at a red point beside it, the middle of its circle." ratio={1.35}>
+  <Slider k="steer" label="Steering" min={-40} max={40} value={25} step={1} unit="°" />
+  <Slider k="base" label="From axle to axle" min={30} max={60} value={45} step={1} unit=" cm" />
+  <Seg k="how" label="The front wheels" value="own" options={[['own', 'Each its own angle'], ['same', 'Both the same']]} />
+  <Out slot="outs" k="r" label="Radius of the circle" />
+  <Out slot="outs" k="in" label="Inner wheel" />
+  <Out slot="outs" k="ou" label="Outer wheel" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { carTurn } from '@/lib/robotics/wheels';
+
+  const track = 0.3;
+  defineLab('wheel-car', (f) => {
+    const { ctx, w, h, n, s, c, out } = f;
+    const long = n.base! / 100;
+    const steer = (n.steer! * Math.PI) / 180;
+    const { radius, inner, outer } = carTurn(steer, long, track);
+    const own = s.how === 'own';
+    const [near, far] = own ? [inner, outer] : [steer, steer];
+    const k = Math.min(w / 2.3, h / 1.5);
+    // The car looks up. The rear axle stays in place, and the circle is on the side it steers to.
+    const side = Math.sign(steer) || 1;
+    const [ox, oy] = [w / 2 + side * Math.min(w * 0.26, 0.55 * k), h * 0.76];
+    ctx.save();
+    ctx.translate(ox, oy);
+    const at = (left: number, up: number): [number, number] => [-left * k, -up * k];
+
+    const wheels = [
+      { left: track / 2, up: 0, a: 0 },
+      { left: -track / 2, up: 0, a: 0 },
+      { left: (side * track) / 2, up: long, a: near },
+      { left: (-side * track) / 2, up: long, a: far },
+    ];
+    // The circle of the middle of the rear axle, and the lines through all the axles.
+    if (steer) {
+      ctx.strokeStyle = c.signal;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(...at(radius, 0), Math.abs(radius) * k, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([8, 7]);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = own ? c.ink2 : c.bad;
+    ctx.beginPath();
+    for (const q of wheels) {
+      const reach = steer ? 4 : 0.6;
+      ctx.moveTo(...at(q.left, q.up));
+      ctx.lineTo(...at(q.left + side * Math.cos(q.a) * reach, q.up - side * Math.sin(q.a) * reach));
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#ff6b1a';
+    ctx.beginPath();
+    ctx.roundRect(...at(track * 0.36, long + 0.1), track * 0.72 * k, (long + 0.18) * k, [0.09 * k, 0.09 * k, 0.03 * k, 0.03 * k]);
+    ctx.fill();
+    ctx.fillStyle = '#10202f';
+    ctx.beginPath();
+    ctx.arc(...at(0, long - 0.02), 0.075 * k, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#5db2f7';
+    ctx.beginPath();
+    ctx.arc(...at(0, long - 0.01), 0.055 * k, 0, Math.PI * 2);
+    ctx.fill();
+    for (const q of wheels) {
+      ctx.save();
+      ctx.translate(...at(q.left, q.up));
+      ctx.rotate(-q.a);
+      ctx.fillStyle = '#33475a';
+      ctx.beginPath();
+      ctx.roundRect(-0.028 * k, -0.07 * k, 0.056 * k, 0.14 * k, 0.014 * k);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (steer && own) {
+      ctx.fillStyle = c.bad;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(...at(radius, 0), 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const deg = (a: number) => `${Math.abs((a * 180) / Math.PI).toFixed(1)}°`;
+    out('r', !steer ? 'None, straight on' : own ? `${(Math.abs(radius) * 100).toFixed(0)} cm` : 'The lines miss each other', own ? '' : 'bad');
+    out('in', deg(near));
+    out('ou', deg(far));
+  });
+</script>

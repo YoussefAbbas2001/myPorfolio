@@ -1,0 +1,189 @@
+---
+/** Five mecanum robots with one mistake each. Three tests tell them apart. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import { faults } from '@/lib/robotics/wheels';
+const tests = [['ahead', 'Ahead'], ['left', 'Slide left'], ['turn', 'Turn left']];
+---
+
+<Lab id="wheel-doctor" title="The wheel doctor" hint="Five robots come in. Give them orders, watch what they really do, and name the mistake." alt="A mecanum robot carries out an order in its own wrong way. A dashed robot shows the right one." ratio={1.35}>
+  <div>
+    <p class="label" id="wheel-tests">1. Give an order</p>
+    <div class="tests" role="group" aria-labelledby="wheel-tests">
+      {tests.map(([k, name]) => <button type="button" value={k} data-test aria-pressed="false">{name}</button>)}
+    </div>
+  </div>
+  <div>
+    <p class="label" id="wheel-faults">2. What is wrong?</p>
+    <div class="faults" role="group" aria-labelledby="wheel-faults">
+      {Object.entries(faults).map(([k, name]) => <button type="button" value={k} data-fault>{name}</button>)}
+    </div>
+  </div>
+  <button type="button" class="next" data-next hidden>Next robot</button>
+  <Out slot="outs" k="does" label="The robot" />
+  <Out slot="outs" k="healed" label="Found at the first try" />
+</Lab>
+
+<style>
+  .label {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .tests {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+  }
+  .faults {
+    display: grid;
+    gap: 0.35rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  .tests button {
+    padding-inline: 0.3rem;
+    text-align: center;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  [aria-pressed='true'] {
+    border-color: var(--r-signal);
+    font-weight: 700;
+  }
+  [data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  [data-mark='wrong'] {
+    border-style: dashed;
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    text-align: center;
+  }
+  :global([data-lab='wheel-doctor'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='wheel-doctor'] dd) {
+    min-height: 1.4em;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { broken, inWords, mecanum, move, type Fault } from '@/lib/robotics/wheels';
+  import { drawBase, rollOn, tiledFloor, type Rolled } from '@/lib/robotics/wheels-scene';
+
+  const room = { w: 1.6, h: 1.2 };
+  const orders = { ahead: { ahead: 0.24, left: 0, turn: 0 }, left: { ahead: 0, left: 0.24, turn: 0 }, turn: { ahead: 0, left: 0, turn: 1.2 } };
+  type Order = keyof typeof orders;
+  const ward: Fault[] = ['reversed', 'crossed', 'none', 'dead', 'mounted'];
+  let [patient, healed, since, last] = [0, 0, 0, 0];
+  let order: Order | undefined;
+  let fresh = false;
+  let solved = false;
+  let rolled: Rolled = [];
+  defineLab(
+    'wheel-doctor',
+    (f) => {
+      const { t, out } = f;
+      if (fresh) {
+        fresh = false;
+        since = t;
+      }
+      const v = tiledFloor(f, room);
+      const start = { x: 0.8, y: 0.55, a: Math.PI / 2 };
+      const fault = ward[patient]!;
+      // The rollers give the swapped wheels away, if you look closely.
+      const wheels = mecanum(fault === 'mounted' ? 'swapped' : 'x');
+      if (order) {
+        const wish = orders[order];
+        const real = broken(fault, wish);
+        const now = t === since ? 1.4 : Math.min(1.7, (t - since) % 2.7);
+        if (now < 1.7) rollOn(rolled, real.speeds, Math.max(0, Math.min(0.05, t - last)));
+        drawBase(f, v, move(start, real, now), wheels, { rolled });
+        drawBase(f, v, move(start, wish, now), mecanum(), { ghost: true });
+        const words = inWords(real);
+        out('does', words.charAt(0).toUpperCase() + words.slice(1));
+      } else {
+        drawBase(f, v, start, wheels, { rolled });
+        out('does', 'Waits for an order');
+      }
+      last = t;
+      out('healed', `${healed} of ${ward.length}`, solved && patient === ward.length - 1 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+        const [asks, names] = ['[data-test]', '[data-fault]'].map((q) => [...root.querySelectorAll<HTMLButtonElement>(q)]) as [HTMLButtonElement[], HTMLButtonElement[]];
+        const admit = (i: number) => {
+          patient = i;
+          order = undefined;
+          rolled = [];
+          solved = false;
+          next.hidden = true;
+          asks.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          names.forEach((b) => {
+            delete b.dataset.mark;
+            b.disabled = false;
+          });
+        };
+        healed = last = since = 0;
+        admit(0);
+        asks.forEach((b) =>
+          b.addEventListener('click', () => {
+            order = b.value as Order;
+            fresh = true;
+            asks.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            used();
+            redraw();
+          }),
+        );
+        names.forEach((b) =>
+          b.addEventListener('click', () => {
+            if (solved) return;
+            used();
+            if (b.value !== ward[patient]) {
+              b.dataset.mark = 'wrong';
+              b.disabled = true;
+              return;
+            }
+            solved = true;
+            b.dataset.mark = 'right';
+            if (!names.some((x) => x.dataset.mark === 'wrong')) healed++;
+            names.forEach((x) => (x.disabled = true));
+            next.textContent = patient === ward.length - 1 ? 'Start again' : 'Next robot';
+            next.hidden = false;
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          if (patient === ward.length - 1) healed = 0;
+          admit((patient + 1) % ward.length);
+          redraw();
+        });
+      },
+    },
+  );
+</script>
