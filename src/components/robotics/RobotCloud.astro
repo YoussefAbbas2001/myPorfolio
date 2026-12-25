@@ -32,7 +32,7 @@ const { part, zoom = false } = Astro.props;
   import { onLeave, onPageLoad, reducedMotion } from '@/lib/robotics/browser';
 
   /** The angle that shows each part best. */
-  const angles: Record<RobotPart, number> = { robot: 2.4, battery: 1.1, board: 2.9, chip: 2.9, computer: 1.0, lidar: 2.6, camera: 2.45, arm: 1.95, network: 2.3 };
+  const angles: Record<RobotPart, number> = { robot: 2.4, wheels: 2.15, battery: 1.1, board: 2.9, chip: 2.9, computer: 1.0, lidar: 2.6, camera: 2.45, arm: 1.95, network: 2.3 };
   const SHADES = 6;
   let robot: Cloud | undefined;
 

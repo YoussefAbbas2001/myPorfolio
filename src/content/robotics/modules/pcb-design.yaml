@@ -1,6 +1,6 @@
 title: "PCB design"
 summary: "Turn a working breadboard into a board you can order and trust."
-order: 3
+order: 4
 part: board
 topics:
   - slug: pcb-overview

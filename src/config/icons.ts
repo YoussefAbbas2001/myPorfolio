@@ -69,6 +69,7 @@ export const statusIcons: Record<BookStatus | CourseStatus | PaperStatus | Publi
 /** The modules of the robotics reference, by the part of the robot they are about. */
 export const partIcons: Record<RobotPart, IconName> = {
   robot: 'robot',
+  wheels: 'wheel',
   battery: 'battery',
   board: 'board',
   chip: 'chip',

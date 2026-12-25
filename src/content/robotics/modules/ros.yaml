@@ -1,6 +1,6 @@
 title: "ROS"
 summary: "Connect all the parts into one system."
-order: 9
+order: 10
 part: network
 topics:
   - slug: ros-packages
