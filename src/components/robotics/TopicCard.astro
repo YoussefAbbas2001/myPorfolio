@@ -19,7 +19,7 @@ const { topic, heading: Heading = 'h4' } = Astro.props;
 const outside = { target: '_blank', rel: 'noopener' };
 ---
 
-<li class="tc" data-search={`${topic.title} ${topic.summary} ${topic.videos.map((v) => v.title).join(' ')}`.toLowerCase()} data-topic-card={topic.slug}>
+<li class="tc" data-orgs="off" data-search={`${topic.title} ${topic.summary} ${topic.videos.map((v) => v.title).join(' ')}`.toLowerCase()} data-topic-card={topic.slug}>
   <div class="tc__pic">
     <img src={topicThumb(topic.slug)} alt="" width="640" height="400" loading="lazy" decoding="async" />
   </div>

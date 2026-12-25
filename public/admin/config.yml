@@ -1061,6 +1061,28 @@ collections:
               - { name: year, label: Year, widget: string }
               - { name: logo, label: Logo, widget: image, required: false, media_folder: /public/logos, public_folder: /logos }
 
+      - name: organizations
+        label: Organizations (links)
+        file: src/data/organizations.json
+        description: Companies, universities, teams and publishers. Wherever a name below appears on the site, it links to the website, or to the first social page if there is no website.
+        fields:
+          - name: items
+            label: Organizations
+            label_singular: Organization
+            widget: list
+            collapsed: true
+            summary: '{{fields.id}}'
+            fields:
+              - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes.' }
+              - { name: names, label: Names, widget: list, hint: 'Every way the name is written on the site, in any language.' }
+              - { name: website, label: Website, widget: string, required: false }
+              - { name: linkedin, label: LinkedIn, widget: string, required: false }
+              - { name: facebook, label: Facebook, widget: string, required: false }
+              - { name: youtube, label: YouTube, widget: string, required: false }
+              - { name: instagram, label: Instagram, widget: string, required: false }
+              - { name: fieldsOnly, label: Not in running text, widget: boolean, required: false, default: false, hint: 'For names that are also ordinary words, like Penguin.' }
+          - { name: withoutPage, label: Organizations with no page, widget: list, required: false }
+
       - name: skills
         label: Skills
         file: src/data/skills.json

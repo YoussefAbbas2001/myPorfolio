@@ -63,7 +63,7 @@ const abs = (p: string) => new URL(url(p), Astro.site).href;
       {t.skip}
     </a>
     <GuideTopBar lang={lang} paths={paths} progress={progress} />
-    <main id="main" class="flex-1">
+    <main id="main" class="flex-1" data-orgs="once">
       <slot />
     </main>
     <GuideFooter lang={lang} />

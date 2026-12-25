@@ -87,6 +87,10 @@
   .link {
     @apply text-accent-600 underline decoration-accent-600/30 underline-offset-4 transition hover:decoration-accent-600 dark:text-accent-400 dark:decoration-accent-400/30 dark:hover:decoration-accent-400;
   }
+  /* The name of an organization inside text (lib/content/org-links.ts): keeps the colour around it. */
+  .org-link {
+    @apply underline decoration-current/40 underline-offset-4 transition hover:text-accent-600 hover:decoration-current dark:hover:text-accent-400;
+  }
   .btn {
     @apply inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition;
   }

@@ -18,7 +18,7 @@ const d = paper.data;
 const authors = d.authors.length > 2 ? `${d.authors[0]} et al.` : d.authors.join(', ');
 ---
 
-<article class="paper group relative flex flex-col">
+<article data-orgs="off" class="paper group relative flex flex-col">
   <ShelfStage name={`paper-cover-${paper.id}`}>
     <PaperCover paper={paper} />
   </ShelfStage>
