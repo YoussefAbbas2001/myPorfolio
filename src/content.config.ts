@@ -53,7 +53,9 @@ const workSchema = ({ image }: SchemaContext) =>
     role: z.string().optional(),
     type: z.string().optional(),
     period: z.coerce.string(),
-    /** Used for sorting, newest first. */
+    /** Main work is listed before everything else, and shown on the About page. Nothing on the site labels it. */
+    main: z.boolean().default(false),
+    /** Used for sorting, newest first (after `main`). */
     date: z.coerce.date(),
     featured: z.boolean().default(false),
     /** Draft projects are hidden from the site. */

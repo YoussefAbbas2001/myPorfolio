@@ -29,7 +29,7 @@ const today = new Date().toISOString().slice(0, 10);
 const projectTemplate = `---
 title: ${JSON.stringify(title)}
 summary: One or two sentences shown on the project card (max 220 characters).
-category: ai # ai | robotics | video | simulation | embedded | tools
+category: ai # ai | robotics | video | simulation | embedded | networking | finance | tools
 stack: [Python]
 role: What you did
 type: Personal / Freelance / Competition / Company
@@ -38,6 +38,7 @@ date: ${today}
 # cover: ./cover.webp            # put cover.webp in this folder (16:9 looks best)
 # coverAlt: What the cover shows
 featured: false
+main: false                      # true lists it before the other projects and shows it on About
 draft: true
 links: {}
 #   repo: https://github.com/...
@@ -68,7 +69,7 @@ What the project is and why it matters.
 
 const templates = {
   project: projectTemplate,
-  lab: projectTemplate.replace('type: Personal / Freelance / Competition / Company', 'type: Workshop / Tutorial / Course notes').replace('featured: false\n', ''),
+  lab: projectTemplate.replace('type: Personal / Freelance / Competition / Company', 'type: Workshop / Tutorial / Course notes').replace(/featured: false\nmain: false.*\n/, ''),
   article: `---
 title: ${JSON.stringify(title)}
 description: One or two sentences that summarize the article (shown in lists and link previews).

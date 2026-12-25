@@ -1,0 +1,211 @@
+---
+title: Stocker · Egyptian Stock Market Analyzer
+summary: A desktop app I'm building to research every stock on the Egyptian Exchange, with financial statements, valuation models, indices and charts that account for inflation and the pound.
+category: finance
+stack: [Python, PySide6 / Qt 6, pyqtgraph, pandas, NumPy, pydantic, pytest, uv, PyInstaller]
+role: Creator and developer
+type: Personal project, in development
+period: Jun 2026 – Present
+date: 2026-12-10
+cover: ./cover.webp
+coverAlt: Stocker showing the overview of a bank on the Egyptian Exchange, with key ratios, a price chart, a scorecard and a valuation verdict
+featured: true
+highlights:
+  - Covers all ~300 listings and six indices of the Egyptian Exchange (EGX)
+  - Growth in pounds, after inflation and in US dollars, side by side
+  - Eight valuation models plus a reverse DCF, with assumptions you can edit live
+  - A formula, a period and a source for every ratio, and a reason when one is missing
+  - 25 technical indicators, support and resistance, and risk against the EGX30
+  - Plug-in architecture for data sources, with tests that run offline
+gallery:
+  - src: ./market.webp
+    caption: The Market page, with every EGX listing in one sortable table
+  - src: ./peers.webp
+    caption: Peers, comparing a bank's return on equity and price-to-book with other banks
+  - src: ./indices.webp
+    caption: The six EGX indices, rebased to 100 to compare them fairly
+  - src: ./index-correlation.webp
+    caption: How closely the indices move together, and how each sector is doing
+---
+
+## Overview
+
+**Stocker** is a desktop app for researching stocks on the **Egyptian Exchange (EGX)**. You search for a company and get its story in one place: what it earns, whether it's really growing, how healthy it is, what it might be worth, how it compares with its peers and what its price has been doing.
+
+I started it because I'm learning the Egyptian market and couldn't find one tool that was deep, clear and built around how Egypt's economy behaves. It sits where two of my interests meet: software engineering and investing.
+
+<div class="not-prose my-8 card p-5 text-base leading-relaxed text-zinc-600 dark:text-zinc-400">
+  <strong class="font-semibold text-zinc-900 dark:text-zinc-100">Still in development.</strong> The features on this page work today, in version 1.2. The first public download isn't out yet, and <a class="link" href="#what-comes-next">what comes next</a> is at the end.
+</div>
+
+<div class="not-prose my-8 grid gap-3 sm:grid-cols-4">
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">~300</p><p class="mt-1 text-xs text-zinc-500">stocks, the whole exchange</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">20 years</p><p class="mt-1 text-xs text-zinc-500">of statements, where available</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">8 + 1</p><p class="mt-1 text-xs text-zinc-500">valuation models, plus reverse DCF</p></div>
+  <div class="card p-4 text-center"><p class="text-3xl font-semibold tracking-tight text-accent-600 dark:text-accent-400">~40</p><p class="mt-1 text-xs text-zinc-500">ratios, each with its formula</p></div>
+</div>
+
+## The problem
+
+In Egypt, the number on the screen can be true and still mislead you.
+
+Take 2016, the year the pound was floated. The EGX30 index rose by about **76% in pounds** and fell by about **23% in US dollars**. Both numbers are correct. An investor who saw only the first one would think it was a wonderful year.
+
+![Calendar-year returns of the EGX30 from 2006 to 2026, in Egyptian pounds and in US dollars](./index-returns.webp)
+
+The same happens inside companies. Inflation averaged about 28% in 2024, so a company whose sales grew 20% that year actually sold **about 6% less** in real terms. Its chart still points up.
+
+Many stock tools are designed for markets where inflation is 2% and the currency barely moves, so they don't warn you. That is the gap Stocker fills.
+
+## Why use Stocker over another app?
+
+Four things make it different.
+
+**1. It's built for Egypt.** Growth comes in three versions: in pounds, after Egyptian inflation, and in dollars. The return you should demand starts from the yield on Egyptian treasury bills, not a US rate. Weeks run from Sunday to Thursday, and banks get their own set of ratios.
+
+**2. It shows its work.** Each ratio carries its formula, the period it covers and where it came from. You can disagree with a number because you can see how it was made.
+
+**3. You control the valuation.** Change the interest rate or the growth rate and the estimates that depend on it move at once. The app doesn't hand you a single "fair price" and ask you to trust it.
+
+**4. It admits what it doesn't know.** When a ratio makes no sense, such as a P/E for a company that loses money, Stocker says why instead of printing a number. Missing data is never replaced by zero or a guess.
+
+### Next to other tools
+
+These are good products. They're made for different jobs.
+
+| Tool | What it's best at | What Stocker does differently |
+| --- | --- | --- |
+| **[TradingView](https://www.tradingview.com/)** | The best charts, for almost every market in the world. The free plan allows two indicators per chart. | Turns the numbers into a full company study: peers, warning signs and valuation, with growth after inflation. All 25 indicators can be used together. |
+| **[Simply Wall St](https://simplywall.st/markets/eg)** | Beautiful visual reports for companies worldwide, including Egypt. The free plan opens five reports a month. | Shows several valuation models side by side and lets you edit the assumptions behind them. No limit on how many companies you open. |
+| **[Thndr](https://thndr.app/) and ThndrX** | Buying and selling Egyptian stocks from your phone. ThndrX adds professional research with a paid subscription. | Research only, with no broker account. The focus is on understanding a company before you decide, and on showing every formula. |
+| **The EGX app** | Official prices, market news and index overviews from the exchange itself. | Goes from the price to the company behind it: statements, ratios and valuation. |
+
+_Plans and features as I found them in December 2026. They may have changed since._
+
+### When another tool is the better choice
+
+- You want to **place orders**: use a broker. Stocker never trades.
+- You want **live prices or a mobile app**: Stocker runs on a computer and refreshes prices from time to time, not every second.
+- You follow **markets outside Egypt**: it covers only the EGX.
+
+## A tour with one company
+
+Here is how I'd study a company, using Commercial International Bank (COMI) as the example. The screenshots are from 10 December 2026.
+
+### 1. Get the summary
+
+![The overview of COMI with key ratios, price chart, scorecard, valuation verdict and strengths](./overview.webp)
+
+The Overview answers the first questions on one screen. Each ratio is next to the typical value for similar companies, because a P/E of 6 means nothing alone.
+
+On the right, a **scorecard from 0 to 100** ranks the company against its peers in six areas: valuation, profitability, growth, financial health, cash quality and dividends. It's a relative score. A score of 80 means "better than most similar companies", not "buy".
+
+Below it, **20 rules** look for warning signs and strengths, such as profits that never turn into cash, or sales that shrink after inflation. Each message includes the number that triggered it.
+
+### 2. Check that the growth is real
+
+![Charts of revenue, margins, cash flow and earnings per share for El Sewedy Electric, 2014 to 2025](./financials.webp)
+
+The Financials tab (here with El Sewedy Electric) charts the income statement, balance sheet and cash flow, for up to 20 years. The growth table then shows each line over 1, 3, 5 and 10 years in the three versions:
+
+| Version | The question it answers |
+| --- | --- |
+| **In pounds** | What did the company report? |
+| **After inflation** | Did it sell more, or only raise its prices? |
+| **In US dollars** | Did it grow for someone who thinks in dollars? |
+
+### 3. Judge the quality
+
+![The Health and ratios tab, with a value, period, peer median and note for each ratio](./health.webp)
+
+About 40 ratios, each with its value, period and place among its peers. Look at the empty cells: the Altman Z-score says *"not used for banks"*, and the five-year dividend growth says *"not meaningful"*. A blank with a reason is more useful than a wrong number.
+
+### 4. Estimate what it's worth
+
+![The Valuation tab, with editable assumptions on the left and the range of each model on the right](./valuation.webp)
+
+No single model is right, so Stocker runs the ones that suit the company and draws them on one chart. The bars are ranges, the dashed line is the middle estimate and the solid line is today's price.
+
+| Model | The idea in one line |
+| --- | --- |
+| **Discounted cash flow (DCF)** | What are the company's future cash flows worth today? |
+| **Dividend discount** | The same question, counting only the dividends you'd receive |
+| **Justified price-to-book** | For banks: what is each pound of their capital worth, given what they earn on it? |
+| **Graham number** | A classic rule of thumb based on earnings and book value |
+| **Earnings power** | What is it worth if it never grows again? |
+| **Peer P/E and peer P/B** | What if it were priced like similar companies? (two models) |
+| **Own historical P/E** | What if it were priced the way it usually has been? |
+
+Then there is my favourite, the **reverse DCF**. It turns the question around: instead of guessing the growth to find a price, it starts from today's price and finds the growth you'd have to believe in. It's often easier to judge whether "30% a year for five years" is realistic than to trust one fair value.
+
+For COMI, seven models apply. DCF is left out, because a bank's cash flows don't work like a factory's. The middle estimate is well below the price, mainly because the model asks for a **27% yearly return** (20% from treasury bills plus 7% for risk). That is what high interest rates do to valuations. Lower the rate on the left and you can see how much the answer depends on it.
+
+### 5. Look at the price
+
+![The Technical tab with a candlestick chart, moving averages, RSI, MACD and a table of performance and risk](./technical.webp)
+
+The Technical tab has candlestick charts for daily, weekly and monthly prices, 25 indicators, and support and resistance levels found automatically. A side panel sums up the trend and measures the risk: how much the price swings, its worst fall in a year, and how it moves with the EGX30.
+
+### The whole market
+
+Stocker also covers the market itself. The **Market** page lists every stock with filters by sector, value, quality and growth. The **Indices** page compares the six EGX indices in pounds or dollars, with yearly and monthly returns, falls from the peak and how closely they move together. Both are in the [gallery](#gallery).
+
+## How it's built
+
+Stocker is about 10,000 lines of Python with a native **Qt** interface. The first prototype ran in the browser with Streamlit, but every click re-ran the whole script. I rebuilt it as a desktop app, so tables and charts with 5,000 days of prices respond immediately while data loads in the background.
+
+<div class="not-prose my-8 grid items-stretch gap-3 text-sm md:grid-cols-[1fr_auto_1fr_auto_1fr]">
+  <div class="card p-4">
+    <p class="eyebrow">Data</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">Sources as plug-ins</p>
+    <p class="mt-2 text-zinc-500">Market feed, paid feed or your own Excel sheet, behind the same small interfaces.</p>
+  </div>
+  <div class="hidden items-center text-zinc-400 md:flex">→</div>
+  <div class="card p-4">
+    <p class="eyebrow">Analysis</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">Pure functions</p>
+    <p class="mt-2 text-zinc-500">Ratios, growth, valuation, risk and indicators. No network and no interface code.</p>
+  </div>
+  <div class="hidden items-center text-zinc-400 md:flex">→</div>
+  <div class="card p-4">
+    <p class="eyebrow">Interface</p>
+    <p class="mt-1 font-semibold text-zinc-900 dark:text-zinc-100">Qt desktop app</p>
+    <p class="mt-2 text-zinc-500">Shows the results. It could be replaced by a web page without touching the analysis.</p>
+  </div>
+</div>
+
+- **Ports and adapters.** The analysis doesn't know where its data comes from. A new source is one class behind a small interface, and can even live in a separate package.
+- **Easy to extend.** A new ratio, warning rule or indicator is one registered function or class. The menus and the documentation pick it up on their own.
+- **Your numbers win.** If the feed has a gap or a mistake, you type the figure from the annual report into an Excel template. It replaces that one cell, and the app remembers where each cell came from.
+- **Tests I can trust.** The tests run without internet or a screen. Formulas are checked against calculations done by hand, and every indicator is checked for *look-ahead*, which means using tomorrow's price to explain today's.
+
+## Where the data comes from
+
+By default, Stocker reads the public data behind TradingView's own website. It was the only free source I found that covers every EGX company with its statements. It isn't an official feed, so it can change without notice. Stocker keeps that code in one place, saves copies of what it downloads, and tells you when you're looking at a saved copy.
+
+A paid feed (EODHD) can be plugged in too. That connector is written but not yet tested with a live account.
+
+## Limits to know about
+
+- Small companies often publish no quarterly figures in the feed. Stocker then uses the last full year and says so.
+- High interest rates make almost every stock look expensive in the valuation models. Read the assumptions before the verdict.
+- Price returns don't include dividends.
+
+## What comes next
+
+- [x] Company analysis, valuation and peers for every EGX stock
+- [x] Technical analysis with 25 indicators
+- [x] Indices in pounds and dollars
+- [ ] First public download for Windows, macOS and Linux
+- [ ] A stock screener that remembers your criteria
+- [ ] Portfolios: transactions, profit and loss, dividends, comparison with an index
+- [ ] Research notes, alerts and best-case / worst-case scenarios
+- [ ] Backtesting
+
+## What I'm learning from it
+
+The hard part of a finance app isn't the formulas. It's deciding what to do when the data is missing, late or doesn't mean what it seems to. Most of the design work went into making the app honest about that.
+
+If you're new to the market, my free course [EGX, simply](/learn/egx) explains the ideas behind these screens, in English and Arabic.
+
+_Stocker is a research tool, not investment advice. The companies on this page are examples, not recommendations._

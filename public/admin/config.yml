@@ -92,6 +92,7 @@ collections:
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
           - { label: Networking & Linux, value: networking }
+          - { label: Finance & Data, value: finance }
           - { label: Tools & Learning, value: tools }
         # @end generated
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
@@ -119,8 +120,9 @@ collections:
       - { name: role, label: My role, widget: string, required: false }
       - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
       - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
-      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first.' }
+      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first, after the main projects.' }
       - { name: featured, label: Featured on home page, widget: boolean, default: false }
+      - { name: main, label: Main project, widget: boolean, default: false, required: false, hint: 'Listed before the other projects and shown on the About page. Visitors see no label.' }
       - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
       - name: links
         label: Links
@@ -165,6 +167,7 @@ collections:
           - { label: Simulation & C++, value: simulation }
           - { label: Embedded, value: embedded }
           - { label: Networking & Linux, value: networking }
+          - { label: Finance & Data, value: finance }
           - { label: Tools & Learning, value: tools }
         # @end generated
       - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }

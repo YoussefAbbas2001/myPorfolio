@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import type { ImageMetadata } from 'astro';
+import { byMainThenNewest } from '@/lib/content/work-order';
 
 /** Prefix an internal path with the configured base (needed for GitHub Pages sub-paths). */
 export function url(path = '/'): string {
@@ -33,9 +34,10 @@ export function slugify(value: string): string {
 
 const isPublished = ({ data }: { data: { draft: boolean } }) => import.meta.env.DEV || !data.draft;
 
+/** Projects in the order the site lists them: the main ones first, then the rest, each newest first. */
 export async function getProjects(): Promise<CollectionEntry<'projects'>[]> {
   const items = await getCollection('projects', isPublished);
-  return items.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+  return items.sort(byMainThenNewest);
 }
 
 export type WorkEntry = CollectionEntry<'projects'> | CollectionEntry<'labs'>;
