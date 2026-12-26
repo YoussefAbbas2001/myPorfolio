@@ -203,3 +203,25 @@ export function drivenMetre(fault: Fault): { per: number; cm: number } {
       return { per: 1, cm: 100 };
   }
 }
+
+/**
+ * Counts the clicks of a real mouse wheel. A browser should report 120 for each click, but many scale it with the zoom of
+ * the page or the screen. So the smallest big step that was seen is one click, and only the small steps of a smooth wheel
+ * or a touchpad are added up to 120. `delta` is the step of one event; it gives back whole clicks, with their sign.
+ */
+export function wheelClicks(): (delta: number) => number {
+  let notch = Infinity;
+  let rest = 0;
+  return (delta) => {
+    const size = Math.abs(delta);
+    if (size >= 50) {
+      notch = Math.min(notch, size);
+      rest = 0;
+      return Math.sign(delta) * Math.max(1, Math.round(size / notch));
+    }
+    rest += delta / 120;
+    const whole = Math.trunc(rest + Math.sign(rest) * 1e-6);
+    rest -= whole;
+    return whole;
+  };
+}

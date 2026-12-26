@@ -22,6 +22,7 @@ import Out from '../Out.astro';
 
 <script>
   import { onLeave } from '@/lib/robotics/browser';
+  import { wheelClicks } from '@/lib/robotics/encoder';
   import { eyeColour } from '@/lib/robotics/encoder-scene';
   import { defineLab } from '@/lib/robotics/lab';
 
@@ -91,7 +92,7 @@ import Out from '../Out.astro';
       setup: ({ root, canvas, redraw, used }) => {
         [count, total, shown, on] = [0, 0, 0, false];
         clicks = [];
-        let rest = 0;
+        let clicksOf = wheelClicks();
         const button = root.querySelector<HTMLButtonElement>('[data-start]')!;
         const note = root.querySelector<HTMLElement>('[data-note]')!;
         const add = (by: number) => {
@@ -103,20 +104,17 @@ import Out from '../Out.astro';
         };
         const wheel = (e: WheelEvent) => {
           e.preventDefault();
-          // Browsers report 120 for one click of an ordinary wheel. Others send a stream of small steps.
           const raw = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
-          rest += raw ? -raw / 120 : Math.sign(e.deltaY);
-          const by = Math.trunc(rest + Math.sign(rest) * 1e-6);
-          if (!by) return;
-          rest -= by;
-          add(by);
+          const by = clicksOf(raw ? -raw : Math.sign(e.deltaY) * 120);
+          if (by) add(by);
         };
         const run = (yes: boolean) => {
           if (on === yes) return;
           on = yes;
           button.textContent = on ? 'Stop' : 'Start';
           if (on) {
-            [count, total, shown, rest] = [0, 0, 0, 0];
+            [count, total, shown] = [0, 0, 0];
+            clicksOf = wheelClicks();
             clicks = [];
             canvas.scrollIntoView({ block: 'center', behavior: 'smooth' });
             window.addEventListener('wheel', wheel, { passive: false });

@@ -106,3 +106,13 @@ test('two tests are enough to tell all five patients of the doctor apart', () =>
   for (let p = 0; p < 40; p++) me.see(e.byHand('loose', p).eyes);
   assert.ok(Math.abs(me.count - at) <= 1);
 });
+
+test('one click of a mouse wheel is one click, whatever number the browser gives it', () => {
+  for (const step of [120, 92.3, 150, 180]) {
+    const clicks = e.wheelClicks();
+    assert.equal([step, step, -step, step].map(clicks).join(), '1,1,-1,1');
+    assert.equal(clicks(2 * step), 2);
+  }
+  const smooth = e.wheelClicks();
+  assert.equal(Array.from({ length: 24 }, () => smooth(10)).reduce((a, b) => a + b, 0), 2);
+});
