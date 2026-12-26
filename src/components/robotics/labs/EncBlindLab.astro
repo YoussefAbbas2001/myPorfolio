@@ -1,0 +1,132 @@
+---
+/** A blindfolded robot has to stop in front of a cup, one metre away. It drives for a fixed time, or it counts its wheel. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-blind" title="One metre, blindfolded" hint="Drive with a full battery, then with a tired one, then on the carpet. After that, let the robot count." alt="A robot with a blindfold drives towards a cup that is one metre away. Flags show where it stopped before." ratio={1.75}>
+  <Seg k="how" label="Its program says" value="time" options={[['time', 'Drive for 2.2 seconds'], ['counts', 'Drive 4202 counts']]} />
+  <Slider k="battery" label="Battery" min={0} max={100} value={100} step={5} unit="%" />
+  <Seg k="floor" label="Floor" value="smooth" options={[['smooth', 'Smooth'], ['carpet', 'Carpet']]} />
+  <button type="button" class="r-btn r-btn--main" data-go>Drive</button>
+  <Out slot="outs" k="end" label="It stopped at" />
+  <Out slot="outs" k="says" label="The cup" />
+</Lab>
+
+<script>
+  import { rideEnd, rideSpeed, type FloorKind } from '@/lib/robotics/encoder';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawCarrier, drawCup } from '@/lib/robotics/mission-scene';
+
+  interface Ride {
+    how: 'time' | 'counts';
+    end: number;
+    speed: number;
+  }
+  /** Where the cup is, and how much floor the picture shows, in centimetres. */
+  const [cup, far] = [100, 140];
+  let past: Ride[] = [];
+  let ride: Ride | undefined;
+  let since: number | undefined;
+  let now = 0;
+  defineLab(
+    'enc-blind',
+    (f) => {
+      const { ctx, w, h, t, c, s, out, text } = f;
+      now = t;
+      since ??= t;
+      const size = Math.min(150, w * 0.24);
+      const ground = h * 0.76;
+      // The nose of the robot is what counts.
+      const [x0, k] = [size * 1.06, (w - size * 1.06 - 14) / far];
+      const X = (cm: number) => x0 + cm * k;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, ground, w, h - ground);
+      if (s.floor === 'carpet') {
+        ctx.strokeStyle = '#8b5cf6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 3; x < w; x += 7) {
+          ctx.moveTo(x, ground);
+          ctx.lineTo(x + Math.sin(x) * 2.5, ground - 6);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let cm = 0; cm <= far; cm += 10) {
+        ctx.moveTo(X(cm), ground + 3);
+        ctx.lineTo(X(cm), ground + (cm % 50 ? 9 : 15));
+        if (cm % 50 === 0) text(cm ? String(cm) : '0 cm', X(cm), ground + 32, { align: 'center', size: 14 });
+      }
+      ctx.stroke();
+      // Where it stopped before.
+      past.slice(-5).forEach(({ end, how }, i) => {
+        const [x, y] = [X(end), ground + 40];
+        ctx.fillStyle = how === 'counts' ? c.good : c.bad;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 6, y + 11);
+        ctx.lineTo(x + 6, y + 11);
+        ctx.closePath();
+        ctx.globalAlpha = i === past.slice(-5).length - 1 ? 1 : 0.55;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+
+      const calm = t === 1e4;
+      const at = ride ? (calm ? ride.end : Math.min(ride.end, (t - since) * ride.speed)) : 0;
+      const done = !!ride && at >= ride.end;
+      const crashed = !!ride && at > cup + 2;
+      const shoved = crashed ? at - cup : 0;
+      drawCup(f, X(cup) + 16 + shoved * k, ground, Math.min(38, h * 0.13), { spilled: Math.min(1, shoved / 6), steam: !shoved });
+      const x = X(at) - size * 0.5;
+      drawCarrier(f, x, ground, size, { turned: at / 31.4, cup: false });
+      // The blindfold, over its eye.
+      const e = size / 184;
+      ctx.save();
+      ctx.translate(x, ground - 48 * e);
+      ctx.scale(e, e);
+      ctx.fillStyle = '#10202f';
+      ctx.beginPath();
+      ctx.roundRect(-84, -62, 176, 22, 5);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-82, -52);
+      ctx.lineTo(-112, -68 + Math.sin(t * 6) * 4);
+      ctx.lineTo(-108, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      if (!ride) {
+        out('end', 'Press Drive');
+        out('says', 'Hot and full');
+        return;
+      }
+      out('end', `${at.toFixed(0)} cm`, done ? (Math.abs(ride.end - cup) < 2 ? 'good' : 'bad') : '');
+      out('says', !done ? (crashed ? 'Oh no!' : '…') : ride.end > cup + 2 ? 'Knocked over' : ride.end < cup - 2 ? `${Math.round(cup - ride.end)} cm too far away` : 'Right in front of it', done ? (Math.abs(ride.end - cup) < 2 ? 'good' : 'bad') : '');
+    },
+    {
+      animate: true,
+      still: 1e4,
+      setup: ({ root, redraw, used }) => {
+        past = [];
+        ride = since = undefined;
+        root.querySelector('[data-go]')!.addEventListener('click', () => {
+          const pressed = (k: string) => root.querySelector<HTMLButtonElement>(`[data-seg="${k}"] [aria-pressed="true"]`)!.value;
+          const [how, floor] = [pressed('how') as Ride['how'], pressed('floor') as FloorKind];
+          const battery = Number(root.querySelector<HTMLInputElement>('[data-k="battery"]')!.value) / 100;
+          ride = { how, end: rideEnd(how, battery, floor), speed: rideSpeed(battery, floor) };
+          past.push(ride);
+          since = now;
+          used();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

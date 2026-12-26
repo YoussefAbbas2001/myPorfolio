@@ -1,0 +1,105 @@
+---
+/** A cheap knob has metal contacts, and they jump. A simple counter counts every jump, the ring takes them back. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-bounce" title="The knob that rattles" hint="Turn the knob by one click, a few times. Then let its contacts jump less, or more." alt="A knob with twenty clicks. Beside it, the signals of its two contacts during one click, with their jumps." ratio={1.6}>
+  <Slider k="jumps" label="Each contact jumps" min={0} max={6} value={3} step={1} unit=" times" />
+  <button type="button" class="r-btn r-btn--main" data-turn-knob>Turn by one click</button>
+  <button type="button" class="r-btn" data-zero>Back to zero</button>
+  <Out slot="outs" k="real" label="You turned" />
+  <Out slot="outs" k="simple" label="Counts every rise of A" />
+  <Out slot="outs" k="ring" label="Follows the ring of four" />
+</Lab>
+
+<script>
+  import { knobClick } from '@/lib/robotics/encoder';
+  import { drawTrace, eyeColour } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  let [clicks, simple, ring, jumps, shown] = [0, 0, 0, 3, 0];
+  defineLab(
+    'enc-bounce',
+    (f) => {
+      const { ctx, w, h, n, c, out, text } = f;
+      jumps = n.jumps!;
+      shown += (clicks - shown) * 0.2;
+      if (Math.abs(clicks - shown) < 0.01) shown = clicks;
+      const r = Math.min(w * 0.13, h * 0.27);
+      const [x, y] = [w * 0.17, h * 0.46];
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2 - Math.PI / 2;
+        ctx.moveTo(x + Math.cos(a) * r * 1.14, y + Math.sin(a) * r * 1.14);
+        ctx.lineTo(x + Math.cos(a) * r * 1.28, y + Math.sin(a) * r * 1.28);
+      }
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((shown / 20) * Math.PI * 2);
+      ctx.fillStyle = '#33475a';
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const a = (i / 120) * Math.PI * 2;
+        const q = r * (1 + 0.035 * Math.cos(a * 20));
+        ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+      }
+      ctx.fill();
+      ctx.fillStyle = '#4d6377';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.74, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ff6b1a';
+      ctx.lineWidth = r * 0.12;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.3);
+      ctx.lineTo(0, -r * 0.64);
+      ctx.stroke();
+      ctx.restore();
+      text('20 clicks in a turn', w < 420 ? 10 : x, y + r * 1.28 + 26, { align: w < 420 ? 'left' : 'center', size: w < 420 ? 12 : 14 });
+
+      // The four changes of one click, each with its jumps, drawn with rests in between.
+      const { trace } = knobClick(jumps);
+      const wide = { a: [] as (0 | 1)[], b: [] as (0 | 1)[] };
+      const group = 1 + jumps * 2;
+      const hold = (e: (typeof trace)[number], times: number) => {
+        for (let i = 0; i < times; i++) {
+          wide.a.push(e[0]);
+          wide.b.push(e[1]);
+        }
+      };
+      hold(trace[0]!, 14);
+      trace.slice(1).forEach((e, i) => hold(e, (i + 1) % group ? 1 : 24));
+      const left = w * 0.36;
+      const size = { x: left, w: w - left - 16, h: h * 0.24 };
+      text('One click, magnified', left + size.w / 2, h * 0.13, { align: 'center', size: 15, weight: 650, color: c.ink });
+      drawTrace(f, { ...size, y: h * 0.22 }, wide.a, eyeColour.a, 'A');
+      drawTrace(f, { ...size, y: h * 0.58 }, wide.b, eyeColour.b, 'B');
+      out('real', `${clicks} ${clicks === 1 ? 'click' : 'clicks'}`);
+      out('simple', String(simple), clicks ? (simple === clicks ? 'good' : 'bad') : '');
+      out('ring', String(ring), clicks ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        [clicks, simple, ring, shown] = [0, 0, 0, 0];
+        root.querySelector('[data-turn-knob]')!.addEventListener('click', () => {
+          const one = knobClick(jumps);
+          clicks++;
+          simple += one.simple;
+          ring += one.ring;
+          used();
+          redraw();
+        });
+        root.querySelector('[data-zero]')!.addEventListener('click', () => {
+          [clicks, simple, ring, shown] = [0, 0, 0, 0];
+          redraw();
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,80 @@
+---
+/** How fine is one count? Windows, edges and gears multiply, and the marks on the floor move together. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-fine" title="How small is one count?" hint="Every orange mark is one count. Begin with the first motor, then count all four changes, then add a gearbox." alt="A magnified piece of floor under a wheel. A ruler shows millimetres, and orange marks show the counts of the encoder." ratio={1.75}>
+  <Slider k="windows" label="Windows in the disc" min={1} max={100} value={11} step={1} />
+  <Seg k="edges" label="Count" value="1" options={[['1', 'Only A going up'], ['2', 'Both changes of A'], ['4', 'All changes of A and B']]} />
+  <Slider k="gear" label="Turns of the motor for one of the wheel" min={1} max={100} value={1} step={1} />
+  <Slider k="wide" label="Width of the wheel" min={3} max={20} value={10} step={0.5} unit=" cm" digits={1} />
+  <Out slot="outs" k="counts" label="Counts in one turn" />
+  <Out slot="outs" k="mm" label="One count on the floor" />
+  <Out slot="outs" k="like" label="About as much as" />
+  <Out slot="outs" k="rate" label="At half a metre a second" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+
+  const like: [number, string][] = [[40, 'a hand'], [12, 'a finger'], [4, 'a pencil'], [1.2, 'a coin'], [0.5, 'a bank card'], [0.15, 'two sheets of paper'], [0.07, 'one sheet of paper']];
+  defineLab('enc-fine', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const counts = n.windows! * Number(s.edges) * n.gear!;
+    const mm = (Math.PI * n.wide! * 10) / counts;
+    // How much floor the picture shows: one more zoom step whenever the marks would run together.
+    const far = [400, 100, 20, 5, 1].findLast((v) => v >= mm * 6) ?? 400;
+    const [x0, k] = [24, (w - 48) / far];
+    const ground = h * 0.62;
+    // The wheel, so close that we only see its lowest part.
+    const r = Math.min(((n.wide! * 10) / 2) * k, w * 6);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, ground);
+    ctx.clip();
+    ctx.fillStyle = '#33475a';
+    ctx.beginPath();
+    ctx.arc(w / 2, ground - r, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4d6377';
+    ctx.beginPath();
+    ctx.arc(w / 2, ground - r, Math.max(0, r - 22), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = c.raised;
+    ctx.fillRect(0, ground, w, h - ground);
+    // The counts.
+    ctx.strokeStyle = c.signal;
+    ctx.lineWidth = Math.max(2, Math.min(6, mm * k * 0.3));
+    ctx.beginPath();
+    for (let at = 0; at <= far + 1e-6; at += mm) {
+      ctx.moveTo(x0 + at * k, ground - 2);
+      ctx.lineTo(x0 + at * k, ground - 26);
+    }
+    ctx.stroke();
+    // The ruler.
+    const tick = far >= 400 ? 10 : far >= 100 ? 5 : far >= 20 ? 1 : far >= 5 ? 0.5 : 0.1;
+    ctx.strokeStyle = c.ink2;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    const steps = Math.round(far / tick);
+    const every = steps / (w < 420 ? 2 : 4);
+    for (let i = 0; i <= steps; i++) {
+      const x = x0 + i * tick * k;
+      const big = i % Math.round(every) === 0;
+      ctx.moveTo(x, ground + 4);
+      ctx.lineTo(x, ground + (big ? 22 : 12));
+      if (big) text(`${Number((i * tick).toFixed(2))}${i === steps ? ' mm' : ''}`, x + (i === steps ? 18 : 0), ground + 42, { align: i === steps ? 'right' : 'center', size: 15 });
+    }
+    ctx.stroke();
+    text(far >= 400 ? '40 cm of floor' : far >= 100 ? '10 cm of floor' : far >= 20 ? '2 cm of floor, magnified' : `${far} mm of floor, under a strong magnifier`, w / 2, h - 16, { align: 'center', size: 15, weight: 650, color: c.ink });
+
+    out('counts', counts.toLocaleString('en-US'));
+    out('mm', `${mm >= 10 ? mm.toFixed(0) : mm >= 1 ? mm.toFixed(1) : mm.toFixed(3).replace(/0$/, '')} mm`, mm < 1 ? 'good' : mm > 10 ? 'bad' : '');
+    out('like', like.find(([from]) => mm >= from)?.[1] ?? 'less than a sheet of paper');
+    out('rate', `${Math.round(500 / mm).toLocaleString('en-US')} counts a second`);
+  });
+</script>

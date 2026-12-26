@@ -1,0 +1,106 @@
+---
+/** The reader's own motor: numbers in, and the line for the program out, with a word on how busy the counts keep a small board. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-mine" title="The numbers of your robot" hint="Set the sliders to your own motor and wheel. The line for your program is ready to copy." alt="A scale of counts per second, from easy to too many for a small board, with a mark for this robot." ratio={2.2}>
+  <Slider k="pulses" label="Pulses of A in one motor turn" min={1} max={600} value={11} step={1} />
+  <Slider k="gear" label="Gearbox: motor turns for one of the wheel" min={1} max={150} value={30} step={1} />
+  <Slider k="wide" label="Width of the wheel" min={2} max={30} value={10} step={0.1} unit=" cm" digits={1} />
+  <Slider k="speed" label="Top speed of the robot" min={0.1} max={5} value={1} step={0.1} unit=" m/s" digits={1} />
+  <div class="copy" slot="stage">
+    <pre><code data-line></code></pre>
+    <button type="button" class="r-btn" data-copy>Copy</button>
+  </div>
+  <Out slot="outs" k="turn" label="Counts in one turn" />
+  <Out slot="outs" k="metre" label="Counts in one metre" />
+  <Out slot="outs" k="fine" label="One count" />
+  <Out slot="outs" k="rate" label="Most counts in a second" />
+</Lab>
+
+<style>
+  .copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+  }
+  pre {
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    background: none;
+    color: #e8eef4;
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+</style>
+
+<script>
+  import { countsPerTurn, mmPerCount } from '@/lib/robotics/encoder';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  /** Counts a second: up to here a small board is fine, up to here it does little else. See the text about interrupts. */
+  const [easy, most] = [20_000, 100_000];
+  const [low, high] = [100, 1_000_000];
+  let line: HTMLElement | undefined;
+  defineLab(
+    'enc-mine',
+    (f) => {
+      const { ctx, w, h, n, c, out, text } = f;
+      const turn = countsPerTurn(n.pulses!, n.gear!);
+      const mm = mmPerCount(turn, n.wide! / 2);
+      const rate = (n.speed! * 1000) / mm;
+      const code = `const float CM_PER_COUNT = ${(mm / 10).toPrecision(5)};   // 3.1416 * ${n.wide!.toFixed(1)} / (${n.pulses} * 4 * ${n.gear})\nfloat cm = count * CM_PER_COUNT;`;
+      if (line && line.textContent !== code) line.textContent = code;
+      const X = (v: number) => 24 + (Math.log(Math.min(high, Math.max(low, v)) / low) / Math.log(high / low)) * (w - 48);
+      const y = h * 0.52;
+      for (const [from, to, color] of [[low, easy, c.good], [easy, most, '#eba51c'], [most, high, c.bad]] as const) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(X(from) + 1.5, y - 15, X(to) - X(from) - 3, 30, 6);
+        ctx.fill();
+      }
+      const small = w < 480;
+      const size = small ? 13 : 15;
+      text(small ? 'Easy' : 'Easy for interrupts', (X(low) + X(easy)) / 2, y + 40, { align: 'center', size, weight: 650, color: c.ink });
+      text(small ? 'Busy' : 'It does little else', (X(easy) + X(most)) / 2, y + (small ? 40 : 62), { align: 'center', size, weight: 650, color: c.ink });
+      text('Counter chip', (X(most) + X(high)) / 2, y + 40, { align: 'center', size, weight: 650, color: c.ink });
+      const x = X(rate);
+      ctx.fillStyle = c.ink;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 18);
+      ctx.lineTo(x - 11, y - 38);
+      ctx.lineTo(x + 11, y - 38);
+      ctx.fill();
+      text('Your robot', Math.min(w - 50, Math.max(50, x)), y - 48, { align: 'center', size: 16, weight: 750, color: c.ink });
+      out('turn', turn.toLocaleString('en-US'));
+      out('metre', Math.round(1000 / mm).toLocaleString('en-US'));
+      out('fine', mm >= 1 ? `${mm.toFixed(1)} mm` : `${mm.toFixed(3)} mm`);
+      out('rate', Math.round(rate).toLocaleString('en-US'), rate <= easy ? 'good' : rate > most ? 'bad' : '');
+    },
+    {
+      setup: ({ root, used }) => {
+        line = root.querySelector<HTMLElement>('[data-line]')!;
+        const copy = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+        copy.addEventListener('click', async () => {
+          used();
+          try {
+            await navigator.clipboard.writeText(line!.textContent!);
+            copy.textContent = 'Copied';
+          } catch {
+            copy.textContent = 'Select it and copy';
+          }
+          setTimeout(() => (copy.textContent = 'Copy'), 1800);
+        });
+      },
+    },
+  );
+</script>

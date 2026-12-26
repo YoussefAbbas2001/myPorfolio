@@ -1,0 +1,150 @@
+---
+/** The scroll wheel of the reader's own mouse is an encoder. Here it counts its clicks, their direction and their speed. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-mouse" title="You already own an encoder" hint="Press Start and roll the wheel of your mouse, slowly. Every click you feel under your finger is counted here." alt="A computer mouse from above. Its wheel turns with the real one, and a number counts the clicks." ratio={1.35}>
+  <button type="button" class="r-btn r-btn--main" data-start>Start</button>
+  <p class="note" data-note>While it runs, the wheel of your mouse turns this picture and not the page. Press Stop or Escape to go on reading.</p>
+  <Out slot="outs" k="count" label="Clicks from the start" />
+  <Out slot="outs" k="total" label="Clicks both ways" />
+  <Out slot="outs" k="speed" label="Clicks a second" />
+  <Out slot="outs" k="angle" label="With 24 clicks in a turn" />
+</Lab>
+
+<style>
+  .note {
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+</style>
+
+<script>
+  import { onLeave } from '@/lib/robotics/browser';
+  import { eyeColour } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  let [count, total, shown] = [0, 0, 0];
+  let on = false;
+  let clicks: { at: number; by: number }[] = [];
+  defineLab(
+    'enc-mouse',
+    (f) => {
+      const { ctx, w, h, c, out, text } = f;
+      const now = performance.now();
+      clicks = clicks.filter((x) => now - x.at < 1000);
+      // The picture follows softly.
+      shown += (count - shown) * 0.25;
+      if (Math.abs(count - shown) < 0.004) shown = count;
+      const [mx, my, mw, mh] = [w * 0.33, h * 0.5, Math.min(w * 0.36, h * 0.52), h * 0.84];
+      const box = (x: number, y: number, bw: number, bh: number, r: number, color: string) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, r);
+        ctx.fill();
+      };
+      box(mx - mw / 2 + 5, my - mh / 2 + 8, mw, mh, mw / 2, 'rgb(16 32 47 / 0.18)');
+      box(mx - mw / 2, my - mh / 2, mw, mh, mw / 2, '#4d6377');
+      box(mx - mw / 2 + 6, my - mh / 2 + 6, mw - 12, mh * 0.44, mw / 2 - 6, '#5d7488');
+      ctx.strokeStyle = '#33475a';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(mx, my - mh / 2 + 6);
+      ctx.lineTo(mx, my - mh * 0.03);
+      ctx.moveTo(mx - mw / 2 + 4, my - mh * 0.03);
+      ctx.lineTo(mx + mw / 2 - 4, my - mh * 0.03);
+      ctx.stroke();
+      // The wheel, with one notch for each click.
+      const [ww, wh, wy] = [mw * 0.24, mh * 0.27, my - mh * 0.24];
+      box(mx - ww / 2 - 6, wy - wh / 2 - 6, ww + 12, wh + 12, ww * 0.6, '#10202f');
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(mx - ww / 2, wy - wh / 2, ww, wh, ww * 0.45);
+      ctx.clip();
+      box(mx - ww / 2, wy - wh / 2, ww, wh, 0, on ? eyeColour.a : '#93a6b8');
+      ctx.strokeStyle = 'rgb(16 32 47 / 0.55)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      for (let i = -8; i <= 8; i++) {
+        // Seen from above, the notches come closer together towards the edge of the wheel.
+        const a = ((i + (((shown % 1) + 1) % 1)) / 24) * Math.PI * 2;
+        if (Math.abs(a) > 1.5) continue;
+        const y = wy + Math.sin(a) * wh * 0.52;
+        ctx.moveTo(mx - ww / 2, y);
+        ctx.lineTo(mx + ww / 2, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      const x = w * 0.74;
+      const fit = Math.min(1, w / 620);
+      text(String(count).replace('-', '−'), x, h * 0.47, { align: 'center', base: 'middle', size: 104 * fit, weight: 780, color: c.ink });
+      const way = clicks.at(-1)?.by ?? 0;
+      text(!on ? 'Press Start' : way > 0 ? 'towards you' : way < 0 ? 'away from you' : 'roll the wheel', x, h * 0.72, { align: 'center', size: 20 * Math.max(0.75, fit), weight: 650, color: way ? (way > 0 ? eyeColour.a : c.measure) : c.ink2 });
+      out('count', String(count).replace('-', '−'));
+      out('total', String(total));
+      out('speed', String(Math.round(clicks.reduce((sum, k) => sum + Math.abs(k.by), 0))));
+      out('angle', `${String(count * 15).replace('-', '−')}°`);
+    },
+    {
+      animate: true,
+      setup: ({ root, canvas, redraw, used }) => {
+        [count, total, shown, on] = [0, 0, 0, false];
+        clicks = [];
+        let rest = 0;
+        const button = root.querySelector<HTMLButtonElement>('[data-start]')!;
+        const note = root.querySelector<HTMLElement>('[data-note]')!;
+        const add = (by: number) => {
+          count += by;
+          total += Math.abs(by);
+          clicks.push({ at: performance.now(), by });
+          used();
+          redraw();
+        };
+        const wheel = (e: WheelEvent) => {
+          e.preventDefault();
+          // Browsers report 120 for one click of an ordinary wheel. Others send a stream of small steps.
+          const raw = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+          rest += raw ? -raw / 120 : Math.sign(e.deltaY);
+          const by = Math.trunc(rest + Math.sign(rest) * 1e-6);
+          if (!by) return;
+          rest -= by;
+          add(by);
+        };
+        const run = (yes: boolean) => {
+          if (on === yes) return;
+          on = yes;
+          button.textContent = on ? 'Stop' : 'Start';
+          if (on) {
+            [count, total, shown, rest] = [0, 0, 0, 0];
+            clicks = [];
+            canvas.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            window.addEventListener('wheel', wheel, { passive: false });
+          } else window.removeEventListener('wheel', wheel);
+          redraw();
+        };
+        button.addEventListener('click', () => run(!on));
+        const key = (e: KeyboardEvent) => e.key === 'Escape' && run(false);
+        document.addEventListener('keydown', key);
+        if (!matchMedia('(any-hover: hover) and (any-pointer: fine)').matches) note.textContent = 'This needs a real mouse with a wheel. On a phone, swipe up and down over the picture instead, and open the page on a computer later.';
+        // Without a mouse: a swipe turns the wheel, one click for every 24 pixels.
+        let y: number | undefined;
+        canvas.addEventListener('touchstart', (e) => {
+          if (on) y = e.touches[0]!.clientY;
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+          if (!on || y === undefined) return;
+          e.preventDefault();
+          const by = Math.trunc((e.touches[0]!.clientY - y) / 24);
+          if (!by) return;
+          y += by * 24;
+          add(by);
+        }, { passive: false });
+        onLeave(() => {
+          run(false);
+          document.removeEventListener('keydown', key);
+        });
+      },
+    },
+  );
+</script>

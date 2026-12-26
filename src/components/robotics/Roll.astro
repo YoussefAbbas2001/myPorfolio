@@ -1,0 +1,42 @@
+---
+/** Two buttons for a <Lab> that turn a wheel while they are held. The figure connects them with rollButtons() from encoder-scene.ts. */
+interface Props {
+  back?: string;
+  ahead?: string;
+}
+const { back = 'Turn back', ahead = 'Turn forward' } = Astro.props;
+---
+
+<div class="rl">
+  <button type="button" data-roll="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13a7.5 7.5 0 1 0 2.6-5.7L4 10M4 4.5V10h5.5" /></svg>{back}</button>
+  <button type="button" data-roll="1">{ahead}<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:scaleX(-1)"><path d="M4.5 13a7.5 7.5 0 1 0 2.6-5.7L4 10M4 4.5V10h5.5" /></svg></button>
+</div>
+
+<style>
+  .rl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    user-select: none;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 3rem;
+    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--r-line);
+    border-radius: 0.7rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+    touch-action: none;
+  }
+  button:hover,
+  button[data-held] {
+    border-color: var(--r-signal);
+  }
+</style>

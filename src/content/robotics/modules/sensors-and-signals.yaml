@@ -9,6 +9,7 @@ topics:
     videos:
       - title: "Sensors"
         url: https://www.youtube.com/watch?v=DKQU64hH3yQ
+  - slug: encoders
   - slug: signals
     title: "Signals and sampling"
     summary: "Sample a fast signal too slowly and you will see a slow one that was never there. Frequency, sampling rate and aliasing, in pictures."

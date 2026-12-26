@@ -1,0 +1,217 @@
+---
+/** Five robots with one mistake each in their counting. Two tests tell them apart. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import { faults } from '@/lib/robotics/encoder';
+const tests = [['hand', 'Turn slowly by hand'], ['drive', 'Drive 1 metre']];
+---
+
+<Lab id="enc-doctor" title="The counter doctor" hint="Five robots can't count. Do both tests, compare the counter with the truth, and name the mistake." alt="A disc with two eyes, a counter, and a robot next to a tape measure." ratio={1.35}>
+  <div>
+    <p class="label" id="enc-tests">1. Do a test</p>
+    <div class="tests" role="group" aria-labelledby="enc-tests">
+      {tests.map(([k, name]) => <button type="button" value={k} data-test aria-pressed="false">{name}</button>)}
+    </div>
+  </div>
+  <div>
+    <p class="label" id="enc-faults">2. What is wrong?</p>
+    <div class="faults" role="group" aria-labelledby="enc-faults">
+      {Object.entries(faults).map(([k, name]) => <button type="button" value={k} data-fault>{name}</button>)}
+    </div>
+  </div>
+  <button type="button" class="next" data-next hidden>Next robot</button>
+  <Out slot="outs" k="truth" label="The truth" />
+  <Out slot="outs" k="says" label="The counter" />
+  <Out slot="outs" k="healed" label="Found at the first try" />
+</Lab>
+
+<style>
+  .label {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+  .tests {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+  .faults {
+    display: grid;
+    gap: 0.35rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  .tests button {
+    text-align: center;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button:disabled {
+    cursor: default;
+  }
+  [aria-pressed='true'] {
+    border-color: var(--r-signal);
+    font-weight: 700;
+  }
+  [data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  [data-mark='wrong'] {
+    border-style: dashed;
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: var(--r-on-signal);
+    font-weight: 700;
+    text-align: center;
+  }
+  :global([data-lab='enc-doctor'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='enc-doctor'] dd) {
+    min-height: 1.4em;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { byHand, drivenMetre, type Fault } from '@/lib/robotics/encoder';
+  import { drawDisc } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawCarrier } from '@/lib/robotics/mission-scene';
+
+  const ward: Fault[] = ['swapped', 'slip', 'loose', 'none', 'slow'];
+  /** By hand it turns 24 counts, so six windows of this disc pass. */
+  const [hand, windows, metre] = [24, 8, 4202];
+  /** How far the picture goes, in centimetres. */
+  const room = 180;
+  let [patient, healed, since] = [0, 0, 0];
+  let test: 'hand' | 'drive' | undefined;
+  let fresh = false;
+  let solved = false;
+  const show = (v: number) => v.toLocaleString('en-US').replace('-', '−');
+  defineLab(
+    'enc-doctor',
+    (f) => {
+      const { ctx, w, h, t, c, out, text } = f;
+      if (fresh) {
+        fresh = false;
+        since = t;
+      }
+      const calm = t === since;
+      const fault = ward[patient]!;
+      const run = drivenMetre(fault);
+      const turned = test === 'hand' ? Math.min(hand, calm ? hand : (t - since) * 9) : 0;
+      const cm = test === 'drive' ? Math.min(run.cm, room, calm ? room : (t - since) * 45) : 0;
+      const seen = byHand(fault, turned);
+      const real = test === 'drive' ? cm * 42.02 : turned;
+      const count = test === 'drive' ? Math.round(fault === 'loose' ? Math.floor(real) % 2 : real * run.per) : seen.count;
+
+      const ground = h * 0.84;
+      const r = Math.min(w * 0.17, h * 0.2);
+      drawDisc(f, w * 0.27, r * 1.4 + 8, r, { windows, position: test === 'drive' ? cm * 3 : turned, mark: true });
+      // The counter.
+      const [bx, by, bw, bh] = [w * 0.52, h * 0.12, w * 0.42, h * 0.24];
+      ctx.fillStyle = '#10202f';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 14);
+      ctx.fill();
+      text(show(count), bx + bw / 2, by + bh / 2 + 2, { align: 'center', base: 'middle', size: Math.min(46, bw * 0.24), weight: 780, color: '#ffd977' });
+      text('counter', bx + bw / 2, by + bh + 20, { align: 'center', size: 14 });
+      // The floor with a tape measure.
+      const size = Math.min(110, w * 0.2);
+      const [x0, k] = [size * 1.05, (w - size * 1.05 - 10) / room];
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, ground, w, h - ground);
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let v = 0; v <= room; v += 10) {
+        ctx.moveTo(x0 + v * k, ground + 2);
+        ctx.lineTo(x0 + v * k, ground + (v % 50 ? 8 : 13));
+        if (v % 50 === 0) text(v ? String(v) : '0 cm', x0 + v * k, ground + 29, { align: 'center', size: 13 });
+      }
+      ctx.stroke();
+      ctx.fillStyle = c.good;
+      ctx.fillRect(x0 + 100 * k - 2, ground - h * 0.16, 4, h * 0.16);
+      ctx.beginPath();
+      ctx.moveTo(x0 + 100 * k, ground - h * 0.16);
+      ctx.lineTo(x0 + 100 * k + 26, ground - h * 0.135);
+      ctx.lineTo(x0 + 100 * k, ground - h * 0.11);
+      ctx.fill();
+      drawCarrier(f, x0 + cm * k - size / 2, ground, size, { turned: (test === 'drive' ? cm * (fault === 'slip' ? 1.22 : 1) : turned * 0.2) / 31.4, cup: false });
+
+      const over = test === 'drive' && cm >= Math.min(run.cm, room);
+      out('truth', !test ? 'Do a test first' : test === 'hand' ? `Turned forward by ${Math.floor(turned)} counts` : !over ? 'Driving…' : run.cm > room ? 'It never stops!' : `It stands at ${Math.round(run.cm)} cm`);
+      out('says', !test ? '…' : `${show(count)}${test === 'drive' ? ` of ${show(metre)}` : ''}`);
+      out('healed', `${healed} of ${ward.length}`, solved && patient === ward.length - 1 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+        const [asks, names] = ['[data-test]', '[data-fault]'].map((q) => [...root.querySelectorAll<HTMLButtonElement>(q)]) as [HTMLButtonElement[], HTMLButtonElement[]];
+        const admit = (i: number) => {
+          patient = i;
+          test = undefined;
+          solved = false;
+          next.hidden = true;
+          asks.forEach((b) => b.setAttribute('aria-pressed', 'false'));
+          names.forEach((b) => {
+            delete b.dataset.mark;
+            b.disabled = false;
+          });
+        };
+        healed = since = 0;
+        admit(0);
+        asks.forEach((b) =>
+          b.addEventListener('click', () => {
+            test = b.value as typeof test;
+            fresh = true;
+            asks.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            used();
+            redraw();
+          }),
+        );
+        names.forEach((b) =>
+          b.addEventListener('click', () => {
+            if (solved) return;
+            used();
+            if (b.value !== ward[patient]) {
+              b.dataset.mark = 'wrong';
+              b.disabled = true;
+              return;
+            }
+            solved = true;
+            b.dataset.mark = 'right';
+            if (!names.some((x) => x.dataset.mark === 'wrong')) healed++;
+            names.forEach((x) => (x.disabled = true));
+            next.textContent = patient === ward.length - 1 ? 'Start again' : 'Next robot';
+            next.hidden = false;
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          if (patient === ward.length - 1) healed = 0;
+          admit((patient + 1) % ward.length);
+          redraw();
+        });
+      },
+    },
+  );
+</script>

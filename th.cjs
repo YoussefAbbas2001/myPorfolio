@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:640,height:400}});await p.goto('file:///home/user/myporfolio/src/content/robotics/thumbs/encoders.svg');await p.screenshot({path:'thumb.png'});await b.close()})()

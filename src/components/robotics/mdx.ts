@@ -124,6 +124,19 @@ import WheelViewLab from './labs/WheelViewLab.astro';
 import WheelMountLab from './labs/WheelMountLab.astro';
 import WheelOdomLab from './labs/WheelOdomLab.astro';
 import WheelDoctorLab from './labs/WheelDoctorLab.astro';
+import EncBlindLab from './labs/EncBlindLab.astro';
+import EncTurnLab from './labs/EncTurnLab.astro';
+import EncMouseLab from './labs/EncMouseLab.astro';
+import EncEyesLab from './labs/EncEyesLab.astro';
+import EncRingLab from './labs/EncRingLab.astro';
+import EncFineLab from './labs/EncFineLab.astro';
+import EncCodeLab from './labs/EncCodeLab.astro';
+import EncSlowLab from './labs/EncSlowLab.astro';
+import EncMissLab from './labs/EncMissLab.astro';
+import EncBounceLab from './labs/EncBounceLab.astro';
+import EncPowerLab from './labs/EncPowerLab.astro';
+import EncDoctorLab from './labs/EncDoctorLab.astro';
+import EncMineLab from './labs/EncMineLab.astro';
 import HandLab from './labs/HandLab.astro';
 import RaceLab from './labs/RaceLab.astro';
 import BaseParkLab from './labs/BaseParkLab.astro';
@@ -272,4 +285,17 @@ export const topicComponents = {
   BaseThrustLab,
   BasePickLab,
   BaseCodeLab,
+  EncBlindLab,
+  EncTurnLab,
+  EncMouseLab,
+  EncEyesLab,
+  EncRingLab,
+  EncFineLab,
+  EncCodeLab,
+  EncSlowLab,
+  EncMissLab,
+  EncBounceLab,
+  EncPowerLab,
+  EncDoctorLab,
+  EncMineLab,
 };

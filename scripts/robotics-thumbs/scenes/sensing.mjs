@@ -1,5 +1,5 @@
 /** Sensors and signals. */
-import { backdrop, C, circle, crate, curve, fade, floor, group, H, line, many, oval, path, poly, random, range, rect, robot, through, tip, topRobot, W } from '../parts.mjs';
+import { backdrop, C, circle, crate, curve, eye, fade, floor, group, H, line, many, oval, path, poly, random, range, rays, rect, robot, through, tip, topRobot, W } from '../parts.mjs';
 
 export default {
   // One robot, four senses: a laser sweep, sound, a tick wheel and a balance organ.
@@ -12,6 +12,28 @@ export default {
       crate(560, 350, 116), many(4, (i) => line(`M${326 + i * 42} ${262 - i * 13}A${60 + i * 20} ${60 + i * 20} 0 0 1 ${326 + i * 42} ${300 + i * 13}`, C.sky, 8, { opacity: 1 - i * 0.18 })),
       circle(100, 286, 62, C.white), many(16, (i) => group(`rotate(${i * 22.5} 100 286)`, rect(94, 228, 12, 26, 3, C.ink))), circle(100, 286, 16, C.ink), line('M34 236A82 82 0 0 1 82 206', C.yellow, 8), tip(88, 204, -10, C.yellow, 13), line('M150 320L174 322', C.white, 5, { 'stroke-dasharray': '1 9' }),
       line('M86 124V56', C.green, 9), tip(86, 48, -90, C.green, 13), line('M86 124H146', C.red, 9), tip(148, 124, 0, C.red, 13), line('M86 124L46 156', C.sky, 9), tip(43, 158, 142, C.sky, 13), rect(68, 106, 36, 36, 6, C.yellow),
+    ];
+  },
+  // Two eyes look through the windows of a disc. Their pulses come one after the other.
+  encoders: () => {
+    const [cx, cy, r] = [214, 200, 172], windows = 12;
+    const at = (turn, radius) => [cx + radius * Math.cos(turn * 2 * Math.PI), cy + radius * Math.sin(turn * 2 * Math.PI)];
+    const pulse = (y, shift) => {
+      let d = `M424 ${y}`;
+      for (let x = 424 + shift; x < 640; x += 92) d += `H${x}V${y - 66}H${x + 46}V${y}`;
+      return `${d}H650`;
+    };
+    const eyes = [[0, C.orange], [0.25 / windows + 1 / windows, C.sky]];
+    return [
+      backdrop(C.night), rays(cx, cy, C.sky, 0.07),
+      circle(cx, cy, r, C.steel), circle(cx, cy, r, 'none', { stroke: C.white, 'stroke-width': 8 }),
+      many(windows, (i) => {
+        const [a, b] = [(i - 0.25) / windows, (i + 0.25) / windows];
+        return poly([at(a, 104), at(a, 154), at((a + b) / 2, 157), at(b, 154), at(b, 104)], C.ink);
+      }),
+      circle(cx, cy, 66, C.orange), circle(cx, cy, 26, C.ink), line(`M${cx - 40} ${cy + 20}A46 46 0 1 1 ${cx + 30} ${cy + 36}`, C.white, 9), tip(cx + 22, cy + 42, 145, C.white, 14),
+      ...eyes.map(([turn, color]) => { const [x, y] = at(turn, 130); return circle(x, y, 33, C.ink) + eye(x, y, 28, [-0.7, 0], color); }),
+      line(pulse(158, 14), C.orange, 13), line(pulse(300, 37), C.sky, 13),
     ];
   },
   // Too few samples of a fast wave draw a slow wave that was never there.

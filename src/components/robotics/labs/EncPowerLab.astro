@@ -1,0 +1,110 @@
+---
+/** Switch the power off, turn the wheel, switch it on again. A counter has forgotten where it is, an absolute disc has not. */
+import Lab from '../Lab.astro';
+import Roll from '../Roll.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-power" title="Somebody moved it at night" hint="Turn the disc a bit, then switch the power off, turn on, and switch it on again. Who still knows the place?" alt="A disc with four rings of dark and light fields and sixteen places. Four eyes in a row read its number." ratio={1.35}>
+  <Roll />
+  <Seg k="power" label="Power" value="on" options={[['on', 'On'], ['off', 'Off']]} />
+  <Seg k="order" label="The fields are in" value="gray" options={[['gray', 'Gray\'s order'], ['binary', 'Normal binary order']]} />
+  <Out slot="outs" k="real" label="It is really at place" />
+  <Out slot="outs" k="counter" label="The counter says" />
+  <Out slot="outs" k="disc" label="The disc with four rings says" />
+</Lab>
+
+<script>
+  import { gray, readDisc } from '@/lib/robotics/encoder';
+  import { rollButtons, turnByHand } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  const [bits, places] = [4, 16];
+  /** In places. Forward is clockwise. */
+  let [position, zero, last] = [0.5, 0, 0];
+  let on = true;
+  let way = () => 0;
+  const disc = { x: 0, y: 0, r: 1 };
+  const wrap = (v: number) => ((v % places) + places) % places;
+  defineLab(
+    'enc-power',
+    (f) => {
+      const { ctx, w, h, s, t, c, out, text } = f;
+      if (way()) position += way() * 1.6 * Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      if ((s.power === 'on') !== on) {
+        on = !on;
+        // A counter always starts at zero, wherever the wheel is.
+        if (on) zero = Math.floor(position);
+      }
+      const order = s.order as 'gray' | 'binary';
+      const r = (disc.r = Math.min(w * 0.4, h * 0.43));
+      [disc.x, disc.y] = [w / 2, h / 2 + 8];
+      const pitch = (Math.PI * 2) / places;
+      const top = -Math.PI / 2;
+      ctx.save();
+      ctx.translate(disc.x, disc.y);
+      ctx.save();
+      ctx.rotate(position * pitch);
+      ctx.fillStyle = '#33475a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      const ringAt = (bit: number): [number, number] => [r * (0.94 - bit * 0.155), r * (0.94 - bit * 0.155 - 0.14)];
+      ctx.fillStyle = '#dfe8f0';
+      for (let place = 0; place < places; place++) {
+        const word = order === 'gray' ? gray(place) : place;
+        for (let bit = 0; bit < bits; bit++) {
+          if (!((word >> bit) & 1)) continue;
+          const [outer, inner] = ringAt(bit);
+          const [from, to] = [top - (place + 1) * pitch, top - place * pitch];
+          ctx.beginPath();
+          ctx.arc(0, 0, outer, from, to + 0.004);
+          ctx.arc(0, 0, inner, to + 0.004, from, true);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = '#ff6b1a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      const place = Math.floor(wrap(position));
+      const said = readDisc(position, bits, order);
+      // The four eyes, from the outer ring to the inner one.
+      const word = order === 'gray' ? gray(said) : said;
+      for (let bit = 0; bit < bits; bit++) {
+        const [outer, inner] = ringAt(bit);
+        const lit = on && (word >> bit) & 1;
+        ctx.fillStyle = lit ? '#ffd977' : '#10202f';
+        ctx.strokeStyle = on ? '#ff6b1a' : '#8b9dae';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -(outer + inner) / 2, r * 0.048, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      text(on ? String(said) : 'off', 0, 2, { align: 'center', base: 'middle', size: r * (on ? 0.26 : 0.17), weight: 780, color: '#ffffff' });
+      ctx.restore();
+      out('real', `${place} of ${places}`);
+      const counter = Math.floor(position) - zero;
+      out('counter', on ? String(counter).replace('-', '−') : 'dark', on ? (wrap(counter) === place ? 'good' : 'bad') : '');
+      out('disc', on ? String(said) : 'dark', on ? (Math.min(wrap(said - place), wrap(place - said)) <= 1 ? 'good' : 'bad') : '');
+      if (!on) text('No power. Turn it now!', w / 2, 20, { align: 'center', size: 16, weight: 700, color: c.bad });
+    },
+    {
+      animate: true,
+      setup: ({ root, canvas, redraw, used }) => {
+        [position, zero, on, last] = [0.5, 0, true, 0];
+        const go = (by: number) => {
+          position += by;
+          used();
+          redraw();
+        };
+        turnByHand(canvas, () => disc, (by) => go((by / (Math.PI * 2)) * places));
+        way = rollButtons(root, (d) => go(d * 0.25));
+      },
+    },
+  );
+</script>
