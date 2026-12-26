@@ -1,0 +1,79 @@
+---
+/** A program that looks now and then misses counts of a fast wheel. An interrupt is woken by every single one. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-miss" title="Did you blink?" hint="Make the wheel faster until the first red dot appears. Then let every count wake the program." alt="The signals of both eyes over time. Dots show when the program looks. A red dot means that it missed something in between." ratio={1.6}>
+  <Slider k="speed" label="Speed of the robot" min={5} max={1000} value={20} step={1} unit=" mm/s" log />
+  <Slider k="every" label="The program looks every" min={0.2} max={50} value={5} unit=" ms" digits={1} log />
+  <Seg k="how" label="And counts" value="loop" options={[['loop', 'When it looks'], ['wake', 'When it is woken']]} />
+  <Out slot="outs" k="real" label="Real counts in a second" />
+  <Out slot="outs" k="got" label="It counted" />
+  <Out slot="outs" k="rule" label="It must look at least every" />
+</Lab>
+
+<script>
+  import { countsPerTurn, eyes, mmPerCount, motor, polled } from '@/lib/robotics/encoder';
+  import { eyeColour } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend } from '@/lib/robotics/plot';
+
+  const mm = mmPerCount(countsPerTurn(motor.windows, motor.gear), motor.radius);
+  defineLab('enc-miss', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const rate = n.speed! / mm;
+    const every = n.every!;
+    const wake = s.how === 'wake';
+    const { real, counted, looks } = polled(rate, every);
+    // Enough time to see a few looks and a few counts.
+    const span = Math.max(14 / rate, wake ? 0 : (6 * every) / 1000);
+    const top = legend(f, wake ? [['It is woken', c.good, 'dots']] : [['It looks', c.ink, 'dots'], ['It missed something', c.bad, 'dots']]);
+    const [x0, wide] = [44, w - 60];
+    const X = (t: number) => x0 + (t / span) * wide;
+    const rows = [top + 14, top + 14 + (h - top) * 0.36] as const;
+    const high = (h - top) * 0.25;
+    rows.forEach((y, i) => {
+      const color = i ? eyeColour.b : eyeColour.a;
+      text(i ? 'B' : 'A', 18, y + high / 2, { size: 20, weight: 750, color, base: 'middle' });
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'miter';
+      ctx.beginPath();
+      const steps = Math.min(4000, Math.ceil(span * rate * 8));
+      let was = -1;
+      for (let j = 0; j <= steps; j++) {
+        const t = (j / steps) * span;
+        const v = eyes(0.5 + rate * t)[i]!;
+        if (was >= 0 && v !== was) ctx.lineTo(X(t), y + (was ? 0 : high));
+        ctx.lineTo(X(t), y + (v ? 0 : high));
+        was = v;
+      }
+      ctx.stroke();
+    });
+    const shown = wake
+      ? Array.from({ length: Math.floor(span * rate) }, (_, i) => ({ t: (i + 0.5) / rate, eyes: eyes(i + 1), lost: false }))
+      : looks.filter((l) => l.t <= span);
+    for (const { t, eyes: e, lost } of shown) {
+      ctx.strokeStyle = ctx.fillStyle = wake ? c.good : lost ? c.bad : c.ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(X(t), rows[0] - 6);
+      ctx.lineTo(X(t), rows[1] + high + 8);
+      ctx.stroke();
+      rows.forEach((y, i) => {
+        ctx.beginPath();
+        ctx.arc(X(t), y + (e[i] ? 0 : high), 6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+    const ms = span * 1000;
+    text(`These are ${ms >= 10 ? Math.round(ms) : ms.toFixed(1)} thousandths of a second`, w / 2, h - 10, { align: 'center', size: 14, color: c.ink2 });
+    const got = wake ? real : counted;
+    out('real', real.toLocaleString('en-US'));
+    out('got', got.toLocaleString('en-US').replace('-', '−'), Math.abs(got - real) <= 1 ? 'good' : 'bad');
+    out('rule', `${(1000 / rate).toFixed(1000 / rate < 1 ? 2 : 1)} ms`, wake || every <= 1000 / rate ? 'good' : 'bad');
+  });
+</script>

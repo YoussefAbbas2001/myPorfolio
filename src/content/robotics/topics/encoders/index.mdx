@@ -1,0 +1,339 @@
+---
+title: "Encoders"
+summary: "A disc with holes tells a blind robot how far it went, which way, and how fast. Turn a wheel and count the pulses, use the encoder in your own mouse, and write the code that stops at the right place."
+minutes: 30
+updated: 2026-12-26
+goals:
+  - "Turn pulses into an angle, a distance and a speed"
+  - "Explain why an encoder needs two eyes to know the direction"
+  - "Calculate how small one count of your robot is"
+  - "Measure a slow wheel without a jumping speed"
+  - "Read a real encoder with a few lines of Arduino code, and find out why it counts wrong"
+sources:
+  - title: "Wokwi: the KY-040 knob, its pins and its signals"
+    url: https://docs.wokwi.com/parts/wokwi-ky-040
+  - title: "Pololu: a 30:1 gear motor with an encoder, 16 pulses and 64 counts per motor turn"
+    url: https://www.pololu.com/product/2823
+  - title: "PJRC: the Encoder library, interrupt pins and how many counts a second a small board can take"
+    url: https://pjrc.com/teensy/td_libs_Encoder.html
+  - title: "Pop (2022): measuring speed with an encoder, by counting and by timing"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC9324733
+  - title: "Deskthority: the scroll wheel of a mouse, and its 18 or 24 clicks"
+    url: https://deskthority.net/wiki/Scroll_wheel
+  - title: "Adafruit: AS5600, a magnetic sensor that knows its angle"
+    url: https://learn.adafruit.com/adafruit-as5600-magnetic-angle-sensor
+---
+
+Close your eyes and walk to the door. You can do it, because you count your steps. Now let a robot try. It wears a blindfold, and exactly one metre in front of it there is a cup of hot tea.
+
+<EncBlindLab />
+
+"Drive for 2.2 seconds" works on one day and spills the tea on the next. A full battery is faster, a carpet is slower, and the program doesn't notice. **Time is a guess. Counting is a measurement.** The part that counts is called an **encoder**, and it sits on almost every wheel, robot arm and printer that has to know where it is.
+
+You can learn it with things that you have at home. On this page you use the wheel of your own mouse, a knob in a simulator, and two lines of code.
+
+## A disc with windows
+
+Put a disc with windows on the axle. Behind it is a lamp, in front of it a small light sensor. We call the sensor an *eye*. When a window comes past, the eye sees light. When the bar between two windows comes past, it is dark. Every flash is one **pulse**.
+
+<EncTurnLab />
+
+If the disc has 8 windows, then 8 pulses are one turn. The rest is a rule of three:
+
+<Formula of="way = pulses ÷ windows × π × width" where={{ pulses: 'how often it became light', windows: 'in the whole disc', 'π × width': 'the edge of the wheel, which it lays down in one turn' }} />
+
+Did you try 2 windows, and then 24? With 2 of them, the wheel turns a long way before anything happens. More windows see smaller movements.
+
+<Rule title="Try it: a playing card on a bicycle">
+
+Turn a bicycle upside down, and hold a playing card into the spokes. Count the spokes first. Now turn the wheel slowly, and close your eyes: every *clack* is one spoke. If there are 32 of them, then 16 clacks are half a turn. Your card is the eye, the spokes are the bars, and your ear is the program.
+
+</Rule>
+
+<Check id="ten-pulses" />
+
+## You already own one
+
+There is an encoder under your finger. The wheel of a mouse moves in small clicks, and most wheels have 24 of them in a turn, some 18. The mouse doesn't know where its wheel is. It only counts.
+
+<EncMouseLab />
+
+**Find out how many clicks your own wheel has.** Put a small sticker or a dot of ink on it, press Start, and roll until the dot is back. Then look at the number. You have just measured the *resolution* of a real encoder, without a data sheet.
+
+## Two eyes know the direction
+
+Did you notice something about the mouse? It knows up from down. The disc from the beginning doesn't. Drive forward and back again, and see what its counter thinks:
+
+<EncEyesLab />
+
+With one eye, light is light. It looks the same from both sides, so the counter only goes up. A robot like this drives 1 m ahead and 1 m back, and believes that it is 2 m away.
+
+The second eye is **a quarter of a window away**, where a window is counted together with its bar. Now they never change at the same moment. **If A sees the light first, the wheel turns forward. If B is first, it turns back.** Engineers call this *quadrature*, from the word for a quarter.
+
+Then try the wrong distances. At 0 and at 0.5, both eyes change together, and nobody is first. At 0.125 it still works in this picture, but on a real disc the windows aren't perfect, and there is less room for a mistake. A quarter is as far as possible from both bad places.
+
+<Check id="who-first" />
+
+## Four pictures in a ring
+
+Two eyes, each of them light or dark: that makes four pictures. When the wheel turns, they always come in the same order, like hours on a clock. **One step clockwise is +1. One step against the clock is −1.**
+
+<EncRingLab />
+
+This is really all that an encoder program does. There is a bonus, too. Each window gives four changes instead of one pulse, so you count **four times finer**, for free. In this lesson, every change is one **count**. Some people say *tick*.
+
+### Your turn: the ring in Python
+
+These lines get eight pictures and play the game that you have just played. Save them as `ring.py` and run them:
+
+```python
+seen = ["00", "10", "11", "01", "00", "10", "00", "01"]   # A and B, one after the other
+ring = ["10", "11", "01", "00"]                          # forward goes this way round
+count = 0
+
+for before, now in zip(seen, seen[1:]):
+    step = (ring.index(now) - ring.index(before)) % 4
+    if step == 1:
+        count += 1
+    elif step == 3:            # three steps forward is one step back
+        count -= 1
+    elif step == 2:
+        print("Missed one!")
+    print(before, "->", now, " count:", count)
+```
+
+It ends at 3: five steps forward, and two back. **Three small missions:** add pictures until the count is 0 again. Then put `"00", "11"` at the end, and see what it says. Then take out the line `% 4`, and find out why it is there.
+
+## How small is one count?
+
+Three things multiply: the windows, the four changes, and the gearbox. Most small motors have the disc on the *motor*, before the gears. So if the motor turns 30 times for one turn of the wheel, the disc counts 30 times as much.
+
+<EncFineLab />
+
+Our robot has a motor with 11 windows and a gearbox of 30, and a wheel that is 10 cm wide:
+
+<Formula of="counts per turn = 11 × 4 × 30 = 1320" />
+
+<Formula of="one count = π × 100 mm ÷ 1320 = 0.24 mm" />
+
+That is about two sheets of paper. With a disc that has only 11 windows!
+
+<Note title="PPR or CPR? Read the small print">
+
+Sellers don't agree on the words. **PPR** is usually pulses per turn: only one eye, only when it becomes light. **CPR** can mean *cycles* per turn, which is the same number, or *counts* per turn, which is four times as much.
+
+An example: this [motor from Pololu](https://www.pololu.com/product/2823) has "64 CPR". They count all changes of both eyes, so one eye gives 16 pulses. With its gearbox of 30, one turn of the wheel has 64 × 30 = 1920 counts.
+
+If you don't trust the paper, do what you did with the mouse. Make a mark on the wheel, turn it ten times by hand, and divide the count by ten.
+
+</Note>
+
+<Note title="Is finer always better?">
+
+No. A count of 0.01 mm doesn't help if the rubber of the wheel is 1 mm flatter under load, or if the gears have some play. You also pay for it with more counts per second, and your board has to be awake for each of them. For a small robot, a count between 0.1 and 1 mm is a good start.
+
+</Note>
+
+<Check id="counts-turn" />
+
+## Two lines that stop a robot
+
+Now you know everything that the blindfolded robot needs. It has a number, `count`, and it wants centimetres. Two lines are missing:
+
+<EncCodeLab />
+
+Look at the mistakes on purpose, too. If you forget the gearbox, the robot believes that it is already there, and stops after a few centimetres. If you forget π, it drives too far. When your real robot does this one day, you will know where to look.
+
+## A real knob, without buying one
+
+The knob on a 3D printer or a car radio is an encoder as well. [Wokwi](https://wokwi.com/), a simulator in your browser, has one for free.
+
+1. Start a new Arduino Uno project, and add a **KY-040 Rotary Encoder** with the plus button.
+2. Connect **CLK** to pin 2, **DT** to pin 3, **+** to 5V and **GND** to GND. CLK is our eye A, and DT is eye B.
+3. Paste this, press play, and turn the knob with its two arrows:
+
+```cpp
+const int eyeA = 2, eyeB = 3;     // CLK and DT
+volatile long count = 0;
+
+void tick() {                     // runs by itself, each time A goes dark
+  if (digitalRead(eyeB) == HIGH) count++;
+  else count--;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(eyeA, INPUT_PULLUP);
+  pinMode(eyeB, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(eyeA), tick, FALLING);
+}
+
+void loop() {
+  noInterrupts();                 // nobody changes the number while we copy it
+  long now = count;
+  interrupts();
+
+  Serial.print(now * 18);         // 20 clicks in a turn, so 18 degrees each
+  Serial.println(" degrees");
+  delay(300);
+}
+```
+
+The heart of it is `tick()`, only two lines: *A has just changed. What does B say?* If B is still light, A was first, so we go forward. If B is already dark, B was first, so we go back.
+
+**Three small missions:** make one turn of the knob show 0 to 100, like the volume of a radio. Then stop it at 0 and at 100. Then swap the two wires on pins 2 and 3, and predict what happens before you press play.
+
+<Note title="And with a real motor?">
+
+The code stays the same. The encoder of a motor often has six wires: two for the motor itself, two for the power of the eyes, and A and B. Read the label of yours, because the colours differ. Connect the ground of the encoder to the ground of the board, and check that A and B don't give more volts than your board allows.
+
+This sketch counts once in each window. To get all four counts, let both pins wake the program at every change and walk around the ring. The free [Encoder library](https://pjrc.com/teensy/td_libs_Encoder.html) does that for you.
+
+</Note>
+
+## How fast? The trouble with slow wheels
+
+Speed is way divided by time. So count for a short moment, for example 20 ms, and divide. For our robot at half a metre a second, this gives 42 counts each time, which is fine. But what if it crawls?
+
+<EncSlowLab />
+
+At 10 mm/s, one count takes 24 ms, and the window is only 20 ms long. So sometimes there is one count in it, and sometimes none. The program reads 12 mm/s, then 0, then 12, although the wheel turns calmly. If a controller believes this, the motor shakes.
+
+There are two ways out:
+
+- **Count for longer.** At 200 ms, the line is almost flat. But choose *Speeds up* and look again: now the robot learns everything too late.
+- **Turn the question around.** Don't ask *how many counts in this time?* Ask *how much time for this one count?* You need a stopwatch, and every Arduino has one: `micros()`.
+
+<Table>
+
+| | Count in a window | Time one count |
+| --- | --- | --- |
+| Slow wheel | Jumps between 0 and 1 | Very good |
+| Fast wheel | Very good | Hundreds of short times, and each one a bit uneven |
+| Wheel stops | Falls to 0 by itself | Waits for a count that never comes |
+
+</Table>
+
+The last line is a trap. If the wheel stops, no new count arrives, and a careless stopwatch shows the last speed for ever. Choose *Stops* and *Keeps the last one* in the figure to see it. The cure is one thought: *if no count has come for 50 ms, the wheel can't be faster than one count in 50 ms.* So let the speed sink while you wait.
+
+```cpp
+// In tick():  gap = micros() - last;  last = micros();
+// In loop(), with copies of both, and mm for one count:
+unsigned long wait = micros() - last;
+float speed = mm * 1000000.0 / max(gap, wait);   // mm per second
+```
+
+Many robots use both: the stopwatch for slow wheels, and counting for fast ones.
+
+<Check id="slow-speed" />
+
+## Did you blink?
+
+Why does the sketch use `attachInterrupt`, instead of simply looking at the pins in `loop()`? Because the loop is busy. It prints, it steers, it waits. In the meantime, the wheel turns on:
+
+<EncMissLab />
+
+If one change is missed, the ring jumps by two, and nobody can say which way. If *three* are missed, it looks exactly like one step back! That is why a fast robot sometimes counts backwards.
+
+An **interrupt** is like a doorbell. The board can do what it wants, and when A changes, it is called, runs `tick()` and goes back to work. For this to go well:
+
+- **Keep `tick()` tiny.** Count and leave. Never print or wait in there.
+- **Write `volatile`** in front of the number, so that the program always reads the fresh one.
+- **Use the right pins.** On an Arduino Uno, only pins 2 and 3 have a doorbell.
+
+A small 16 MHz board manages up to about 100,000 counts a second, if it does nothing else. When that isn't enough, chips like the ESP32 and the STM32 have a counter built in. It counts by itself, and the program only reads the result.
+
+<Check id="blink" />
+
+## The knob that rattles
+
+Cheap knobs don't use light. They have two metal contacts, and metal bounces. For a few thousandths of a second, one touch becomes many:
+
+<EncBounceLab />
+
+Look at how the ring solves it. A contact that jumps goes one step forward, one step back, one step forward. +1, −1, +1: **the mistake takes itself back.** So with cheap contacts, follow the ring and look at all the changes. The short sketch from above is fine in the simulator and for motors with magnets or light, where nothing bounces.
+
+## Who remembers the night?
+
+There is one thing that a counter can't do. Switch it off, move the arm, and switch it on again:
+
+<EncPowerLab />
+
+An **incremental** encoder counts steps from the place where it woke up. That is why a 3D printer drives to its corner first when you switch it on. It is looking for its zero.
+
+An **absolute** encoder reads its place directly from the disc. Four rings give 2 × 2 × 2 × 2 = 16 places. It costs more, but a robot arm with one never has to search.
+
+<Note title="Why this strange order of the fields?">
+
+Choose *Normal binary order*, and turn slowly over the border from 7 to 8. For a moment, the disc says something completely different. From 7 to 8, all four rings change (0111 to 1000), and no four eyes in the world look at exactly the same moment. Some are early, some are late, and together they read nonsense.
+
+Frank Gray's order changes only **one** ring from each place to the next. If that one eye is late, you are wrong by one place, and never by more.
+
+</Note>
+
+<Note title="Light, magnets or contacts?">
+
+| Kind | How it sees | Good for |
+| --- | --- | --- |
+| Light | A lamp, a disc with windows and a light sensor | Very fine counts. It must stay clean |
+| Magnets | A small ring of magnets passes a magnetic sensor | Motors of small robots. Dust and oil don't matter |
+| Contacts | Metal touches metal | Knobs for a menu. Not for motors, because they wear out and bounce |
+| Magnet and angle chip, like the AS5600 | Measures the direction of one magnet, in 4096 steps | The angle of a joint. It knows its place within a turn, also after the night |
+
+</Note>
+
+## Right count, wrong place
+
+An encoder measures the **wheel**, not the room. If the wheel slips on a smooth floor, or somebody lifts the robot, the count is perfect and the place is wrong. Nothing in the numbers tells you so.
+
+That is why robots mix it with other senses: a gyroscope for the heading, and a camera or a laser for the room. How a small mistake in the wheels grows on the way is shown in [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/), and how to mix two sensors in [Digital filters](/learn/robotics/digital-filters/).
+
+## The counter doctor
+
+Now somebody brings you five robots that can't count. You have two tests, and they are enough:
+
+<EncDoctorLab />
+
+<Table>
+
+| What you see | Look here first |
+| --- | --- |
+| Turned forward, and the count goes down | A and B are swapped. Swap the two wires, or the sign in the code |
+| The count goes 0, 1, 0, 1 and stays there | One eye is blind: a loose wire, or no power for the encoder |
+| By hand it's right, on a fast drive some are missing | The program looks too rarely. Use interrupts, or shorten them |
+| The count is right, the place is wrong | The wheel slips, or its width in the code is wrong |
+| It counts while everything stands still | No pull-up resistor, or the wire lies beside the motor cable |
+
+</Table>
+
+The first mistake is the dangerous one. If a controller believes that the robot drives back, it gives more power, and more, and the robot runs away. So **turn the wheel by hand before the motor turns it for the first time**, and look at the sign. The switch-off button from [Working safely](/learn/robotics/working-safely/) belongs next to your hand.
+
+## Take your numbers with you
+
+Here is the line for your own program. Set your motor and your wheel, and copy it:
+
+<EncMineLab />
+
+### The first ten minutes with a real robot
+
+1. **Turn a wheel forward by hand.** Does the count go up? On both sides?
+2. **Turn it exactly ten times,** with a mark on the rubber. Divide the count by ten. Is it the number that you calculated?
+3. **Push the robot 1 m** along a tape measure, with the motors off. If the program says 97 cm, multiply its line by 100 ÷ 97.
+4. **Drive 1 m fast, and 1 m slowly.** If fast is worse, it misses counts or slips.
+5. **Put a cup at the end.** Start with an empty one.
+
+## One rule for all of them
+
+<Rule title="Every encoder answers with a number of steps">
+
+**How many steps** is the way. **Which eye was first** is the direction. **How long one step takes** is the speed. Everything else is multiplying.
+
+</Rule>
+
+## Where to go next
+
+- **Use the count to hold a speed:** [PID control](/learn/robotics/pid-control/) turns the measured speed into the right power.
+- **Turn two counts into a place in the room:** [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/).
+- **Calm down a speed that jumps:** [Digital filters](/learn/robotics/digital-filters/).
+
+A disc with holes, two eyes and a bit of patience. That is how a robot with a blindfold stops one finger away from your tea.

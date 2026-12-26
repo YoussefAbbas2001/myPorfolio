@@ -1,0 +1,97 @@
+---
+/** Turn a wheel with windows by hand. One light eye counts the pulses, and they become an angle and a length of floor. */
+import Lab from '../Lab.astro';
+import Roll from '../Roll.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-turn" title="Turn the wheel, count the pulses" hint="Put a finger or the mouse on the disc and turn it. Bring the red dot once around. How many pulses is that?" alt="A disc with windows turns in front of a light eye. Below it, a line jumps up whenever light comes through." ratio={1.35}>
+  <Roll />
+  <Slider k="windows" label="Windows in the disc" min={2} max={24} value={8} step={1} />
+  <Seg k="sound" label="Hear the pulses" value="off" options={[['off', 'Quiet'], ['on', 'Click!']]} />
+  <button type="button" class="r-btn" data-zero>Back to zero</button>
+  <Out slot="outs" k="pulses" label="Pulses" />
+  <Out slot="outs" k="angle" label="So the wheel turned" />
+  <Out slot="outs" k="way" label="And a 10 cm wheel rolled" />
+  <Out slot="outs" k="fine" label="One pulse is" />
+</Lab>
+
+<script>
+  import { click } from '@/lib/robotics/click';
+  import { eyes, type Eyes } from '@/lib/robotics/encoder';
+  import { drawDisc, drawTrace, eyeColour, rollButtons, tape, turnByHand } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  /** The position is kept in turns, so that it survives another number of windows. */
+  let [turns, pulses, windows, last] = [0, 0, 8, 0];
+  let before: Eyes = [0, 0];
+  let sound = false;
+  let seen = tape();
+  let way = () => 0;
+  const start = 0.02;
+  const place = () => (turns + start) * windows * 4 - 1;
+  const turn = (by: number) => {
+    // In small bits, so that no window is jumped over.
+    const bits = Math.max(1, Math.ceil(Math.abs(by) * windows * 40));
+    for (let i = 0; i < bits; i++) {
+      turns += by / bits;
+      const e = eyes(place());
+      if (e[0] && !before[0]) {
+        pulses++;
+        if (sound) click();
+      }
+      before = e;
+      if (i % 2 === 0) seen.add(e);
+    }
+  };
+  const zero = () => {
+    [turns, pulses] = [0, 0];
+    before = eyes(place());
+    seen.clear();
+    seen.add(before);
+  };
+  const disc = { x: 0, y: 0, r: 1 };
+  defineLab(
+    'enc-turn',
+    (f) => {
+      const { w, h, n, s, t, out, text, c } = f;
+      sound = s.sound === 'on';
+      if (n.windows !== windows) {
+        windows = n.windows!;
+        zero();
+      }
+      if (way()) turn(way() * 0.22 * Math.max(0, Math.min(0.05, t - last)));
+      last = t;
+      disc.r = Math.min(w * 0.3, h * 0.31);
+      disc.x = w / 2;
+      disc.y = disc.r * 1.36 + 8;
+      drawDisc(f, disc.x, disc.y, disc.r, { windows, position: place(), how: 'one', mark: true });
+      drawTrace(f, { x: 16, y: h * 0.84, w: w - 32, h: h * 0.12 }, seen.of(0), eyeColour.a, 'A');
+      if (!pulses) text('Turn me!', disc.x, disc.y + disc.r + 26, { align: 'center', size: 18, weight: 700, color: c.ink });
+      out('pulses', String(pulses));
+      out('angle', `${Math.round((pulses / windows) * 360)}°`);
+      out('way', `${((pulses / windows) * Math.PI * 10).toFixed(1)} cm`);
+      out('fine', `${((Math.PI * 10) / windows).toFixed(1)} cm of floor`);
+    },
+    {
+      animate: true,
+      setup: ({ root, canvas, redraw, used }) => {
+        seen = tape();
+        zero();
+        const go = (by: number) => {
+          turn(by);
+          used();
+          redraw();
+        };
+        turnByHand(canvas, () => disc, (by) => go(by / (Math.PI * 2)));
+        way = rollButtons(root, (d) => go((d * 0.5) / windows));
+        root.querySelector('[data-zero]')!.addEventListener('click', () => {
+          zero();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

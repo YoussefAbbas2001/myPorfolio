@@ -1,0 +1,168 @@
+---
+/** The reader is the program: two pictures, one after the other. Is that +1, −1, or was one missed? */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+const answers = [['-1', '−1'], ['1', '+1'], ['x', 'I missed one']];
+---
+
+<Lab id="enc-ring" title="You are the program" hint="The eyes showed the picture with the dashed ring. Now they show the orange one. What do you add to your count?" alt="Four pictures of the two eyes in a ring. An arrow leads from the last picture to the new one." ratio={1.35}>
+  <div class="answers" role="group" aria-label="Add to the count">
+    {answers.map(([value, name]) => <button type="button" class="r-btn" data-answer value={value}>{name}</button>)}
+  </div>
+  <p class="why" data-why aria-live="polite">Clockwise in the ring is forward.</p>
+  <button type="button" class="r-btn r-btn--main" data-next hidden>Next</button>
+  <Out slot="outs" k="count" label="Your count" />
+  <Out slot="outs" k="right" label="Right answers" />
+</Lab>
+
+<style>
+  .answers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  .answers button {
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+  .answers button:last-child {
+    grid-column: 1 / -1;
+    font-size: 1rem;
+  }
+  .why {
+    min-height: 3em;
+    margin: 0;
+  }
+  [data-mark='right'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  [data-mark='wrong'] {
+    border-style: dashed;
+    color: var(--r-ink-2);
+    text-decoration: line-through;
+  }
+</style>
+
+<script>
+  import { ring } from '@/lib/robotics/encoder';
+  import { eyeColour } from '@/lib/robotics/encoder-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+
+  /** The wheel of this game: mostly forward, then it hesitates, and once it is too fast. */
+  const moves = [1, 1, -1, -1, 1, 2, 1, -1];
+  let [round, at, count, right] = [0, 0, 0, 0];
+  let answered: boolean | undefined;
+  defineLab(
+    'enc-ring',
+    (f) => {
+      const { ctx, w, h, c, out, text } = f;
+      const [x, y] = [w / 2, h / 2];
+      const far = Math.min(w * 0.33, h * 0.34);
+      const r = Math.min(58, far * 0.46);
+      const angle = (i: number) => -Math.PI / 2 + (i * Math.PI) / 2;
+      const next = (at + moves[round]! + 4) % 4;
+      // The ring itself, with small arrows that point forward.
+      ctx.strokeStyle = ctx.fillStyle = c.line;
+      ctx.lineWidth = 5;
+      for (let i = 0; i < 4; i++) {
+        const [from, to] = [angle(i) + 0.55, angle(i + 1) - 0.62];
+        ctx.beginPath();
+        ctx.arc(x, y, far, from, to);
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(x + Math.cos(to) * far, y + Math.sin(to) * far);
+        ctx.rotate(to + Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(13, 0);
+        ctx.lineTo(-4, -9);
+        ctx.lineTo(-4, 9);
+        ctx.fill();
+        ctx.restore();
+      }
+      text('forward', x, y - 3, { align: 'center', size: 17, weight: 700, color: c.ink2 });
+      text('clockwise', x, y + 18, { align: 'center', size: 15, color: c.ink3 });
+      ring.forEach(([a, b], i) => {
+        const [cx, cy] = [x + Math.cos(angle(i)) * far, y + Math.sin(angle(i)) * far];
+        const [now, was] = [i === next, i === at];
+        ctx.fillStyle = c.surface;
+        ctx.strokeStyle = now ? c.signal : was ? c.ink : c.line;
+        ctx.lineWidth = now ? 7 : was ? 3.5 : 2;
+        ctx.setLineDash(was ? [8, 8] : []);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+        [a, b].forEach((lit, j) => {
+          const ex = cx + (j ? 1 : -1) * r * 0.4;
+          const color = j ? eyeColour.b : eyeColour.a;
+          if (lit) {
+            ctx.globalAlpha = 0.4;
+            ctx.fillStyle = '#ffd977';
+            ctx.beginPath();
+            ctx.arc(ex, cy - r * 0.12, r * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = lit ? '#ffd977' : '#10202f';
+          ctx.strokeStyle = color;
+          ctx.lineWidth = r * 0.1;
+          ctx.beginPath();
+          ctx.arc(ex, cy - r * 0.12, r * 0.27, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          text(`${j ? 'B' : 'A'} ${lit}`, ex, cy + r * 0.56, { align: 'center', size: 14, weight: 750, color: c.ink });
+        });
+      });
+      out('count', String(count).replace('-', '−'));
+      out('right', `${right} of ${moves.length}`, right === moves.length ? 'good' : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-answer]')];
+        const why = root.querySelector<HTMLElement>('[data-why]')!;
+        const go = root.querySelector<HTMLButtonElement>('[data-next]')!;
+        [round, at, count, right] = [0, 0, 0, 0];
+        answered = undefined;
+        const value = () => (moves[round] === 2 ? 'x' : String(moves[round]));
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            if (answered !== undefined) return;
+            used();
+            answered = b.value === value();
+            if (answered) right++;
+            if (moves[round] !== 2) count += moves[round]!;
+            buttons.forEach((x) => {
+              x.disabled = true;
+              if (x.value === value()) x.dataset.mark = 'right';
+              else if (x === b) x.dataset.mark = 'wrong';
+            });
+            why.textContent = {
+              '1': 'One step clockwise: the wheel went forward.',
+              '-1': 'One step against the clock: the wheel went back.',
+              x: 'Both eyes changed at once. That is two steps, and nobody can say which way round. The program was too slow.',
+            }[value()]!;
+            go.textContent = round === moves.length - 1 ? 'Play again' : 'Next';
+            go.hidden = false;
+            redraw();
+          }),
+        );
+        go.addEventListener('click', () => {
+          at = (at + moves[round]! + 4) % 4;
+          round++;
+          if (round === moves.length) [round, at, count, right] = [0, 0, 0, 0];
+          answered = undefined;
+          go.hidden = true;
+          why.textContent = 'Clockwise in the ring is forward.';
+          buttons.forEach((x) => {
+            x.disabled = false;
+            delete x.dataset.mark;
+          });
+          redraw();
+          buttons[0]!.focus({ preventScroll: true });
+        });
+      },
+    },
+  );
+</script>

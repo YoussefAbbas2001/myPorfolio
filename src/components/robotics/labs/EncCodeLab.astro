@@ -1,0 +1,216 @@
+---
+/** The reader writes two lines that turn counts into centimetres, and the robot stops where they say 100. Read by a small calculator, never run as code. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="enc-code" title="Two lines that stop a robot" hint="The robot stops when cm reaches 100. The numbers it needs are on its label. Fix the two lines, then press Run." alt="A robot drives towards a cup at one metre, and stops where the reader's two lines say so." ratio={1.75}>
+  <form class="code" data-code slot="stage">
+    <label><span>turns =</span><input type="text" value="count / 11" data-line="0" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+    <label><span>cm =</span><input type="text" value="turns * 10" data-line="1" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+    <p class="fix">if cm &gt;= 100: stop()</p>
+    <p class="err" data-error role="alert" hidden></p>
+    <div class="row">
+      <button type="submit" class="run">Run</button>
+      <button type="button" data-hint>Help me with one line</button>
+    </div>
+  </form>
+  <div class="label">
+    <strong>On the label of the motor</strong>
+    <ul>
+      <li>11 windows, 4 changes each</li>
+      <li>Gearbox: 30 turns make 1</li>
+      <li>The wheel is 10 cm wide</li>
+    </ul>
+  </div>
+  <Out slot="outs" k="count" label="Count" />
+  <Out slot="outs" k="cm" label="Your two lines say" />
+  <Out slot="outs" k="real" label="It is really at" />
+  <Out slot="outs" k="says" label="Result" />
+</Lab>
+
+<style>
+  .code {
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+    color: #e8eef4;
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+    font-size: 1rem;
+  }
+  .code label {
+    display: grid;
+    grid-template-columns: 4.8rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .code input {
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.4rem;
+    background: #1b3145;
+    color: #ffffff;
+    font: inherit;
+  }
+  .code input[aria-invalid='true'] {
+    border-color: #ff8a8d;
+  }
+  .fix {
+    margin: 0;
+    color: #a9bac9;
+  }
+  .err {
+    margin: 0;
+    color: #ffb3b5;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+  .row button {
+    min-height: 2.6rem;
+    padding: 0.35rem 1rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #e8eef4;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .row .run {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+    font-weight: 700;
+  }
+  .label {
+    padding: 0.8rem 1rem;
+    border-radius: 0.7rem;
+    background: #ffd977;
+    color: #10202f;
+  }
+  .label ul {
+    margin: 0.3rem 0 0;
+    padding-inline-start: 1.1rem;
+  }
+</style>
+
+<script>
+  import { countsPerTurn, mmPerCount, motor } from '@/lib/robotics/encoder';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawCarrier, drawCup } from '@/lib/robotics/mission-scene';
+  import { readFormula } from '@/lib/robotics/wheels';
+
+  const perCm = 10 / mmPerCount(countsPerTurn(motor.windows, motor.gear), motor.radius);
+  /** The cup, and the wall that stops everybody. In centimetres. */
+  const [cup, wall] = [100, 140];
+  type Line = ReturnType<typeof readFormula>;
+  let [turns, cm]: Line[] = [];
+  let since: number | undefined;
+  let now = 0;
+  let end = 0;
+  const says = (at: number) => cm!({ turns: turns!({ count: Math.round(at * perCm), pi: Math.PI }), pi: Math.PI });
+  /** Where the reader's lines reach 100, or the wall. */
+  const stop = () => {
+    for (let at = 0; at < wall; at += 0.05) if (says(at) >= 100) return at;
+    return wall;
+  };
+  defineLab(
+    'enc-code',
+    (f) => {
+      const { ctx, w, h, t, c, out, text } = f;
+      now = t;
+      const size = Math.min(150, w * 0.24);
+      const ground = h * 0.78;
+      const [x0, k] = [size * 1.06, (w - size * 1.06 - 26) / wall];
+      const X = (v: number) => x0 + v * k;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, ground, w, h - ground);
+      ctx.fillStyle = c.ink3;
+      ctx.fillRect(X(wall), h * 0.2, w, ground - h * 0.2);
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let v = 0; v <= 120; v += 10) {
+        ctx.moveTo(X(v), ground + 3);
+        ctx.lineTo(X(v), ground + (v % 50 ? 9 : 15));
+        if (v % 50 === 0) text(v ? String(v) : '0 cm', X(v), ground + 33, { align: 'center', size: 14 });
+      }
+      ctx.stroke();
+      const going = since !== undefined;
+      const at = !going ? 0 : t === 1e4 ? end : Math.min(end, (t - since!) * 42);
+      const done = going && at >= end;
+      const shoved = Math.max(0, at - cup - 1);
+      drawCup(f, X(cup) + 16 + Math.min(shoved, wall - cup - 6) * k, ground, Math.min(38, h * 0.13), { spilled: Math.min(1, shoved / 6), steam: !shoved });
+      drawCarrier(f, X(at) - size * 0.5, ground, size, { turned: at / 31.4, cup: false });
+      const count = Math.round(at * perCm);
+      const said = says(at);
+      // The counter that the robot reads.
+      ctx.fillStyle = '#10202f';
+      ctx.beginPath();
+      ctx.roundRect(w / 2 - 74, 14, 148, 50, 10);
+      ctx.fill();
+      text(String(count).padStart(5, '0'), w / 2, 40, { align: 'center', base: 'middle', size: 30, weight: 750, color: '#ffd977' });
+      const good = Math.abs(end - cup) <= 1;
+      out('count', count.toLocaleString('en-US'));
+      out('cm', Number.isFinite(said) ? `${said >= 1000 ? Math.round(said).toLocaleString('en-US') : said.toFixed(1)} cm` : '?');
+      out('real', `${at.toFixed(1)} cm`);
+      out('says', !going ? 'Press Run' : !done ? 'Counting…' : good ? 'Your code stops a robot!' : end >= wall ? 'Into the wall' : end > cup ? 'Too far' : end < 3 ? 'It stops at once' : 'Too early', done ? (good ? 'good' : 'bad') : '');
+    },
+    {
+      animate: true,
+      still: 1e4,
+      setup: ({ root, redraw, used }) => {
+        const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-line]')];
+        const error = root.querySelector<HTMLElement>('[data-error]')!;
+        const names = [['count', 'pi'], ['turns', 'pi']];
+        const answers = ['count / 1320', 'turns * 3.14 * 10'];
+        since = undefined;
+        [turns, cm] = inputs.map((input, i) => readFormula(input.value, names[i]!));
+        const go = () => {
+          used();
+          error.hidden = true;
+          const read: Line[] = [];
+          for (const [i, input] of inputs.entries()) {
+            input.removeAttribute('aria-invalid');
+            try {
+              read.push(readFormula(input.value, names[i]!));
+            } catch (e) {
+              input.setAttribute('aria-invalid', 'true');
+              error.textContent = `${i ? 'cm' : 'turns'}: ${(e as Error).message}.`;
+              error.hidden = false;
+              return input.focus();
+            }
+          }
+          [turns, cm] = read;
+          end = stop();
+          since = now;
+          redraw();
+        };
+        root.querySelector('[data-code]')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          go();
+        });
+        root.querySelector('[data-hint]')!.addEventListener('click', () => {
+          const near = (a: number, b: number) => Math.abs(a / b - 1) < 0.01;
+          const i = inputs.findIndex((input, j) => {
+            try {
+              const v = { count: 1000, turns: 1000, pi: Math.PI };
+              return !near(readFormula(input.value, names[j]!)(v), readFormula(answers[j]!, names[j]!)(v));
+            } catch {
+              return true;
+            }
+          });
+          if (i >= 0) inputs[i]!.value = answers[i]!;
+          go();
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,106 @@
+checks:
+  - id: ten-pulses
+    q: "A disc has 20 windows, and the wheel rolls 30 cm in one turn. The eye saw 50 pulses. How far did it roll?"
+    options:
+      - "75 cm"
+      - "15 m"
+      - "12 cm"
+    correct: 1
+    why: "50 pulses with 20 in a turn are 2.5 turns, and 2.5 × 30 cm is 75 cm."
+  - id: who-first
+    q: "It is dark for both eyes. Then B sees the light, and a moment later A sees it as well. Which way does the wheel turn?"
+    options:
+      - "Back"
+      - "Forward"
+      - "Nobody can say with two eyes"
+    correct: 1
+    why: "Forward, A is always first. If B is first, the window comes from the other side."
+  - id: counts-turn
+    q: "A motor has 7 pulses in a turn, and a gearbox of 50. You count all changes of A and B. How many counts are one turn of the wheel?"
+    options:
+      - "1400"
+      - "350"
+      - "57"
+    correct: 1
+    why: "7 × 4 × 50 = 1400. If you got 350, you forgot that each window gives four changes."
+  - id: slow-speed
+    q: "A wheel gives 30 counts in a second, very evenly. Your program counts for 10 ms each time. What does it read?"
+    options:
+      - "Mostly 0, and now and then 1"
+      - "Always 3"
+      - "Always 0.3"
+    correct: 1
+    why: "One count takes 33 ms, so most windows of 10 ms are empty. There is no 0.3 of a count. Time one count instead."
+  - id: blink
+    q: "Between two looks of the program, three counts went by, all forward. What does it add?"
+    options:
+      - "−1"
+      - "+3"
+      - "+1"
+    correct: 1
+    why: "Three steps clockwise in a ring of four end at the same picture as one step back. The program can't see the difference."
+quiz:
+  - id: why-count
+    q: "Why does \"drive for 2 seconds\" end at a different place each day?"
+    options:
+      - "The speed changes with the battery, the floor and the load"
+      - "The clock of the board isn't exact enough"
+      - "Motors can't turn for exactly 2 seconds"
+    correct: 1
+    why: "The clock is excellent. The speed is the thing that nobody measured. With an encoder, you measure the way itself."
+  - id: quarter
+    q: "Why does the second eye sit a quarter of a window away, and not half?"
+    options:
+      - "At half, both eyes would always change at the same moment"
+      - "At half, the disc would need twice as many windows"
+      - "At half, B would never see any light"
+    correct: 1
+    why: "One eye would become light exactly when the other becomes dark. Then nobody is first, and the direction is lost."
+  - id: ring-order
+    q: "Forward, the pictures of A and B are 10, 11, 01, 00, and again 10. You see 11, and then 10. What happened?"
+    options:
+      - "One step back"
+      - "One step forward"
+      - "One count was missed"
+    correct: 1
+    why: "10 comes before 11 in the ring, so this is one step against the clock."
+  - id: metre
+    q: "A wheel lays down 20 cm in a turn and has 1000 counts in a turn. At which count does the robot stop after 1 m?"
+    options:
+      - "5000"
+      - "2000"
+      - "20,000"
+    correct: 1
+    why: "1 m is 5 turns of 20 cm, and 5 × 1000 = 5000."
+  - id: crawling
+    q: "A robot crawls, and its measured speed jumps between 0 and 12 mm/s. What helps most, without making it react late?"
+    options:
+      - "Measure the time from one count to the next"
+      - "Count for a whole second"
+      - "Look at the counter more often"
+    correct: 1
+    why: "A longer window is calm but late, and a shorter one jumps even more. The time of a single count is exact when the wheel is slow."
+  - id: stopped
+    q: "You measure the time between two counts, and the wheel stops. What must the program do?"
+    options:
+      - "Let the speed sink while no new count comes"
+      - "Keep the last speed until the next count"
+      - "Set the count back to 0"
+    correct: 1
+    why: "The next count never comes, so the last speed would stay for ever. The longer the wait, the slower the wheel must be."
+  - id: interrupt
+    q: "What belongs into the function that an interrupt calls?"
+    options:
+      - "Only the counting"
+      - "The counting, and printing the result"
+      - "The counting, and a short delay against jumps"
+    correct: 1
+    why: "While it runs, other changes have to wait. Printing and waiting take so long that the next counts are lost."
+  - id: slip-wall
+    q: "A robot pushes against a wall. Its wheels turn on the spot. What do its encoders say?"
+    options:
+      - "It drives on, and everything is fine"
+      - "It stands still"
+      - "They count backwards"
+    correct: 1
+    why: "They measure the wheels, and the wheels do turn. Only another sensor can tell that the robot stands still."
