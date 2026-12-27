@@ -1,0 +1,41 @@
+---
+/** Banks create deposits by lending: the chain and its limits. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="deposit" title="How one hundred pounds become several hundred" ratio={2.4}
+  hint="Each bar is a deposit made from the loan before it. Change what must be kept, and what people hold as cash."
+  alt="A falling staircase of deposits created by repeated lending."
+  data="A textbook chain. Real banks also need capital, and borrowers who want a loan.">
+  <Slider k="r" label="Kept at the central bank" min={1} max={40} value={16} unit="%" />
+  <Slider k="cash" label="Of each loan, taken as cash" min={0} max={60} value={20} unit="%" />
+  <Slider k="want" label="Used by willing borrowers" min={0} max={100} value={100} unit="%" />
+  <Fragment slot="outs">
+    <Out k="total" label="Deposits in the end" />
+    <Out k="mult" label="Multiplier" />
+    <Out k="loans" label="Loans made" />
+    <Out k="half" label="Half of it after" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num } from '@/lib/depth/chart';
+
+  figure('deposit', (f) => {
+    const [r, cash, want] = [f.n.r! / 100, f.n.cash! / 100, f.n.want! / 100];
+    const step = (1 - r) * want * (1 - cash);
+    const total = 100 / (1 - step);
+    const rounds = 16;
+    const bars = Array.from({ length: rounds }, (_, i) => 100 * step ** i);
+    const g = chart(f, { x: [0.4, rounds + 0.6], y: [0, 112], xTicks: f.small ? [1, 5, 10, 15] : [1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16], xName: 'Round of lending', yName: 'New deposit, EGP' });
+    g.bars(bars, 0.5, 1, (i) => (i ? f.c.mark : f.c.egp), 0.88, 4);
+    bars.slice(0, f.small ? 4 : 8).forEach((v, i) => v > 6 && f.text(num(v), g.X(i + 1), g.Y(v) - 8, { align: 'center', weight: 650, color: f.c.ink }));
+    f.out('total', `EGP ${num(total)}`, 'mark');
+    f.out('mult', `× ${num(total / 100, 2)}`);
+    f.out('loans', `EGP ${num(total * (1 - r) * want)}`);
+    f.out('half', step < 0.01 ? 'The first round' : `${Math.max(1, Math.ceil(Math.log(0.5) / Math.log(step)))} rounds`);
+  });
+</script>

@@ -1,0 +1,54 @@
+---
+/** The yields of Egyptian bills of different lengths, and the path of short rates that they imply. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="curve" title="What the bills say about next year" ratio={2.3}
+  hint="Steps show the three-month rate that would make every length equally good. Move the one-year yield and see how strongly the last step reacts."
+  alt="Effective yields of Treasury bills of 91, 182, 273 and 364 days, with the implied rate of each quarter."
+  data="Auctions of December 2026, average accepted yields before tax, turned into effective yearly rates.">
+  {[['a', 91, 25.123], ['b', 182, 25.806], ['c', 273, 26.285], ['d', 364, 26.517]].map(([k, days, y]) => <Slider k={String(k)} label={`${days} days, simple yield`} min={15} max={35} step={0.001} digits={2} value={Number(y)} unit="%" />)}
+  <Btn k="reset">December 2026</Btn>
+  <Fragment slot="outs">
+    <Out k="first" label="Three months, now" />
+    <Out k="last" label="Three months, in nine months" />
+    <Out k="change" label="Implied change" />
+    <Out k="shape" label="The curve" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+
+  const start = { a: 25.123, b: 25.806, c: 26.285, d: 26.517 };
+  figure(
+    'curve',
+    (f) => {
+      const days = [91, 182, 273, 364];
+      const growth = (['a', 'b', 'c', 'd'] as const).map((k, i) => 1 + ((f.n[k]! / 100) * days[i]!) / 365);
+      const yearly = growth.map((v, i) => v ** (365 / days[i]!) - 1);
+      const implied = growth.map((v, i) => (v / (i ? growth[i - 1]! : 1)) ** (365 / 91) - 1);
+      const all = [...yearly, ...implied];
+      const [low, high] = [Math.min(...all) - 0.012, Math.max(...all) + 0.012];
+      const top = legend(f, [['Effective yield of a bill', f.c.mark, 'dot'], ['Implied rate of each quarter', f.c.real]], 56);
+      const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, 380], y: [low, high], xTicks: days, xFmt: (v) => `${num(v)}`, xName: 'Days', yFmt: (v) => pct(v, high - low < 0.06 ? 1 : 0), left: 58 });
+      implied.forEach((v, i) => {
+        g.area([[i * 91, v], [(i + 1) * 91, v]], low, f.c.real, 0.12);
+        g.line([[i * 91, v], [(i + 1) * 91, v]], { color: f.c.real, width: 3.2 });
+        f.text(pct(v), g.X(i * 91 + 45), g.Y(v) + 22, { align: 'center', size: 14, weight: 650, color: f.c.real, halo: true });
+      });
+      g.line(yearly.map((v, i) => [days[i]!, v]), { color: f.c.mark, width: 2, dash: [4, 4] });
+      yearly.forEach((v, i) => g.pin(days[i]!, v, f.c.mark, pct(v), { align: 'center', dx: 0, dy: -13 }));
+      f.out('first', pct(implied[0]!), 'real');
+      f.out('last', pct(implied[3]!), 'real');
+      const change = (implied[3]! - implied[0]!) * 100;
+      f.out('change', `${change > 0 ? '+' : ''}${num(change, 1)} points`);
+      f.out('shape', Math.abs(yearly[3]! - yearly[0]!) < 0.002 ? 'Flat' : yearly[3]! < yearly[0]! ? 'Falls with length' : 'Rises with length');
+    },
+    { setup: ({ root, set }) => root.addEventListener('press', () => Object.entries(start).forEach(([k, v]) => set(k, v))) },
+  );
+</script>

@@ -1,0 +1,184 @@
+---
+title: Bonds, yields and why shares care
+question: Why does the price of a cement company fall when the government borrows at a higher rate?
+summary: Prices, yields and duration, how to read the curve of Egyptian Treasury bills, and why a share is a very long bond with an unwritten coupon.
+module: D
+number: 11
+level: E
+minutes: 65
+goals:
+  - Price a bond, and find the yield that a price contains
+  - Derive duration and convexity, and predict a price change with them
+  - Explain what makes a bond long, beyond its maturity
+  - Read the path of rates that a yield curve implies, with its limits
+  - Treat a share as a long bond, and list the three channels from rates to share prices
+needs: [value-of-time, price-of-risk]
+maths: [geometric series, derivatives, Taylor approximation]
+words:
+  - { key: bond, term: Bond, ar: السند, def: 'A loan that can be sold. It pays a fixed coupon every year and the face value at the end.' }
+  - { key: coupon, term: Coupon, ar: الكوبون, symbol: C, def: 'The yearly payment of a bond, as a percent of its face value. It never changes.' }
+  - { key: ytm, term: Yield to maturity, ar: العائد حتى الاستحقاق, symbol: y, def: 'The one rate that makes the present value of all payments equal to the price.' }
+  - { key: duration, term: Duration, ar: مدة الاستحقاق المعدلة, symbol: D, def: 'The average wait for the money of a bond, weighted by present value. Modified duration is the percent price change for one point of yield.' }
+  - { key: convexity, term: Convexity, ar: التحدب, def: 'The bend of the price curve. It makes gains larger than losses for equal moves of the yield.' }
+  - { key: yield-curve, term: Yield curve, ar: منحنى العائد, def: 'Yields of the same borrower for different lengths of loan.' }
+  - { key: forward-rate, term: Forward rate, ar: السعر الآجل, def: 'The rate for a future period that is contained in two yields of today.' }
+  - { key: basis-point, term: Basis point, ar: نقطة أساس, def: 'One hundredth of a percentage point. A cut of 100 basis points is one point.' }
+sources:
+  - { ref: bodie, where: Chapters 14 to 16, primary: true, why: 'Bond prices and yields, the term structure of interest rates, and managing bond portfolios with duration and convexity.' }
+  - { ref: brealey, where: Chapter 3, primary: true, why: 'Valuing bonds, and how prices react to rates.' }
+  - { ref: mishkin, where: Chapters 3 and 5, primary: true, why: 'What yields mean, and how their risk and term structure influence rates.' }
+  - { ref: hull, where: Chapter 4, why: 'Zero rates, forward rates, duration and convexity, with the notation of professionals.' }
+updated: 2026-12-27
+---
+
+## A loan with a price tag
+
+A <T k="bond">bond</T> is a loan cut into pieces that can be sold. The borrower promises a fixed <T k="coupon">coupon</T> each year and the face value at the end. Nothing in the contract ever changes. Only the price does.
+
+Suppose you own a bond that pays EGP 22 a year on a face value of 100. The next month the government sells new bonds that pay 25. Nobody will give you 100 for yours. The price has to fall until a buyer earns as much with yours as with a new one.
+
+<Eq name="The price of a bond" x="P = \sum_{t=1}^{n}\frac{C}{(1+y)^t} + \frac{F}{(1+y)^n} = \frac{C}{y}\left[1-\frac{1}{(1+y)^n}\right] + \frac{F}{(1+y)^n}" where={{ C: 'yearly coupon', F: 'face value, usually 100 or 1,000', y: 'the yield', n: 'years to maturity' }} evidence="derived" />
+
+It is an annuity plus one last payment, both from chapter 1.6. A ten-year bond with a coupon of 22 is worth 100 at a yield of 22%, 89.3 at 25% and 118.0 at 18%.
+
+**When yields rise, prices fall.** This is not a tendency or a theory. It is the same fact, said twice.
+
+The <T k="ytm">yield to maturity</T> turns the question around: given the price, which single rate explains it? There is no formula for it, and none is needed. The price only falls as the yield rises, so a computer closes in on the answer by halving, as you did with the instalment plan.
+
+It is an honest summary with one hidden condition. You earn exactly y only if you hold to the end, if the borrower pays, and **if you can reinvest every coupon at y**. With yields of 25%, the last condition is a big one.
+
+<Check id="seesaw" />
+
+## How much does it fall?
+
+Owners want one number that tells them how sensitive a bond is. Maturity is a first guess, but a poor one, since a bond with large coupons returns most of the money early.
+
+<BalanceLab />
+
+The balance point of the plank is the <T k="duration">duration</T>: the average time that you wait for your money. It is also, almost by magic, the sensitivity.
+
+<Derive title="Why the average wait is the sensitivity">
+<Step x="P(y) = \sum_t CF_t\,(1+y)^{-t}">Write all payments, coupons and face value, as CF.</Step>
+<Step x="\frac{dP}{dy} = -\sum_t t\,CF_t\,(1+y)^{-t-1} = -\frac{1}{1+y}\sum_t t\cdot PV_t">Take the derivative. Each t comes down from the exponent, so that every payment is weighted by its waiting time.</Step>
+<Step x="D_{\text{Mac}} = \frac{\sum_t t\cdot PV_t}{P} \qquad D = \frac{D_{\text{Mac}}}{1+y}">The first is the balance point, called Macaulay duration. Dividing by 1 + y gives the modified duration.</Step>
+<Step x="\boxed{\,\frac{\Delta P}{P} \approx -D\,\Delta y + \tfrac{1}{2}\,\text{Cx}\,(\Delta y)^2\,}">Taylor's rule gives the first two terms. Cx is the <T k="convexity">convexity</T>, the second derivative divided by P.</Step>
+</Derive>
+
+| Bond, bought at 100 | Macaulay | Modified | If yields rise 2 points | If they fall 2 points |
+| --- | ---: | ---: | ---: | ---: |
+| 22%, 3 years | 2.5 | 2.0 | −4.0% | +4.2% |
+| 22%, 10 years | 4.8 | 3.9 | −7.4% | +8.4% |
+| 22%, 30 years | 5.5 | 4.5 | −8.3% | +10.0% |
+| 4.5%, 10 years | 8.3 | 7.9 | −14.4% | +17.5% |
+
+Compare the second and the third row. Twenty more years add almost nothing, because at 22% payments after year ten are worth so little. And compare the second with the last: the same ten years, at the rates of a calm country, are twice as sensitive. **High rates make everything shorter.**
+
+<BondLab />
+
+The curve always lies above its tangent. Duration therefore overstates losses and understates gains, and convexity is the size of this pleasant error. It is not free: bonds with more of it usually cost a little more.
+
+## Reading the curve
+
+Yields of one borrower for different lengths make up the <T k="yield-curve">yield curve</T>. In chapter 1.6 we turned Egyptian bills into effective rates: 27.6% for 91 days, down to 26.5% for 364.
+
+Suppose nobody could gain by choosing one length over another. Then a year at the one-year rate must equal four quarters in a row, each at its own rate. The rate of a future quarter is hidden inside, and it is called the <T k="forward-rate">forward rate</T>.
+
+<Eq name="A forward rate" x="1 + f_{m\to n} = \frac{1 + R_{0\to n}}{1 + R_{0\to m}}" where={{ 'R_{0\\to n}': 'total growth of a bill until day n', 'f_{m\\to n}': 'growth between day m and day n' }} evidence="derived" />
+
+<CurveLab />
+
+The quarters imply 27.6%, 27.4%, 26.4% and 24.8%. Read plainly: the auctions of December 2026 were consistent with a fall of nearly three points within the coming year.
+
+Is that a forecast? Only partly. Lenders usually want something extra for tying their money up longer, a **term premium**, and demand from banks for one particular length can bend the curve too. The auctions were also eleven days apart. Mishkin separates the theories carefully. Take the forward rate as “what the market would accept”, and not as “what will happen”.
+
+<Check id="forward" />
+
+## A share is a very long bond
+
+A share pays a coupon that nobody wrote down, that should grow, and that never ends. Use the growing perpetuity, <M x="P = D_1/(k-g)" />.
+
+<Derive title="The duration of a share">
+<Step x="P = D_1\,(k-g)^{-1}">The price as a function of the required return k.</Step>
+<Step x="\frac{dP}{dk} = -D_1\,(k-g)^{-2}">Take the derivative.</Step>
+<Step x="\boxed{\,D = -\frac{1}{P}\frac{dP}{dk} = \frac{1}{k-g}\,}">Divide by P. The sensitivity is one over the gap between what owners require and what they expect to grow. By the way, it is also the price divided by the coming dividend.</Step>
+</Derive>
+
+With k = 27% and growth of 10%, the duration is 5.9. With growth of 15%, it is 8.3, more than twice that of the ten-year bond. A company whose profits lie far in the future is a long asset, whatever its business.
+
+<LongShareLab />
+
+That is the answer to the question at the top. The cement company did nothing. Its future dividends are compared with a better alternative, so the same dividends are worth less today.
+
+## Three channels, and one exception
+
+Discounting is only the first way in which rates reach shares.
+
+1. **The discount channel.** Every future pound is worth less. It hits growth companies hardest.
+2. **The profit channel.** Companies with debt pay more interest. If debt is twice yearly profit and rates rise 5 points, profit before tax falls by 10%. Customers who buy with credit buy less.
+3. **The alternative channel.** A saver who gets 26.5% from a bill needs a very good reason to own shares. Money moves.
+
+**The exception is a bank.** It lends at a rate that rises quickly, and it pays little on current accounts. Higher rates can raise its margin, while more of its borrowers fail. Finance is 42.9% of the value of the EGX, so the index as a whole reacts less simply than the formula says.
+
+<Box kind="egypt" title="what a cut of five points would do, on paper">
+Suppose the required return of an average share falls from 34.4%, as built in chapter 1.10, to 29.4%, and that growth of dividends stays at 18%.
+
+<Eq x="\frac{\Delta P}{P} = \frac{0.344-0.18}{0.294-0.18} - 1 = +44\%" />
+
+Two reasons to stay calm. Rates in Egypt fall when inflation falls, and lower inflation also lowers the growth of dividends in pounds. If g falls by as much as k, the price does not move at all. And the expected part of the cut is already in the price, as the curve above shows. Only the **surprise** moves it, which is the subject of chapter 1.14.
+</Box>
+
+<Box kind="decision" title="bill, long bond or shares?">
+Match the asset to the wait, before you think about yields.
+
+| You need the money in | Natural choice | Your main risk |
+| --- | --- | --- |
+| Under one year | Bills that end before that day | Inflation |
+| Two to five years | Bonds with a duration close to the wait | Default, and coupons reinvested at lower rates |
+| More than seven years | Shares, with bills for the part that you may need | A long bad stretch |
+
+If the duration of a bond equals your wait, the two effects of a rate change nearly cancel: the price falls, and the coupons are reinvested at more. This is called **immunisation**. A bill is safe only for the length of the bill.
+</Box>
+
+<Extra title="yields that contain a chance of not being paid">
+A yield is a promise and not an expectation. Suppose a one-year bond pays 100 with a chance of 95%, and only 40 otherwise. If investors need 22% on average, the price is <M x="(0.95\times100 + 0.05\times40)/1.22 = 79.5" />. Its yield on paper is <M x="100/79.5 - 1 = 25.8\%" />.
+
+The 3.8 points between 25.8% and 22% are the **default spread**. They pay for the average loss and are not extra income. Investors who are averse to risk ask for more on top.
+
+This is why the 6 points were taken out of the bill yield in chapter 1.10. It also explains why Egypt's bonds in dollars are watched so closely: with no pound inflation in them, their yield above American bonds is almost pure default spread.
+</Extra>
+
+<Box kind="breaks" title="where duration breaks">
+- **Large moves.** At eight points, the straight line is wrong by several percent. Use the full formula.
+- **Curves that twist.** Duration assumes that all yields move by the same amount. Often the short end moves alone.
+- **Promises that can change.** If a borrower may repay early, he does it exactly when it hurts you.
+- **Shares.** Their “coupon” moves with the economy. When rates rise because business is strong, shares can rise too. The formula holds growth fixed, and the world does not.
+- **Prices without trades.** Many Egyptian bonds hardly trade. The yield on a screen may be a guess of last month.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="yield, duration and a test of the estimate">
+```python
+def price(coupon, y, years):
+    return sum(coupon / (1 + y) ** t for t in range(1, years + 1)) + 100 / (1 + y) ** years
+
+def bond_yield(coupon, market, years):
+    low, high = 0.0, 2.0
+    while high - low > 1e-9:
+        mid = (low + high) / 2
+        low, high = (mid, high) if price(coupon, mid, years) > market else (low, mid)
+    return low
+
+y = bond_yield(22, 92.0, 5)
+step = 0.0001
+duration = -(price(22, y + step, 5) - price(22, y - step, 5)) / (2 * step) / 92.0
+print(f"yield {y:.2%}, modified duration {duration:.2f}")
+
+true = price(22, y + 0.03, 5) / 92.0 - 1
+print(f"yields rise 3 points: estimate {-duration * 0.03:.1%}, true {true:.1%}")
+```
+
+A bond bought at 92.0 yields 24.97%. The estimate says −8.2% and the truth is −7.8%. The difference is convexity.
+
+**With real data:** find the price and coupon of an Egyptian Treasury bond on the exchange's or the central bank's site, and compute its yield. How far is it from the last bill auction, and what could explain the gap?
+</Box>

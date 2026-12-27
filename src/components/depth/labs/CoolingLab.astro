@@ -1,0 +1,54 @@
+---
+/** A small model of disinflation: firmness, belief and shocks. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cooling" title="You are the committee" ratio={2.2}
+  hint="Bring inflation from 14.3% into the band around 7%. A firmer hand is faster and costs more output. Belief makes it cheaper."
+  alt="Inflation and the policy rate over five years in a small model, with a target band."
+  data="A three-line textbook model with invented strengths. It shows the logic and is not a forecast for Egypt.">
+  <Slider k="phi" label="Firmness of the reaction" min={-0.5} max={2} step={0.05} digits={2} value={0.4} />
+  <Slider k="belief" label="People who believe the target" min={0} max={80} step={5} value={20} unit="%" />
+  <Slider k="shock" label="Fuel price shock after one year" min={0} max={8} step={0.5} digits={1} value={0} unit=" pts" />
+  <Fragment slot="outs">
+    <Out k="rate" label="Your first rate" />
+    <Out k="real" label="In real terms" />
+    <Out k="when" label="Below 9% after" />
+    <Out k="cost" label="Output lost, in % of a year" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+
+  figure('cooling', (f) => {
+    const [phi, belief, shock] = [f.n.phi!, f.n.belief! / 100, f.n.shock!];
+    const [target, neutral] = [7, 4];
+    const quarters = 20;
+    const inflation = [14.3];
+    const rate: number[] = [];
+    let lost = 0;
+    for (let q = 0; q <= quarters; q++) {
+      const now = inflation[q]!;
+      rate.push(Math.max(0, neutral + now + phi * (now - target)));
+      const gap = -0.6 * (rate[q]! - now - neutral);
+      lost -= gap / 4;
+      const expected = belief * 0.35 * target + (1 - belief * 0.35) * now;
+      inflation.push(Math.max(-5, expected + 0.3 * gap + (q === 3 ? shock : 0)));
+    }
+    const top = legend(f, [['Inflation', f.c.real], ['Your rate', f.c.mark], ['Target band', f.c.good, 'block']], 50);
+    const high = Math.min(70, Math.max(30, ...inflation, ...rate) * 1.05);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, quarters], y: [0, high], xTicks: [0, 4, 8, 12, 16, 20], xFmt: (v) => String(v / 4), xName: 'Years', yFmt: (v) => `${num(v)}%`, left: 50 });
+    g.area([[0, 9], [quarters, 9]], 5, f.c.good, 0.2);
+    g.line(rate.map((v, i) => [i, v]), { color: f.c.mark, width: 3, steps: true });
+    g.line(inflation.slice(0, quarters + 1).map((v, i) => [i, v]), { color: f.c.real, width: 3.2 });
+    const inside = inflation.findIndex((v, i) => v <= 9 && inflation.slice(i, quarters + 1).every((q) => q <= 9));
+    f.out('rate', pct(rate[0]! / 100), 'mark');
+    f.out('real', pct((1 + rate[0]! / 100) / 1.143 - 1));
+    f.out('when', inside < 0 || inside > quarters ? 'Not in five years' : `${num(inside / 4, 2)} years`, inside < 0 || inside > quarters ? 'bad' : 'good');
+    f.out('cost', `${num(lost, 1)}%`, lost > 6 ? 'bad' : '');
+  });
+</script>

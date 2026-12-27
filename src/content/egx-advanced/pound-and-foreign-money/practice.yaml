@@ -1,0 +1,59 @@
+checks:
+  - id: bop
+    q: A country’s current account is short by $20 bn. Direct investment brings 12 and loans bring 5. Foreigners neither buy nor sell bills. What happens?
+    options:
+      - Nothing, since the balance is always zero
+      - Reserves fall by $3 bn
+      - Reserves rise by $3 bn
+      - The deficit disappears
+    correct: 2
+    why: −20 + 12 + 5 = −3. The missing dollars come out of the reserves, or the currency falls until fewer are needed.
+  - id: carry
+    q: A strategy earned 15% a year in dollars for four years by holding pound bills. What does this prove?
+    options:
+      - That interest parity is wrong
+      - That the pound is safe
+      - Little, since the loss of this strategy is rare and large
+      - That it will earn 15% again
+    correct: 3
+    why: It is a bet with negative skew. Four years without a jump are likely even when jumps are quite probable.
+quiz:
+  - id: q1
+    q: The dollar stands at 50. A pound bill pays 24% and a dollar bill 4%. At what rate next year are both equal?
+    options: ['60.0', '59.6', '52.0', '62.0']
+    correct: 2
+    why: 50 × 1.24 ÷ 1.04 = 59.6.
+  - id: q2
+    q: Which source of dollars is the least likely to leave in a panic?
+    options: ['Foreign holdings of bills', 'Foreign holdings of shares', 'A foreign-owned factory', 'Short bank deposits']
+    correct: 3
+    why: Direct investment is tied to buildings and machines.
+  - id: q3
+    q: A country keeps a fixed exchange rate and lets capital move freely. What must it give up?
+    options: ['Its reserves', 'Its own interest rate policy', 'Foreign trade', 'Taxes']
+    correct: 2
+    why: With free capital and a fixed rate, its interest must follow the rate abroad. This is the impossible trinity.
+  - id: q4
+    q: Debt is 80% of GDP, interest is 18% and the economy grows 12% in pounds. Which primary surplus keeps the ratio steady?
+    options: ['About 6% of GDP', 'About 4.3% of GDP', 'About 1% of GDP', 'None is needed']
+    correct: 2
+    why: 0.80 × (0.18 − 0.12) ÷ 1.12 = 4.3%.
+  - id: q5
+    q: The pound falls 30%. Which company gains most, at first?
+    options:
+      - A car importer
+      - A fertiliser exporter with costs in pounds
+      - A pharmacy chain with prices set by the state
+      - A company with a large dollar loan
+    correct: 2
+    why: Its sales are in dollars, and its wages and local costs rise only later.
+  - id: q6
+    from: central-bank-and-inflation
+    q: The central bank raises rates by two points while inflation expectations rise by three. What does a foreign investor see?
+    options:
+      - A higher real rate, so more reason to come
+      - A lower real rate, so the higher number is no better offer
+      - No change
+      - A guaranteed gain
+    correct: 2
+    why: The extra interest does not even cover the extra inflation, which sooner or later weighs on the currency.

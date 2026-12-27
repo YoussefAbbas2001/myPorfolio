@@ -1,0 +1,197 @@
+---
+title: Inflation, interest rates and the central bank
+question: How does a decision in one committee room reach the price of a cement company?
+summary: What money is, how a central bank steers its price, why the real rate is what counts, and how a decision travels through banks, the pound and people’s expectations.
+module: D
+number: 12
+level: I
+minutes: 65
+goals:
+  - Explain how banks create deposits, and what limits them
+  - Derive the quantity equation in growth form, and use it with care
+  - Tell a tight policy from a loose one with two different real rates
+  - Trace a decision through four channels, with a sense of the delays
+  - Explain why belief in the target makes disinflation cheaper
+needs: [bonds-and-yields, real-and-dollar-returns]
+maths: [logarithms, geometric series]
+words:
+  - { key: policy-rate, term: Policy rate, ar: سعر الفائدة الأساسي, def: 'The rate at which banks can place money at, or borrow from, the central bank overnight. All other rates start from it.' }
+  - { key: corridor, term: Corridor, ar: نطاق أسعار الفائدة, def: 'The space between the central bank’s deposit rate and its lending rate. The rate between banks stays inside it.' }
+  - { key: reserve-ratio, term: Reserve requirement, ar: نسبة الاحتياطي الإلزامي, def: 'The part of deposits that a bank must keep at the central bank.' }
+  - { key: open-market, term: Open market operations, ar: عمليات السوق المفتوحة, def: 'The central bank taking in or handing out money for short periods, to hold the rate between banks where it wants it.' }
+  - { key: liquidity-system, term: Liquidity of the system, ar: السيولة المحلية, def: 'The amount of money that banks and people hold and can spend.' }
+  - { key: inflation-target, term: Inflation target, ar: مستهدف التضخم, symbol: π*, def: 'The inflation that the central bank promises to aim at, with a band around it and a date.' }
+  - { key: real-rate, term: Real interest rate, ar: سعر الفائدة الحقيقي, symbol: r, def: 'The interest rate after inflation. Looking back it uses past inflation, looking ahead it uses expected inflation.' }
+  - { key: output-gap, term: Output gap, ar: فجوة الناتج, def: 'How far the economy runs above or below what it can produce without overheating.' }
+  - { key: transmission, term: Transmission, ar: آلية انتقال السياسة النقدية, def: 'The path from a rate decision to spending, prices and profits.' }
+sources:
+  - { ref: mishkin, where: 'Chapters 4, 9 and 10', primary: true, why: 'Why rates change, how central banks are built, and how monetary policy is conducted, with its tools and targets.' }
+  - { ref: mankiw, where: 'Chapters 4, 5 and 11 to 13', primary: true, why: 'Money and banks, inflation and its causes, and how rates and spending settle in the short run.' }
+  - { ref: cbeSite, primary: true, why: 'The statements of the Monetary Policy Committee, its rates, its target and its inflation reports.' }
+  - { ref: capmasSite, why: 'The price index that all decisions refer to.' }
+updated: 2026-12-27
+---
+
+## Money that banks make
+
+Most money is not paper. It is numbers in bank accounts, and most of these numbers were created by lending. A bank that gives you a loan of EGP 80 does not hand you a box of notes. It writes 80 into your account. You pay a builder, and the 80 appears in the builder's account, perhaps at another bank, which can now lend most of it again.
+
+<DepositLab />
+
+<Derive title="The chain of deposits" assume="banks keep a part ρ at the central bank, and people keep a part c of every loan as cash.">
+<Step x="100,\quad 100(1-\rho)(1-c),\quad 100\big[(1-\rho)(1-c)\big]^2,\;\dots">After each deposit, the bank keeps ρ and lends the rest. Of that loan, the part 1 − c comes back into a bank.</Step>
+<Step x="\text{Deposits} = \frac{100}{1-(1-\rho)(1-c)}">A geometric series, like the perpetuity in chapter 1.6.</Step>
+</Derive>
+
+With a <T k="reserve-ratio">reserve requirement</T> of <F k="reserve" /> and 20% of each loan taken as cash, 100 becomes about 305.
+
+The figure is a sketch and not a machine. The third slider is the one that matters in real life. Banks lend when they find borrowers who can pay, and when they have enough capital of their own. If nobody wants to borrow at 26%, lowering the reserve requirement creates very little. So a central bank does not control the amount of money directly. It controls its **price**.
+
+## One rate at the start of all others
+
+Every evening some banks have too much money and others too little. They lend to each other overnight. The [Central Bank of Egypt](https://www.cbe.org.eg/en) stands at both sides of this market: it takes money at the **deposit rate**, and lends at a rate one point higher. No bank lends to another for less than it gets from the central bank, and none borrows for more than the central bank asks. So the rate between banks stays inside this <T k="corridor">corridor</T>.
+
+The deposit rate was <F k="policy" /> after the meeting in December 2026. The other tools serve the same aim.
+
+| Tool | What it does | How often |
+| --- | --- | --- |
+| Corridor rates | Set the price of money overnight | At each meeting of the committee |
+| <T k="open-market">Open market operations</T> | Take in or hand out money, to keep the market rate in the middle | Every week |
+| Reserve requirement | Changes how much of each deposit can be lent | Rarely |
+| Words | Change what people expect about future rates | Always |
+
+The last one is not a joke. A one-year bill depends on the overnight rates of the whole coming year, and only one of them is known today.
+
+<Check id="corridor" />
+
+## Where inflation comes from
+
+One identity is always true. All spending in a year equals the amount of money times the number of times that each pound was used.
+
+<Derive title="The quantity equation, in growth rates">
+<Step x="M V = P Y">Money M times its speed V equals the price level P times real output Y. This defines V, so it cannot be wrong.</Step>
+<Step x="\ln M + \ln V = \ln P + \ln Y">Take logs.</Step>
+<Step x="\boxed{\,\pi \approx g_M + g_V - g_Y\,}">Changes of logs are growth rates. Inflation is money growth plus the change of speed, minus real growth.</Step>
+</Derive>
+
+If money grows by 25%, output by 5% and speed stays the same, prices rise by about 20%. Over decades and across countries the link between money and prices is strong: <Evidence k="supported" />. From one quarter to the next, it is close to useless, because the speed changes as well.
+
+For shorter periods, three sources explain more.
+
+- **Too much spending.** The economy runs above what it can produce. Shops raise prices because they can.
+- **Costs.** A higher price of bread, fuel or the dollar enters everything. In Egypt this is the most common start of a wave.
+- **Expectations.** If everybody expects 30%, workers ask for 30% and landlords add 30%. It then happens, without any other reason.
+
+A cost shock raises the price **level** once. It becomes lasting **inflation** only when the third source joins in. That is why central banks speak so much about expectations.
+
+## The only rate that matters is real
+
+Is a rate of 20% high? For a company that sells goods, it depends on how fast the prices of its goods rise. If they rise 30% a year, a loan at 20% is a gift.
+
+<Eq name="The Fisher relation, looking ahead" x="1 + i = (1+r)(1+\pi^{e})" where={{ i: 'the nominal rate', r: 'the real rate', '\\pi^e': 'inflation that people expect, and not the one that they measured' }} />
+
+<RealRateLab />
+
+In September 2023 the rate was 19.25% and inflation 38%. On paper money was dear. In real terms the rate was −13.6%, among the loosest conditions of these years. In March 2024 the bank raised it by six points in one day to 27.25%, and it took until February 2025 before the real rate, looking back, was clearly above zero.
+
+<Box kind="egypt" title="two real rates on the same day">
+In December 2026 the deposit rate is 20%, yearly inflation in cities is <F k="inflation" />, and the bank aims at <F k="target" /> by the end of 2027.
+
+- **Looking back:** <M x="1.20/1.143 - 1 = 5.0\%" />. This is what savers received over the past year, roughly.
+- **Looking ahead, if the target is believed:** <M x="1.20/1.07 - 1 = 12.1\%" />. This is what a borrower should expect to pay.
+
+The same decision is mildly tight or extremely tight, depending on whom you ask. If the public believes the bank, money is much dearer than it looks. If it does not, the bank has to do more. **Belief is a policy tool.**
+</Box>
+
+## How a decision travels
+
+Economists call the path from the committee to the shops the <T k="transmission">transmission</T> of policy. It has four main roads.
+
+1. **Bank rates.** Loans become dearer, and saving pays more. Companies postpone a factory, families a car.
+2. **The prices of assets.** Bills, bonds and shares are discounted at more, as in chapter 1.11.
+3. **The pound.** Higher rates attract money from abroad and support the currency, so imports cost less. Chapter 1.13 looks at it.
+4. **Expectations.** A credible decision changes wages and prices that have not been set yet.
+
+<ChainLab />
+
+The delays are the hard part. Mankiw compares the job to steering a large ship. Shares move in minutes and output in quarters, while inflation reacts fully after a year or more. A committee that waits until inflation is high is too late, and one that reacts to every number pushes the economy back and forth.
+
+There is an Egyptian detail as well. Many companies and families borrow nothing, a large part of the economy works in cash, and some lending has a subsidised rate. The first road is therefore narrower than in the textbook, and the third and the fourth are wider.
+
+<Check id="lag" />
+
+## The price of bringing inflation down
+
+<CoolingLab />
+
+The model behind this figure has three lines. The committee sets a rate from inflation and its <T k="inflation-target">target</T>. A real rate above normal lowers output below what is possible, which opens a negative <T k="output-gap">output gap</T>. The gap, and the part of people who believe the target, pull inflation down.
+
+Play with it and three lessons appear.
+
+**The rate must rise by more than inflation.** Set firmness below zero, and the bank raises rates by less than inflation rose. The real rate falls, and inflation never gets into the band. This is called the Taylor principle.
+
+**Speed costs output.** From 0.4 to 1.0, the band is reached after 1.25 years in place of 2.25, and the lost output rises from about 3.0% to 4.4% of a year.
+
+**Belief is worth more than force.** With 60% believers in place of 20%, the same firmness gets there in one year and costs only half. Credibility is earned slowly, and one missed promise can spend it.
+
+The numbers are invented. The order of the results is not.
+
+## What it means for the owner of a share
+
+<Box kind="decision" title="the rate decision is tomorrow">
+1. **Compute both real rates,** and compare them with the last meeting. The direction of the real rate says more than the nominal one.
+2. **Ask what is expected.** The bill auction of last week already contains the market's opinion. Only a surprise moves prices.
+3. **Sort your companies.** Who has debt at a rate that floats? Who holds cash? Who sells on instalments? Who earns dollars?
+4. **Read the statement, and not only the number.** A cut with a worried text can raise long yields.
+5. **Do not trade the minute.** Spreads are wide, and chapter 1.2 told you who is on the other side.
+</Box>
+
+| Company | What a rate rise does first |
+| --- | --- |
+| Property developer selling on eight-year plans | Buyers discount more, the plan is worth less, and financing costs more |
+| Food producer with bank debt | Interest eats profit. Sales hold |
+| Exporter with cash in dollars | Little, unless the pound rises |
+| Bank with many current accounts | Margin grows first, and bad loans follow later |
+| Cement producer | Building slows after some quarters. The share falls today |
+
+That last line answers the question. The committee moved the bill yield within minutes. The bill is what every owner compares the cement company with. Nothing has happened to its kilns.
+
+<Extra title="who pays for the fight against inflation?">
+When the central bank takes money in at 20%, it pays interest on it. When the state borrows at 26%, taxpayers pay. In Egypt, interest on public debt was estimated at <F k="interestRevenue" /> of the government's revenue in the fiscal year 2025/26.
+
+So a high rate fights inflation and widens the deficit at the same time. If people begin to think that the deficit will be paid with new money, their expectations of inflation rise **because** of the high rate. Economists call the limit of this fiscal dominance: the budget starts to decide what the central bank can do.
+
+This is why ratings and budgets belong into an analysis of interest rates, and why a cut of one point is good news for the Ministry of Finance even if it is a risk for prices.
+</Extra>
+
+<Box kind="breaks" title="what the simple story leaves out">
+- **Causes run in both directions.** Rates are raised because inflation rises. A chart of the two together does not show what rates do.
+- **One rate for everybody does not exist.** Subsidised loans, wages in cash and prices set by the state all weaken the levers.
+- **The real rate uses an unknown.** Nobody can see expected inflation. Both real rates above are guesses with a formula.
+- **Models are simple on purpose.** A shock from abroad, such as a war or a harvest, can be larger than anything a committee does.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="was the policy tight at each meeting?">
+```python
+target = 0.07
+meetings = [
+    # date, deposit rate, last inflation known on that day
+    ("12 Feb 2026", 0.19, 0.119),
+    ("29 Oct 2026", 0.20, 0.140),
+    ("17 Dec 2026", 0.20, 0.143),
+]
+february = 1.19 / 1.119                      # one plus the real rate of the first meeting
+
+for date, rate, inflation in meetings:
+    back = (1 + rate) / (1 + inflation) - 1
+    ahead = (1 + rate) / (1 + target) - 1
+    same = february * (1 + inflation) - 1    # the rate that is as tight as in February
+    print(f"{date}: looking back {back:.1%}, looking ahead {ahead:.1%}, as tight as February {same:.1%}")
+```
+
+In October the bank raised its rate by a full point, and the real rate looking back still **fell** from 6.3% to 5.3%, because inflation had risen by more. To stay as tight as in February it would have needed 21.2%.
+
+**Then watch it live.** The [calendar of the committee](https://www.cbe.org.eg/en/monetary-policy) is public. Before the next meeting, write down the inflation figure, both real rates and your guess. Afterwards compare it with the decision and with the move of the EGX30.
+</Box>

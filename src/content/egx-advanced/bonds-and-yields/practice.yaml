@@ -1,0 +1,51 @@
+checks:
+  - id: seesaw
+    q: A bond with a coupon of 20% trades at 92. What do you know about its yield?
+    options: ['It is below 20%', 'It is exactly 20%', 'It is above 20%', 'Nothing without the maturity']
+    correct: 3
+    why: Below 100, you earn the coupon plus a gain at the end, so the yield is higher than the coupon.
+  - id: forward
+    q: A one-year deposit pays 20% and a two-year deposit pays 18% a year. Which rate for the second year is implied?
+    options: ['19%', '18%', '16%', '20%']
+    correct: 3
+    why: 1.18² ÷ 1.20 − 1 = 16.0%. The second year has to pull the average down.
+quiz:
+  - id: q1
+    q: A bond has a modified duration of 4. Yields rise by 1.5 points. What happens to its price, roughly?
+    options: ['−1.5%', '−4%', '−6%', '+6%']
+    correct: 3
+    why: −4 × 1.5% = −6%, a little less in truth because of convexity.
+  - id: q2
+    q: Which bond has the longest duration?
+    options: ['10 years, coupon 22%', '10 years, coupon 5%', '10 years, no coupon', 'All three are equal']
+    correct: 3
+    why: Without coupons, all the money comes at the end, so the average wait is the full ten years.
+  - id: q3
+    q: Two shares have the same required return of 28%. A grows at 8% and B at 18%. Rates rise. Which falls more?
+    options: ['A', 'B', 'Both the same', 'Neither, since shares are not bonds']
+    correct: 2
+    why: Durations are 1 ÷ 0.20 = 5 and 1 ÷ 0.10 = 10. The growth share is twice as long.
+  - id: q4
+    q: The yield curve falls with length. What is the most careful reading?
+    options:
+      - Rates will certainly fall
+      - The prices are consistent with lower rates later, with a term premium mixed in
+      - Long bills are a bad investment
+      - Inflation is zero
+    correct: 2
+    why: Forward rates mix expectations with a payment for length and with demand for certain bills.
+  - id: q5
+    q: Required returns and expected growth both fall by 4 points. What does the growth formula say about the price?
+    options: ['It rises by 4%', 'It falls by 4%', 'It does not change', 'It doubles']
+    correct: 3
+    why: Only the gap k − g counts, and it stayed the same. Lower inflation alone does not make shares worth more.
+  - id: q6
+    from: price-of-risk
+    q: Why can a government bill in pounds be risky for an investor from London?
+    options:
+      - Its price changes every second
+      - Its payment is certain in pounds, but not in the investor’s own money
+      - Bills have a beta of 1
+      - Foreigners are not paid
+    correct: 2
+    why: Safe always means safe in a currency. The exchange rate at the end is unknown.

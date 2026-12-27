@@ -1,0 +1,48 @@
+---
+/** Three devaluations: the EGX30 around the day, in pounds and in dollars. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="event" title="Three days when the pound gave way" ratio={2.2}
+  hint="Look at each one in pounds, then in dollars. Then move the day on which you close your study, and watch the conclusion change."
+  alt="The EGX30 from ten sessions before to twenty sessions after a devaluation, in pounds and dollars."
+  data="Daily closes of the EGX30 and the dollar rate. The close before the event is 100.">
+  <Seg k="which" label="Event" options={[['mar2022', 'March 2022'], ['oct2022', 'October 2022'], ['mar2024', 'March 2024']]} value="mar2024" />
+  <Slider k="end" label="Study ends after" min={1} max={20} value={4} unit=" sessions" />
+  <Fragment slot="outs">
+    <Out k="fx" label="The dollar, on the day" />
+    <Out k="day" label="EGX30, on the day" />
+    <Out k="pound" label="By the end, in pounds" />
+    <Out k="dollar" label="By the end, in dollars" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, signed } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+
+  figure('event', (f) => {
+    const e = market.events[f.s.which as 'mar2022' | 'oct2022' | 'mar2024'];
+    const usd = e.egx30.map((v, i) => (v / e.usd[i]!) * 100);
+    const at = f.n.end! + 9;
+    const top = legend(f, [['In pounds', f.c.egp], ['In dollars', f.c.usd]], 48);
+    const seen = [...e.egx30, ...usd];
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [-10, 20], y: [Math.min(...seen) - 4, Math.max(...seen) + 5], xTicks: [-10, -5, 0, 5, 10, 15, 20], xName: 'Sessions around the event', yFmt: (v) => num(v), left: 48 });
+    const pts = (v: readonly number[]) => v.map((y, i) => [i - 10, y] as const);
+    g.area([[0, Math.max(...seen) + 5], [at - 10 + 0.0001, Math.max(...seen) + 5]], Math.min(...seen) - 4, f.c.mark, 0.08);
+    g.level(100, '');
+    g.mark(0, 'The float', f.c.ink);
+    g.line(pts(usd), { color: f.c.usd, width: 3 });
+    g.line(pts(e.egx30), { color: f.c.egp, width: 3 });
+    g.pin(at - 10, e.egx30[at]!, f.c.egp);
+    g.pin(at - 10, usd[at]!, f.c.usd);
+    f.out('fx', signed(e.usd[10]! / 100 - 1, 0), 'usd');
+    f.out('day', signed(e.egx30[10]! / 100 - 1), e.egx30[10]! > 100 ? 'good' : 'bad');
+    f.out('pound', signed(e.egx30[at]! / 100 - 1), 'egp');
+    f.out('dollar', signed(usd[at]! / 100 - 1), 'usd');
+  });
+</script>

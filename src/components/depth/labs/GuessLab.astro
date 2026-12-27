@@ -1,0 +1,77 @@
+---
+/** Real decisions of the central bank: guess the next trading day of the EGX30 from the headline alone. */
+import Lab from '../Lab.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="guess" title="Read the headline, guess the market" ratio={2.3}
+  hint="You see the decision and nothing else. Guess all fifteen, then compare your score with a coin."
+  alt="Fifteen rate decisions of the central bank with the next move of the EGX30, revealed one by one."
+  data="Changes of the CBE deposit rate, 2022 to 2026, and the EGX30 on the first trading day after each.">
+  <Btn k="up" icon="arrowUp">It rises</Btn>
+  <Btn k="down" icon="arrowDown">It falls</Btn>
+  <Btn k="restart">Start again</Btn>
+  <Fragment slot="outs">
+    <Out k="now" label="The headline" />
+    <Out k="score" label="You were right" />
+    <Out k="hikes" label="Average after rises" />
+    <Out k="cuts" label="Average after cuts" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { market, monthName } from '@/lib/depth/market';
+  import { mean } from '@/lib/depth/stats';
+
+  const all = market.decisions as { date: string; change: number; next: number }[];
+  let done = 0;
+  let right = 0;
+  const say = (d: { change: number }) => `${d.change > 0 ? 'Rates up' : 'Rates cut'} ${num(Math.abs(d.change), d.change % 1 ? 2 : 0)} ${Math.abs(d.change) === 1 ? 'point' : 'points'}`;
+  figure(
+    'guess',
+    (f) => {
+      const g = chart(f, { x: [-0.6, all.length - 0.4], y: [-4.4, 6.4], xTicks: [], yTicks: [-4, -2, 0, 2, 4, 6], yFmt: (v) => `${num(v)}%`, yName: 'EGX30 on the next trading day', left: 48 });
+      all.forEach((d, i) => {
+        const x = g.X(i);
+        const color = d.change > 0 ? f.c.bad : f.c.good;
+        if (i < done) {
+          f.ctx.fillStyle = color;
+          f.ctx.globalAlpha = 0.85;
+          const [y0, y1] = [g.Y(0), g.Y(d.next)];
+          f.ctx.fillRect(x - g.inner.w / 42, Math.min(y0, y1), g.inner.w / 21, Math.max(2, Math.abs(y1 - y0)));
+          f.ctx.globalAlpha = 1;
+          if (!f.small) f.text(signed(d.next / 100), x, d.next >= 0 ? y1 - 7 : y1 + 17, { align: 'center', size: 13, weight: 600, color: f.c.ink });
+        } else if (i === done) {
+          f.ctx.fillStyle = f.c.mark;
+          f.ctx.globalAlpha = 0.12;
+          f.ctx.fillRect(x - g.inner.w / 34, g.inner.y, g.inner.w / 17, g.inner.h);
+          f.ctx.globalAlpha = 1;
+          f.text('?', x, g.Y(0) + 9, { align: 'center', size: 26, weight: 700, color: f.c.mark });
+        }
+        f.text(`${d.change > 0 ? '+' : '−'}${Math.abs(d.change)}`, x, g.inner.y + g.inner.h + 20, { align: 'center', size: f.small ? 11 : 14, weight: 650, color: i <= done ? color : f.c.ink3 });
+      });
+      const seen = all.slice(0, done);
+      const average = (up: boolean) => seen.filter((d) => d.change > 0 === up).map((d) => d.next / 100);
+      const show = (v: number[]) => (v.length ? signed(mean(v), 2) : 'None yet');
+      const next = all[done];
+      f.out('now', next ? `${monthName(next.date.slice(0, 7))}: ${say(next)}` : 'All fifteen done', 'mark');
+      f.out('score', `${right} of ${done}`, done > 4 ? (right / done > 0.7 ? 'good' : '') : '');
+      f.out('hikes', show(average(true)));
+      f.out('cuts', show(average(false)));
+    },
+    {
+      setup: ({ root }) =>
+        root.addEventListener('press', (e) => {
+          const { name } = (e as CustomEvent<{ name: string }>).detail;
+          if (name === 'restart') [done, right] = [0, 0];
+          else if (done < all.length) {
+            if (all[done]!.next > 0 === (name === 'up')) right++;
+            done++;
+          }
+        }),
+    },
+  );
+</script>

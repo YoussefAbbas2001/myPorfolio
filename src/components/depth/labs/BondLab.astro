@@ -1,0 +1,53 @@
+---
+/** Price against yield, with the straight-line and the curved estimate. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bond" title="The bent seesaw" ratio={2.2}
+  hint="Move the yield after you bought. The dashed line is duration's guess. Large moves show why the curve is on the owner's side."
+  alt="The price of a bond as a falling curve of its yield, with the tangent at the yield where it was bought.">
+  <Slider k="c" label="Coupon" min={0} max={30} step={0.5} digits={1} value={22} unit="%" />
+  <Slider k="n" label="Years to maturity" min={1} max={30} value={10} />
+  <Slider k="y" label="Yield when you bought" min={3} max={35} step={0.5} digits={1} value={22} unit="%" />
+  <Slider k="dy" label="Change of the yield" min={-15} max={15} step={0.5} digits={1} value={8} unit=" pts" />
+  <Fragment slot="outs">
+    <Out k="p" label="Price then and now" />
+    <Out k="real" label="True change" />
+    <Out k="line" label="By duration alone" />
+    <Out k="curve" label="With convexity" />
+    <Out k="dur" label="Modified duration" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct, signed } from '@/lib/depth/chart';
+  import { bondPrice, estimate, sensitivity } from '@/lib/depth/bonds';
+
+  figure('bond', (f) => {
+    const [c, n, y] = [f.n.c! / 100, f.n.n!, f.n.y! / 100];
+    const now = Math.max(0.005, y + f.n.dy! / 100);
+    const s = sensitivity(c, y, n);
+    const at = (q: number) => bondPrice(c, q, n);
+    const [low, high] = [Math.max(0.005, y - 0.17), y + 0.17];
+    const g = chart(f, { x: [low, high], y: [0, Math.min(at(low), s.price * 2.6) * 1.05], xFmt: (v) => pct(v, 0), yFmt: (v) => num(v), xName: 'Yield', yName: 'Price for a face value of 100' });
+    const pts = Array.from({ length: 121 }, (_, i) => low + ((high - low) * i) / 120);
+    const line = (q: number) => s.price * (1 - s.modified * (q - y));
+    g.area(pts.map((q) => [q, at(q)]), pts.map((q) => [q, line(q)]), f.c.good, 0.16);
+    g.line(pts.map((q) => [q, line(q)]), { color: f.c.ink3, dash: [6, 5], width: 2.2 });
+    g.line(pts.map((q) => [q, at(q)]), { color: f.c.mark, width: 3.4 });
+    g.pin(y, s.price, f.c.ink, 'Bought', { dy: -12 });
+    g.line([[now, line(now)], [now, at(now)]], { color: f.c.good, width: 2.5 });
+    g.pin(now, at(now), f.c.egp, 'Now', { dy: -12 });
+    const dy = now - y;
+    const guess = estimate(s, dy);
+    const change = at(now) / s.price - 1;
+    f.out('p', `${num(s.price, 1)}, then ${num(at(now), 1)}`);
+    f.out('real', signed(change), change >= 0 ? 'good' : 'bad');
+    f.out('line', signed(guess.line));
+    f.out('curve', signed(guess.curve));
+    f.out('dur', num(s.modified, 2), 'mark');
+  });
+</script>

@@ -1,0 +1,63 @@
+---
+/** Duration as the balance point of a plank loaded with the present values of the payments. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="balance" title="Where the plank balances" ratio={2.3}
+  hint="Each weight is what one payment is worth today. Raise the yield and the far weights shrink, so the balance point moves left."
+  alt="Present values of a bond's payments as weights on a plank, with the balance point at the duration.">
+  <Slider k="c" label="Coupon" min={0} max={30} step={0.5} digits={1} value={22} unit="%" />
+  <Slider k="n" label="Years to maturity" min={1} max={30} value={10} />
+  <Slider k="y" label="Yield" min={2} max={40} step={0.5} digits={1} value={22} unit="%" />
+  <Fragment slot="outs">
+    <Out k="mac" label="Average wait (Macaulay)" />
+    <Out k="mod" label="Loss per point of yield" />
+    <Out k="last" label="Worth of the last payment" />
+    <Out k="price" label="Price" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct, minus } from '@/lib/depth/chart';
+  import { sensitivity } from '@/lib/depth/bonds';
+
+  figure('balance', (f) => {
+    const { ctx, c, w, h, text } = f;
+    const [coupon, n, y] = [f.n.c! / 100, f.n.n!, f.n.y! / 100];
+    const s = sensitivity(coupon, y, n);
+    const values = Array.from({ length: n }, (_, i) => (coupon * 100 + (i + 1 === n ? 100 : 0)) / (1 + y) ** (i + 1));
+    const span = Math.max(10, n);
+    const X = (t: number) => 34 + (t / (span + 0.5)) * (w - 60);
+    const plank = h * 0.72;
+    const big = Math.max(...values);
+    const wide = Math.min(44, ((w - 60) / span) * 0.66);
+    values.forEach((v, i) => {
+      const high = (v / big) * plank * 0.8;
+      ctx.fillStyle = i + 1 === n ? c.mark : c.egp;
+      ctx.globalAlpha = 0.88;
+      ctx.fillRect(X(i + 1) - wide / 2, plank - high - 5, wide, high);
+      ctx.globalAlpha = 1;
+      if (wide > 24) text(num(v, 1), X(i + 1), plank - high - 12, { align: 'center', size: 13, weight: 600 });
+    });
+    ctx.fillStyle = c.ink2;
+    ctx.fillRect(X(0), plank - 4, X(span + 0.4) - X(0), 5);
+    const step = span > 15 ? 5 : f.small ? 2 : 1;
+    for (let t = 0; t <= span; t += step) if (Math.abs(X(t) - X(s.macaulay)) > 26) text(String(t), X(t), plank + 21, { align: 'center', size: 13 });
+    const at = X(s.macaulay);
+    ctx.beginPath();
+    ctx.moveTo(at, plank + 1);
+    ctx.lineTo(at - 17, plank + 32);
+    ctx.lineTo(at + 17, plank + 32);
+    ctx.closePath();
+    ctx.fillStyle = c.ink;
+    ctx.fill();
+    text(`${num(s.macaulay, 2)} years`, at, plank + 54, { align: 'center', size: 17, weight: 700, color: c.ink });
+    f.out('mac', `${num(s.macaulay, 2)} years`, 'mark');
+    f.out('mod', minus(`-${s.modified.toFixed(2)}%`), 'bad');
+    f.out('last', pct(values.at(-1)! / s.price, 0));
+    f.out('price', num(s.price, 1));
+  });
+</script>
