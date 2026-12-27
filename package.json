@@ -17,6 +17,7 @@
     "new:paper": "node scripts/new-entry.mjs paper",
     "new:publication": "node scripts/new-entry.mjs publication",
     "new:chapter": "node scripts/new-egx-chapter.mjs",
+    "new:depth": "node scripts/new-depth-chapter.mjs",
     "new:topic": "node scripts/new-robotics-topic.mjs",
     "thumbs": "node scripts/robotics-thumbs/build.mjs",
     "book:cover": "node scripts/book-cover.mjs",

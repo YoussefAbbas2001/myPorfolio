@@ -1,11 +1,13 @@
 ---
 /**
- * /learn/egx: one link to share, in both languages. Readers who already picked a language go straight to it.
+ * /learn/egx: one link to share, for the beginner course in both languages and the advanced one. Readers who already picked a language go straight to it.
  */
 import GuideLayout from '@/layouts/GuideLayout.astro';
 import GuideLogo from '@/components/egx/GuideLogo.astro';
 import GIcon from '@/components/egx/GIcon.astro';
 import { url } from '@/utils';
+import depth from '@/data/egx-advanced.json';
+import { depthPath } from '@/utils/depth';
 import { guidePath, langs, type Lang } from '@/i18n/egx';
 import { ui } from '@/i18n/egx/ui';
 
@@ -39,6 +41,11 @@ const ar = ui.ar;
         <span class="m-btn m-btn--gold gw__btn">ابدأ بالعربي <GIcon name="back" size={18} /></span>
       </a>
     </div>
+    <a class="gw__card gw__deep" href={url(depthPath())} lang="en" dir="ltr">
+      <span class="gw__name g-display">{depth.title}</span>
+      <span class="gw__tag">For readers who know the basics. {depth.tagline}</span>
+      <span class="m-btn m-btn--outline gw__btn">Open the advanced course <GIcon name="forward" size={18} /></span>
+    </a>
     <p class="gw__note" lang="en">You can switch language at any time from the top bar.</p>
     <p class="gw__note gw__note--ar" lang="ar-EG" dir="rtl">تقدر تغيّر اللغة في أي وقت من الشريط اللي فوق.</p>
   </section>
@@ -82,6 +89,14 @@ const ar = ui.ar;
   .gw__card:hover {
     border-color: var(--g-primary);
     border-radius: var(--g-r-l);
+  }
+  .gw__deep {
+    width: 100%;
+    max-width: 920px;
+    margin-top: 1rem;
+  }
+  .gw__deep .gw__tag {
+    max-width: 56ch;
   }
   .gw__name {
     font-size: clamp(2rem, 1.5rem + 2vw, 2.8rem);

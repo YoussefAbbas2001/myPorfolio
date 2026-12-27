@@ -76,7 +76,7 @@ The last column answers a more useful question: if the money then earns a good 2
 
 ## Log returns, and when each kind adds
 
-Multiplying long lists of factors is awkward, and averages are built from sums. The logarithm turns the product into a sum, which gives a second way to measure the same move, the <T k="log-return">log return</T>.
+<T k="compounding">Compounding</T> multiplies, while averages are built from sums. The logarithm turns the product into a sum, which gives a second way to measure the same move, the <T k="log-return">log return</T>.
 
 <Eq x="r_t = \ln\frac{P_t}{P_{t-1}} = \ln(1 + R_t)" where={{ 'r_t': 'log return', 'R_t': 'simple return' }} />
 
@@ -132,7 +132,7 @@ The money that went missing has a name, <T k="volatility-drag">volatility drag</
 
 <DragLab />
 
-Set the volatility to zero and the bundle collapses onto the dashed line. Raise it, and the middle of the crowd sinks although the average return of every single year stays the same. A few lucky paths run far above the line, and they are the reason the average holds.
+Set the <T k="volatility">volatility</T> to zero and the bundle collapses onto the dashed line. Raise it, and the middle of the crowd sinks although the average return of every single year stays the same. A few lucky paths run far above the line, and they are the reason the average holds.
 
 <Derive title="Growth ≈ average − half the variance" assume="returns with a stable average μ and variance σ², and moves that are not enormous.">
 <Step x="g = \E\left[\ln(1+R)\right]">Over many periods, the growth of wealth in logs is the average log return, because log returns add over time.</Step>
@@ -199,7 +199,7 @@ On the <T k="ex-dividend">ex-dividend date</T> a buyer no longer receives the co
 
 In practice the opening price mixes this drop with a night of news and with taxes. When the dividend is taxed and a capital gain is not, the drop tends to be slightly smaller than the dividend. A trader who reads the gap as bad news has misread a transfer from the company's pocket to the owner's.
 
-So the return of an owner has two parts:
+So the <T k="total-return">total return</T> of an owner has two parts:
 
 <Eq name="Total return over one period" x="R^{\text{total}} = \egp{\frac{P_1 - P_0}{P_0}} + \real{\frac{D}{P_0}}" where={{ 'P_1 - P_0': 'price appreciation', D: 'dividend received during the period', 'D/P_0': 'dividend yield on your cost' }} evidence="derived" />
 

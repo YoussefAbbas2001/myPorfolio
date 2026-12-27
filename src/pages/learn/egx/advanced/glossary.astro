@@ -12,7 +12,7 @@ const words = (await getDepth())
 const letters = [...new Set(words.map((w) => w.term[0]!.toUpperCase()))];
 ---
 
-<DepthLayout title="Words" description={`${words.length} terms of financial markets in English and Arabic, each with a short meaning and the chapter that explains it.`} chapter="glossary">
+<DepthLayout title="Words" description={`${words.length} terms of financial markets in English and Arabic, each with a short meaning and the chapter that explains it.`}>
   <div class="d-wrap" data-glossary>
     <header class="d-head">
       <h1 class="d-title">Words</h1>

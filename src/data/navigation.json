@@ -56,6 +56,13 @@
           "section": "Courses"
         },
         {
+          "label": "EGX in Depth",
+          "href": "/learn/egx/advanced",
+          "icon": "sigma",
+          "description": "The mathematics of markets, for those who know the basics",
+          "section": "Courses"
+        },
+        {
           "label": "Robotics Reference",
           "href": "/learn/robotics",
           "icon": "robot",

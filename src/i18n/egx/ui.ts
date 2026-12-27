@@ -55,6 +55,9 @@ const en = {
   examTitle: 'The final quiz',
   examLead: 'Fifteen questions picked at random from the whole course. You get a new set every time.',
   examStart: 'Take the final quiz',
+  deeperTitle: 'Know all this already?',
+  deeperText: '“EGX, in depth” goes on from here: returns, risk, interest rates and the pound, with the mathematics derived step by step and real EGX data.',
+  deeperGo: 'Open EGX, in depth',
 } as const;
 
 export type UIStrings = { [K in keyof typeof en]: string };
@@ -109,6 +112,9 @@ const ar: UIStrings = {
   examTitle: 'الاختبار الكبير',
   examLead: 'خمستاشر سؤال بنختارهم بالصدفة من الكورس كله، وكل مرة بييجولك أسئلة جديدة.',
   examStart: 'ادخل الاختبار الكبير',
+  deeperTitle: 'عارف الكلام ده كله؟',
+  deeperText: 'فيه كورس تاني أعمق بيكمّل من هنا: العائد والمخاطرة وسعر الفايدة والجنيه، والمعادلات بتتشرح خطوة خطوة على بيانات حقيقية من البورصة. الكورس بالإنجليزي.',
+  deeperGo: 'افتح الكورس المتقدم',
 };
 
 /** The course's own words, from src/data/egx-course.json. */

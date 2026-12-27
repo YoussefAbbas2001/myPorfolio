@@ -64,7 +64,7 @@ flowchart LR
         ↓
  config/site.ts, data/*.ts, content.config.ts   ← give the data types and schemas
         ↓
- lib/  (pure: books, analytics, egx, robotics)   ← no Astro, no DOM assumptions; unit-tested
+ lib/  (pure: books, analytics, egx, depth, robotics)   ← no Astro, no DOM assumptions; unit-tested
         ↓
  utils/ (reads collections)            ← getBooks(), progressOf(), url()…
         ↓
@@ -172,6 +172,20 @@ tests. It shares `BaseHead` and a few helpers with the portfolio, nothing else.
 - **Numbers that change** live once in `src/data/egx-facts.json`, with their month and source.
 - See ADR 0010 and the [content guide](content-guide.md).
 
+### EGX, in depth
+
+The advanced course in English under `/learn/egx/advanced`, for readers of the EGX guide. It has its own layout, styles and logic (`lib/depth`).
+
+- **One folder per chapter** (`src/content/egx-advanced/<slug>/`), as in the guide. A chapter names the chapters and the mathematics it needs,
+  its new words and its sources. `utils/depth.ts` loads them and stops the build when a chapter needs a later one, or a question names a wrong answer.
+- **Numbers live once.** `src/data/egx-advanced.json` holds the facts with their date and source, and the library of books and papers.
+  `src/data/egx-advanced-market.json` holds real prices, written by `scripts/egx-advanced-data.mjs`.
+- **Figures share one runtime.** `lib/depth/figure.ts` runs the canvas, controls, themes and reduced motion, and `lib/depth/chart.ts` draws axes and
+  lines. A figure is one file in `components/depth/labs/` and is available in every chapter under its own name.
+- **Formulas are set when the site is built** with KaTeX, so readers download fonts and no script.
+- **Colours mean money.** Pounds, dollars and purchasing power keep their colour in every chart and formula, and each module has its own ink.
+- See ADR 0019 and the [content guide](content-guide.md).
+
 ### Robotics reference
 
 A reference in English under `/learn/robotics`, with its own layout, styles and logic (`lib/robotics`). It shares nothing with
@@ -190,7 +204,7 @@ the EGX guide except the idea of one folder per entry.
 
 ### Page layout
 
-Every page is centered and symmetrical, in all three designs (portfolio, EGX guide, robotics reference). See ADR 0013 and 0014.
+Every page is centered and symmetrical, in all four designs (portfolio, EGX guide, EGX in depth, robotics reference). See ADR 0013 and 0014.
 
 - **Page width:** `container-page` (or `g-wrap`, `r-wrap`) fills the window up to 132rem, with equal gaps on both sides.
 - **Titles, intros, buttons, filters and section headings** are centered.
@@ -249,3 +263,7 @@ significant change.
 | [0013](adr/0013-centered-symmetrical-pages.md) | Every page is centered and symmetrical |
 | [0014](adr/0014-index-and-full-width-text.md) | A slim index, full-width text, and details that open on click |
 | [0015](adr/0015-one-icon-per-meaning.md) | One icon set, and one icon per meaning |
+| [0016](adr/0016-robotics-guide-credits-and-videos.md) | Credits and recorded lessons in the robotics guide |
+| [0017](adr/0017-organizations-link-themselves.md) | Names of organizations become links when the site is built |
+| [0018](adr/0018-one-search-and-one-size-for-every-book.md) | One search and one card size for every book |
+| [0019](adr/0019-egx-in-depth-its-own-course.md) | The advanced EGX course is a course of its own, with formulas set at build time |

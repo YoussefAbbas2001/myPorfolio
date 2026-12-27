@@ -21,7 +21,7 @@ words:
   - { key: least-squares, term: Least squares, ar: طريقة المربعات الصغرى, symbol: OLS, def: 'The rule that defines closest: the sum of the squared vertical distances is as small as possible.' }
   - { key: beta, term: Beta, ar: معامل بيتا, symbol: β, def: 'How much a share tends to move when the market moves by 1%.' }
   - { key: alpha, term: Alpha, ar: معامل ألفا, symbol: α, def: 'The average return that is left after the part explained by the market.' }
-  - { key: residual, term: Residual, ar: البواقي, symbol: ε, def: 'What the line does not explain in one week: the share’s own news.' }
+  - { key: own-news, term: Residual, ar: البواقي, symbol: ε, def: 'What the line does not explain in one week: the share’s own news.' }
   - { key: r2, term: R-squared, ar: معامل التحديد, symbol: R², def: 'The part of the variance that the line explains, from 0 to 1.' }
   - { key: thin-trading, term: Thin trading, ar: التداول الضعيف, def: 'A share that often does not trade, so its last price is old and its reaction appears late.' }
 sources:
@@ -58,7 +58,7 @@ We divide by n − 1 and not by n, since the means were computed from the same d
 
 ## The closest line
 
-Now we want a sentence such as “when the market moves 1%, this share moves about so much”. That is the slope of a line through the points. Many lines are possible. Take the one with the smallest sum of squared vertical distances.
+Now we want a sentence such as “when the market moves 1%, this share moves about so much”. That is the slope of a line through the points. Many lines are possible. Take the one with the smallest sum of squared vertical distances. This choice is called <T k="least-squares">least squares</T>, and fitting a line this way is a <T k="regression">regression</T>.
 
 <LineLab />
 
@@ -82,7 +82,7 @@ The line cuts every return into two parts, and least squares makes sure that the
 
 <Eq name="The index model" x="R_i = \alpha + \underbrace{\beta R_m}_{\text{market}} + \underbrace{\varepsilon}_{\text{its own}} \qquad\Rightarrow\qquad \sigma_i^2 = \beta^2\sigma_m^2 + \sigma_\varepsilon^2" where={{ '\\varepsilon': "the residual, this week's own news", '\\sigma_\\varepsilon': 'the own risk of the share' }} evidence="derived" />
 
-The part of the variance that comes from the market is <T k="r2">R-squared</T>.
+What the line leaves over is the <T k="own-news">residual</T>. The part of the variance that comes from the market is <T k="r2">R-squared</T>.
 
 <Eq x="R^2 = \frac{\beta^2\sigma_m^2}{\sigma_i^2} = \rho^2" />
 

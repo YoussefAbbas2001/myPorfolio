@@ -33,7 +33,7 @@ updated: 2026-12-27
 
 Someone offers you EGP 100 today or EGP 100 in a year. You take it today, and not from impatience. Today's hundred can be lent, and in a year it will be more than a hundred. So the promise of a hundred in a year must be worth less than a hundred now.
 
-How much less? Chapter 1.4 moved money forward with <M x="FV = PV(1+r)^n" />. Turn it around.
+How much less? Chapter 1.4 moved money forward with <M x="FV = PV(1+r)^n" />. Turn it around, and you get the <T k="present-value">present value</T>.
 
 <Eq name="Present value" x="PV = \frac{C_n}{(1+\mark{k})^{n}}" where={{ C_n: 'payment after n years', k: 'the discount rate, per year' }} evidence="derived" />
 
@@ -69,7 +69,7 @@ Two special lists appear so often that they have formulas. Start with the strang
 <Step x="\boxed{\,PV = \frac{D_1}{k-g}\,} \qquad g < k">Multiply by <M x="1+k" />. With no growth it is <M x="D_1/k" />.</Step>
 </Derive>
 
-An <T k="annuity">annuity</T>, equal payments for n periods, is one perpetuity that starts now minus another that starts after n periods.
+An <T k="annuity">annuity</T>, equal payments for n periods, is one <T k="perpetuity">perpetuity</T> that starts now minus another that starts after n periods.
 
 <Eq name="An annuity, and the payment that repays a loan" x="PV = \frac{C}{k}\left[1 - \frac{1}{(1+k)^n}\right] \quad\Longleftrightarrow\quad C = \frac{PV \times k}{1-(1+k)^{-n}}" />
 
@@ -135,7 +135,7 @@ The dividend yield was <F k="dividendYield" />. Suppose an investor requires 27%
 
 With inflation of <F k="inflation" /> for ever, that is real growth of 6.6% a year without end. No economy has done that, so something in the sentence must be wrong. There are three candidates.
 
-- **Rates will fall.** With a required return of 17% and inflation near the target of the [Central Bank of Egypt](https://www.cbe.org.eg/en), implied growth is 12.2%, or 4.9% in real terms. Still high, but thinkable for a while.
+- **Rates will fall.** With a required return of 17% and inflation near the target of the [Central Bank of Egypt](https://www.cbe.org.eg/en), <T k="implied-growth">implied growth</T> is 12.2%, or 4.9% in real terms. Still high, but thinkable for a while.
 - **Dividends are not the whole story.** Companies that keep most of their profit pay little now and more later.
 - **The price is too high,** or investors require less than 27%.
 

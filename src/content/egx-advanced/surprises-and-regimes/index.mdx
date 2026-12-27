@@ -42,7 +42,7 @@ A price is a sum of beliefs about the future. When the news confirms the beliefs
 
 <Eq name="The surprise" x="\text{surprise} = \text{actual} - \mark{\text{expected}}" where={{ expected: 'what was in the price a minute before the news' }} />
 
-So every headline needs a second number that headlines rarely print. Where do you find the <T k="expectation">expectation</T>?
+So every headline needs a second number that headlines rarely print, because only the <T k="surprise">surprise</T> counts. Where do you find the <T k="expectation">expectation</T>?
 
 - **Surveys.** News agencies ask ten or fifteen economists before each decision and publish the middle, the <T k="consensus">consensus</T>.
 - **Prices.** The last bill auction contains the rates that lenders expect, as chapter 1.11 showed. Futures will do the same for the EGX30.
@@ -91,7 +91,7 @@ An <T k="event-study">event study</T> has five steps.
 
 1. **Date the event** by the moment when people learned of it, and not when it became law.
 2. **Estimate what is normal** from a window that ends well before the event, with the regression of chapter 1.9.
-3. **Subtract** to get the <T k="abnormal">abnormal return</T> of each day, and add it up over the window.
+3. **Subtract** to get the <T k="abnormal">abnormal return</T> of each day, and add it up over the window. The sum is the <T k="car">cumulative abnormal return</T>.
 4. **Average** over many companies, so that own news cancels.
 5. **Compare with noise.** Over L days, own news alone moves a share by about <M x="\sigma_\varepsilon\sqrt{L}" />.
 
@@ -140,7 +140,7 @@ A single surprise moves a day. A long series of surprises in the same direction 
 | --- | --- | --- |
 | **Recovery**: growth up, inflation down | Profits rise and rates fall. The kindest place | 2025: the EGX30 gained 35% in pounds and 40% in dollars in the year to November, while rates were cut by more than six points |
 | **Heating up**: both up | Profits rise, and so do rates. Companies that can raise prices win | Parts of 2021 |
-| **Stagflation**: growth down, inflation up | Costs rise, buyers stay away, rates rise | 2022 to early 2024 |
+| **<T k="stagflation">Stagflation</T>**: growth down, inflation up | Costs rise, buyers stay away, rates rise | 2022 to early 2024 |
 | **Slump**: both down | Profits fall, then rates follow. Bonds shine first | Spring 2020 |
 
 The table hides a puzzle, and it is a good one to end this part with. In the year to November 2023, in the middle of stagflation, the EGX30 rose 86.5% in pounds. How can the worst season bring the best number?
