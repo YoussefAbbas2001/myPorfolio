@@ -115,6 +115,7 @@ same pattern: add the key, read it with `pageCopy()`.
   The schema calls the same module to reject impossible values.
 - **Library page:** filters (shelf, topic, status, search), sorts (recent, progress, rating, title, author, length)
   and grouping run in the browser on `data-*` attributes rendered by `BookCard.astro`, and are mirrored in the URL.
+  They cover both sections, technical and beyond tech; text matching is in `src/lib/books/search.ts`. See ADR 0018.
 
 ### Analytics
 
