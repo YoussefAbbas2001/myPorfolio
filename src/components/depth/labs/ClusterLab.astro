@@ -1,0 +1,81 @@
+---
+/** The real order of daily returns next to a shuffled one: the same days, and only one has storms. */
+import Lab from '../Lab.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cluster" title="Which one is the real market?" ratio={2.1}
+  hint="Both rows hold exactly the same days of the EGX30. In one of them the order was shuffled."
+  alt="Two rows of daily returns. In one of them large moves come in groups."
+  data="Daily returns of the EGX30, 5 August 2021 to 9 December 2026.">
+  <Btn k="top" icon="check">The top one is real</Btn>
+  <Btn k="bottom" icon="check">The bottom one is real</Btn>
+  <Btn k="next" icon="play">Deal again</Btn>
+  <Fragment slot="outs">
+    <Out k="say" label="Your answer" />
+    <Out k="score" label="Right so far" />
+    <Out k="real" label="Calm follows calm, real" />
+    <Out k="mixed" label="The same, shuffled" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { shuffle } from '@/lib/depth/browser';
+  import { correlation } from '@/lib/depth/stats';
+
+  const real = market.daily.returns;
+  const memory = (x: number[]) => {
+    const size = x.map(Math.abs);
+    return correlation(size.slice(1), size.slice(0, -1));
+  };
+  let mixed = shuffle(real);
+  let realOnTop = false;
+  let answer: 'top' | 'bottom' | null = null;
+  let [right, asked] = [0, 0];
+
+  figure(
+    'cluster',
+    (f) => {
+      const { ctx, c, w, h, text, small } = f;
+      [0, 1].forEach((row) => {
+        const isReal = (row === 0) === realOnTop;
+        const series = isReal ? real : mixed;
+        const middle = h * (row ? 0.76 : 0.28);
+        const scale = (h * 0.19) / 6;
+        ctx.strokeStyle = answer ? (isReal ? c.mark : c.ink3) : c.ink2;
+        ctx.lineWidth = Math.max(0.7, (w - 28) / series.length);
+        ctx.beginPath();
+        series.forEach((v, i) => {
+          const x = 14 + (i / series.length) * (w - 28);
+          ctx.moveTo(x, middle);
+          ctx.lineTo(x, middle - v * scale);
+        });
+        ctx.stroke();
+        text(answer ? (isReal ? 'The real order, 2021 to 2026' : 'The same days, shuffled') : row ? 'Bottom' : 'Top', 14, middle - h * 0.215, { size: small ? 14 : 16, weight: 650, color: answer && isReal ? c.mark : c.ink });
+      });
+      f.out('say', answer ? ((answer === 'top') === realOnTop ? 'Correct' : 'Not this time') : 'Waiting', answer ? ((answer === 'top') === realOnTop ? 'good' : 'bad') : '');
+      f.out('score', `${right} of ${asked}`);
+      f.out('real', answer ? num(memory(real), 2) : 'Hidden', 'mark');
+      f.out('mixed', answer ? num(memory(mixed), 2) : 'Hidden');
+    },
+    {
+      setup: ({ root }) =>
+        root.addEventListener('press', (e) => {
+          const { name } = (e as CustomEvent<{ name: string }>).detail;
+          if (name === 'next') {
+            mixed = shuffle(real);
+            realOnTop = Math.random() < 0.5;
+            answer = null;
+          } else if (!answer) {
+            answer = name as 'top' | 'bottom';
+            asked++;
+            if ((answer === 'top') === realOnTop) right++;
+          }
+        }),
+    },
+  );
+</script>

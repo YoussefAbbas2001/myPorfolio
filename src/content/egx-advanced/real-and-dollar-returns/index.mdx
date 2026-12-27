@@ -1,0 +1,183 @@
+---
+title: Real, dollar and after-tax returns
+question: You made 25% in pounds last year. Did you get richer?
+summary: How inflation, the exchange rate, taxes and fees change a return, and why one share can be a good, a bad and a terrible investment in the same year.
+module: B
+number: 5
+level: E
+minutes: 45
+goals:
+  - Convert any nominal return into a real, a dollar and an after-tax return
+  - Derive the exact real return, and know when the shortcut misleads
+  - Explain why one inflation number fits no family
+  - Show how a tax on interest becomes a tax on inflation
+  - Choose the lens that fits the goal of the money
+needs: [returns-and-compounding]
+maths: [ratios]
+words:
+  - { key: nominal, term: Nominal return, ar: العائد الاسمي, symbol: n, def: 'The return in pounds, before asking what a pound still buys.' }
+  - { key: inflation, term: Inflation, ar: التضخم, symbol: π, def: 'The rise in the general price level over a period, usually a year. A fall in inflation means that prices rise more slowly, not that they fall.' }
+  - { key: real-return, term: Real return, ar: العائد الحقيقي, symbol: r, def: 'The growth in what your money can buy.' }
+  - { key: cpi, term: Consumer price index, ar: الرقم القياسي لأسعار المستهلكين, symbol: CPI, def: 'The price of a fixed basket of goods, compared with a base year. Inflation is its rate of change.' }
+  - { key: purchasing-power, term: Purchasing power, ar: القوة الشرائية, def: 'How much a sum of money can buy.' }
+  - { key: withholding, term: Withholding tax, ar: ضريبة الخصم من المنبع, def: 'A tax taken before the money reaches you, such as the tax on Treasury bill interest or on dividends.' }
+  - { key: numeraire, term: Unit of account, ar: وحدة الحساب, def: 'The thing in which you count your wealth: pounds, dollars, or a basket of goods.' }
+sources:
+  - { ref: bodie, where: Chapter 5, primary: true, why: 'Nominal and real rates, the exact and the approximate relation, and the effect of taxes on the real rate.' }
+  - { ref: mankiw, where: Chapter 5, primary: true, why: 'What inflation is, where it comes from, how it is linked to interest rates and what it costs a society.' }
+  - { ref: capmasSite, primary: true, why: 'The Egyptian price index, published every month with the weight of each group of goods.' }
+  - { ref: cbeSite, primary: true, why: 'Official exchange rates, policy rates and the core inflation measure.' }
+  - { ref: graham, where: Chapter 2, why: 'A classic argument on what inflation does to bond owners and to shareholders.' }
+updated: 2026-12-27
+---
+
+## Money is a ruler that shrinks
+
+A return compares two amounts of money. If the unit itself changed between the two dates, the comparison is unfair. Measuring a child with a ruler that loses a tenth of its length each year would show wonderful growth.
+
+A <T k="nominal">nominal return</T> counts pounds. A <T k="real-return">real return</T> counts what the pounds buy: kilos of rice, months of rent, years of school. Nobody eats pounds, so the second one is the point of investing.
+
+Let the return in pounds be <M x="n" /> and let prices rise by <M x="\pi" />.
+
+<Derive title="The exact real return" assume="prices rise by π over the same period as the investment.">
+<Step x="Q_0 = \frac{W}{P}">Your wealth W buys this many baskets of goods today, when a basket costs P.</Step>
+<Step x="Q_1 = \frac{W(1+n)}{P(1+\pi)}">In a year the money has grown, and so has the price of the basket.</Step>
+<Step x="1 + r = \frac{Q_1}{Q_0} = \frac{1+n}{1+\pi}">Divide. W and P disappear, so the answer is the same for a rich and a poor investor.</Step>
+<Step x="\boxed{\,r = \frac{1+n}{1+\pi} - 1 = \frac{n - \pi}{1+\pi}\,}">The famous shortcut <M x="r \approx n - \pi" /> forgets the denominator, so it is too optimistic whenever the real return is positive.</Step>
+</Derive>
+
+In a country with 2% inflation, dividing by 1.02 changes nothing worth mentioning, and that is why the shortcut survives in textbooks. At 35% inflation a return of 60% is a real gain of 18.5%, and the shortcut says 25%.
+
+With log returns the relation is exact and needs no division: <M x="\ln(1+r) = \ln(1+n) - \ln(1+\pi)" />.
+
+<TranslateLab />
+
+<Check id="shortcut" />
+
+## The dollar is another ruler
+
+An Egyptian who saves for a degree in Germany, and a fund in London that owns shares in Cairo, both count in foreign money. For them the chain has one more link: pounds have to be turned back into dollars at the new price.
+
+<Eq name="Return in dollars" x="1 + R_{\usd{\$}} = (1 + R_{\egp{£}})\times\frac{S_0}{S_1}" where={{ S_0: 'pounds for one dollar when you bought', S_1: 'pounds for one dollar when you sold' }} evidence="derived" />
+
+Two traps hide in this small formula.
+
+**A dollar up 60% is not a pound down 60%.** If the price of a dollar goes from 31 to 49.5 pounds, the dollar rose 60%, and the pound lost <M x="1 - 31/49.5 = 37\%" />. The return in dollars uses the second number.
+
+**The effects multiply.** A share that gains 50% while the dollar rises 50% gives exactly zero in dollars. Subtracting two rates would give zero here too, but by luck: with +20% and +50%, the answer is −20% and not −30%.
+
+The dollar loses value as well. American prices also rise, so a return in dollars is still a nominal return, only in a steadier unit. To compare living standards you would have to take American inflation off again.
+
+<LensLab />
+
+## Three investors, one share
+
+Here is the EGX30 through the three lenses, from the end of one November to the next. Prices only, without dividends.
+
+| Year to November | In pounds | In dollars | Inflation | Real |
+| --- | ---: | ---: | ---: | ---: |
+| 2022 | +16.3% | −25.5% | 18.8% | −2.1% |
+| 2023 | +86.5% | +48.1% | 34.5% | +38.6% |
+| 2024 | +22.3% | −23.9% | 25.6% | −2.6% |
+| 2025 | +34.7% | +40.2% | 12.3% | +20.0% |
+| 2026 | +25.5% | +10.0% | 12.3% | +11.8% |
+| **All five** | **×4.48** | **×1.30** | **×2.53** | **×1.77** |
+
+Every year was a winner in pounds. In two of the five, an Egyptian family lost purchasing power and a foreign investor lost about a quarter of the money. In 2025 the pound recovered a little, and the foreigner did better than the local.
+
+So “was 2024 a good year for the EGX?” has no answer until you say **for whom**.
+
+<Box kind="decision" title="which lens is yours?">
+Write down what the money is for, and in which currency its price is set.
+
+- **Food, rent, a wedding in Cairo:** real pounds, with your own basket.
+- **A degree abroad, a hajj trip, an imported machine:** the currency of that bill.
+- **A flat in Egypt in five years:** neither inflation nor the dollar, but the price of flats. Follow a price that is close to your goal.
+
+One person can need two lenses at once. Then split the money by goal, and judge each part with its own ruler.
+</Box>
+
+## Whose inflation?
+
+<T k="inflation">Inflation</T> is the change in the <T k="cpi">consumer price index</T>, published in Egypt every month by [CAPMAS](https://www.capmas.gov.eg/). It prices a fixed basket and compares it with the past.
+
+<Eq name="A price index with a fixed basket" x="\pi = \sum_i w_i\,\pi_i" where={{ w_i: 'share of spending on group i in the base year', '\\pi_i': 'price rise of that group' }} />
+
+It is the same weighted average as the stock index in chapter 1.3, with groups of goods in place of companies. And it has the same weakness: the average fits almost nobody.
+
+<BasketLab />
+
+Four things separate the published number from yours.
+
+- **Your basket.** A family that pays rent and private schools lives in another economy than one that spends mostly on food.
+- **Substitution.** When beef doubles, people buy chicken. A fixed basket ignores this and overstates the damage.
+- **Quality.** A phone at the same price that does twice as much is a hidden price fall, and someone must estimate it.
+- **Place.** The headline number is for cities.
+
+Use the official figure as the common ruler, and keep a rough estimate of your own for your own plans.
+
+<Check id="falling" />
+
+## Taxes and fees come before inflation
+
+The order matters. The tax office looks at pounds, so it taxes the nominal gain, and only then does inflation take its part.
+
+<Box kind="egypt" title="the real return of a Treasury bill">
+A one-year bill was sold on 24 December 2026 at an average yield of <F k="tbill" />. The interest is taxed at <F k="tbillTax" />. City inflation was <F k="inflation" />.
+
+<Eq x="\underbrace{26.517\% \times 0.80}_{\text{after tax}} = 21.21\% \qquad r = \frac{1.2121}{1.143} - 1 = \real{6.0\%}" />
+
+Before tax the real return would have been 10.7%. The tax rate on paper is 20%, and it took 43% of the **real** gain. It also assumes that inflation in the coming year equals inflation in the past one, which nobody knows. The return that you can count on today is only the nominal one.
+</Box>
+
+Why does a tax of 20% take 43%? Most of the interest was not a gain. It was a repair of the capital that inflation had eaten, and the tax applies to the repair as well.
+
+<InflationTaxLab />
+
+<Derive title="How inflation raises the tax on real income" assume="lenders receive the same real return r before tax at every inflation rate.">
+<Step x="n = (1+r)(1+\pi) - 1">The interest rate that gives r after inflation.</Step>
+<Step x="r_{\text{net}} = \frac{1 + n(1-\tau)}{1+\pi} - 1">Tax the whole of it at the rate τ, and convert to real.</Step>
+<Step x="r_{\text{net}} = \underbrace{r(1-\tau)}_{\text{fair tax}} - \underbrace{\tau\,\frac{\pi}{1+\pi}}_{\text{tax on the repair}}">Put the first line into the second and tidy up. With no inflation only the first part is left. The second part grows with inflation and does not depend on r at all.</Step>
+</Derive>
+
+Shares are taxed differently. A dividend of a listed Egyptian company loses <F k="dividendTax" />, and each buy and each sell pays a stamp duty of <F k="stampDuty" /> plus the broker's fees. A price gain that you have not sold has met none of this. Low trading is a tax advantage, and it is one that anybody can use.
+
+<Extra title="what the pound has lost in real terms">
+Compare inflation at home and abroad with the exchange rate and you get the **real exchange rate**: how expensive Egyptian goods are for a foreigner.
+
+<Eq x="q = S \times \frac{P_{\text{abroad}}}{P_{\text{Egypt}}}" />
+
+If Egyptian prices rise 25% while foreign prices rise 3%, the dollar has to climb about <M x="1.25/1.03 - 1 = 21\%" /> for q to stay the same. When it climbs less, Egypt becomes expensive, imports look cheap and exporters suffer. When this goes on for years under a fixed rate, the correction often comes at once.
+
+From September 2021 to November 2026 the dollar became 3.46 times dearer, and Egyptian consumer prices became 2.57 times higher. The dollar rose more than prices, so by this measure Egypt became cheaper for foreigners. Economists expect such gaps to close slowly, over years, and chapter 1.13 returns to the idea.
+</Extra>
+
+<Box kind="breaks" title="what a real return can’t tell you">
+- **The future.** Past inflation is known. A real return for next year always contains a forecast, even when nobody says it.
+- **The timing.** The index is monthly and arrives later. After a sharp devaluation, prices keep rising for months, so the first real returns look too good.
+- **Goods that you cannot buy.** Wealth measured in average goods does not say whether you can afford a flat.
+- **Fair comparison.** A risky real return of 12% is not better than a safe 6% by itself. Risk enters in chapter 1.7, and its price in chapter 1.10.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="three answers to one question">
+```python
+growth = [0.163, 0.865, 0.223, 0.347, 0.255]       # EGX30, years to November
+prices = [0.188, 0.345, 0.256, 0.123, 0.123]       # inflation in cities
+dollar_start, dollar_end = 15.70, 54.33
+
+pounds = basket = 1
+for g, p in zip(growth, prices):
+    pounds *= 1 + g
+    basket *= 1 + p
+
+dollars = pounds * dollar_start / dollar_end
+for name, value in [("pounds", pounds), ("real", pounds / basket), ("dollars", dollars)]:
+    print(f"{name:8} x{value:.2f}  {value ** (1 / 5) - 1:6.1%} a year")
+```
+
+The three lines should say 35.0%, 12.1% and 5.3% a year.
+
+**Then make it yours.** Replace the inflation line with your own estimate for what your family buys. Which of the five years changes from a gain to a loss?
+</Box>

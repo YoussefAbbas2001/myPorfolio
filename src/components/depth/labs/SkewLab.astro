@@ -1,0 +1,50 @@
+---
+/** Bets with the same mean and the same standard deviation, from "many small wins and a rare crash" to "a lottery ticket". */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="skew" title="Same average, same risk, another life" ratio={2.4}
+  hint="Every position of this slider has a mean of 1% and a standard deviation of 4% a month. Draw new luck a few times at both ends."
+  alt="The wealth path over ten years of a bet with two outcomes, one common and one rare.">
+  <Slider k="p" label="Chance of the bad month" min={2} max={96} value={3} unit="%" />
+  <Btn k="luck" icon="play">New luck</Btn>
+  <Fragment slot="outs">
+    <Out k="good" label="A good month" />
+    <Out k="bad" label="A bad month" />
+    <Out k="skew" label="Skewness" />
+    <Out k="kurt" label="Kurtosis" />
+    <Out k="wait" label="Even odds of a first bad month" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { seeded, times } from '@/lib/depth/random';
+
+  figure('skew', (f) => {
+    const p = f.n.p! / 100;
+    const [m, s] = [0.01, 0.04];
+    const up = m + s * Math.sqrt(p / (1 - p));
+    const down = m - s * Math.sqrt((1 - p) / p);
+    const rnd = seeded(41 + f.b.luck! * 101);
+    const bad = times(120, () => rnd() < p);
+    const path = bad.reduce<number[]>((a, b) => [...a, a.at(-1)! * (1 + (b ? down : up))], [100]);
+    const [low, high] = [Math.min(...path, 90), Math.max(...path, 260)];
+    const g = chart(f, { x: [0, 120], y: [low * 0.95, high * 1.06], xTicks: [0, 24, 48, 72, 96, 120], xFmt: (v) => String(v / 12), xName: 'Years', yName: 'EGP 100 in this bet', yFmt: (v) => num(v) });
+    g.line(Array.from({ length: 121 }, (_, i) => [i, 100 * 1.01 ** i]), { color: f.c.ink3, dash: [5, 5], width: 2 });
+    g.line(path.map((v, i) => [i, v]), { color: f.c.egp, width: 3 });
+    // The rare outcome is the one worth marking.
+    const rare = p <= 0.5;
+    bad.forEach((b, i) => b === rare && g.dots([[i + 1, path[i + 1]!]], rare ? f.c.bad : f.c.good, 4.5, 1));
+    f.out('good', signed(up), 'good');
+    f.out('bad', signed(down), 'bad');
+    const skew = -(1 - 2 * p) / Math.sqrt(p * (1 - p));
+    f.out('skew', num(skew, 1), skew < -1 ? 'bad' : '');
+    f.out('kurt', num(1 / (p * (1 - p)) - 3, 1));
+    f.out('wait', `${num(Math.max(1, Math.log(0.5) / Math.log(1 - p)))} months`);
+  });
+</script>

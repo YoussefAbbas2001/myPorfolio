@@ -1,0 +1,54 @@
+---
+/** A cash price against a longer, larger plan of instalments. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="instalment" title="Cash, or eight years of instalments?" ratio={2.4}
+  hint="Move the dashed line, which is what your money can earn elsewhere after tax. Where the curve crosses the cash price, both offers are equal."
+  alt="The present value of an instalment plan falls as the discount rate rises, and crosses the cash price at one rate."
+  data="An invented flat. Monthly payments, rate per year.">
+  <Slider k="cash" label="Cash price" min={2} max={10} step={0.1} digits={1} value={5} before="EGP " unit=" m" />
+  <Slider k="price" label="Price on instalments" min={2} max={16} step={0.1} digits={1} value={7} before="EGP " unit=" m" />
+  <Slider k="down" label="Paid today" min={0} max={50} step={5} value={10} unit="%" />
+  <Slider k="years" label="Years of instalments" min={1} max={12} value={8} />
+  <Slider k="rate" label="Your own rate" min={1} max={40} step={0.1} digits={1} value={21.2} unit="%" />
+  <Fragment slot="outs">
+    <Out k="month" label="Each month" />
+    <Out k="pv" label="Plan, worth today" />
+    <Out k="hidden" label="Hidden interest rate" />
+    <Out k="best" label="Cheaper for you" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { annuityValue } from '@/lib/depth/money';
+
+  figure('instalment', (f) => {
+    const { cash, price, years } = f.n as { cash: number; price: number; years: number };
+    const down = (price * f.n.down!) / 100;
+    const months = years * 12;
+    const monthly = (price - down) / months;
+    const worth = (yearly: number) => down + annuityValue(monthly, (1 + yearly) ** (1 / 12) - 1, months);
+    const own = f.n.rate! / 100;
+    const top = Math.max(price, cash) * 1.12;
+    const g = chart(f, { x: [0, 0.4], y: [0, top], xFmt: (v) => pct(v, 0), yFmt: (v) => `${num(v, top < 8 ? 0 : 0)} m`, xName: 'Yearly discount rate', yName: 'Worth today, EGP', left: 52 });
+    const curve = Array.from({ length: 81 }, (_, i) => [i / 200, worth(i / 200)] as const);
+    g.level(cash, 'Cash price', f.c.ink2);
+    g.mark(own, 'Your rate');
+    g.line(curve, { color: f.c.egp, width: 3.2 });
+    // The rate at which the plan is worth exactly the cash price.
+    let [lo, hi] = [0, 3];
+    for (let i = 0; i < 60; i++) worth((lo + hi) / 2) > cash ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+    const possible = down < cash && price > cash;
+    if (possible && lo < 0.4) g.pin(lo, cash, f.c.bad, 'Equal', { dy: -14 });
+    g.pin(own, worth(own), f.c.egp, 'The plan', { dy: 24 });
+    f.out('month', `EGP ${num(monthly * 1e6)}`);
+    f.out('pv', `EGP ${num(worth(own), 2)} m`, 'egp');
+    f.out('hidden', possible ? pct(lo) : price <= cash ? 'None' : 'Very high', 'mark');
+    f.out('best', worth(own) < cash ? 'Instalments' : 'Cash');
+  });
+</script>

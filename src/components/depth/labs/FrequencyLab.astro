@@ -1,0 +1,41 @@
+---
+/** The same quoted rate, paid out more and more often, ends at e. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="frequency" title="One rate, many yields" ratio={2.5}
+  hint="Slide from one payment a year to one every hour. The staircase becomes a curve and stops growing."
+  alt="EGP 100 over one year as steps, for a chosen number of interest payments a year.">
+  <Slider k="rate" label="Quoted yearly rate" min={2} max={60} step={0.5} digits={1} value={25} unit="%" />
+  <Slider k="m" label="Payments in a year" min={1} max={8760} log value={4} />
+  <Fragment slot="outs">
+    <Out k="eff" label="Effective yearly yield" />
+    <Out k="one" label="Paid once" />
+    <Out k="ever" label="Paid without pause" />
+    <Out k="log" label="Same yield as a continuous rate" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+
+  figure('frequency', (f) => {
+    const r = f.n.rate! / 100;
+    const m = Math.round(f.n.m!);
+    const end = 100 * Math.exp(r);
+    const g = chart(f, { x: [0, 12], y: [100, end + (end - 100) * 0.12], xName: 'Months', yName: 'EGP 100 with its interest', yFmt: (v) => num(v), xTicks: [0, 3, 6, 9, 12] });
+    const smooth = Array.from({ length: 121 }, (_, i) => [i / 10, 100 * Math.exp((r * i) / 120)] as const);
+    g.line(smooth, { color: f.c.ink3, dash: [5, 5], width: 2 });
+    const steps = Math.min(m, 400);
+    g.line(Array.from({ length: steps + 1 }, (_, i) => [(12 * i) / steps, 100 * (1 + r / m) ** ((m * i) / steps)]), { color: f.c.egp, width: 3, steps: m <= 400 });
+    const last = 100 * (1 + r / m) ** m;
+    g.pin(12, last, f.c.egp, num(last, 2), { align: 'right', dx: -12, dy: -12 });
+    f.out('eff', pct(last / 100 - 1, 2), 'egp');
+    f.out('one', pct(r, 2));
+    f.out('ever', pct(Math.exp(r) - 1, 2));
+    f.out('log', pct(Math.log(last / 100), 2));
+  });
+</script>

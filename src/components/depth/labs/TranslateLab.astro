@@ -1,0 +1,61 @@
+---
+/** What is left of a headline return after tax, inflation and a move of the dollar. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="translate" title="What is left of a headline return?" ratio={2.4}
+  hint="It opens with a one-year Treasury bill. Raise the dollar until the blue bar touches 100."
+  alt="Four bars: what EGP 100 became in pounds, after tax, in purchasing power and in dollars.">
+  <Slider k="r" label="Return in pounds" min={-30} max={80} step={0.5} digits={1} value={26.5} unit="%" />
+  <Slider k="tax" label="Tax on the gain" min={0} max={30} step={1} value={20} unit="%" />
+  <Slider k="pi" label="Inflation" min={0} max={45} step={0.1} digits={1} value={14.3} unit="%" />
+  <Slider k="fx" label="The dollar becomes dearer by" min={-15} max={70} step={1} value={10} unit="%" />
+  <Fragment slot="outs">
+    <Out k="net" label="After tax" />
+    <Out k="real" label="Real return" />
+    <Out k="short" label="By the shortcut" />
+    <Out k="usd" label="Return in dollars" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { inDollars, realReturn } from '@/lib/depth/money';
+
+  figure('translate', (f) => {
+    const { ctx, c } = f;
+    const gross = f.n.r! / 100;
+    const net = gross > 0 ? gross * (1 - f.n.tax! / 100) : gross;
+    const pi = f.n.pi! / 100;
+    const real = realReturn(net, pi);
+    const usd = inDollars(net, 1, 1 + f.n.fx! / 100);
+    const bars = [
+      ['In pounds', gross, c.egp],
+      ['After tax', net, c.egp],
+      ['In what it buys', real, c.real],
+      ['In dollars', usd, c.usd],
+    ] as const;
+    const values = bars.map((b) => 100 * (1 + b[1]));
+    const low = Math.min(80, Math.min(...values) - 6);
+    const high = Math.max(130, Math.max(...values) + 8);
+    const g = chart(f, { x: [-0.55, 3.55], y: [low, high], xTicks: [], yName: 'What EGP 100 became', yFmt: (v) => num(v) });
+    values.forEach((v, i) => {
+      const [y0, y1] = [g.Y(100), g.Y(v)];
+      ctx.fillStyle = bars[i]![2];
+      ctx.globalAlpha = i === 0 ? 0.42 : 0.9;
+      ctx.fillRect(g.X(i - 0.3), Math.min(y0, y1), g.X(0.6) - g.X(0), Math.max(2, Math.abs(y1 - y0)));
+      ctx.globalAlpha = 1;
+      f.text(num(v, 1), g.X(i), v >= 100 ? y1 - 9 : y1 + 20, { align: 'center', size: f.small ? 14 : 17, weight: 700, color: c.ink });
+      f.text(f.small ? ['Pounds', 'After tax', 'Buys', 'Dollars'][i]! : bars[i]![0], g.X(i), g.inner.y + g.inner.h + 20, { align: 'center', weight: 650, color: c.ink });
+    });
+    g.level(100, 'Start', c.ink2, 'left');
+    const tone = (v: number) => (v >= 0 ? 'good' : 'bad');
+    f.out('net', signed(net), tone(net));
+    f.out('real', signed(real), tone(real));
+    f.out('short', signed(net - pi));
+    f.out('usd', signed(usd), tone(usd));
+  });
+</script>

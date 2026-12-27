@@ -1,0 +1,47 @@
+---
+/** The growth that a price already contains, in nominal and in real terms. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="implied-growth" title="What must grow, and how fast?" ratio={2.4}
+  hint="It opens with the EGX30's dividend yield. Lower the required return and see how the demand on growth relaxes."
+  alt="The price of a share as a multiple of its dividend against growth for ever, with the growth that matches today's yield."
+  data="A share that pays a growing dividend for ever. The yield uses the dividend already paid.">
+  <Slider k="k" label="Return that owners require" min={8} max={40} step={0.5} digits={1} value={27} unit="%" />
+  <Slider k="y" label="Dividend yield" min={1} max={12} step={0.01} digits={2} value={4.27} unit="%" />
+  <Slider k="pi" label="Inflation, for ever" min={2} max={25} step={0.1} digits={1} value={14.3} unit="%" />
+  <Fragment slot="outs">
+    <Out k="g" label="Growth in the price" />
+    <Out k="real" label="Growth above inflation" />
+    <Out k="miss" label="If growth is one point lower" />
+    <Out k="rate" label="If the return is one point higher" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct, signed } from '@/lib/depth/chart';
+  import { impliedGrowthTrailing, realReturn } from '@/lib/depth/money';
+
+  figure('implied-growth', (f) => {
+    const [k, y, pi] = [f.n.k! / 100, f.n.y! / 100, f.n.pi! / 100];
+    const multiple = (g: number, rate = k) => (1 + g) / (rate - g);
+    const g0 = impliedGrowthTrailing(k, y);
+    const now = 1 / y;
+    const top = Math.min(110, now * 2.2);
+    const g = chart(f, { x: [-0.05, k + 0.01], y: [0, top], xFmt: (v) => pct(v, 0), xName: 'Growth of the dividend, for ever', yName: 'Price as a multiple of the last dividend', yFmt: (v) => num(v) });
+    const pts = Array.from({ length: 300 }, (_, i) => -0.05 + ((k + 0.05) * i) / 300).map((v) => [v, multiple(v)] as const);
+    g.line(pts.map(([a, b]) => [a, Math.min(b, top * 1.2)]), { color: f.c.egp, width: 3.2 });
+    g.mark(k, 'Never above this', f.c.bad);
+    g.level(now, 'Price today', f.c.ink2, 'left');
+    if (pi < k) g.mark(pi, 'Inflation', f.c.real, 1);
+    g.pin(g0, now, f.c.mark, pct(g0), { align: 'right', dx: -12, dy: -12 });
+    const real = realReturn(g0, pi);
+    f.out('g', `${pct(g0)} a year`, 'mark');
+    f.out('real', signed(real), real > 0.05 ? 'bad' : 'real');
+    f.out('miss', signed(multiple(g0 - 0.01) / now - 1), 'bad');
+    f.out('rate', signed(multiple(g0, k + 0.01) / now - 1), 'bad');
+  });
+</script>

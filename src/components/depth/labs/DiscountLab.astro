@@ -1,0 +1,58 @@
+---
+/** Future payments, each shrunk by the rate and the wait. The sum is the price. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="discount" title="The sum of shrunken pounds" ratio={2.2}
+  hint="Pale bars are what will be paid. Solid bars are what it is worth today. Lower the rate and watch the far years wake up."
+  alt="Bars of thirty yearly payments and their present values.">
+  <Seg k="shape" label="Payments" wide options={[['level', 'Equal, for some years'], ['growing', 'Growing, for ever'], ['one', 'One payment at the end']]} value="growing" />
+  <Slider k="k" label="Discount rate" min={2} max={40} step={0.5} digits={1} value={27} unit="%" />
+  <Slider k="g" label="Growth of the payments" min={0} max={25} step={0.5} digits={1} value={15} unit="%" />
+  <Slider k="n" label="Years (when it ends)" min={1} max={30} value={10} />
+  <Fragment slot="outs">
+    <Out k="pv" label="Worth today" />
+    <Out k="paid" label="First payment" />
+    <Out k="far" label="From years after the tenth" />
+    <Out k="half" label="Half of the worth arrives by" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+  import { perpetuity, presentValue } from '@/lib/depth/money';
+
+  figure('discount', (f) => {
+    const k = f.n.k! / 100;
+    const { shape } = f.s;
+    const g = shape === 'growing' ? Math.min(f.n.g! / 100, k - 0.005) : 0;
+    const n = f.n.n!;
+    const paid = (y: number) => (shape === 'growing' ? 100 * (1 + g) ** (y - 1) : shape === 'level' ? (y <= n ? 100 : 0) : y === n ? 100 : 0);
+    const years = Array.from({ length: 30 }, (_, i) => i + 1);
+    const flows = years.map(paid);
+    const now = years.map((y, i) => presentValue(flows[i]!, k, y));
+    const total = shape === 'growing' ? perpetuity(100, k, g) : now.reduce((a, b) => a + b, 0);
+    const high = shape === 'growing' ? 320 : 125;
+    const top = legend(f, [['Paid in that year', f.c.ink3, 'block'], ['Worth today', f.c.egp, 'block']], 52);
+    const c = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0.4, 30.6], y: [0, high], xTicks: [1, 5, 10, 15, 20, 25, 30], xName: 'Years from now', yFmt: (v) => num(v) });
+    c.bars(flows, 0.5, 1, f.c.ink3, 0.32, 3);
+    c.bars(now, 0.5, 1, f.c.egp, 1, 3);
+    const p = c.pointer();
+    if (p) {
+      const y = Math.min(30, Math.max(1, Math.round(p.x)));
+      c.reader(y, `Year ${y}`, [['Paid', num(flows[y - 1]!), f.c.ink2], ['Worth today', num(now[y - 1]!, 1), f.c.egp]]);
+    }
+    let run = 0;
+    let half = 0;
+    for (let y = 1; y < 2000 && run < total / 2 - 1e-9; y++) [run, half] = [run + presentValue(paid(y), k, y), y];
+    const near = now.slice(0, 10).reduce((a, b) => a + b, 0);
+    f.out('pv', `EGP ${num(total)}`, 'egp');
+    f.out('paid', shape === 'one' ? `EGP 100 in year ${n}` : 'EGP 100 in a year');
+    f.out('far', pct(1 - near / total, 0));
+    f.out('half', `Year ${half}`);
+  });
+</script>

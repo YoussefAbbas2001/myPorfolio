@@ -1,0 +1,193 @@
+---
+title: The value of time
+question: What is a pound in 2031 worth today, and who decides?
+summary: Discounting, instalments, annuities and perpetuities, and how to read the growth that a share price already assumes.
+module: B
+number: 6
+level: E
+minutes: 55
+goals:
+  - Discount any stream of payments, and explain what the rate stands for
+  - Price a Treasury bill, a loan payment and a growing dividend
+  - Compare an instalment plan with a cash price, and find its hidden interest rate
+  - Derive the value of a growing perpetuity, and read the implied growth in a price
+  - Keep nominal rates with nominal payments and real rates with real ones
+needs: [real-and-dollar-returns]
+maths: [geometric series, the number e]
+words:
+  - { key: present-value, term: Present value, ar: القيمة الحالية, symbol: PV, def: 'What a future payment is worth today, given what your money could earn while you wait.' }
+  - { key: discount-rate, term: Discount rate, ar: معدل الخصم, symbol: k, def: 'The return that you give up, or require, for waiting and for taking the risk of a payment.' }
+  - { key: annuity, term: Annuity, ar: دفعات سنوية متساوية, def: 'Equal payments at equal distances in time, for a fixed number of periods.' }
+  - { key: perpetuity, term: Perpetuity, ar: دفعات دائمة, def: 'A payment that never ends. Its value is finite, because far payments are worth almost nothing.' }
+  - { key: effective-rate, term: Effective yearly rate, ar: معدل العائد الفعلي السنوي, def: 'What EGP 100 really earns in a year, once interest on interest is counted.' }
+  - { key: irr, term: Internal rate of return, ar: معدل العائد الداخلي, symbol: IRR, def: 'The one discount rate at which a set of payments is worth exactly its price.' }
+  - { key: implied-growth, term: Implied growth, ar: النمو الضمني, def: 'The growth that must happen for today’s price to be fair at the return you require.' }
+sources:
+  - { ref: brealey, where: Chapters 2 and 4, primary: true, why: 'Present values, annuities and perpetuities, and then the value of a share as the present value of its dividends.' }
+  - { ref: mishkin, where: Chapter 3, primary: true, why: 'What interest rates mean, the main types of credit instruments, and the difference between a rate and a return.' }
+  - { ref: damodaran, where: Chapter 13, why: 'Dividend discount models, including what the growth rate can and cannot be.' }
+updated: 2026-12-27
+---
+
+## Why a pound tomorrow is worth less
+
+Someone offers you EGP 100 today or EGP 100 in a year. You take it today, and not from impatience. Today's hundred can be lent, and in a year it will be more than a hundred. So the promise of a hundred in a year must be worth less than a hundred now.
+
+How much less? Chapter 1.4 moved money forward with <M x="FV = PV(1+r)^n" />. Turn it around.
+
+<Eq name="Present value" x="PV = \frac{C_n}{(1+\mark{k})^{n}}" where={{ C_n: 'payment after n years', k: 'the discount rate, per year' }} evidence="derived" />
+
+The letter changed from r to k on purpose. A return r is something that happened. The <T k="discount-rate">discount rate</T> k is something that you **require**: what this money could earn in another place with the same risk and the same wait. It is a price, set by the alternatives and not by the payment itself.
+
+That answers the second half of the question at the top. Who decides what a pound in 2031 is worth? Everybody who has another use for the money, starting with the government. When a safe bill pays <F k="tbill" />, no promise from a company can be worth more than the same promise discounted at that rate.
+
+| EGP 100 paid in | at 10% | at 20% | at 27% |
+| --- | ---: | ---: | ---: |
+| 1 year | 90.9 | 83.3 | 78.7 |
+| 5 years | 62.1 | 40.2 | 30.3 |
+| 10 years | 38.6 | 16.2 | 9.2 |
+| 20 years | 14.9 | 2.6 | 0.8 |
+
+Look at the last row. At Egyptian rates, the far future almost disappears. That single fact shapes everything here: why companies avoid long projects, why mortgages are rare, and why a fall in rates can lift share prices so much.
+
+<Check id="who" />
+
+## Many payments, one price
+
+Most assets are a list of payments. Each one is discounted by its own wait, and the results are added, since pounds of today can be added.
+
+<Eq name="The price of a list of payments" x="PV = \frac{C_1}{1+k} + \frac{C_2}{(1+k)^2} + \cdots = \sum_{t} \frac{C_t}{(1+k)^t}" />
+
+<DiscountLab />
+
+Two special lists appear so often that they have formulas. Start with the strangest, a payment that never ends.
+
+<Derive title="A payment for ever, and one that grows for ever" assume="the first payment D₁ arrives in one year, payments grow at g, and g is smaller than k.">
+<Step x="PV = \frac{D_1}{1+k} + \frac{D_1(1+g)}{(1+k)^2} + \frac{D_1(1+g)^2}{(1+k)^3} + \cdots">Write the list.</Step>
+<Step x="PV \times \frac{1+g}{1+k} = \frac{D_1(1+g)}{(1+k)^2} + \frac{D_1(1+g)^2}{(1+k)^3} + \cdots">Multiply everything by <M x="\tfrac{1+g}{1+k}" />. The list moves one place to the right, and everything from the second payment on appears again.</Step>
+<Step x="PV\left(1 - \frac{1+g}{1+k}\right) = \frac{D_1}{1+k}">Subtract the second line from the first. An infinite list has become one term.</Step>
+<Step x="\boxed{\,PV = \frac{D_1}{k-g}\,} \qquad g < k">Multiply by <M x="1+k" />. With no growth it is <M x="D_1/k" />.</Step>
+</Derive>
+
+An <T k="annuity">annuity</T>, equal payments for n periods, is one perpetuity that starts now minus another that starts after n periods.
+
+<Eq name="An annuity, and the payment that repays a loan" x="PV = \frac{C}{k}\left[1 - \frac{1}{(1+k)^n}\right] \quad\Longleftrightarrow\quad C = \frac{PV \times k}{1-(1+k)^{-n}}" />
+
+A car loan of EGP 200,000 at 2% a month over 36 months costs <M x="200{,}000 \times 0.02 / (1 - 1.02^{-36}) = 7{,}847" /> a month. In total that is EGP 282,477, so the loan costs 82,477.
+
+## A Treasury bill, priced by hand
+
+<Box kind="egypt" title="what you pay on auction day">
+A bill pays EGP 100 at the end and nothing before. Its yield is quoted as simple interest per year. For 364 days at <F k="tbill" />:
+
+<Eq x="P = \frac{100}{1 + 0.26517 \times \frac{364}{365}} = 79.09" />
+
+You pay 79.09 and receive 100. The gain is 20.91, which is 26.44% of what you paid. The tax takes 20% of it.
+</Box>
+
+Shorter bills need more care. The 91-day bill paid <F k="tbill91" />, which looks lower. But the quote is simple interest, and a short bill can be renewed four times.
+
+<Eq x="\left(1 + 0.25123 \times \tfrac{91}{365}\right)^{365/91} - 1 = 27.6\%" />
+
+This <T k="effective-rate">effective yearly rate</T> can be compared, and the order turns around: 27.6% for three months, 27.5% for six, 27.1% for nine and 26.5% for a year. The market accepted **less** for lending longer. That is what people do when they expect rates to fall. Chapter 1.11 reads this curve in detail.
+
+<FrequencyLab />
+
+If interest is paid m times a year, <M x="(1 + r/m)^m" /> is what a pound becomes. As m grows without end it approaches <M x="e^{r}" />. That is where the logs of chapter 1.4 come from: a log return is a growth rate that is paid without pause.
+
+<Check id="simple" />
+
+## The flat, with cash or instalments
+
+A flat costs EGP 5.0 million in cash. On instalments it costs EGP 7.0 million: 10% now and the rest in 96 equal monthly payments. Most people compare 5 with 7 and see an extra cost of 40%.
+
+These numbers cannot be compared, because they are pounds of different years. Discount the plan at the rate that your own money can earn. A bill gives 21.2% after tax.
+
+<InstalmentLab />
+
+The plan is worth EGP 3.9 million today, so it is **cheaper** than paying five million in cash. The two are equal at a rate of 10.7%, and that is the interest rate hidden in the plan. It is called the <T k="irr">internal rate of return</T>. When you can earn more than the hidden rate, the seller is lending to you below the market.
+
+<Box kind="decision" title="before you sign">
+The sum favours the plan. Four questions remain that no formula answers.
+
+1. **Will you really invest the cash?** If the difference is spent, the advantage is gone.
+2. **Can you pay for eight years?** The plan is a debt. Losing an income in year three costs more than any present value.
+3. **Will your rate last?** It is 21% today. If bills pay 12% in two years, the later payments must be discounted at less, and the gap narrows.
+4. **What if the seller delivers late?** Part of the cheap loan is payment for the risk that you take on the developer.
+</Box>
+
+## The growth inside a share price
+
+A share is a list of dividends without an end. If they grow at a steady rate, its price is <M x="P = D_1/(k-g)" />, known as the Gordon growth model. Everything in it can be seen on a screen except k and g. So choose the k that you require, and let the price tell you the g that it assumes.
+
+<Derive title="Reading growth from a price">
+<Step x="P = \frac{D_0(1+g)}{k-g}">Use the dividend already paid, <M x="D_0" />, since that is what the published yield uses.</Step>
+<Step x="y = \frac{D_0}{P} = \frac{k-g}{1+g}">Turn it into the dividend yield y.</Step>
+<Step x="\boxed{\,g = \frac{k-y}{1+y}\,}">Solve for g. With a small yield, this is close to <M x="k - y" />: required return minus yield.</Step>
+</Derive>
+
+<ImpliedGrowthLab />
+
+<Box kind="egypt" title="what the EGX30 assumed at the end of November 2026">
+The dividend yield was <F k="dividendYield" />. Suppose an investor requires 27%, only slightly above a one-year bill.
+
+<Eq x="g = \frac{0.27 - 0.0427}{1.0427} = 21.8\% \text{ a year, for ever}" />
+
+With inflation of <F k="inflation" /> for ever, that is real growth of 6.6% a year without end. No economy has done that, so something in the sentence must be wrong. There are three candidates.
+
+- **Rates will fall.** With a required return of 17% and inflation near the target of the [Central Bank of Egypt](https://www.cbe.org.eg/en), implied growth is 12.2%, or 4.9% in real terms. Still high, but thinkable for a while.
+- **Dividends are not the whole story.** Companies that keep most of their profit pay little now and more later.
+- **The price is too high,** or investors require less than 27%.
+
+The formula does not choose for you. It tells you **what you have to believe**, and that is its best use.
+</Box>
+
+## Keep like with like
+
+Payments can be written in future pounds or in today's purchasing power. Rates can be nominal or real. Both pairs give the same value, and mixing them is the most common serious mistake in valuation.
+
+<Eq name="Two consistent ways" x="\frac{\egp{C_{\text{nominal}}}}{(1+\egp{k_{\text{nominal}}})^t} = \frac{\real{C_{\text{real}}}(1+\pi)^t}{(1+\real{k_{\text{real}}})^t(1+\pi)^t} = \frac{\real{C_{\text{real}}}}{(1+\real{k_{\text{real}}})^t}" />
+
+Someone who writes “sales grow 5% because the economy grows 5%” and discounts at 27% has mixed them. The growth is real, the rate is nominal, and at 14% inflation the value comes out absurdly low. The opposite mistake, nominal growth of 20% at a real rate of 11%, gives infinity.
+
+<Extra title="when payments come within the year">
+Dividends arrive in the middle of a year, and rents every month. If the average payment comes half a year earlier than the formula assumes, multiply the value by <M x="(1+k)^{0.5}" />. At 27% this adds 12.7%, which is not a detail.
+
+For payments that flow all the time, use continuous rates. A stream of c pounds a year that grows at g and is discounted at k, both as log rates, is worth <M x="\int_0^\infty c\,e^{-(k-g)t}\,dt = \frac{c}{k-g}" />. It is the same formula, and the integral took one line.
+</Extra>
+
+<Box kind="breaks" title="where discounting misleads">
+- **g near k.** The formula explodes. At k = 27% and g = 21.8%, one point less growth cuts the value by about 17%. Nobody knows growth within one point, so the result is a range at best.
+- **For ever.** A company that grows faster than the economy for ever becomes the economy. Damodaran's advice is to keep endless growth below the growth of the economy in the same currency.
+- **One flat rate.** Today's 27% will not last for ever, and using it for year 20 punishes long-lived assets.
+- **Certain-looking numbers.** Present value treats a promise and a hope the same way unless k differs. Choosing k is the hard part. Chapter 1.10 begins the answer, and Part 2 finishes it.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="find the hidden rate of any plan">
+```python
+def worth(yearly, down, monthly, months):
+    r = (1 + yearly) ** (1 / 12) - 1
+    return down + sum(monthly / (1 + r) ** t for t in range(1, months + 1))
+
+cash = 5_000_000
+down, months = 700_000, 96
+monthly = 6_300_000 / months
+
+low, high = 0.0, 2.0                       # the answer is somewhere between
+for _ in range(50):
+    middle = (low + high) / 2
+    if worth(middle, down, monthly, months) > cash:
+        low = middle                       # worth too much, so the rate is higher
+    else:
+        high = middle
+
+print(f"monthly {monthly:,.0f}  hidden rate {low:.1%}")
+print(f"worth at 21.2%: {worth(0.212, down, monthly, months):,.0f}")
+```
+
+It prints a monthly payment of 65,625, a hidden rate of 10.7% and a value of 3,890,408.
+
+**Now a real one.** Take any “zero interest” phone or furniture offer that also has a cash discount. The discount is the interest. Put the numbers in and read the rate.
+</Box>

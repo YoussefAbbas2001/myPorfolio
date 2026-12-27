@@ -1,0 +1,63 @@
+checks:
+  - id: root
+    q: A share has a volatility of 2% a day. What is it over 25 trading days, if the days are independent?
+    options: ['50%', '10%', '2%', '5%']
+    correct: 2
+    why: 2% × √25 = 10%.
+  - id: skew
+    q: A strategy earned 1.7% in each of the last 24 months, almost without change. What is the most careful reading?
+    options:
+      - It has no risk
+      - Its risk may be of the rare and large kind, which 24 months would not show
+      - It will earn 1.7% next month
+      - Its kurtosis is zero
+    correct: 2
+    why: A bet that loses heavily in 3 months of 100 shows no loss in 24 months almost half of the time.
+quiz:
+  - id: q1
+    q: Why do returns of a period have a variance that grows in proportion to time?
+    options:
+      - Because prices grow over time
+      - Because variances of independent days add up
+      - Because the mean grows with the root of time
+      - Because of fat tails
+    correct: 2
+    why: The covariance terms vanish when days are independent, and what remains is T times the daily variance.
+  - id: q2
+    q: Compared with the bell curve, the EGX30 has…
+    options:
+      - More ordinary days and fewer extreme ones
+      - Fewer extreme days
+      - More very calm days and more extreme ones
+      - The same shape with a higher mean
+    correct: 3
+    why: 306 days went beyond one standard deviation where 412 were expected, and 22 beyond three where 3.5 were expected.
+  - id: q3
+    q: You shuffle the order of the daily returns. What changes?
+    options: ['The mean', 'The kurtosis', 'The clustering of large moves', 'The standard deviation']
+    correct: 3
+    why: Moments do not depend on order. Clustering is all about order.
+  - id: q4
+    q: Which statement about tomorrow is best supported by the evidence?
+    options:
+      - After a day of −4%, tomorrow will rise
+      - After a day of −4%, tomorrow will fall
+      - After a day of −4%, tomorrow will probably move more than usual, in a direction that nobody knows
+      - After a day of −4%, tomorrow will be calm
+    correct: 3
+    why: The size of moves has memory. Their sign has almost none.
+  - id: q5
+    q: Two funds have a mean of 1% and a standard deviation of 4% a month. A has skewness −5 and B has +5. What is true?
+    options:
+      - They have the same risk of ruin
+      - A usually looks better, until a rare large loss
+      - B is always the better fund
+      - Skewness matters only for shares
+    correct: 2
+    why: Negative skew hides its risk in a rare month. Neither fund is always better, but an owner should know which one they hold.
+  - id: q6
+    from: returns-and-compounding
+    q: The volatility of a share is 40% a year and its average yearly return is 25%. About how fast does it compound?
+    options: ['25%', '17%', '33%', '9%']
+    correct: 2
+    why: The drag is about σ²/2 = 8%, so growth is near 17%.

@@ -1,0 +1,56 @@
+---
+/** A hundred researchers, a hundred samples, a hundred intervals. About five miss. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="interval" title="A hundred researchers measure one truth" ratio={2.2}
+  hint="Each upright line is one researcher's interval from their own sample. Red ones miss the truth, and their owners cannot know it."
+  alt="One hundred confidence intervals around a true mean, some of which miss it."
+  data="Simulated returns with a volatility of 25% a year.">
+  <Slider k="years" label="Years in each sample" min={2} max={40} value={5} />
+  <Slider k="level" label="Confidence" min={50} max={99} value={95} unit="%" />
+  <Btn k="again" icon="play">New samples</Btn>
+  <Fragment slot="outs">
+    <Out k="miss" label="Missed the truth" />
+    <Out k="wide" label="Width of an interval" />
+    <Out k="wrong" label="Saw a negative mean" />
+    <Out k="range" label="Averages went from" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+  import { normalCdf } from '@/lib/depth/stats';
+
+  /** How many standard errors hold this share of a bell curve. */
+  function width(level: number): number {
+    let [lo, hi] = [0, 6];
+    for (let i = 0; i < 50; i++) 2 * normalCdf((lo + hi) / 2) - 1 < level ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+    return lo;
+  }
+  figure('interval', (f) => {
+    const rnd = seeded(5 + f.b.again! * 97);
+    const truth = 0.12;
+    const se = 0.25 / Math.sqrt(f.n.years!);
+    const reach = width(f.n.level! / 100) * se;
+    const seen = times(100, () => truth + se * normal(rnd));
+    const top = 0.62;
+    const g = chart(f, { x: [-1, 100], y: [truth - top, truth + top], xTicks: [], yTicks: [-0.4, -0.2, 0, 0.2, 0.4, 0.6], yFmt: (v) => pct(v, 0), yName: 'Average yearly return', left: 54 });
+    const missed = seen.map((m) => Math.abs(m - truth) > reach);
+    seen.forEach((m, i) => {
+      g.line([[i, m - reach], [i, m + reach]], { color: missed[i] ? f.c.bad : f.c.ink3, width: f.small ? 2 : 3.5, alpha: missed[i] ? 1 : 0.5 });
+      g.dots([[i, m]], missed[i] ? f.c.bad : f.c.ink, f.small ? 1.6 : 2.6, 1);
+    });
+    g.line([[-1, truth], [100, truth]], { color: f.c.egp, width: 2.5 });
+    f.text('The truth: 12%', g.X(99), g.Y(truth + top) + 14, { align: 'right', color: f.c.egp, weight: 650, halo: true });
+    f.out('miss', `${missed.filter(Boolean).length} of 100`, 'bad');
+    f.out('wide', `${num(reach * 200)} points`);
+    f.out('wrong', `${seen.filter((m) => m < 0).length} of 100`);
+    f.out('range', `${pct(Math.min(...seen), 0)} to ${pct(Math.max(...seen), 0)}`);
+  });
+</script>

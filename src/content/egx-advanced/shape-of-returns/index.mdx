@@ -1,0 +1,170 @@
+---
+title: The shape of returns
+question: How often does a once-in-a-century day happen?
+summary: Mean, variance, skewness and kurtosis, why real markets have fat tails and stormy weeks, and what that does to every risk number you will ever read.
+module: C
+number: 7
+level: E
+minutes: 55
+goals:
+  - Compute the four moments of a set of returns, and say what each one means for an owner
+  - Explain why spread is measured with squares, and why it grows with the root of time
+  - Compare a real history with the bell curve, and find where the bell curve fails
+  - Recognise volatility clustering, and separate it from predictability
+  - Read a risk number with the right suspicion
+needs: [returns-and-compounding]
+maths: [sums and averages, squares and roots, probability]
+words:
+  - { key: distribution, term: Distribution, ar: التوزيع الاحتمالي, def: 'All the values that a return can take, with the chance of each.' }
+  - { key: variance, term: Variance, ar: التباين, symbol: σ², def: 'The average squared distance from the mean.' }
+  - { key: sd, term: Standard deviation, ar: الانحراف المعياري, symbol: σ, def: 'The square root of the variance, in the same unit as the return. For returns it is called volatility.' }
+  - { key: volatility, term: Volatility, ar: التذبذب, symbol: σ, def: 'The standard deviation of returns, usually quoted for a year.' }
+  - { key: skewness, term: Skewness, ar: الالتواء, def: 'Which side has the longer tail. Negative means that the rare surprises are losses.' }
+  - { key: kurtosis, term: Kurtosis, ar: التفرطح, def: 'How much of the variance comes from rare, extreme values. It is 3 for the bell curve.' }
+  - { key: fat-tails, term: Fat tails, ar: الذيول السميكة, def: 'Extreme values that come far more often than the bell curve allows.' }
+  - { key: normal, term: Normal distribution, ar: التوزيع الطبيعي, def: 'The bell curve. It appears when many small independent effects are added.' }
+  - { key: clustering, term: Volatility clustering, ar: تجمع التقلبات, def: 'Large moves tend to follow large moves, in either direction, and quiet days follow quiet days.' }
+sources:
+  - { ref: tsay, where: Section 1.2, primary: true, why: 'Moments of returns, how to estimate them, and the distributions that are used for them, including the Student-t.' }
+  - { ref: cont2001, primary: true, why: 'The list of statistical facts that appear in nearly all markets: fat tails, clustering, no simple autocorrelation.' }
+  - { ref: bodie, where: Chapter 5, why: 'Mean, standard deviation, skewness and kurtosis for investors, and deviations from normality.' }
+updated: 2026-12-27
+---
+
+## A year of returns in four numbers
+
+A single return is a surprise. A thousand of them have a shape, and the shape can be studied. Statisticians describe a <T k="distribution">distribution</T> with moments: averages of the distance from the mean, raised to a higher and higher power.
+
+| Moment | Formula | Asks | EGX30, daily |
+| --- | --- | --- | ---: |
+| Mean | <M x="\mu = \E[R]" /> | Where is the centre? | +0.12% |
+| Variance | <M x="\sigma^2 = \E[(R-\mu)^2]" /> | How wide is it? | <M x="\sigma = 1.39\%" /> |
+| Skewness | <M x="\E[(R-\mu)^3]/\sigma^3" /> | Is it tilted? | −0.15 |
+| Kurtosis | <M x="\E[(R-\mu)^4]/\sigma^4" /> | How much comes from extremes? | 5.8 |
+
+The numbers come from 1,299 trading days, August 2021 to December 2026. Look at the first two together. On a typical day the noise is twelve times larger than the average gain. That is why looking at a portfolio every day teaches nothing except worry: about 44% of the days were negative in a market that multiplied its value.
+
+## Why square?
+
+We want the average distance from the mean. Adding the raw distances gives zero, since the ups and downs cancel. Absolute values would work. Squares win for three reasons.
+
+They punish large errors more, like an investor does. They are smooth, which makes the best line and the best portfolio solvable with simple algebra, as chapters 1.9 and 1.10 show. And they **add up**, which absolute values do not.
+
+<Derive title="Risk grows with the root of time" assume="daily log returns have the same variance, and one day says nothing about the next.">
+<Step x="R_{1\to T} = R_1 + R_2 + \cdots + R_T">Log returns of a period are the sum of the daily ones, from chapter 1.4.</Step>
+<Step x="\Var(R_1 + R_2) = \Var(R_1) + \Var(R_2) + 2\,\Cov(R_1, R_2)">Expand the square. The last term is what the days share.</Step>
+<Step x="\Cov(R_1, R_2) = 0 \;\Rightarrow\; \Var(R_{1\to T}) = T\sigma^2">Independent days share nothing, so the variances simply add.</Step>
+<Step x="\boxed{\,\sigma_T = \sigma\sqrt{T}\,}">Take the root. Four times the time is twice the risk.</Step>
+</Derive>
+
+With about 245 trading days in a year, a daily <M x="\sigma" /> of 1.39% becomes <M x="1.39\% \times \sqrt{245} = 21.8\%" /> a year. This is the <T k="volatility">volatility</T> that you see quoted.
+
+Meanwhile the mean grows with T itself and not with its root. Over a day, noise is twelve times the signal. Over a year of 245 days it is about <M x="12/\sqrt{245} = 0.8" /> times. Time does not remove risk, since the spread keeps growing, but it lets the average show.
+
+<HorizonLab />
+
+The real dots lie a little above the root line, by 7% at one month and 13% at three. That is what a small positive memory between days does. Slow reactions to news, shares that did not trade, and price limits that spread a move over several days can all create it.
+
+<Check id="root" />
+
+## The bell curve, and where it breaks
+
+Add up many small independent effects and the total follows the <T k="normal">normal distribution</T>, whatever the effects were. A day's return is the sum of thousands of trades, so the bell curve is a reasonable first guess. It needs only two numbers, and it makes a precise promise about extremes.
+
+| Move beyond | Bell curve: one day in | Expected in 1,299 days | Happened |
+| --- | ---: | ---: | ---: |
+| 1σ | 3.2 | 412 | 306 |
+| 2σ | 22 | 59 | 76 |
+| 3σ | 370 | 3.5 | **22** |
+| 4σ | 15,787 | 0.08 | **3** |
+| 5σ | 1.7 million | 0.0007 | **1** |
+
+Read the last row again. By the bell curve, a move of five standard deviations comes once in 7,100 years of trading. It took five years. On 31 January 2024 the EGX30 lost 7.0% in a day.
+
+The first row is just as important, and less famous. There were **fewer** ordinary moves than the bell curve expects. Real days are calmer than normal most of the time, and wilder than normal some of the time. That combination is what <T k="fat-tails">fat tails</T> means.
+
+<TailLab />
+
+The **Student-t** distribution has one more dial, <M x="\nu" />, that sets how slowly the tails fade. Large values give the bell curve, and small ones give fat tails. For these returns the best fit is near <M x="\nu = 4" />, which is close to what [Rama Cont](https://doi.org/10.1080/713665670) describes for many markets.
+
+<Box kind="egypt" title="price limits hide part of the tail">
+No Egyptian share can move more than <F k="dailyLimit" /> in one day, and trading pauses at <F k="haltAt" />. A shock of 35% then shows up as 20% today and 12.5% tomorrow. The worst day in the data looks milder than the worst news really was, and the two days are linked.
+
+For a single share, measure the risk over a week as well as over a day. The week sees through the limit.
+</Box>
+
+## Two investments with the same risk
+
+Standard deviation treats a surprise gain and a surprise loss as the same thing. The owner does not. Here is a family of bets that all have a mean of 1% and a standard deviation of 4% a month.
+
+<SkewLab />
+
+At the left end, 97 months of 100 look wonderful: a smooth line and no visible risk. Then one month takes back more than a year of gains. Selling insurance looks like this, and so do lending to weak borrowers, selling options and defending a fixed exchange rate. Three years of beautiful results are no evidence at all, since even odds of a first bad month take 23 months to arrive.
+
+At the right end, months are mostly small losses, and a rare jackpot pays for all of them. Early-stage companies look like this. The mean and the risk number are the same as before.
+
+<T k="skewness">Skewness</T> tells the two apart. A strategy with a smooth past and negative skew has not shown you its risk. It has shown you that the bad month did not happen yet.
+
+<Check id="skew" />
+
+## Storms come in groups
+
+Shuffle the days of the market and the four moments stay exactly the same. Something is lost all the same.
+
+<ClusterLab />
+
+In the real order, wild days sit together. This is <T k="clustering">volatility clustering</T>, and it is one of the most reliable facts in finance: <Evidence k="supported" />. In our data, the size of one day's move has a correlation of 0.21 with the size of the next day's move, and it is still 0.15 after ten days. The shuffled series gives about zero.
+
+Now the important distinction. The correlation between the **returns** themselves, with their signs, is 0.06. That is too small to trade on after costs. So:
+
+- **How much** the market will move tomorrow can be forecast a little.
+- **Which way** it will move, almost not at all.
+
+Risk is more predictable than return. This one sentence explains why serious investors spend their effort on the size of positions rather than on predicting direction. Part 3 builds the forecast, with models of the GARCH family.
+
+<Box kind="decision" title="reading a risk number">
+A fund reports: “Volatility 9%, worst month −3%, over 30 months.” Before you call it safe, ask three questions.
+
+1. **What does it own?** Small losses for a long time are natural for anything with negative skew.
+2. **Which period?** Thirty calm months tell you about calm months. Did the window contain a float, a war or a rate shock?
+3. **Are the prices real?** A flat or a share that hardly trades has a smooth history because nobody measured it. Its volatility is hidden and not low.
+</Box>
+
+<Extra title="why kurtosis is a fragile number">
+Kurtosis averages **fourth** powers. A day at five standard deviations contributes <M x="5^4 = 625" />, as much as 625 days at one standard deviation. Remove only the five wildest days out of 1,299 and the kurtosis of the EGX30 falls from 5.8 to 4.9.
+
+With <M x="\nu = 4" />, the true kurtosis of a Student-t is infinite. The sample number exists all the same, since every sample is finite. It just never settles and keeps jumping as new extremes arrive. The honest summary is not “the kurtosis is 5.8” but “the tails are fat enough that this number cannot be trusted”.
+
+Over longer periods the shape calms down. For returns of 21 days, the kurtosis of the same data is about 3.6. Adding up days brings the bell curve back, slowly. Cont calls this aggregational Gaussianity.
+</Extra>
+
+<Box kind="breaks" title="what the four numbers can’t tell you">
+- **The next extreme.** The worst day in the data is not the worst possible day. It is only the worst so far.
+- **The order.** Moments ignore time, so they miss the clusters, and clusters are what empties an account with borrowed money.
+- **A changed world.** Returns before and after a float come from different regimes. Averaging them describes neither.
+- **The size of your sample.** Twenty-two days beyond 3σ is a solid count. One day beyond 5σ is a story. Chapter 1.8 measures the difference.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="count the days that should not exist">
+```python
+import numpy as np
+
+rng = np.random.default_rng(7)
+days = 1299
+calm = rng.normal(0, 0.9, days)
+storm = rng.normal(0, 2.6, days)
+returns = np.where(rng.random(days) < 0.12, storm, calm)      # 12% stormy days
+
+z = (returns - returns.mean()) / returns.std(ddof=1)
+print("sd", returns.std(ddof=1).round(2))
+print("skew", (z**3).mean().round(2), "kurtosis", (z**4).mean().round(2))
+for k, expected in [(1, 412), (2, 59), (3, 3.5), (4, 0.08)]:
+    print(f"beyond {k} sd: {(abs(z) > k).sum():4}   bell curve {expected}")
+```
+
+Two bell curves, one calm and one stormy, mixed together: fat tails appear by themselves. This is the simplest explanation of them, and it is the link between the last two sections.
+
+**With real data:** export the daily prices of a share from your trading app, load them with `pandas.read_csv`, and replace `returns`. Count the days beyond three standard deviations. Then look up the dates and find the news.
+</Box>

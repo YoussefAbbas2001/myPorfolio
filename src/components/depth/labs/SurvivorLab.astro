@@ -1,0 +1,58 @@
+---
+/** A list of today's companies leaves out the ones that died, and its history looks better than anyone's experience. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="survivor" title="The companies you cannot see" ratio={2.2}
+  hint="Red lines are companies that left the exchange. Today's list contains only the others."
+  alt="Paths of eighty companies over ten years. Those that fall far enough are delisted."
+  data="Simulated: eighty companies with the same true average growth.">
+  <Slider k="line" label="Delisted after a fall of" min={40} max={95} step={5} value={65} unit="%" />
+  <Slider k="vol" label="Volatility a year" min={15} max={60} value={38} unit="%" />
+  <Btn k="again" icon="play">Another history</Btn>
+  <Fragment slot="outs">
+    <Out k="gone" label="Left the exchange" />
+    <Out k="all" label="All companies, a year" />
+    <Out k="alive" label="Survivors, a year" />
+    <Out k="bias" label="Invented return" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+  import { mean } from '@/lib/depth/stats';
+
+  figure('survivor', (f) => {
+    const vol = f.n.vol! / 100;
+    const floor = 100 * (1 - f.n.line! / 100);
+    const rnd = seeded(3 + f.b.again! * 61);
+    const steps = 40;
+    const firms = times(80, () => {
+      const path = [100];
+      const shocks = times(steps, () => normal(rnd));
+      for (const s of shocks) {
+        if (path.at(-1)! <= floor) break;
+        path.push(path.at(-1)! * Math.exp(0.02 + (vol / 2) * s - (vol * vol) / 8));
+      }
+      return path;
+    });
+    const dead = firms.filter((p) => p.at(-1)! <= floor);
+    const alive = firms.filter((p) => p.at(-1)! > floor);
+    const g = chart(f, { x: [0, steps], y: [8, 3000], yLog: true, yTicks: [10, 30, 100, 300, 1000], xTicks: [0, 8, 16, 24, 32, 40], xFmt: (v) => String(v / 4), xName: 'Years', yFmt: (v) => num(v), yName: 'Price, 100 at the start' });
+    for (const p of alive) g.line(p.map((v, i) => [i, v]), { color: f.c.egp, width: 1.4, alpha: 0.5 });
+    for (const p of dead) g.line(p.map((v, i) => [i, v]), { color: f.c.bad, width: 1.6, alpha: 0.75 });
+    for (const p of dead) g.dots([[p.length - 1, p.at(-1)!]], f.c.bad, 3.5, 1);
+    // The yearly growth of EGP 1 spread equally at the start. Money in a delisted share stays at its last price.
+    const yearly = (set: number[][]) => (set.length ? (mean(set.map((p) => p.at(-1)! / 100)) ** (1 / 10) - 1) : NaN);
+    const [a, b] = [yearly(firms), yearly(alive)];
+    f.out('gone', `${dead.length} of 80`, 'bad');
+    f.out('all', signed(a));
+    f.out('alive', Number.isNaN(b) ? 'None left' : signed(b), 'egp');
+    f.out('bias', Number.isNaN(b) ? 'None' : `${num((b - a) * 100, 1)} points a year`, 'mark');
+  });
+</script>

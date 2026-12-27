@@ -1,0 +1,70 @@
+---
+/** A family with another basket has another inflation. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+const goods = [['food', 'Food', 32], ['home', 'Home and energy', 20], ['move', 'Transport', 12], ['care', 'School and health', 14], ['rest', 'Everything else', 22]] as const;
+---
+
+<Lab id="basket" title="Your own inflation" ratio={2.5}
+  hint="Set how you spend your money. The five price rises stay the same and only your basket changes."
+  alt="Two bars of inflation, one for an average basket and one for the reader's basket, each cut by the part that every group adds."
+  data="Illustrative price rises and an illustrative average basket. CAPMAS publishes the real ones every month.">
+  {goods.map(([k, label, value]) => <Slider k={k} label={label} min={0} max={60} value={k === 'home' ? 34 : k === 'care' ? 24 : k === 'food' ? 20 : k === 'rest' ? 12 : 10} />)}
+  <Fragment slot="outs">
+    <Out k="mine" label="Your inflation" />
+    <Out k="all" label="The average basket" />
+    <Out k="real" label="Your real return on 21.2%" />
+    <Out k="gap" label="Over ten years, prices differ by" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct, signed } from '@/lib/depth/chart';
+  import { realReturn } from '@/lib/depth/money';
+
+  const groups = [['food', 'Food', 0.07, 32], ['home', 'Home', 0.26, 20], ['move', 'Transport', 0.19, 12], ['care', 'School, health', 0.21, 14], ['rest', 'Other', 0.08, 22]] as const;
+  figure('basket', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const mine = groups.map(([k]) => f.n[k]!);
+    const total = mine.reduce((a, b) => a + b, 0) || 1;
+    const rows = [['You', mine.map((v) => v / total)], ['Average', groups.map((g) => g[3] / 100)]] as const;
+    const colours = [c.real, c.egp, c.usd, c.mark, c.ink3];
+    const rate = (weights: readonly number[]) => weights.reduce((s, v, i) => s + v * groups[i]![2], 0);
+    const left = small ? 14 : 92;
+    const scale = (w - left - 74) / 0.24;
+    rows.forEach(([name, weights], r) => {
+      const [y, high] = [h * (r ? 0.6 : 0.24), h * 0.2];
+      text(name, small ? left : left - 14, small ? y - 8 : y + high / 2 + 5, { size: 16, weight: 650, color: c.ink, align: small ? 'left' : 'right' });
+      let x = left;
+      weights.forEach((v, i) => {
+        const wide = v * groups[i]![2] * scale;
+        ctx.fillStyle = colours[i]!;
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(x, y, Math.max(0, wide - 1.5), high);
+        ctx.globalAlpha = 1;
+        if (wide > 34) text(num(v * groups[i]![2] * 100, 1), x + wide / 2, y + high / 2 + 5, { align: 'center', weight: 700, color: c.surface });
+        x += wide;
+      });
+      text(pct(rate(weights)), x + 10, y + high / 2 + 7, { size: 19, weight: 700, color: c.ink });
+    });
+    // The groups and what each price rise is.
+    let x = small ? 14 : left;
+    let row = h * 0.09;
+    groups.forEach(([, name, rise], i) => {
+      const label = `${name} ${signed(rise, 0)}`;
+      const wide = label.length * 7.3 + 30;
+      if (x + wide > w) [x, row] = [small ? 14 : left, row + 20];
+      ctx.fillStyle = colours[i]!;
+      ctx.fillRect(x, row - 9, 11, 11);
+      text(label, x + 17, row + 1, { size: 13 });
+      x += wide;
+    });
+    const [a, b] = [rate(rows[0][1]), rate(rows[1][1])];
+    f.out('mine', pct(a), a > b + 0.001 ? 'bad' : 'good');
+    f.out('all', pct(b));
+    f.out('real', signed(realReturn(0.212, a)), 'real');
+    f.out('gap', signed(((1 + a) / (1 + b)) ** 10 - 1, 0));
+  });
+</script>

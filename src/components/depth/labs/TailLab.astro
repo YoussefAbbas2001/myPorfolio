@@ -1,0 +1,51 @@
+---
+/** Real daily returns of the EGX30 against a bell curve and a fat-tailed curve with the same spread. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tail" title="Fit the tail" ratio={2.2}
+  hint="The bell curve looks fine until you switch to the tails. Then lower ν until the solid curve meets the red bars."
+  alt="Histogram of 1,299 daily EGX30 returns in standard deviations, with a normal and a Student-t curve."
+  data="Daily returns of the EGX30, 5 August 2021 to 9 December 2026.">
+  <Seg k="view" label="Look at" options={[['middle', 'The middle'], ['tails', 'The tails']]} value="tails" />
+  <Slider k="df" label="Tail parameter ν (small is fat)" min={2.2} max={40} log digits={1} value={20} />
+  <Slider k="z" label="Count days beyond" min={2} max={5} step={0.5} digits={1} value={3} unit=" σ" />
+  <Fragment slot="outs">
+    <Out k="real" label="Days that happened" />
+    <Out k="normal" label="Bell curve expects" />
+    <Out k="t" label="Fat-tailed curve expects" />
+    <Out k="years" label="Bell curve: one every" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { histogram, mean, normalPdf, pValue, sd, studentPdf, tailChance } from '@/lib/depth/stats';
+
+  const r = market.daily.returns;
+  const [m, s] = [mean(r), sd(r)];
+  const z = r.map((v) => (v - m) / s);
+  const bins = histogram(z, -5.5, 5.5, 44);
+  figure('tail', (f) => {
+    const tails = f.s.view === 'tails';
+    const df = f.n.df!;
+    const cut = f.n.z!;
+    const curve = (pdf: (v: number) => number) => Array.from({ length: 221 }, (_, i) => -5.5 + i / 20).map((v) => [v, Math.max(pdf(v) * r.length * bins.width, 1e-4)] as const);
+    const top = legend(f, [['Real days', f.c.ink3, 'block'], ['Bell curve', f.c.usd, 'dash'], ['Fat-tailed curve', f.c.mark]], 50);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [-5.5, 5.5], y: tails ? [0.15, 400] : [0, 205], yLog: tails, yTicks: tails ? [1, 10, 100] : undefined, xTicks: f.small ? [-4, -2, 0, 2, 4] : [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], xFmt: (v) => (v ? `${num(v)}σ` : '0'), yFmt: (v) => num(v), xName: 'Daily return in standard deviations' });
+    g.bars(bins.counts, bins.from, bins.width, (i) => (Math.abs(bins.from + (i + 0.5) * bins.width) > cut ? f.c.bad : f.c.ink3), 0.75, 2);
+    g.line(curve(normalPdf), { color: f.c.usd, width: 2.5, dash: [7, 5] });
+    g.line(curve((v) => studentPdf(v, df)), { color: f.c.mark, width: 3 });
+    const p = pValue(cut);
+    f.out('real', num(z.filter((v) => Math.abs(v) > cut).length), 'bad');
+    f.out('normal', num(p * r.length, p * r.length < 0.1 ? 3 : 1), 'usd');
+    f.out('t', num(tailChance((v) => studentPdf(v, df), cut) * r.length, 1), 'mark');
+    const years = 1 / p / 245;
+    f.out('years', years < 1 ? `${num(1 / p)} days` : `${num(years, years < 10 ? 1 : 0)} years`);
+  });
+</script>
