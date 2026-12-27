@@ -1,0 +1,59 @@
+checks:
+  - id: floor
+    q: You hold thirty shares, each with a volatility of 40% and a correlation of 0.25 with each other. How low can diversification bring your risk?
+    options: ['To zero, with enough shares', 'To about 20%', 'To 10%', 'To 40% × 0.25 ÷ 30']
+    correct: 2
+    why: The floor is 40% × √0.25 = 20%. More shares approach it and never pass it.
+  - id: capm
+    q: In the CAPM, which share should offer the higher expected return?
+    options:
+      - 'Volatility 55%, beta 0.4'
+      - 'Volatility 28%, beta 1.1'
+      - Both the same, since one is wilder and the other follows the market
+      - The one with the higher past return
+    correct: 2
+    why: Only beta counts. The first share is wilder, but most of that can be spread away by holding others.
+quiz:
+  - id: q1
+    q: Two shares have a volatility of 30% each and a correlation of zero. What is the risk of a mix of half and half?
+    options: ['30%', '21.2%', '15%', '0%']
+    correct: 2
+    why: √(0.25 × 0.09 + 0.25 × 0.09) = 21.2%. The expected return is still the average of the two.
+  - id: q2
+    q: Why should own risk not be rewarded?
+    options:
+      - Because it is always small
+      - Because investors can remove it at no cost, so competition removes the reward
+      - Because it cannot be measured
+      - Because the law forbids it
+    correct: 2
+    why: If it paid, everybody would buy many such shares and spread the risk away, until prices had risen enough.
+  - id: q3
+    q: 'The safe rate is 20%, the equity premium is 14% and the beta is 0.8. What is the required return?'
+    options: ['34.0%', '31.2%', '27.2%', '16.0%']
+    correct: 2
+    why: 20% + 0.8 × 14% = 31.2%.
+  - id: q4
+    q: Investors suddenly ask for a higher premium. What happens to a share whose profits did not change?
+    options:
+      - Its price rises, since it now returns more
+      - Its price falls now, and its expected return is higher from there
+      - Nothing, since profits are unchanged
+      - Its price falls, and so does its expected return
+    correct: 2
+    why: The same payments discounted at a higher rate are worth less today. Whoever buys at the lower price expects more.
+  - id: q5
+    q: Someone adds the full Egyptian bill yield, a mature premium and a country premium. What is the likely mistake?
+    options:
+      - The mature premium does not belong in Egypt
+      - The risk of Egypt’s default is counted twice
+      - The bill yield should be doubled
+      - Beta was left out, so the result is too low
+    correct: 2
+    why: The bill yield already contains a payment for default. Take it out before adding a country premium.
+  - id: q6
+    from: covariance-and-beta
+    q: A share has a volatility of 36% and a correlation of 0.5 with a market of 20% volatility. How much of its variance can be spread away?
+    options: ['25%', '50%', '75%', '100%']
+    correct: 3
+    why: R² = 0.5² = 25% comes from the market. The other 75% is its own.

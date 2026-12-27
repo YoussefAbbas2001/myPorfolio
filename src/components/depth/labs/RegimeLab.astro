@@ -1,0 +1,47 @@
+---
+/** When the premium rises, the price falls first and the expected return is higher from then on. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="regime" title="The day fear becomes dearer" ratio={2.3}
+  hint="At year three investors start to ask for more. No profit changed. Read what the old owner lost and what the new buyer can expect."
+  alt="Wealth in a share over ten years. At year three the required return changes and the price jumps, and then grows at the new rate."
+  data="A share whose dividend grows at a steady rate. Dividends are reinvested.">
+  <Slider k="k0" label="Required return before" min={18} max={40} step={0.5} digits={1} value={26} unit="%" />
+  <Slider k="k1" label="Required return after" min={18} max={40} step={0.5} digits={1} value={29} unit="%" />
+  <Slider k="g" label="Growth of profits" min={5} max={16} step={0.5} digits={1} value={15} unit="%" />
+  <Fragment slot="outs">
+    <Out k="jump" label="Price on that day" />
+    <Out k="new" label="Expected from then on" />
+    <Out k="old" label="The old owner, over ten years" />
+    <Out k="back" label="Years to catch up" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, logTicks, num, pct, signed } from '@/lib/depth/chart';
+  import { shareChange } from '@/lib/depth/bonds';
+
+  figure('regime', (f) => {
+    const [k0, k1, g] = [f.n.k0! / 100, f.n.k1! / 100, f.n.g! / 100];
+    const jump = shareChange(k0, g, k1 - k0);
+    const before = (t: number) => 100 * (1 + k0) ** t;
+    const after = (t: number) => before(3) * (1 + jump) * (1 + k1) ** (t - 3);
+    const [low, high] = [70, Math.max(before(10), after(10)) * 1.15];
+    const a = chart(f, { x: [0, 10], y: [low, high], yLog: true, yTicks: logTicks(100, high), xTicks: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], xName: 'Years', yFmt: (v) => num(v), yName: 'Wealth, log scale' });
+    a.line([[0, 100], [10, before(10)]], { color: f.c.ink3, dash: [6, 5], width: 2 });
+    a.line([[0, 100], [3, before(3)]], { color: f.c.egp, width: 3.2 });
+    a.line([[3, before(3)], [3, after(3)]], { color: k1 > k0 ? f.c.bad : f.c.good, width: 3.2 });
+    a.line([[3, after(3)], [10, after(10)]], { color: f.c.mark, width: 3.2 });
+    a.mark(3, 'Opinion changes');
+    a.pin(3, after(3), k1 > k0 ? f.c.bad : f.c.good, signed(jump, 0), { dy: k1 > k0 ? 22 : -12 });
+    const back = k1 > k0 ? Math.log(1 / (1 + jump)) / Math.log((1 + k1) / (1 + k0)) : 0;
+    f.out('jump', signed(jump), jump < 0 ? 'bad' : 'good');
+    f.out('new', `${pct(k1)} a year`, 'mark');
+    f.out('old', `${pct((after(10) / 100) ** 0.1 - 1)} a year`);
+    f.out('back', back ? num(back, 1) : 'None');
+  });
+</script>

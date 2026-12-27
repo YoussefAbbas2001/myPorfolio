@@ -1,0 +1,236 @@
+---
+title: Diversification and the price of risk
+question: If I can remove a risk for free, should anyone pay me to hold it?
+summary: Why owning many shares removes one kind of risk and not the other, what the safe rate really stands for, and how the reward for risk is built, doubted and changed.
+module: C
+number: 10
+level: E
+minutes: 75
+goals:
+  - Compute the risk of any portfolio, and derive the limit of diversification
+  - Explain the frontier, and why the textbook best portfolio fails in practice
+  - Derive the CAPM from one argument, and name its weak points
+  - Build a required return in pounds from a safe rate, an equity premium and a country premium
+  - Explain why a higher expected return is not a promise, and why premiums change
+needs: [covariance-and-beta]
+maths: [vectors and matrices, derivatives]
+words:
+  - { key: diversification, term: Diversification, ar: التنويع, def: 'Spreading money over assets that do not move together, so that their own surprises cancel.' }
+  - { key: systematic, term: Systematic risk, ar: المخاطر المنتظمة, def: 'The part of risk that all shares have in common. It cannot be spread away.' }
+  - { key: idiosyncratic, term: Own risk, ar: المخاطر غير المنتظمة, def: 'The part of risk that belongs to one company, also called idiosyncratic or unsystematic.' }
+  - { key: risk-free, term: Risk-free rate, ar: العائد الخالي من المخاطر, symbol: r_f, def: 'The return that is certain for a given currency and a given wait. It pays for waiting and for expected inflation, and for nothing else.' }
+  - { key: risk-premium, term: Risk premium, ar: علاوة المخاطر, def: 'The expected return above the safe rate. A payment for bearing risk, not a gift and not a promise.' }
+  - { key: erp, term: Equity risk premium, ar: علاوة مخاطر الأسهم, symbol: ERP, def: 'The risk premium of the whole share market.' }
+  - { key: country-risk, term: Country risk premium, ar: علاوة مخاطر الدولة, symbol: CRP, def: 'The extra premium asked for owning shares of a riskier country.' }
+  - { key: frontier, term: Efficient frontier, ar: الحد الكفء, def: 'The portfolios with the least risk for each expected return.' }
+  - { key: tangency, term: Tangency portfolio, ar: محفظة التماس, def: 'The mix of risky assets with the most premium per unit of risk.' }
+  - { key: sharpe, term: Sharpe ratio, ar: نسبة شارب, def: 'Premium divided by volatility. The reward per unit of risk.' }
+  - { key: capm, term: Capital asset pricing model, ar: نموذج تسعير الأصول الرأسمالية, symbol: CAPM, def: 'The claim that expected premium is proportional to beta.' }
+sources:
+  - { ref: bodie, where: 'Chapters 6, 7, 9 and 10', primary: true, why: 'Capital allocation, efficient diversification, the CAPM, and models with several factors.' }
+  - { ref: brealey, where: Chapters 7 and 8, primary: true, why: 'Risk and return for a company that must set a required return on its projects.' }
+  - { ref: markowitz1952, primary: true, why: 'The original argument that a portfolio must be judged as a whole.' }
+  - { ref: sharpe1964, primary: true, why: 'The first published derivation of the CAPM.' }
+  - { ref: crpData, primary: true, why: 'Country premiums with the method written out, updated every January.' }
+  - { ref: fama1993, why: 'Size and value next to the market, as common sources of movement in returns.' }
+  - { ref: demiguel2009, why: 'Fourteen optimised strategies against equal weights, on real data.' }
+  - { ref: malkiel, where: Chapters 8 and 9, why: 'Portfolio theory and beta in plain language, with their disappointments.' }
+updated: 2026-12-27
+---
+
+## The only free lunch
+
+Hold one share and you own everything that can happen to it: a fire, a fraud, a lost contract. Hold two and it is unlikely that both have a fire in the same month. The bad surprise of one is often covered by an average month of the other.
+
+Let us measure this. Put a part w₁ of your money in the first share and w₂ in the second.
+
+<Derive title="The risk of a portfolio">
+<Step x="R_p = w_1R_1 + w_2R_2">The return of the mix is the weighted average of the returns.</Step>
+<Step x="\sigma_p^2 = \E\big[(w_1 d_1 + w_2 d_2)^2\big]">Here d is the distance of a return from its mean. Variance is the average of its square.</Step>
+<Step x="\sigma_p^2 = w_1^2\sigma_1^2 + w_2^2\sigma_2^2 + 2w_1w_2\Cov(R_1,R_2)">Expand. Two own terms appear, and one shared term.</Step>
+<Step x="\boxed{\,\sigma_p^2 = \sum_i\sum_j w_i w_j\,\sigma_{ij} = \mathbf{w}^{\mathsf T}\Sigma\,\mathbf{w}\,}">With many shares, collect all covariances in a table Σ. Every pair appears twice, and the diagonal holds the variances.</Step>
+</Derive>
+
+The risk of the mix is **not** the average of the risks. As long as the correlation is below one, it is less. The expected return, on the other hand, is exactly the average. You give up risk and no expected return. Economists call it the only free lunch in finance.
+
+How far does this go? Take n shares in equal parts.
+
+<Derive title="The limit of diversification" assume="equal weights 1/n.">
+<Step x="\sigma_p^2 = \frac{1}{n^2}\sum_i\sigma_i^2 + \frac{1}{n^2}\sum_i\sum_{j\ne i}\sigma_{ij}">Split the table into its diagonal, with n entries, and the rest, with n(n − 1).</Step>
+<Step x="= \frac{1}{n}\,\overline{\text{Var}} + \frac{n-1}{n}\,\overline{\text{Cov}}">Write both sums with their averages.</Step>
+<Step x="\boxed{\,\sigma_p^2 \;\longrightarrow\; \overline{\text{Cov}}\,} \quad (n\to\infty)">The first term melts away. The average covariance remains, no matter how many shares you add.</Step>
+</Derive>
+
+This small result divides all risk into two kinds. The <T k="idiosyncratic">own risk</T> of each company disappears in a crowd. The <T k="systematic">systematic risk</T>, which all of them share, does not.
+
+<DiversifyLab />
+
+With a volatility of 45% each and a correlation of 0.35, one share has a risk of 45%, five have 31.2%, ten 29.0%, twenty 27.8% and fifty 27.1%. The floor is 26.6%. Ten shares do most of the work, **if** they are really different. Ten property companies are one share with ten names.
+
+<Check id="floor" />
+
+## Should anyone pay you for it?
+
+Now the question at the top. Suppose a company carries a large risk of its own, and the market offered an extra return for it. Everybody could buy a hundred such companies, spread the risk away, and keep the extra. The buying would push the prices up until the extra was gone.
+
+So a risk that can be removed for nothing should earn nothing. **You are paid only for the risk that nobody can remove.** The owner of a single share carries all of the risk and is paid for a part of it.
+
+To say how much is paid, we need a point to measure from.
+
+## What the risk-free rate stands for
+
+The <T k="risk-free">risk-free rate</T> is the return on a promise that is certain to be kept. It pays for two things: for waiting, and for the inflation that people expect. It does not pay for courage.
+
+“Certain” always needs three additions.
+
+- **In which currency?** A bill in pounds is certain in pounds. For someone who counts in dollars it is a risky asset.
+- **For how long?** A one-year bill is safe for one year. For five years it is not, since nobody knows the rate at which you can renew it.
+- **From whom?** A government can print its own money, so it can always pay in pounds. It can still delay, restructure, or pay in pounds that buy less. That is why the yield of <F k="tbill" /> on an Egyptian bill includes something for default and is not a pure safe rate.
+
+Everybody has this alternative, and that is why it is the floor under every other return. If a bill pays 26.5%, a share that is expected to pay 24% has no reason to be bought.
+
+## The frontier, and one line that beats it
+
+Draw every possible mix of risky assets with its risk and its expected return. The upper left edge of the cloud is the <T k="frontier">efficient frontier</T>: the least risk for each return.
+
+Now add the safe asset. It has no variance and no covariance, so mixing it with any portfolio gives a straight line. If you put a part w in the risky mix and the rest in bills:
+
+<Eq x="\E[R] = r_f + w\,(\E[R_p]-r_f) \qquad \sigma = w\,\sigma_p" />
+
+The steepest such line touches the frontier at one point, the <T k="tangency">tangency portfolio</T>. Its slope is the <T k="sharpe">Sharpe ratio</T>, <M x="(\E[R_p]-r_f)/\sigma_p" />. Every investor should want this same mix of shares, and the careful one simply holds more bills beside it. Choosing **which shares** and choosing **how much risk** are two separate decisions.
+
+<FrontierLab />
+
+Leave the years at five and press the button. The best mix jumps from one history to the next, although the truth never moved. Averages from five years are so uncertain, as chapter 1.8 showed, that the optimiser mostly finds the share with the best luck. If the true average of the bank is 29% in place of 31%, its ideal weight falls from 38% to 23%.
+
+DeMiguel, Garlappi and Uppal tested fourteen optimised strategies on seven data sets. None beat plain equal weights consistently. By their estimate, 25 assets would need about 3,000 months of data before optimising pays. The frontier is a <Evidence k="derived" /> truth about known numbers. With estimated numbers, treat it as a map and not as an address.
+
+What survives in practice is modest and useful: spread widely, avoid holding ten versions of one bet, use covariances, which are measurable, and distrust averages, which are not.
+
+## The CAPM in one argument
+
+What does this mean for the return that one share must offer? The <T k="capm">CAPM</T> follows from a single idea: at the best portfolio, no small change can improve it.
+
+<Derive title="Why expected premium is proportional to beta" assume="everybody sees the same numbers, can lend and borrow at the safe rate, and cares only about mean and variance.">
+<Step x="\frac{\partial\sigma_p^2}{\partial w_i} = 2\sum_j w_j\sigma_{ij} = 2\Cov(R_i,R_p)">What does a little more of share i add to the risk? Not its variance, but its covariance with everything you hold.</Step>
+<Step x="\frac{\E[R_i]-r_f}{\Cov(R_i,R_p)} = \lambda \quad\text{for every } i">Premium per unit of added risk must be the same for all shares. If one gave more, you would shift money to it, and the portfolio was not the best.</Step>
+<Step x="\lambda = \frac{\E[R_p]-r_f}{\sigma_p^2}">The rule must hold for the portfolio as a whole too, and its covariance with itself is its variance.</Step>
+<Step x="R_p = R_m">If everybody holds the same best mix, that mix must be the whole market.</Step>
+<Step x="\boxed{\,\E[R_i] = r_f + \beta_i\,(\E[R_m]-r_f)\,}">Combine the lines and recognise <M x="\Cov(R_i,R_m)/\sigma_m^2" />.</Step>
+</Derive>
+
+It is a beautiful result. Own risk does not appear at all. A wild gold miner with a beta of 0.25 deserves a **smaller** premium than a calm bank with a beta of 1.1, because it adds less to a diversified portfolio.
+
+Is it true? As a way of thinking, it is the standard. As a description of data, it is <Evidence k="weak" /> to moderate. In many markets, shares with a low beta earned more than the model says and shares with a high beta less. Fama and French showed in 1993 that small companies and cheap companies move together in ways that the market alone does not explain. Such **factors** are the subject of Part 3. For now, keep the lesson and doubt the precision.
+
+<Check id="capm" />
+
+## Building a required return in Egypt
+
+The <T k="erp">equity risk premium</T> is what the whole market of shares is expected to earn above the safe rate. Nobody can observe it. There are three ways to estimate it, and they disagree.
+
+- **From history.** The past premium, with the large error of chapter 1.8. With Egyptian data alone, it is useless.
+- **From prices.** The growth that a price assumes, as in chapter 1.6, turned around to give the return that it promises.
+- **From surveys.** Asking investors and managers, who often repeat last year's return.
+
+For a country like Egypt, a common method starts from a mature market and adds a <T k="country-risk">country risk premium</T>, taken from the price of the country's default risk and scaled up, since shares are riskier than bonds.
+
+<Eq name="A required return in pounds" x="k = r_f^{\egp{£}} + \beta\,(\text{ERP}_{\text{mature}} + \text{CRP})" evidence="useful" />
+
+<PremiumLab />
+
+<Box kind="egypt" title="what does an average Egyptian share have to earn?">
+[Aswath Damodaran](https://pages.stern.nyu.edu/~adamodar/) of [New York University](https://www.nyu.edu/) publishes these premiums each January. For 2026 he gave <F k="matureErp" /> for a mature market and <F k="crp" /> more for Egypt, <F k="erp" /> in total.
+
+The bill pays 26.5%. If about 6 points of it are for the risk of default, which is an assumption, the safe rate in pounds is 20.5%. For a share with a beta of one:
+
+<Eq x="k = 20.5\% + 1 \times 13.94\% = 34.4\%" />
+
+Forgetting to take out the 6 points would count the risk of Egypt twice. And 34.4% is not a forecast. It is the return below which a careful, diversified investor would rather not bother.
+</Box>
+
+Whether country risk deserves a payment at all is an open debate. A large foreign fund holds Egypt as one of fifty countries, so part of the Egyptian risk is spread away for it, and it may accept less. An Egyptian family with its job, its flat and its shares in one country carries all of it.
+
+## Higher expected, not guaranteed
+
+If shares were certain to beat bills in the end, they would not be risky, and there would be no premium. The premium exists **because** the bad outcome can happen to you.
+
+<HoldLab />
+
+With a true compound premium of 6% a year and a volatility of 22%, shares still end behind bills in 40% of single years, in 28% of five-year periods and in 20% of ten-year periods. After thirty years it is 7%, and that is a whole working life.
+
+So three sentences that sound alike are different.
+
+- “Shares have a higher **expected** return.” Widely accepted, with good reasons.
+- “Shares **had** a higher return.” Depends on the country and the years.
+- “Shares **will** have a higher return.” Nobody can say this.
+
+## The premium moves
+
+Premiums are prices, and prices change. When people feel safe, they accept little for risk. After a shock they ask for a lot. The surprising part is what this does to those who already own shares.
+
+<RegimeLab />
+
+The required return rises from 26% to 29% and no profit changes. With growth of 15%, the price falls by 21% on the day: from <M x="1/(0.26-0.15)" /> to <M x="1/(0.29-0.15)" />. From then on the share is **expected** to earn 29%. The old owner needs ten years to catch up. The new buyer gets the better deal, and buys it with a stomach ache.
+
+| Regime | Safe rate | Premium that people ask | Share prices |
+| --- | --- | --- | --- |
+| Calm growth, falling inflation | Falling | Low | High compared with profits |
+| Inflation shock | Rising | Rising | Fall twice, through both |
+| Currency crisis | High and uncertain | Very high, above all from foreigners | Low in dollars. In pounds it depends on who earns dollars |
+| Recovery after a reform | Falling slowly | Falling fast | Rise before profits do |
+
+This explains a pattern that confuses many people: expected returns are highest when the news is worst, and lowest when everybody is content. It is <Evidence k="supported" /> as a broad tendency, and useless as a clock.
+
+<Box kind="decision" title="how many shares, and which?">
+1. **Between ten and twenty**, from different businesses. Below ten you carry risk that nobody pays for. Above thirty you gain less than a point and lose the overview.
+2. **Count the bets and not the names.** Four banks and three property companies are two bets on interest rates.
+3. **Include what you already are.** If you work for a bank, own fewer banks.
+4. **Choose the risk with bills.** To halve your risk, put half in bills. Do not search for “safe shares”, whose low beta may be only a sleeping price.
+5. **Look outside Egypt** if the law and your means allow it. The floor in the first figure is set by correlation, and shares in one country share one government, one currency and one central bank.
+</Box>
+
+<Extra title="the arithmetic of the best mix">
+The tangency weights have a closed form: <M x="\mathbf{w} \propto \Sigma^{-1}(\boldsymbol\mu - r_f\mathbf{1})" />, scaled so that they add up to one. The mix with the least risk needs no averages at all: <M x="\mathbf{w} \propto \Sigma^{-1}\mathbf{1}" />.
+
+That is an advantage. Covariances can be estimated and averages hardly, so the least-risk mix is far more stable from one sample to the next. It is one reason why portfolios of low risk are popular with professionals.
+
+The inverse Σ⁻¹ divides by differences between shares. When two shares are nearly the same, it divides by almost zero, and the weights explode in opposite directions. If an optimiser tells you to hold +240% of one bank and −180% of another, it has found a rounding error and not an opportunity.
+</Extra>
+
+<Box kind="breaks" title="where this chapter breaks">
+- **Correlations are not constant.** They rise in crises, so diversification is weakest when it is needed most.
+- **Variance is not all of risk.** Two mixes with equal volatility can have very different tails, as chapter 1.7 showed.
+- **The market portfolio does not exist.** In theory it holds everything: flats, gold, businesses that are not listed. The EGX30 is a small corner of it.
+- **Not everybody can borrow at the safe rate,** or sell short. Without this, the CAPM line bends.
+- **The premium is an opinion.** Move it by two points and the values of chapter 1.6 move by 10% or more.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="the least-risk mix, and its price">
+```python
+import numpy as np
+
+names = ["bank", "property", "fertiliser", "telecom"]
+vol = np.array([0.32, 0.44, 0.36, 0.27])
+mean = np.array([0.31, 0.35, 0.29, 0.28])
+corr = np.full((4, 4), 0.35)
+np.fill_diagonal(corr, 1)
+cov = corr * np.outer(vol, vol)
+rf = 0.21
+
+def mix(target):
+    w = np.linalg.solve(cov, target)
+    return w / w.sum()
+
+for label, w in [("equal", np.full(4, 0.25)), ("least risk", mix(np.ones(4))), ("best", mix(mean - rf))]:
+    risk = (w @ cov @ w) ** 0.5
+    print(f"{label:11}", dict(zip(names, w.round(2).tolist())),
+          f"risk {risk:.1%}  premium per risk {(w @ mean - rf) / risk:.2f}")
+```
+
+Equal weights reach a risk of 25.0% and a premium of 0.39 for each unit of risk. The “best” mix reaches 0.40, for all its mathematics.
+
+**With real data:** replace `cov` with `returns.cov() * 52` from weekly returns of four shares that you know. Is the least-risk mix the one you expected?
+</Box>

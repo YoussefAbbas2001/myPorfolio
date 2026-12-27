@@ -1,0 +1,59 @@
+checks:
+  - id: lowbeta
+    q: A gold miner has a volatility of 50%, the market has 20%, and their correlation is 0.1. What is its beta?
+    options: ['2.5', '0.25', '0.1', '5.0']
+    correct: 2
+    why: 0.1 × 50 ÷ 20 = 0.25. A very wild share can have a low beta. Low beta does not mean low risk.
+  - id: error
+    q: A beta of 0.9 has a standard error of 0.35. What can you say?
+    options:
+      - The share is safer than the market
+      - The true beta is plausibly anywhere from about 0.2 to 1.6
+      - The beta is 0.9 with a chance of 95%
+      - The market explains 90% of the share
+    correct: 2
+    why: 0.9 ± 1.96 × 0.35 gives 0.21 to 1.59. That does not even decide whether the share is calmer or wilder than the market.
+quiz:
+  - id: q1
+    q: The covariance of a share with the market is 6 and the variance of the market is 4. What is the beta?
+    options: ['0.67', '1.5', '24', '10']
+    correct: 2
+    why: 6 ÷ 4 = 1.5.
+  - id: q2
+    q: Why does the least-squares line always pass through the two means?
+    options:
+      - Because the errors of the best line add up to zero
+      - Because the means are the largest points
+      - Because the market has a mean of zero
+      - It does so only for normal data
+    correct: 1
+    why: Setting the slope for α to zero gives a sum of errors of zero, which is the same as α = ȳ − βx̄.
+  - id: q3
+    q: A share has a beta of 1.2 and the market’s volatility is 20%. The share’s own risk is 32%. What is its total volatility?
+    options: ['56%', '40%', '24%', '32%']
+    correct: 2
+    why: √(24² + 32²) = 40%. Risks add up as squares when the parts are independent.
+  - id: q4
+    q: A small company trades on one day in four. Its daily beta is 0.3. What is the best guess for its true beta?
+    options: ['0.3', '0.075', 'About 1.2', 'Zero']
+    correct: 3
+    why: The daily beta shows roughly the part of days with a trade, so the truth is near 0.3 ÷ 0.25 = 1.2. Check it with weekly returns.
+  - id: q5
+    q: Two shares have a beta of 1.2. One has an R² of 0.60 and the other of 0.20. What follows?
+    options:
+      - The second share has much more risk of its own
+      - The first share has more total risk
+      - The second share follows the market more closely
+      - Their total risk is equal
+    correct: 1
+    why: With the same beta and market, the market part is equal. A smaller R² means that this part is a smaller piece of a larger total.
+  - id: q6
+    from: what-data-can-tell
+    q: You compute the betas of 200 shares, and two of them have a t-statistic of alpha above 2.5. What should you think first?
+    options:
+      - These two managers have skill
+      - With 200 tests, two such results are about what luck gives
+      - Alpha is easy to measure
+      - The other 198 are bad companies
+    correct: 2
+    why: A t beyond 2.5 on either side has a chance of 1.2%. Two hundred tests give about 2.5 of them by luck alone.

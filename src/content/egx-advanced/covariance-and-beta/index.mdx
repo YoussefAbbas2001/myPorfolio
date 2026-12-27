@@ -1,0 +1,205 @@
+---
+title: Covariance, regression and beta
+question: How much of a share’s movement is the market, and how much is its own?
+summary: From covariance to the least-squares line, how to compute a beta by hand, how uncertain it is, and why a share that hardly trades looks safe when it is not.
+module: C
+number: 9
+level: E
+minutes: 60
+goals:
+  - Compute covariance and correlation, and explain why a product measures togetherness
+  - Derive the least-squares slope, and use it to compute alpha, beta and R² by hand
+  - Split a share’s risk into a market part and its own part
+  - Put an error on a beta, and choose the benchmark, window and frequency with reasons
+  - Detect a beta that is too low because the share did not trade, and repair it
+needs: [shape-of-returns, what-data-can-tell, volume-and-indices]
+maths: [straight lines, squares and roots, derivatives]
+words:
+  - { key: covariance, term: Covariance, ar: التغاير, symbol: Cov, def: 'The average product of two distances from the mean. Positive when two returns tend to be high and low together.' }
+  - { key: correlation, term: Correlation, ar: الارتباط, symbol: ρ, def: 'Covariance divided by both standard deviations. Always between −1 and 1, without a unit.' }
+  - { key: regression, term: Regression, ar: الانحدار الخطي, def: 'The straight line that comes closest to a cloud of points.' }
+  - { key: least-squares, term: Least squares, ar: طريقة المربعات الصغرى, symbol: OLS, def: 'The rule that defines closest: the sum of the squared vertical distances is as small as possible.' }
+  - { key: beta, term: Beta, ar: معامل بيتا, symbol: β, def: 'How much a share tends to move when the market moves by 1%.' }
+  - { key: alpha, term: Alpha, ar: معامل ألفا, symbol: α, def: 'The average return that is left after the part explained by the market.' }
+  - { key: residual, term: Residual, ar: البواقي, symbol: ε, def: 'What the line does not explain in one week: the share’s own news.' }
+  - { key: r2, term: R-squared, ar: معامل التحديد, symbol: R², def: 'The part of the variance that the line explains, from 0 to 1.' }
+  - { key: thin-trading, term: Thin trading, ar: التداول الضعيف, def: 'A share that often does not trade, so its last price is old and its reaction appears late.' }
+sources:
+  - { ref: bodie, where: Chapter 8, primary: true, why: 'The index model: estimating alpha, beta and residual risk with a regression, and reading its output.' }
+  - { ref: dimson1979, primary: true, why: 'Shows how rare trading biases beta, and proposes the repair with leading and lagged market returns.' }
+  - { ref: scholes1977, why: 'The first treatment of betas from prices that were not recorded at the same time.' }
+  - { ref: damodaran, where: Chapter 8, why: 'The practical choices behind a published beta, and what to do when a regression beta is not credible.' }
+  - { ref: tsay, where: Section 5.1, why: 'What trading at different times does to the measured movement of prices.' }
+updated: 2026-12-27
+---
+
+## Two returns that move together
+
+On a bad day almost everything falls. On a good day a bank and a fertiliser producer rise together, though they have nothing to sell each other. How much of each move is shared?
+
+Take five weeks. The numbers are simple on purpose, so that you can check every step on paper.
+
+| Week | Market | Share | Market minus mean | Share minus mean | Product | Square of market |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | +2% | +3% | 1.4 | 2.0 | 2.80 | 1.96 |
+| 2 | −1% | −2% | −1.6 | −3.0 | 4.80 | 2.56 |
+| 3 | +3% | +4% | 2.4 | 3.0 | 7.20 | 5.76 |
+| 4 | −2% | −1% | −2.6 | −2.0 | 5.20 | 6.76 |
+| 5 | +1% | +1% | 0.4 | 0.0 | 0.00 | 0.16 |
+| **Mean or sum** | **0.6** | **1.0** | | | **20.00** | **17.20** |
+
+Look at the product column. When both are above their means, the product is positive. When both are below, minus times minus is positive as well. Only a week in which they disagree would give a negative number. The average product is the <T k="covariance">covariance</T>.
+
+<Eq name="Covariance and correlation" x="\Cov(R_i, R_m) = \frac{1}{n-1}\sum_t (R_{i,t}-\bar R_i)(R_{m,t}-\bar R_m) \qquad \rho = \frac{\Cov(R_i,R_m)}{\sigma_i\,\sigma_m}" />
+
+Here the covariance is <M x="20/4 = 5.0" />, in squared percent, a unit that means nothing to anyone. Dividing by both standard deviations gives the <T k="correlation">correlation</T>, <M x="5.0/(2.55 \times 2.07) = 0.95" />.
+
+We divide by n − 1 and not by n, since the means were computed from the same data. The points are a little closer to their own mean than to the true one, and the smaller divisor makes up for it.
+
+## The closest line
+
+Now we want a sentence such as “when the market moves 1%, this share moves about so much”. That is the slope of a line through the points. Many lines are possible. Take the one with the smallest sum of squared vertical distances.
+
+<LineLab />
+
+<Derive title="The least-squares line">
+<Step x="S(\alpha,\beta) = \sum_t (y_t - \alpha - \beta x_t)^2">Here x is the market and y is the share. S is a smooth bowl over all pairs of α and β, so the lowest point is where both slopes of the bowl are zero.</Step>
+<Step x="\frac{\partial S}{\partial\alpha} = -2\sum_t (y_t - \alpha - \beta x_t) = 0 \;\Rightarrow\; \alpha = \bar y - \beta\bar x">The errors must add up to zero. So the line passes through the point of the two means.</Step>
+<Step x="S(\beta) = \sum_t \big[(y_t-\bar y) - \beta(x_t-\bar x)\big]^2">Put this α back. Only distances from the means are left.</Step>
+<Step x="\frac{dS}{d\beta} = -2\sum_t (x_t-\bar x)\big[(y_t-\bar y) - \beta(x_t-\bar x)\big] = 0">Set the second slope to zero.</Step>
+<Step x="\boxed{\,\beta = \frac{\sum (x_t-\bar x)(y_t-\bar y)}{\sum (x_t-\bar x)^2} = \frac{\Cov(R_i,R_m)}{\Var(R_m)}\,}">Solve. <T k="beta">Beta</T> is the shared movement, measured in units of the market's own movement.</Step>
+</Derive>
+
+For the five weeks, <M x="\beta = 20.0/17.2 = 1.16" /> and <M x="\alpha = 1.0 - 1.16 \times 0.6 = 0.30\%" /> a week.
+
+There is a second way to write it, and it is worth remembering: <M x="\beta = \rho \times \sigma_i/\sigma_m" />. A beta can be high because the share follows the market closely, or because it is wild. The number alone does not say which.
+
+<Check id="lowbeta" />
+
+## Splitting the risk in two
+
+The line cuts every return into two parts, and least squares makes sure that they do not overlap.
+
+<Eq name="The index model" x="R_i = \alpha + \underbrace{\beta R_m}_{\text{market}} + \underbrace{\varepsilon}_{\text{its own}} \qquad\Rightarrow\qquad \sigma_i^2 = \beta^2\sigma_m^2 + \sigma_\varepsilon^2" where={{ '\\varepsilon': "the residual, this week's own news", '\\sigma_\\varepsilon': 'the own risk of the share' }} evidence="derived" />
+
+The part of the variance that comes from the market is <T k="r2">R-squared</T>.
+
+<Eq x="R^2 = \frac{\beta^2\sigma_m^2}{\sigma_i^2} = \rho^2" />
+
+In the sample it is 0.89: the market explains 89% of the variance. Real shares are far less obedient.
+
+<Box kind="egypt" title="two giants, 275 weeks">
+| Against the EGX30 | [Commercial International Bank](https://www.cibeg.com/) | [Elsewedy Electric](https://www.elsewedyelectric.com/) |
+| --- | ---: | ---: |
+| Beta | 1.13 | 1.20 |
+| Error of beta | 0.06 | 0.10 |
+| R² | 0.60 | 0.37 |
+| Risk in a week | 4.4% | 5.9% |
+| Its own part of that risk | 2.8% | 4.7% |
+
+The betas are nearly equal. The shares are not alike at all. The bank is 60% market. The cable maker follows its own story, with contracts abroad and copper prices, and nearly two thirds of its variance has nothing to do with the index.
+
+And there is a trap in the first row. The bank is the largest member of the EGX30, so part of its beta is the bank moving together with itself.
+</Box>
+
+This split decides what you can do about a risk. The own part can be removed by holding many shares, as chapter 1.10 shows. The market part stays, however many you hold. Only a hedge removes it.
+
+## How sure is a beta?
+
+A beta is an estimate from a sample, so it has an error like every number in chapter 1.8.
+
+<Eq name="Standard error of beta" x="\text{SE}(\hat\beta) = \frac{\sigma_\varepsilon}{\sigma_m\sqrt{n-1}}" where={{ '\\sigma_\\varepsilon': 'own risk: more noise, more error', '\\sigma_m': 'market movement: a moving market teaches more', n: 'number of observations' }} evidence="derived" />
+
+For the five weeks: <M x="0.956/(2.074 \times 2) = 0.23" />. With so few points the multiplier is 3.18 instead of 1.96, and the 95% interval runs from 0.43 to 1.90. Our beautiful 1.16 could be a defensive share or a very aggressive one.
+
+Unlike an average return, a beta does gain from more frequent data, since n counts here and not only years. There is a price for it, and we will reach it in a moment.
+
+<BetaLab />
+
+Elsewedy's beta over one year has been anywhere between 0.34 and 1.72. Part of that is estimation error, and part is real change, since the company, its debt and the index itself changed. Nobody can separate the two with certainty.
+
+Four choices stand behind every published beta. Two honest people can differ widely on the same share.
+
+| Choice | Common | What it changes |
+| --- | --- | --- |
+| Benchmark | The local index, or a world index | A share can be calm against the EGX30 and wild against the world |
+| Window | 1 to 5 years | Short is current and noisy. Long is stable and perhaps outdated |
+| Frequency | Daily, weekly, monthly | Daily has many points, and suffers most from late prices |
+| Adjustment | <M x="0.67\hat\beta + 0.33" /> | Pulls extreme values towards 1, since extremes are partly luck |
+
+<Box kind="rule" title="Never quote a beta without its benchmark, window, frequency and error." />
+
+<Check id="error" />
+
+## The share that answers late
+
+Suppose the market falls 3% on Monday and a small company does not trade until Wednesday. On Monday and Tuesday its return is recorded as zero. On Wednesday it falls 4% while the market is flat. The daily regression sees no link between the two. The beta comes out near zero, and a screen would list the share as “defensive”.
+
+This is <T k="thin-trading">thin trading</T>, and it is common on the EGX.
+
+<ThinLab />
+
+There are two repairs. **Use weekly returns**, so that most late answers fall inside the same week. Or follow **Dimson**: let the share answer today and in the next few days, and add up all the answers.
+
+<Eq name="Dimson’s beta" x="R_{i,t} = \alpha + \beta_0 R_{m,t} + \beta_1 R_{m,t-1} + \cdots + \beta_L R_{m,t-L} + \varepsilon_t \qquad \hat\beta = \sum_{k=0}^{L}\hat\beta_k" evidence="supported" />
+
+If a share trades on half of the days, the daily beta shows about half of the truth. The first late day adds a quarter, the next an eighth, and so on. Two late days recover 88% of it.
+
+<QuietLab />
+
+In the thinnest quarter of the market, with less than about EGP 1.4 million a day, the median published beta is 0.38. In the other three quarters it is between 0.76 and 0.84. Small companies are not half as risky as large ones. Their prices are half as awake.
+
+<Box kind="decision" title="can I trust this beta?">
+A site shows a beta of 0.25 for a small food company. Before you call it a safe haven:
+
+1. **Count the zero days.** More than one day in five without a move, and the daily beta is not usable.
+2. **Compute it weekly.** If it doubles, thin trading was the reason.
+3. **Look at the error.** With an R² of 3%, the interval usually contains both 0 and 1.
+4. **Use the business.** Food is steady, and debt makes it less so. Damodaran builds a beta from the betas of similar companies. Part 2 does this for Egypt.
+</Box>
+
+<Extra title="what alpha is, and why it hardly ever proves anything">
+<T k="alpha">Alpha</T> is the average return that beta does not explain. A manager with a positive alpha earned more than a mix of the index and cash with the same beta.
+
+It is an average, so it inherits the whole fog of chapter 1.8. Its error over T years is close to <M x="\sigma_\varepsilon/\sqrt{T}" />, with own risk in place of total risk. For Elsewedy, own risk is 4.73% a week, about 34% a year. Over 5.3 years the error of alpha is roughly 15 points a year. Its measured alpha is 0.265% a week, about 14 points a year. An alpha that most managers would frame and hang on the wall is one standard error wide.
+
+There is one more warning. If the benchmark is wrong, alpha is wrong too. Somebody who holds small companies and is measured against the EGX30 shows an “alpha” that is only a different market.
+</Extra>
+
+<Box kind="breaks" title="where beta misleads">
+- **One straight line.** Some shares fall with the market and do not rise with it. A single slope averages the two.
+- **Crises.** Correlations rise when everything falls. The beta that you need most is the one from the worst weeks, and there are few of them.
+- **Change.** A company that doubles its debt has a new beta tomorrow. The regression will notice in two years.
+- **Cause.** Beta says “moves together”. It does not say that the market pushes the share.
+- **Low R².** With an R² of 5%, a beta may be correct and almost useless, because 95% of what happens to you is something else.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="beta by hand, then a melted one">
+```python
+import numpy as np
+
+m = np.array([2, -1, 3, -2, 1.0])
+s = np.array([3, -2, 4, -1, 1.0])
+beta = np.cov(s, m)[0, 1] / m.var(ddof=1)
+alpha = s.mean() - beta * m.mean()
+own = ((s - alpha - beta * m) ** 2).sum()
+error = (own / 3 / ((m - m.mean()) ** 2).sum()) ** 0.5
+print(f"beta {beta:.2f}  alpha {alpha:.2f}  error {error:.2f}")
+
+rng = np.random.default_rng(1)
+market = rng.normal(0, 1.4, 20_000)
+true = 1.2 * market + rng.normal(0, 1.6, 20_000)      # what the share is really worth
+price = np.cumsum(true)
+last = np.maximum.accumulate(np.where(rng.random(20_000) < 0.5, np.arange(20_000), 0))
+seen = np.diff(price[last])                           # returns from the last traded price
+for lags in (0, 1, 4):
+    X = np.column_stack([np.ones(19_990)] + [market[10 - k : 20_000 - k] for k in range(lags + 1)])
+    print(lags, "late days:", np.linalg.lstsq(X, seen[9:], rcond=None)[0][1:].sum().round(2))
+```
+
+The first line gives 1.16, 0.30 and 0.23. The next three show the beta recovering from about 0.6 to nearly 1.2 as late days are added.
+
+**With real data:** export two years of prices of a small share and of the EGX30. Compute the beta daily and weekly. How far apart are they?
+</Box>

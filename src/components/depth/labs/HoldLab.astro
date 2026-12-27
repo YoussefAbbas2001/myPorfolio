@@ -1,0 +1,52 @@
+---
+/** A higher expected return is not a higher return. The chance that shares end behind a bill. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="hold" title="Expected is not promised" ratio={2.2}
+  hint="Each thin line is one possible life of the same investor. The dashed line is the safe bill."
+  alt="Sixty simulated wealth paths of shares relative to a bill that always stands at 100."
+  data="Simulated wealth in shares, measured in units of the bill. 100 means that both did equally well.">
+  <Slider k="premium" label="True premium, compound" min={0} max={12} step={0.5} digits={1} value={6} unit="%" />
+  <Slider k="vol" label="Volatility a year" min={10} max={45} value={22} unit="%" />
+  <Slider k="years" label="Years held" min={1} max={30} value={10} />
+  <Btn k="again" icon="play">Other lives</Btn>
+  <Fragment slot="outs">
+    <Out k="lose" label="Chance to end behind the bill" />
+    <Out k="mid" label="Middle life" />
+    <Out k="bad" label="One life in twenty is below" />
+    <Out k="good" label="One in twenty is above" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+  import { normalCdf } from '@/lib/depth/stats';
+
+  figure('hold', (f) => {
+    const [m, v, years] = [Math.log(1 + f.n.premium! / 100), f.n.vol! / 100, f.n.years!];
+    const rnd = seeded(21 + f.b.again! * 71);
+    const steps = Math.max(24, years * 4);
+    const dt = years / steps;
+    const lives = times(60, () => {
+      let s = 0;
+      return [[0, 100] as [number, number], ...times(steps, (i): [number, number] => [(i + 1) * dt, 100 * Math.exp((s += m * dt + v * Math.sqrt(dt) * normal(rnd)))])];
+    });
+    const at = (z: number, t: number) => 100 * Math.exp(m * t + z * v * Math.sqrt(t));
+    const [low, high] = [at(-2.5, years) * 0.9, at(2.4, years)];
+    const g = chart(f, { x: [0, years], y: [Math.min(60, low), high], yLog: true, xName: 'Years', yTicks: [10, 25, 50, 100, 200, 400, 800, 1600, 3200].filter((q) => q >= Math.min(60, low) && q <= high), yFmt: (q) => num(q), left: 54 });
+    for (const life of lives) g.line(life, { color: life.at(-1)![1] < 100 ? f.c.bad : f.c.egp, width: 1.3, alpha: 0.42 });
+    const time = times(41, (i) => (i / 40) * years);
+    g.line(time.map((t) => [t, at(0, t)]), { color: f.c.mark, width: 3.2 });
+    g.level(100, 'The bill', f.c.ink, 'left');
+    f.out('lose', pct(normalCdf((-m * Math.sqrt(years)) / v), 0), 'bad');
+    f.out('mid', num(at(0, years)), 'mark');
+    f.out('bad', num(at(-1.645, years)));
+    f.out('good', num(at(1.645, years)));
+  });
+</script>

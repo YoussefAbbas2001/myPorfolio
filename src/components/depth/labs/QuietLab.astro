@@ -1,0 +1,45 @@
+---
+/** All traded EGX shares: one-year daily beta against the money traded in a day. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="quiet" title="Are quiet shares safe, or only silent?" ratio={2.1}
+  hint="Move the line that separates thinly traded shares from the others, and compare the two medians."
+  alt="Scatter of 225 shares: traded value on a logarithmic axis and published daily beta."
+  data="225 shares that traded on 9 December 2026, with the one-year daily beta that data services publish.">
+  <Slider k="cut" label="Thin means below" min={100} max={50000} log value={1500} before="EGP " unit=" thousand" />
+  <Fragment slot="outs">
+    <Out k="low" label="Median beta, thin" />
+    <Out k="high" label="Median beta, others" />
+    <Out k="n" label="Thin shares" />
+    <Out k="neg" label="Thin with a beta near or below zero" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { quantile } from '@/lib/depth/stats';
+
+  const shares = market.market.beta as [number, number][];
+  figure('quiet', (f) => {
+    const cut = f.n.cut!;
+    const [thin, rest] = [shares.filter((v) => v[0] < cut), shares.filter((v) => v[0] >= cut)];
+    const g = chart(f, { x: [1, 500000], xLog: true, y: [-0.8, 2.4], xTicks: f.small ? [10, 1000, 100000] : [1, 10, 100, 1000, 10000, 100000], xFmt: (v) => (v >= 1000 ? `${num(v / 1000)} m` : `${num(v)} k`), xName: 'Traded in one day, EGP', yName: 'Published beta' });
+    g.level(1, 'The market', f.c.ink3, 'left');
+    g.mark(cut, '');
+    g.dots(thin, f.c.bad, 4, 0.7);
+    g.dots(rest, f.c.egp, 4, 0.6);
+    const mid = (v: [number, number][]) => (v.length ? quantile(v.map((q) => q[1]), 0.5) : NaN);
+    const [a, b] = [mid(thin), mid(rest)];
+    if (thin.length) g.line([[1, a], [cut, a]], { color: f.c.bad, width: 3 });
+    if (rest.length) g.line([[cut, b], [500000, b]], { color: f.c.egp, width: 3 });
+    f.out('low', num(a, 2), 'bad');
+    f.out('high', num(b, 2), 'egp');
+    f.out('n', `${thin.length} of ${shares.length}`);
+    f.out('neg', num(thin.filter((v) => v[1] < 0.1).length));
+  });
+</script>
