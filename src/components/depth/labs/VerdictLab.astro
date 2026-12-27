@@ -84,7 +84,7 @@ const percent = (v: number) => Number((v * 100).toFixed(2));
     const scale = (bx1 - bx0 - (small ? 96 : 140)) / Math.max(widest * 1.15, 0.02);
     const top = h * 0.44;
     const row = (h - top - 14) / errors.length;
-    text('If one number is wrong, the price needs', mid, top - 10, { align: 'center', weight: 600 });
+    text('If one number is wrong, the price needs', small ? w / 2 : mid, top - 10, { align: 'center', weight: 600 });
     errors.forEach((e, i) => {
       const ry = top + row * i + row / 2;
       const [a, b] = e.ends.map((v) => mid + (v - now) * scale) as [number, number];

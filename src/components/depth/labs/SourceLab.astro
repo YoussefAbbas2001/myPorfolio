@@ -43,7 +43,7 @@ import Out from '../Out.astro';
     const top = Math.max(320, ...owners) * 1.08;
     const h = legend(f, [['Two owners of the business', f.c.egp], ['Two sides of a future', f.c.ink2], ['Each side alone', f.c.ink3, 'dash']], 56);
     const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, 10], y: [0, top], xName: 'Years', left: 56, yFmt: (v) => num(v) });
-    g.level(200, 'Money they brought', f.c.ink3, 'left');
+    g.level(200, f.small ? '' : 'Money they brought', f.c.ink3, 'left');
     g.line(a.map((v, i) => [i, v]), { color: f.c.ink3, width: 1.6, dash: [4, 4] });
     g.line(b.map((v, i) => [i, v]), { color: f.c.ink3, width: 1.6, dash: [4, 4] });
     g.line(both.map((v, i) => [i, v]), { color: f.c.ink2, width: 3.2 });

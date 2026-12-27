@@ -72,6 +72,10 @@ const links = [
   .skip:focus {
     top: 0.7rem;
   }
+  /* The closed boxes of words near the edge would otherwise widen the page. */
+  main {
+    overflow-x: clip;
+  }
   .bar {
     position: sticky;
     top: 0;
@@ -132,7 +136,7 @@ const links = [
   }
   @media (max-width: 420px) {
     nav {
-      gap: 0.5rem;
+      gap: 0.2rem;
     }
     .bar__home {
       font-size: 1rem;

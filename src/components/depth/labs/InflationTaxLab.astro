@@ -37,7 +37,7 @@ import Out from '../Out.astro';
     g.line(kept, { color: f.c.real, width: 3.2 });
     g.level(0, '', f.c.ink3);
     f.text('Before tax', g.X(0.495), g.Y(r) - 8, { align: 'right', weight: 650 });
-    if (tax > 0.04) f.text('Taken by the tax', g.X(0.44), (g.Y(r) + g.Y(after(0.44))) / 2 + 5, { align: 'center', weight: 650, color: f.c.bad });
+    if (tax > 0.04) f.text(f.small ? 'The tax' : 'Taken by the tax', g.X(0.44), (g.Y(r) + g.Y(after(0.44))) / 2 + 5, { align: 'center', weight: 650, color: f.c.bad });
     g.pin(pi, after(pi), f.c.real, 'After tax', { dy: 24, dx: -6 });
     // after(p) = 0  →  (1 + r)(1 + p) − 1 = p / (1 − tax)
     const zero = r / (1 / (1 - tax) - 1 - r);

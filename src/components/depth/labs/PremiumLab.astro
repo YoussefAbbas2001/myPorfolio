@@ -31,15 +31,15 @@ import Out from '../Out.astro';
     const { ctx, c, w, h, text, small } = f;
     const [safe, erp, crp, beta] = [Math.max(0, f.n.bill! - f.n.default!) / 100, f.n.erp! / 100, f.n.crp! / 100, f.n.beta!];
     const parts = [
-      [safe, c.ink2, 'Waiting and inflation', 'Safe rate in pounds'],
-      [erp * beta, c.usd, 'Risk of shares', 'Mature premium × beta'],
-      [crp * beta, c.bad, 'Risk of the country', 'Country premium × beta'],
+      [safe, c.ink2, 'Waiting and inflation', 'Safe rate in pounds', 'Safe rate'],
+      [erp * beta, c.usd, 'Risk of shares', 'Mature premium × beta', 'Shares'],
+      [crp * beta, c.bad, 'Risk of the country', 'Country premium × beta', 'Country'],
     ] as const;
     const k = parts.reduce((s, p) => s + p[0], 0);
     const scale = (w - 28) / Math.max(0.5, k * 1.02);
     const [y, high] = [h * 0.36, h * 0.24];
     let x = 14;
-    parts.forEach(([v, color, why, name], i) => {
+    parts.forEach(([v, color, why, name, short], i) => {
       const wide = v * scale;
       ctx.fillStyle = color;
       ctx.globalAlpha = 0.88;
@@ -52,7 +52,7 @@ import Out from '../Out.astro';
         const at = Math.max(14, Math.min(w - 14, x + wide / 2));
         const align = at < 90 ? 'left' : at > w - 90 ? 'right' : 'center';
         const base = above ? y - 32 : y + high + 24;
-        text(why, at, base, { align, size: small ? 13 : 15, weight: 650, color });
+        text(small ? short : why, at, base, { align, size: small ? 13 : 15, weight: 650, color });
         if (!small) text(name, at, base + 18, { align, size: 13 });
       }
       x += wide;

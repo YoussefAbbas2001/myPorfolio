@@ -111,6 +111,13 @@ const { id, title, hint, alt, ratio = 2.1, tall = false, data } = Astro.props;
     display: none;
   }
   @media (max-width: 560px) {
+    h3 :global(svg) {
+      display: none;
+    }
+    /* An odd last result stands in the middle. */
+    .lab__outs > :global(:last-child:nth-child(odd)) {
+      grid-column: 1 / -1;
+    }
     .lab__outs {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));

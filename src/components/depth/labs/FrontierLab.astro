@@ -54,7 +54,7 @@ import Out from '../Out.astro';
     }
     names.forEach((n, i) => {
       g.dots([[vol[i]!, mean[i]!]], f.c.ink, 5, 1);
-      f.text(n, g.X(vol[i]!) + 10, g.Y(mean[i]!) + 5, { size: 13.5, weight: 650, color: f.c.ink, halo: true });
+      f.text(f.small ? n[0]! : n, g.X(vol[i]!) + 10, g.Y(mean[i]!) + 5, { size: 13.5, weight: 650, color: f.c.ink, halo: true });
     });
     g.pin(Math.sqrt(portfolioVariance(safest, cov)), dot(safest, mean), f.c.mark, 'Least risk', { align: 'right', dx: -12 });
     const show = (w: number[]) => w.map((v) => `${num(v * 100)}%`).join(' / ');

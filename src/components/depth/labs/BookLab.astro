@@ -61,7 +61,7 @@ import Out from '../Out.astro';
       const row = (h - top - 14) / rows;
       const biggest = Math.max(1, ...[...depthAt(book.bids).values(), ...depthAt(book.asks).values()]);
       const half = w / 2;
-      const room = half - 92;
+      const room = half - 92 - (small ? 34 : 0);
       text('Buyers wait here', half - 16, 20, { align: 'right', weight: 650, size: 15, color: c.egp });
       text('Sellers wait here', half + 16, 20, { weight: 650, size: 15, color: c.bad });
       for (const [orders, sign, color] of [[book.bids, -1, c.egp], [book.asks, 1, c.bad]] as const) {
@@ -79,7 +79,9 @@ import Out from '../Out.astro';
           ctx.fillRect(sign > 0 ? x : x - part, y + 2, part, row - 4);
           ctx.globalAlpha = 1;
           text((price / 100).toFixed(2), half + sign * 42, y + row / 2, { align: 'center', base: 'middle', weight: 700, size: 15, color: c.ink });
-          text(num(amount), sign > 0 ? x + 8 : x - 8, y + row / 2, { align: sign > 0 ? 'left' : 'right', base: 'middle', size: 13, color: mine > amount * 0.45 && part > 50 ? c.surface : c.ink2 });
+          // A narrow bar has no room for its number, which then stands beside it.
+          const inset = wide < 58 ? wide + 7 : 8;
+          text(num(amount), x + sign * inset, y + row / 2, { align: sign > 0 ? 'left' : 'right', base: 'middle', size: 13, color: wide >= 58 && part > 50 ? c.surface : c.ink2 });
         });
         if (!orders.length) text('Nobody left', half + sign * 90, top + 24, { align: sign > 0 ? 'left' : 'right', color: c.bad, weight: 650 });
       }

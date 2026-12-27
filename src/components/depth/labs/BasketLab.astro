@@ -35,7 +35,7 @@ const goods = [['food', 'Food', 20], ['home', 'Home and energy', 34], ['move', '
     const left = small ? 14 : 92;
     const scale = (w - left - 74) / 0.24;
     rows.forEach(([name, weights], r) => {
-      const [y, high] = [h * (r ? 0.6 : 0.24), h * 0.2];
+      const [y, high] = [h * (r ? 0.68 : small ? 0.34 : 0.24), h * 0.2];
       text(name, small ? left : left - 14, small ? y - 8 : y + high / 2 + 5, { size: 16, weight: 650, color: c.ink, align: small ? 'left' : 'right' });
       let x = left;
       weights.forEach((v, i) => {

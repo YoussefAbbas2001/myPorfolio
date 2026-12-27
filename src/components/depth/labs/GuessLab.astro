@@ -51,7 +51,7 @@ import Out from '../Out.astro';
           f.ctx.globalAlpha = 1;
           f.text('?', x, g.Y(0) + 9, { align: 'center', size: 26, weight: 700, color: f.c.mark });
         }
-        f.text(`${d.change > 0 ? '+' : '−'}${Math.abs(d.change)}`, x, g.inner.y + g.inner.h + 20, { align: 'center', size: f.small ? 11 : 14, weight: 650, color: i <= done ? color : f.c.ink3 });
+        f.text(f.small ? (d.change > 0 ? '▲' : '▼') : `${d.change > 0 ? '+' : '−'}${Math.abs(d.change)}`, x, g.inner.y + g.inner.h + 20, { align: 'center', size: f.small ? 11 : 14, weight: 650, color: i <= done ? color : f.c.ink3 });
       });
       const seen = all.slice(0, done);
       const average = (up: boolean) => seen.filter((d) => d.change > 0 === up).map((d) => d.next / 100);

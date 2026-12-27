@@ -39,8 +39,12 @@ const { number } = Astro.props;
     line-height: 1.5;
     text-align: center;
     opacity: 0;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--shift, 0px)));
     transition: opacity 0.12s, visibility 0.12s;
+  }
+  .tp__box[data-below] {
+    top: calc(100% + 0.5rem);
+    bottom: auto;
   }
   /* Keeps the box open while the pointer crosses the gap. */
   .tp__box::after {
@@ -48,6 +52,9 @@ const { number } = Astro.props;
     inset: 100% 0 auto;
     height: 0.7rem;
     content: '';
+  }
+  .tp__box[data-below]::after {
+    inset: auto 0 100%;
   }
   .tp:is(:hover, :focus, :focus-within) .tp__box {
     visibility: visible;
@@ -66,6 +73,7 @@ const { number } = Astro.props;
     .tp__box {
       position: fixed;
       right: 0.8rem;
+      top: auto;
       bottom: 0.8rem;
       left: 0.8rem;
       width: auto;
@@ -74,3 +82,24 @@ const { number } = Astro.props;
     }
   }
 </style>
+
+<script>
+  import { onPageLoad } from '@/lib/depth/browser';
+
+  /** Moves an opening box so that it stays inside the window, and puts it under the word when the top bar is too close. */
+  function place(tip: HTMLElement): void {
+    const box = tip.querySelector<HTMLElement>('.tp__box')!;
+    if (getComputedStyle(box).position === 'fixed') return;
+    const [word, wide] = [tip.getBoundingClientRect(), box.offsetWidth];
+    const left = word.left + word.width / 2 - wide / 2;
+    const shift = Math.max(10 - left, 0) + Math.min(document.documentElement.clientWidth - 10 - left - wide, 0);
+    box.style.setProperty('--shift', `${Math.round(shift)}px`);
+    box.toggleAttribute('data-below', word.top - box.offsetHeight < 80);
+  }
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-depth] .tp').forEach((tip) => {
+      tip.addEventListener('pointerenter', () => place(tip));
+      tip.addEventListener('focusin', () => place(tip));
+    }),
+  );
+</script>
