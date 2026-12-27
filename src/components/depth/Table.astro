@@ -1,5 +1,5 @@
 ---
-/** Every table of the text: ruled like a ledger, and it scrolls sideways on a phone. */
+/** Every table of the text: it scrolls sideways on a phone. */
 ---
 
 <div class="tb" tabindex="0" role="region" aria-label="Table"><table><slot /></table></div>
@@ -12,7 +12,6 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    border-block: 3px double var(--d-ink-3);
     font-size: 1rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.45;
@@ -28,8 +27,9 @@
     text-align: start;
   }
   table :global(th) {
-    border-bottom: 1.5px solid var(--d-ink-3);
-    font-weight: 700;
+    border-bottom: 1px solid var(--d-line);
+    color: var(--d-ink-2);
+    font-weight: 600;
   }
   table :global(tbody tr + tr) {
     border-top: 1px solid var(--d-line);

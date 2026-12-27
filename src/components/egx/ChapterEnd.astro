@@ -113,12 +113,12 @@ const editLinks = [
     text-decoration: none;
     color: var(--g-text);
     transition:
-      background-color 0.2s,
-      border-radius 0.3s var(--g-ease);
+      border-color 0.2s;
   }
   .ce__next {
-    background: var(--g-primary);
-    color: var(--g-on-primary);
+    border: 1.5px solid transparent;
+    background: var(--g-gold);
+    color: var(--g-on-gold);
   }
   .ce__next.is-soon {
     background: var(--g-surface-2);
@@ -126,11 +126,11 @@ const editLinks = [
   }
   .ce__next:hover,
   .ce__all:hover {
-    border-radius: var(--g-r-l);
+    border-color: var(--g-gold-strong);
   }
   .ce__kicker {
     font-size: 0.85rem;
-    opacity: 0.8;
+    opacity: 0.9;
   }
   .ce__title {
     display: flex;
@@ -144,21 +144,21 @@ const editLinks = [
     display: inline-block;
     margin-inline-end: 0.3rem;
     vertical-align: -0.1em;
-    opacity: 0.6;
+    opacity: 0.8;
   }
   .ce__summary {
     max-width: 52ch;
     font-size: 0.95rem;
-    opacity: 0.85;
+    opacity: 0.95;
     line-height: 1.55;
   }
   .ce__all {
     background: var(--g-surface-1);
-    border: 1px solid var(--g-outline);
+    border: 1.5px solid var(--g-outline);
     font-weight: 600;
   }
   .ce__all :global(svg) {
-    color: var(--g-primary);
+    color: var(--g-gold-strong);
   }
   .ce__all-sub {
     font-size: 0.85rem;

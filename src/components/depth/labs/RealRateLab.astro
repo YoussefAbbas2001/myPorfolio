@@ -32,14 +32,14 @@ import Out from '../Out.astro';
   figure('real-rate', (f) => {
     const last = months.length - 1;
     const show = f.s.view === 'both';
-    const top = legend(f, show ? [['Deposit rate', f.c.mark], ['Inflation over the past year', f.c.real]] : [['Real rate, looking back', f.c.mark]], 52);
+    const top = legend(f, show ? [['Deposit rate', f.c.ink], ['Inflation over the past year', f.c.real]] : [['Real rate, looking back', f.c.mark]], 52);
     const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, last], y: show ? [0, 42] : [-18, 18], xTicks: januaries, xFmt: yearAt, yFmt: (v) => `${num(v)}%`, left: 54 });
     const p = g.pointer();
     const i = p ? Math.round(p.x) : f.n.m! - 1;
     if (show) {
       for (let j = 0; j < last; j++) g.area([[j, policy[j]!], [j + 1, policy[j + 1]!]], [[j, inflation[j]!], [j + 1, inflation[j + 1]!]], real[j]! < 0 ? f.c.real : f.c.good, 0.2);
       g.line(inflation.map((v, j) => [j, v]), { color: f.c.real, width: 3 });
-      g.line(policy.map((v, j) => [j, v]), { color: f.c.mark, width: 3, steps: true });
+      g.line(policy.map((v, j) => [j, v]), { color: f.c.ink, width: 3, steps: true });
     } else {
       g.area(real.map((v, j) => [j, Math.max(0, v)]), 0, f.c.good, 0.25);
       g.area(real.map((v, j) => [j, Math.min(0, v)]), 0, f.c.bad, 0.25);
@@ -47,7 +47,7 @@ import Out from '../Out.astro';
     }
     g.mark(i, monthName(months[i]!), f.c.ink);
     f.out('when', monthName(months[i]!));
-    f.out('rate', pct(policy[i]! / 100, 2), 'mark');
+    f.out('rate', pct(policy[i]! / 100, 2));
     f.out('infl', pct(inflation[i]! / 100), 'real');
     f.out('real', signed(real[i]! / 100), real[i]! < 0 ? 'bad' : 'good');
     const later = cpi[i + 12];

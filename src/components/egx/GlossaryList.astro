@@ -64,8 +64,9 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
     gap: 0.5rem;
     min-width: min(100%, 280px);
     padding: 0 1rem;
-    border-radius: 999px;
-    background: var(--g-surface-2);
+    border: 1.5px solid var(--g-outline);
+    border-radius: var(--g-r-m);
+    background: var(--g-surface-1);
     color: var(--g-text-2);
   }
   .gl__search input {
@@ -79,7 +80,7 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
     outline: none;
   }
   .gl__search:focus-within {
-    outline: 2px solid var(--g-primary);
+    outline: 3px solid var(--g-gold-strong);
   }
   .gl__list {
     display: grid;
@@ -91,8 +92,7 @@ const none: Record<Lang, string> = { en: 'No word matches. Try fewer letters.', 
     padding: 0.9rem 1rem;
     border-radius: var(--g-r-m);
     background: var(--g-surface-1);
-    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
-  }
+      }
   .gl__item dt {
     display: flex;
     flex-wrap: wrap;

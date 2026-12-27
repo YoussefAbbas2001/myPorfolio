@@ -268,3 +268,4 @@ significant change.
 | [0018](adr/0018-one-search-and-one-size-for-every-book.md) | One search and one card size for every book |
 | [0019](adr/0019-egx-in-depth-its-own-course.md) | The advanced EGX course is a course of its own, with formulas set at build time |
 | [0020](adr/0020-one-door-to-the-egx-courses.md) | One menu entry and one page for both EGX courses |
+| [0021](adr/0021-one-look-for-teaching.md) | One look for everything under Teaching |

@@ -63,7 +63,6 @@ const area = points.length ? `${line}L${points.at(-1)!.x.toFixed(1)} ${H - 24}L$
   .jc {
     border-radius: var(--g-r-xl);
     background: var(--g-surface-1);
-    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
     overflow: hidden;
   }
   .jc svg {
@@ -115,7 +114,7 @@ const area = points.length ? `${line}L${points.at(-1)!.x.toFixed(1)} ${H - 24}L$
     transition: fill 0.2s;
   }
   .jc__dot text {
-    fill: #241600;
+    fill: var(--g-on-gold);
     font-size: 16px;
     font-weight: 700;
     pointer-events: none;

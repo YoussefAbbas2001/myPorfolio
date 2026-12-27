@@ -49,34 +49,10 @@ const short: Record<Lang, string> = { en: 'EN', ar: 'عربي' };
   .g-lang {
     flex: none;
   }
-  .g-lang > a,
-  .g-lang > button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 52px;
-    min-height: 38px;
-    padding: 0.3rem 0.85rem;
-    border: 0;
-    border-inline-start: 1px solid var(--g-outline-strong);
-    background: transparent;
-    color: var(--g-text);
-    font: inherit;
-    font-size: 0.875rem;
-    font-weight: 560;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
-  }
-  .g-lang > :first-child {
-    border-inline-start: 0;
-  }
-  .g-lang > a:hover {
-    background: color-mix(in oklab, var(--g-text) 7%, transparent);
+  .g-lang > * {
+    min-width: 3.2rem;
   }
   .g-lang > [aria-pressed='true'] {
-    background: var(--g-primary-container);
-    color: var(--g-on-primary-container);
     cursor: default;
   }
   .g-theme-icon {

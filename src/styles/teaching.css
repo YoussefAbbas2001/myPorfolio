@@ -1,0 +1,125 @@
+/*
+ * The look of everything under Teaching: the robotics reference, both EGX courses, the labs and the articles.
+ * It began as the look of the robotics reference. One signal colour (safety orange) marks what matters and what can be pressed; blue is
+ * for measurements and for the second line of a chart. Everything else is quiet: white panels on a cool grey page, no shadows.
+ *
+ * Every layout under Teaching sets <html data-teaching>. The other stylesheets give these values their own short names
+ * (--r-* robotics, --d-* EGX in depth, --g-* EGX simply), so a colour or a letter is changed here, once.
+ */
+@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono/index.css';
+/* The Latin families have no Arabic letters. Browsers download this one only on pages that need it. */
+@import '@fontsource-variable/readex-pro/index.css';
+
+[data-teaching] {
+  --t-bg: #f3f6f9;
+  --t-surface: #ffffff;
+  --t-raised: #e6ecf2;
+  --t-line: #cdd7e1;
+  --t-ink: #10202f;
+  --t-ink-2: #42566a;
+  --t-ink-3: #5c6f82;
+  --t-signal: #c24400;
+  --t-signal-fill: #ff6a1f;
+  --t-on-signal: #1d0b00;
+  --t-measure: #0b67b2;
+  --t-good: #19784a;
+  --t-bad: #c02f45;
+  --t-display: 'Archivo Variable', 'Readex Pro Variable', sans-serif;
+  --t-text: 'Atkinson Hyperlegible Next Variable', 'Readex Pro Variable', sans-serif;
+  --t-code: 'Atkinson Hyperlegible Mono Variable', monospace;
+  /* Corners: panels and cards, boxes inside the text, buttons and fields, small choices. */
+  --t-r-panel: 1rem;
+  --t-r-box: 0.8rem;
+  --t-r-btn: 0.6rem;
+  --t-r-small: 0.5rem;
+  --t-pad: clamp(1.25rem, 4vw, 5rem);
+  font-family: var(--t-text);
+}
+[data-teaching].dark {
+  --t-bg: #0f1924;
+  --t-surface: #16232f;
+  --t-raised: #1f2f3e;
+  --t-line: #304355;
+  --t-ink: #e9eff5;
+  --t-ink-2: #b0bfcd;
+  --t-ink-3: #8b9dae;
+  --t-signal: #ff8b47;
+  --t-measure: #63b5f4;
+  --t-good: #55c791;
+  --t-bad: #ff8593;
+}
+[data-teaching] body {
+  background: var(--t-bg);
+  color: var(--t-ink);
+  font-family: inherit;
+}
+[data-teaching] :is(h1, h2, h3, h4) {
+  color: var(--t-ink);
+}
+[data-teaching] :focus-visible {
+  outline: 3px solid var(--t-signal);
+  outline-offset: 3px;
+}
+[data-teaching] ::selection {
+  background: color-mix(in oklab, var(--t-signal-fill) 35%, transparent);
+}
+
+/*
+ * The labs and the articles are built from the portfolio's own pieces, which take their colours from Tailwind's.
+ * Here those names point at the colours above, so the same pieces look like the rest of Teaching.
+ */
+[data-teaching='portfolio'] {
+  --font-sans: var(--t-text);
+  --font-mono: var(--t-code);
+  --color-white: var(--t-surface);
+  --color-zinc-50: var(--t-bg);
+  --color-zinc-100: var(--t-raised);
+  --color-zinc-200: var(--t-line);
+  --color-zinc-300: var(--t-line);
+  --color-zinc-400: var(--t-ink-3);
+  --color-zinc-500: var(--t-ink-3);
+  --color-zinc-600: var(--t-ink-2);
+  --color-zinc-700: var(--t-ink-2);
+  --color-zinc-800: var(--t-ink);
+  --color-zinc-900: var(--t-ink);
+  --color-zinc-950: var(--t-ink);
+  --color-accent-400: var(--t-signal);
+  --color-accent-500: var(--t-signal-fill);
+  --color-accent-600: var(--t-signal);
+  --color-accent-700: var(--t-signal);
+}
+[data-teaching='portfolio'].dark {
+  --color-white: var(--t-ink);
+  --color-zinc-50: var(--t-ink);
+  --color-zinc-100: var(--t-ink);
+  --color-zinc-200: var(--t-ink);
+  --color-zinc-300: var(--t-ink-2);
+  --color-zinc-400: var(--t-ink-2);
+  --color-zinc-500: var(--t-ink-3);
+  --color-zinc-600: var(--t-ink-3);
+  --color-zinc-700: var(--t-line);
+  --color-zinc-800: var(--t-line);
+  --color-zinc-900: var(--t-surface);
+  --color-zinc-950: var(--t-bg);
+}
+[data-teaching='portfolio'] :is(h1, h2, .page-title, .section-title) {
+  font-family: var(--t-display);
+  font-stretch: 112%;
+  font-weight: 640;
+}
+[data-teaching='portfolio'] .card {
+  border-radius: var(--t-r-panel);
+  background: var(--t-surface);
+}
+[data-teaching='portfolio'] .btn {
+  border-radius: var(--t-r-btn);
+}
+[data-teaching='portfolio'] .btn-primary {
+  background: var(--t-signal-fill);
+  color: var(--t-on-signal);
+}
+[data-teaching='portfolio'] [data-header] {
+  background: color-mix(in oklab, var(--t-bg) 90%, transparent);
+}

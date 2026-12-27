@@ -53,7 +53,7 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
         how.map((item, i) => (
           <li>
             <span class="hub-how__icon">
-              <GIcon name={howIcons[i]!} size={22} />
+              <GIcon name={howIcons[i]!} size={28} />
             </span>
             {item}
           </li>
@@ -85,32 +85,24 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
                 const { data } = ch.text[lang];
                 const inner = (
                   <>
-                    <span class="hub-ch__num">
-                      <GIcon name={data.icon} size={22} />
-                      <span class="g-num">{formatNumber(lang, ch.number)}</span>
+                    <GIcon name={data.icon} size={30} />
+                    <span class="hub-ch__title">
+                      {formatNumber(lang, ch.number)}. {data.title}
                     </span>
-                    <span class="hub-ch__body">
-                      <span class="hub-ch__title">{data.title}</span>
-                      <span class="hub-ch__summary">{data.summary}</span>
-                      {ready && (
-                        <span class="hub-ch__min">
-                          <GIcon name="clock" size={13} /> {fill(t.minutes, { n: formatNumber(lang, data.minutes) })}
-                        </span>
-                      )}
-                    </span>
-                    <span class="hub-ch__status">
+                    <span class="hub-ch__summary">{data.summary}</span>
+                    <span class="hub-ch__foot">
                       {ready ? (
                         <>
-                          <span class="hub-ch__chip hub-ch__chip--ready" data-when="todo">
-                            <GIcon name="bookOpen" size={14} /> {t.available}
+                          <span class="hub-ch__read">
+                            <GIcon name="bookOpen" size={18} /> {fill(t.minutes, { n: formatNumber(lang, data.minutes) })}
                           </span>
-                          <span class="hub-ch__chip hub-ch__chip--done" data-when="done" hidden>
-                            <GIcon name="check" size={14} /> {t.done}
+                          <span class="hub-ch__done" data-when="done" hidden>
+                            <GIcon name="check" size={18} /> {t.done}
                           </span>
                         </>
                       ) : (
-                        <span class="hub-ch__chip">
-                          <GIcon name="clock" size={14} /> {t.comingSoon}
+                        <span>
+                          <GIcon name="clock" size={18} /> {t.comingSoon}
                         </span>
                       )}
                     </span>
@@ -149,7 +141,7 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
       <h2>{t.audienceTitle}</h2>
       <p>{t.audienceText}</p>
     </div>
-    <div class="hub-about__card hub-about__card--warn">
+    <div class="hub-about__card">
       <GIcon name="shield" size={26} />
       <h2>{t.notAdviceTitle}</h2>
       <p>{t.notAdviceText}</p>
@@ -169,11 +161,11 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
   .hub-hero__title {
     max-width: 22ch;
     margin: 0 auto;
-    font-size: clamp(2.6rem, 1.6rem + 3.4vw, 5.2rem);
+    font-size: clamp(2.3rem, 1.5rem + 3vw, 4.1rem);
   }
   :global([lang^='ar']) .hub-hero__title {
     max-width: 22ch;
-    font-size: clamp(2.4rem, 1.5rem + 3vw, 4.6rem);
+    font-size: clamp(2.2rem, 1.5rem + 2.6vw, 3.8rem);
   }
   .hub-hero__lead {
     max-width: 58ch;
@@ -193,11 +185,6 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     gap: 0.6rem;
     margin-top: 2rem;
   }
-  .hub-hero__start {
-    min-height: 52px;
-    padding-inline: 1.7rem;
-    font-size: 1.02rem;
-  }
   .hub-how ul {
     display: grid;
     gap: 0.8rem 1.5rem;
@@ -212,18 +199,12 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     text-align: center;
     align-items: center;
     gap: 0.8rem;
-    font-size: 0.98rem;
+    font-size: 1.05rem;
     line-height: 1.45;
   }
   .hub-how__icon {
     flex: none;
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 15px;
-    background: var(--g-primary-container);
-    color: var(--g-on-primary-container);
+    color: var(--g-gold-strong);
   }
   .hub-deeper {
     margin-top: 5rem;
@@ -251,7 +232,7 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
   }
   .hub-path__title {
     margin: 0;
-    font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+    font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem);
   }
   .hub-path__intro p {
     margin: 0.8rem 0 0;
@@ -261,7 +242,7 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
   .hub-path__progress {
     display: inline-block;
     padding: 0.3rem 0.8rem;
-    border-radius: 999px;
+    border-radius: var(--g-r-s);
     background: var(--g-up-soft);
     color: var(--g-up) !important;
     font-weight: 600;
@@ -272,28 +253,30 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 2rem;
+    gap: 3.5rem;
   }
   .hub-part__title {
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 0.6rem;
-    margin: 0 0 0.7rem;
-    font-size: 1.15rem;
-    font-weight: 620;
+    margin: 0 0 1.4rem;
+    font-family: var(--t-display);
+    font-stretch: 110%;
+    text-align: center;
+    font-size: 1.35rem;
+    font-weight: 640;
   }
   .hub-part__title span {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: var(--g-text-3);
+    display: block;
+    color: var(--g-gold-strong);
+    font-family: var(--g-font);
+    font-stretch: normal;
+    font-size: 1rem;
+    font-weight: 600;
   }
   .hub-chapters {
     position: relative;
     margin: 0;
     padding: 0;
     list-style: none;
-    --gap: 0.75rem;
+    --gap: 1.6rem;
   }
   @media (min-width: 800px) {
     .hub-chapters {
@@ -306,124 +289,66 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     }
   }
   .hub-ch {
-    display: grid;
+    display: flex;
     height: 100%;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.4rem 1rem;
-    align-items: start;
-    padding: 1rem 1.1rem;
-    border-radius: var(--g-r-l);
+    flex-direction: column;
+    align-items: center;
+    padding: 1.4rem 1.3rem 1.25rem;
+    border: 1.5px solid var(--g-outline);
+    border-radius: var(--g-r-xl);
     background: var(--g-surface-1);
-    border: 1px solid color-mix(in oklab, var(--g-outline) 55%, transparent);
-    color: var(--g-text-2);
-    text-decoration: none;
-  }
-  @media (min-width: 640px) {
-    .hub-ch {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-    }
-  }
-  .hub-ch--ready {
-    background: var(--g-raised);
     color: var(--g-text);
-    border-color: var(--g-outline);
-    box-shadow: var(--g-shadow-1);
-    transition:
-      border-color 0.2s,
-      border-radius 0.3s var(--g-ease),
-      box-shadow 0.2s;
-  }
-  :global(html.dark) .hub-ch--ready {
-    background: var(--g-surface-2);
+    text-align: center;
+    text-decoration: none;
+    transition: border-color 0.2s;
   }
   .hub-ch--ready:hover {
-    border-color: var(--g-primary);
-    border-radius: var(--g-r-m);
+    border-color: var(--g-gold-strong);
   }
-  .hub-ch__num {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
-    background: var(--g-surface-2);
-    font-weight: 640;
-    font-variation-settings: 'HEXP' 50;
-  }
-  .hub-ch--ready .hub-ch__num {
-    background: var(--g-gold);
-    color: #241600;
-  }
-  /* The chapter's number, on the corner of its icon. */
-  .hub-ch__num > span {
-    position: absolute;
-    inset-block-start: -7px;
-    inset-inline-end: -7px;
-    display: grid;
-    place-items: center;
-    min-width: 21px;
-    height: 21px;
-    padding-inline: 4px;
-    border: 2px solid var(--g-raised);
-    border-radius: 999px;
-    background: var(--g-text);
-    color: var(--g-surface);
-    font-size: 0.7rem;
-    line-height: 1;
-  }
-  .hub-ch__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
+  .hub-ch > :global(svg) {
+    color: var(--g-gold-strong);
   }
   .hub-ch__title {
-    font-weight: 600;
-    font-size: 1.02rem;
-    line-height: 1.4;
+    margin-top: 0.7rem;
+    font-family: var(--t-display);
+    font-stretch: 108%;
+    font-size: 1.2rem;
+    font-weight: 660;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  :global([lang^='ar']) .hub-ch__title {
+    line-height: 1.6;
   }
   .hub-ch__summary {
-    font-size: 0.88rem;
-    line-height: 1.5;
+    margin: 0.55rem 0 1rem;
     color: var(--g-text-2);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-wrap: pretty;
   }
-  .hub-ch__min {
+  :global([lang^='ar']) .hub-ch__summary {
+    line-height: 1.75;
+  }
+  .hub-ch__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.3rem 1.2rem;
+    margin-top: auto;
+    font-size: 1rem;
+  }
+  .hub-ch__foot > span:not([hidden]) {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
-    margin-top: 0.15rem;
-    font-size: 0.78rem;
-    color: var(--g-text-3);
+    gap: 0.35rem;
   }
-  .hub-ch__status {
-    grid-column: 2;
+  .hub-ch__read {
+    color: var(--g-gold-strong);
+    font-weight: 700;
   }
-  @media (min-width: 640px) {
-    .hub-ch__status {
-      grid-column: auto;
-    }
-  }
-  .hub-ch__chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    padding: 0.2rem 0.7rem;
-    border-radius: 999px;
-    background: var(--g-surface-2);
-    font-size: 0.78rem;
-    white-space: nowrap;
-    color: var(--g-text-3);
-  }
-  .hub-ch__chip--ready {
-    background: var(--g-primary-container);
-    color: var(--g-on-primary-container);
-    font-weight: 560;
-  }
-  .hub-ch__chip--done {
-    background: var(--g-up-soft);
+  .hub-ch__done {
     color: var(--g-up);
-    font-weight: 560;
   }
   .hub-about {
     display: grid;
@@ -439,15 +364,11 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     text-align: center;
     padding: 1.5rem;
     border-radius: var(--g-r-xl);
-    background: var(--g-primary-container);
-    color: var(--g-on-primary-container);
+    background: var(--g-surface-1);
   }
   .hub-about__card > :global(svg) {
     margin-inline: auto;
-  }
-  .hub-about__card--warn {
-    background: var(--g-gold-container);
-    color: var(--g-on-gold-container);
+    color: var(--g-gold-strong);
   }
   .hub-about__card h2 {
     margin: 0.7rem 0 0.4rem;
@@ -468,7 +389,6 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     const done = new Set(doneChapters());
     document.querySelectorAll<HTMLElement>('.hub-ch[data-slug]').forEach((ch) => {
       const isDone = done.has(ch.dataset.slug!);
-      ch.querySelector<HTMLElement>('[data-when="todo"]')!.hidden = isDone;
       ch.querySelector<HTMLElement>('[data-when="done"]')!.hidden = !isDone;
     });
     const progress = document.querySelector<HTMLElement>('[data-progress]');

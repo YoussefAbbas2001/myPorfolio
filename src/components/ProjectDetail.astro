@@ -17,8 +17,10 @@ import { url, type WorkEntry } from '@/utils';
 interface Props {
   project: WorkEntry;
   related: WorkEntry[];
+  /** Labs are part of Teaching and take its look. */
+  teaching?: boolean;
 }
-const { project, related } = Astro.props;
+const { project, related, teaching } = Astro.props;
 const { title, summary, category, stack, role, type, period, links, video, videos, gallery, highlights } = project.data;
 const { Content, headings } = await render(project);
 const shareUrl = new URL(Astro.url.pathname, Astro.site).href;
@@ -33,7 +35,7 @@ const meta = [
 ].filter((m) => m.value);
 ---
 
-<BaseLayout title={title} description={summary} image={project.data.cover} edit={{ collection: project.collection, id: project.id }}>
+<BaseLayout teaching={teaching} title={title} description={summary} image={project.data.cover} edit={{ collection: project.collection, id: project.id }}>
   <div class="container-page with-index pt-10 sm:pt-14">
     <aside>
       <div class="sticky top-28"><TableOfContents headings={headings} /></div>

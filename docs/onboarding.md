@@ -24,7 +24,7 @@ a chapter range past the last chapter) fails the build with a message that names
 | --- | --- | --- |
 | Site generator | [Astro 7](https://astro.build) | Builds every page to static HTML at build time. Ships almost no JavaScript, so pages are fast and hosting is free. |
 | Content | Markdown/MDX + [content collections](https://docs.astro.build/en/guides/content-collections/) | Each project, lab, article and book is a folder with `index.mdx`. A Zod schema checks every field. |
-| Styling | [Tailwind CSS 4](https://tailwindcss.com) + `@tailwindcss/typography` | Utility classes in the markup; one accent colour in `src/styles/global.css`. |
+| Styling | [Tailwind CSS 4](https://tailwindcss.com) + `@tailwindcss/typography` | Utility classes in the markup; one accent colour in `src/styles/global.css`, and the look of the teaching pages in `src/styles/teaching.css`. |
 | Language | TypeScript (strict) | Types flow from the JSON data and the content schemas into every page. |
 | Interactivity | Small `<script>` blocks per page | Filters, sorting, theme toggle, the analytics dashboard. No UI framework. |
 | Page transitions | Astro `ClientRouter` | Smooth navigation; scripts re-run on the `astro:page-load` event. |
@@ -48,7 +48,7 @@ src/
 ├── layouts/         ← BaseLayout (portfolio) and GuideLayout (EGX guide), RoboticsLayout (robotics reference)
 ├── pages/           ← routes. The file path is the URL: pages/books/[slug].astro → /books/<slug>
 ├── i18n/egx/        ← the EGX course's button labels, in both languages
-└── styles/          ← global.css (theme, accent colour) and egx.css
+└── styles/          ← global.css (theme, accent colour), teaching.css (the look of the courses, labs and articles) and one file per course
 public/              ← copied as-is: images, CV, certificates, logos, /admin (editor + sign-in)
 scripts/             ← npm run new:*, admin:setup, admin:analytics, admin:sync
 tests/               ← mirrors src/: books/, analytics/, admin/, egx/, robotics/, architecture/ (fitness functions)

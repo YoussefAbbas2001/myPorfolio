@@ -1,6 +1,6 @@
 # 0019. The advanced EGX course is a course of its own, with formulas set at build time
 
-- Status: accepted
+- Status: accepted, except "a look of its own", replaced by [ADR 0021](0021-one-look-for-teaching.md)
 - Date: 2026-12-27
 
 ## Context

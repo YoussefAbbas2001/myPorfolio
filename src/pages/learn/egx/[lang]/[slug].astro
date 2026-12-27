@@ -32,27 +32,19 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
 <GuideLayout lang={lang} title={data.title} description={data.description} paths={paths} type="article" modifiedTime={data.updated} progress topic={slug}>
   <article data-g-article>
     <header class="chh g-wrap">
-      <div>
-      <nav class="chh__crumbs" aria-label={t.backToPath}>
-        <a href={url(guidePath(lang)) + '#path'}>
-          <GIcon name="back" size={16} flip />
-          {t.backToPath}
-        </a>
-        <span aria-hidden="true">/</span>
-        <span>{t.part} {formatNumber(lang, data.part)}: {t.parts[data.part - 1]}</span>
-      </nav>
-      <p class="chh__num">
-        <span class="chh__big"><GIcon name={data.icon} size={28} /></span>
-        <span>{fill(t.chapterOf, { n: formatNumber(lang, data.chapter), total: formatNumber(lang, chapters.length) })}</span>
-      </p>
+      <a class="chh__back" href={url(guidePath(lang)) + '#path'}>
+        <GIcon name={data.icon} size={20} />
+        {t.part} {formatNumber(lang, data.part)}: {t.parts[data.part - 1]}
+      </a>
       <h1 class="g-display chh__title">{data.title}</h1>
       <p class="chh__lead">{data.description}</p>
       <div class="chh__meta">
-        <span class="chh__chip"><GIcon name="clock" size={16} /> {fill(t.minutes, { n: formatNumber(lang, data.minutes) })}</span>
-        <span class="chh__chip"><GIcon name="calendar" size={16} /> {fill(t.updated, { date })}</span>
+        <span class="chh__fact"><GIcon name="bookOpen" size={18} /> {fill(t.chapterOf, { n: formatNumber(lang, data.chapter), total: formatNumber(lang, chapters.length) })}</span>
+        <span class="chh__fact"><GIcon name="clock" size={16} /> {fill(t.minutes, { n: formatNumber(lang, data.minutes) })}</span>
+        <span class="chh__fact"><GIcon name="calendar" size={16} /> {fill(t.updated, { date })}</span>
         {
           data.presenter && (
-            <span class="chh__chip" title={data.presenter.about}>
+            <span class="chh__fact" title={data.presenter.about}>
               <GIcon name="user" size={16} />
               <span>
                 {t.explainedBy} {data.presenter.link ? <a href={data.presenter.link}>{data.presenter.name}</a> : data.presenter.name}
@@ -62,17 +54,16 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
         }
         {
           data.videos.map((v) => (
-            <a class="chh__chip" href={v.url} target="_blank" rel="noopener">
+            <a class="chh__fact" href={v.url} target="_blank" rel="noopener">
               <GIcon name="play" size={16} /> {t.watch}: {v.title}
             </a>
           ))
         }
       </div>
-      </div>
       <div class="chh__goals">
         <p class="chh__goals-title"><GIcon name="target" size={19} /> {t.youWillLearn}</p>
-        <ul>
-          {data.objectives.map((o) => <li><GIcon name="check" size={18} /> <span>{o}</span></li>)}
+        <ul class="cards" style={`--wide:${data.objectives.length === 4 ? 4 : Math.min(3, data.objectives.length)}`}>
+          {data.objectives.map((o) => <li><GIcon name="check" size={20} /> {o}</li>)}
         </ul>
       </div>
     </header>
@@ -95,113 +86,101 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
 
 <style>
   .chh {
-    padding-top: 2.5rem;
+    padding-top: clamp(1.5rem, 5vh, 4rem);
     text-align: center;
   }
-  .chh__crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    font-size: 0.88rem;
-    color: var(--g-text-2);
-  }
-  .chh__crumbs a {
+  .chh__back {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    color: var(--g-primary);
+    gap: 0.5rem;
+    color: var(--g-gold-strong);
+    font-weight: 600;
     text-decoration: none;
-    font-weight: 560;
   }
-  .chh__num {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.8rem;
-    margin: 2rem 0 0.6rem;
-    font-size: 0.9rem;
-    color: var(--g-text-2);
-  }
-  .chh__big {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
-    background: var(--g-gold);
-    color: #241600;
-    font-size: 1.6rem;
-    font-weight: 700;
-    font-variation-settings: 'HEXP' 60;
+  .chh__back:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
   .chh__title {
-    margin: 0;
-    font-size: clamp(2.3rem, 1.5rem + 3.6vw, 4.2rem);
+    margin: 0.6rem 0 0;
+    font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem);
   }
   :global([lang^='ar']) .chh__title {
-    font-size: clamp(2.1rem, 1.4rem + 3vw, 3.6rem);
+    font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.5rem);
   }
   .chh__lead {
-    max-width: 60ch;
-    margin: 1.1rem auto 0;
-    font-size: 1.2rem;
-    line-height: 1.6;
+    max-width: 44rem;
+    margin: 1.1rem auto 1.5rem;
     color: var(--g-text-2);
+    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
+    line-height: 1.5;
+  }
+  :global([lang^='ar']) .chh__lead {
+    line-height: 1.75;
   }
   .chh__meta {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-    margin-top: 1.2rem;
-  }
-  .chh__chip {
-    display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.8rem;
-    border-radius: var(--g-r-s);
-    border: 1px solid var(--g-outline);
-    font-size: 0.85rem;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
     color: var(--g-text-2);
   }
+  .chh__fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: inherit;
+  }
+  .chh__fact > :global(svg),
+  .chh__goals-title :global(svg) {
+    color: var(--g-gold-strong);
+  }
+  .chh__fact a {
+    text-decoration: underline;
+  }
   .chh__goals {
-    width: fit-content;
-    max-width: 100%;
-    margin: 1.8rem auto 0;
-    padding: 1.1rem 1.8rem;
-    border-radius: var(--g-r-l);
-    background: var(--g-surface-1);
-    border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
+    margin-top: 2.5rem;
+    font-size: 1.08rem;
+    line-height: 1.5;
   }
   .chh__goals-title {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    margin: 0 0 0.5rem;
-    font-weight: 620;
-    font-size: 0.98rem;
+    gap: 0.45rem;
+    margin: 0 0 0.9rem;
+    font-weight: 700;
   }
   .chh__goals ul {
-    margin: 0;
+    --gap: 1rem;
+    max-width: 80rem;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
-    font-size: 0.97rem;
-    line-height: 1.6;
-    text-align: start;
+    color: var(--g-text-2);
+  }
+  :global([lang^='ar']) .chh__goals ul {
+    line-height: 1.75;
   }
   .chh__goals li {
-    display: flex;
-    gap: 0.6rem;
-    margin: 0.25rem 0;
+    padding: 1rem 1.2rem;
+    border-radius: var(--g-r-l);
+    background: var(--g-surface-1);
   }
   .chh__goals li :global(svg) {
-    flex: none;
-    margin-top: 0.2em;
-    color: var(--g-gold-strong);
+    margin: 0 auto 0.4rem;
+    color: var(--g-up);
+  }
+  @media (min-width: 640px) {
+    .chh__goals ul {
+      --cols: 2;
+    }
+  }
+  @media (min-width: 1000px) {
+    .chh__goals ul {
+      --cols: var(--wide);
+    }
   }
   .chh__ticker {
     margin-top: 2.5rem;
@@ -209,12 +188,12 @@ const date = data.updated.toLocaleDateString(langMeta[lang].numberLocale, { year
   .chb {
     display: grid;
     gap: clamp(28px, 3vw, 56px);
-    margin-top: 1rem;
+    margin-top: clamp(2.5rem, 6vh, 4.5rem);
   }
   /* The index and the text are centered together in the window. */
   @media (min-width: 1100px) {
     .chb {
-      grid-template-columns: 200px minmax(0, 74rem);
+      grid-template-columns: 11.5rem minmax(0, 72rem);
       justify-content: center;
     }
   }
