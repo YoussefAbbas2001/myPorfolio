@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bondPrice, bondYield, estimate, sensitivity, shareChange } from '../../src/lib/depth/bonds.ts';
+import { formulas } from '../../src/components/depth/katex.ts';
 import { auction, averagePrice, submit, type Book } from '../../src/lib/depth/book.ts';
 import { petals, point, turns } from '../../src/lib/depth/guilloche.ts';
 import { annuityPayment, annuityValue, billPrice, breakEven, cagr, drag, exRights, impliedGrowthTrailing, inDollars, perpetuity, realReturn, recovery } from '../../src/lib/depth/money.ts';
@@ -105,4 +106,11 @@ test('the engraved lines close where they began', () => {
     near(a[1], b[1], 1e-9);
   }
   assert.equal(petals({ ring: 48, wheel: 18, pen: 1 }), 8);
+});
+
+test('formulas on one line part only outside braces', () => {
+  assert.deepEqual(formulas('a = b \\qquad c = d'), ['a = b', 'c = d']);
+  assert.deepEqual(formulas('a \\;\\Rightarrow\\; \\boxed{b}'), ['a', '\\Rightarrow\\quad \\boxed{b}']);
+  assert.deepEqual(formulas('\\begin{pmatrix} a \\qquad b \\end{pmatrix}'), ['\\begin{pmatrix} a \\qquad b \\end{pmatrix}']);
+  assert.deepEqual(formulas('\\left(\\text{x \\qquad y}\\right)'), ['\\left(\\text{x \\qquad y}\\right)']);
 });

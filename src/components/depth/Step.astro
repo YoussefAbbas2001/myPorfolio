@@ -9,7 +9,7 @@ const { x } = Astro.props;
 
 <div class="st">
   <div class="st__why"><slot /></div>
-  {x && <div class="st__eq" tabindex="0" role="group" aria-label="Step" set:html={math(x, true)} />}
+  {x && <div class="st__eq" data-formula tabindex="0" role="group" aria-label="Step" set:html={math(x, true)} />}
 </div>
 
 <style>
@@ -39,5 +39,10 @@ const { x } = Astro.props;
     overflow-x: auto;
     padding: 0.55rem 0.1rem;
     font-size: 1.05em;
+  }
+  @media (max-width: 560px) {
+    .st__eq {
+      margin-inline-start: -2.9rem;
+    }
   }
 </style>

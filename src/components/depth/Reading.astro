@@ -74,10 +74,13 @@ const { sections } = Astro.props;
 
 <script>
   import { onLeave, onPageLoad } from '@/lib/depth/browser';
+  import { fitFormulas } from '@/lib/depth/fit';
 
   onPageLoad(() => {
     const prose = document.querySelector<HTMLElement>('[data-depth] [data-prose]');
     if (!prose) return;
+
+    onLeave(fitFormulas(prose));
 
     // Every heading can be linked to.
     prose.querySelectorAll<HTMLElement>(':scope > :is(h2, h3)[id]').forEach((h) => {

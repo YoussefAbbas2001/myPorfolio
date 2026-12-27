@@ -43,8 +43,8 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
         <span><Icon name="bars" /> {levels[data.level]}</span>
         <span><Icon name="clock" /> About {data.minutes} minutes</span>
         <span><Icon name="calendar" /> Updated {formatDate(data.updated, 'short')}</span>
-        {needs.length > 0 && <span><Icon name="layers" /> Builds on {needs.map((n, i) => <><a href={url(depthPath(n.slug))} title={n.data.title}>{n.label}</a>{i < needs.length - 1 ? ', ' : ''}</>)}</span>}
-        {data.maths.length > 0 && <span><Icon name="sigma" /> Uses {data.maths.map((m, i) => <><a href={`${url(depthPath('toolkit'))}#${m}`}>{course.maths[m]}</a>{i < data.maths.length - 1 ? ', ' : ''}</>)}</span>}
+        {needs.length > 0 && <span><Icon name="layers" /> <span>Builds on {needs.map((n, i) => <><a href={url(depthPath(n.slug))} title={n.data.title}>{n.label}</a>{i < needs.length - 1 ? ', ' : ''}</>)}</span></span>}
+        {data.maths.length > 0 && <span><Icon name="sigma" /> <span>Uses {data.maths.map((m, i) => <><a href={`${url(depthPath('toolkit'))}#${m}`}>{course.maths[m]}</a>{i < data.maths.length - 1 ? ', ' : ''}</>)}</span></span>}
       </div>
       <section class="hd__goals" aria-labelledby="goals">
         <h2 id="goals">After this chapter you can</h2>
@@ -112,7 +112,7 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
     margin: 1.5rem 0 0;
     color: var(--d-ink-2);
   }
-  .hd__facts span {
+  .hd__facts > span {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

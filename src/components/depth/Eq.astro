@@ -22,7 +22,7 @@ const kind = evidence && course.evidence[evidence];
       {kind && <span class="eq__kind" data-evidence={evidence} title={kind.about}>{kind.label}</span>}
     </p>
   )}
-  <div class="eq__scroll" tabindex="0" role="group" aria-label={name ?? 'Formula'} set:html={math(x, true)} />
+  <div class="eq__scroll" data-formula tabindex="0" role="group" aria-label={name ?? 'Formula'} set:html={math(x, true)} />
   {Object.keys(where).length > 0 && (
     <dl>
       {Object.entries(where).map(([k, v]) => (

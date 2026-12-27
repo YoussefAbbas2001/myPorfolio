@@ -133,7 +133,7 @@
   gap: 0.55rem;
 }
 .d-options--short {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 34%)), 1fr));
 }
 .d-option {
   padding: 0.7rem 1rem;
@@ -181,6 +181,13 @@
 }
 [data-depth] .katex-display {
   margin: 0;
+}
+.d-formulas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem 2.2em;
 }
 .k-egp {
   color: var(--d-egp);
@@ -292,6 +299,15 @@
   font-family: var(--d-code);
   font-size: 0.93rem;
   line-height: 1.6;
+  /* Python means something with its line breaks, so a long line scrolls and does not wrap. */
+  white-space: pre !important;
+  overflow-x: auto;
+}
+@media (max-width: 700px) {
+  .d-code pre {
+    padding: 3rem 1rem 1rem;
+    font-size: 0.85rem;
+  }
 }
 .d-code pre code {
   font-family: inherit;
