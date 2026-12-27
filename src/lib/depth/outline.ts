@@ -1,0 +1,48 @@
+/** The order of the chapters and what each one needs. Pure, so the build and the tests check the same rules. */
+export const levels = { E: 'Essential', I: 'Intermediate', A: 'Advanced' } as const;
+export type Level = keyof typeof levels;
+export interface ChapterInfo {
+  slug: string;
+  number: number;
+  module: string;
+  title: string;
+  needs: string[];
+}
+/** The label a reader sees: 1.4 */
+export const label = (n: number, part = 1): string => `${part}.${n}`;
+
+export function outlineProblems(chapters: readonly ChapterInfo[], modules: readonly string[]): string[] {
+  const out: string[] = [];
+  const at = new Map(chapters.map((c) => [c.slug, c]));
+  const numbers = chapters.map((c) => c.number).sort((a, b) => a - b);
+  numbers.forEach((n, i) => n !== i + 1 && out.push(`chapter numbers should run from 1 without gaps, but number ${i + 1} is ${n}`));
+  for (const c of chapters) {
+    if (!modules.includes(c.module)) out.push(`${c.slug}: the module "${c.module}" is not in egx-advanced.json`);
+    for (const need of c.needs) {
+      const other = at.get(need);
+      if (!other) out.push(`${c.slug}: needs "${need}", which doesn't exist`);
+      else if (other.number >= c.number) out.push(`${c.slug}: needs "${need}", which comes later`);
+    }
+  }
+  return out;
+}
+export interface Question {
+  id: string;
+  q: string;
+  options: string[];
+  /** Counting from 1. */
+  correct: number;
+  why: string;
+}
+export interface Practice {
+  checks: Question[];
+  quiz: Question[];
+}
+export function practiceProblems(p: Practice): string[] {
+  const all = [...p.checks, ...p.quiz];
+  const ids = all.map((q) => q.id);
+  return [
+    ...all.filter((q) => q.correct < 1 || q.correct > q.options.length).map((q) => `"${q.id}": "correct" is ${q.correct}, but there are ${q.options.length} options`),
+    ...[...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))].map((id) => `the id "${id}" is used twice`),
+  ];
+}

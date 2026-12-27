@@ -1,0 +1,103 @@
+---
+/** The banknote at the top of a page. Its engraved lines are drawn from an equation (src/lib/depth/guilloche.ts), one pattern per chapter. */
+import { chapterWheel, rosette, waves } from '@/lib/depth/guilloche';
+interface Props {
+  /** Decides the pattern. */
+  number: number;
+  /** Printed in the corners. */
+  value: string;
+}
+const { number, value } = Astro.props;
+const wheel = chapterWheel(number);
+const second = { ...wheel, pen: wheel.pen * 0.55 };
+---
+
+<div class="nb" data-orgs="off">
+  <svg class="nb__waves" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path d={waves(1200, 420, 16, 2 + (number % 3), number)}></path></svg>
+  {
+    ['left', 'right'].map((side) => (
+      <svg class:list={['nb__rosette', side]} viewBox="-104 -104 208 208" aria-hidden="true">
+        <path d={rosette(wheel)} />
+        <path d={rosette(second, 74)} />
+        <circle r="102" />
+        <circle r="99.5" />
+      </svg>
+    ))
+  }
+  <span class="nb__value nb__value--a" aria-hidden="true">{value}</span>
+  <span class="nb__value nb__value--b" aria-hidden="true">{value}</span>
+  <div class="nb__in"><slot /></div>
+</div>
+
+<style>
+  .nb {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    min-height: clamp(20rem, 40vw, 30rem);
+    padding: clamp(3.4rem, 6vw, 5rem) clamp(1.2rem, 4vw, 3rem);
+    border: 2px solid var(--d-mark);
+    outline: 1px solid var(--d-mark);
+    outline-offset: -0.7rem;
+    background: color-mix(in oklab, var(--d-mark) 9%, var(--d-surface));
+    text-align: center;
+  }
+  svg path,
+  svg circle {
+    fill: none;
+    stroke: var(--d-mark);
+    vector-effect: non-scaling-stroke;
+    stroke-width: 0.8;
+  }
+  .nb__waves {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.17;
+  }
+  .nb__rosette {
+    position: absolute;
+    top: 50%;
+    width: clamp(15rem, 34vw, 30rem);
+    transform: translate(-50%, -50%);
+    opacity: 0.62;
+  }
+  .nb__rosette.left {
+    left: 0;
+  }
+  .nb__rosette.right {
+    left: 100%;
+  }
+  .nb__value {
+    position: absolute;
+    z-index: 1;
+    color: var(--d-mark);
+    font-family: var(--d-display);
+    font-size: clamp(1.5rem, 3vw, 2.4rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .nb__value--a {
+    top: 1.35rem;
+    left: 1.5rem;
+  }
+  .nb__value--b {
+    right: 1.5rem;
+    bottom: 1.35rem;
+  }
+  .nb__in {
+    position: relative;
+    max-width: 50rem;
+  }
+  @media (max-width: 760px) {
+    .nb__rosette {
+      top: 100%;
+      opacity: 0.34;
+    }
+    .nb__rosette.right {
+      top: 0;
+    }
+  }
+</style>

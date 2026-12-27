@@ -1,0 +1,9 @@
+---
+/** Mathematics inside a sentence: <M x="\beta_i" /> */
+import { math } from './katex';
+interface Props {
+  x: string;
+}
+---
+
+<Fragment set:html={math(Astro.props.x)} />

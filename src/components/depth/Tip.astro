@@ -1,0 +1,76 @@
+---
+/** A word or number that explains itself on hover, focus or tap. On a phone the explanation sits at the bottom of the screen. */
+interface Props {
+  number?: boolean;
+}
+const { number } = Astro.props;
+---
+
+<span class:list={['tp', number && 'tp--number']} tabindex="0"><slot /><span class="tp__box" role="note" data-orgs="off"><slot name="tip" /></span></span>
+
+<style>
+  .tp {
+    position: relative;
+    border-bottom: 2px dotted var(--d-mark);
+    cursor: help;
+  }
+  .tp--number {
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+  }
+  .tp:focus {
+    outline: none;
+  }
+  .tp__box {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 50%;
+    z-index: 30;
+    visibility: hidden;
+    width: max-content;
+    max-width: min(24rem, 80vw);
+    padding: 0.8rem 1rem;
+    border: 1.5px solid var(--d-mark);
+    border-radius: 0.35rem;
+    background: var(--d-surface);
+    color: var(--d-ink-2);
+    font-size: 1rem;
+    font-weight: 450;
+    line-height: 1.5;
+    text-align: center;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 0.12s, visibility 0.12s;
+  }
+  /* Keeps the box open while the pointer crosses the gap. */
+  .tp__box::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 0.7rem;
+    content: '';
+  }
+  .tp:is(:hover, :focus, :focus-within) .tp__box {
+    visibility: visible;
+    opacity: 1;
+  }
+  .tp__box :global(b) {
+    display: block;
+    color: var(--d-ink);
+    font-weight: 700;
+  }
+  .tp__box :global(a) {
+    color: var(--d-mark);
+    text-decoration: underline;
+  }
+  @media (max-width: 700px) {
+    .tp__box {
+      position: fixed;
+      right: 0.8rem;
+      bottom: 0.8rem;
+      left: 0.8rem;
+      width: auto;
+      max-width: none;
+      transform: none;
+    }
+  }
+</style>

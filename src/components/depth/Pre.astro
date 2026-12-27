@@ -1,0 +1,18 @@
+---
+/** A code block with a copy button. */
+---
+
+<div class="d-code"><pre {...Astro.props}><slot /></pre><button type="button" class="d-btn" data-copy>Copy</button></div>
+
+<script>
+  import { onPageLoad } from '@/lib/depth/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+      b.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(b.parentElement!.querySelector('pre')!.textContent!);
+        b.textContent = 'Copied';
+        setTimeout(() => (b.textContent = 'Copy'), 2000);
+      }),
+    ),
+  );
+</script>

@@ -1,0 +1,55 @@
+---
+/** Harder or longer material that the chapter doesn't depend on. Opens in place. */
+import Icon from '@/components/Icon.astro';
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<details class="ex">
+  <summary><Icon name="layers" size={20} /> <span><strong>Going further:</strong> {title}</span></summary>
+  <div class="ex__in"><slot /></div>
+</details>
+
+<style>
+  .ex {
+    margin: 0.8em 0 2em;
+    border-radius: 0.35rem;
+    background: var(--d-surface);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.2rem;
+    text-align: center;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary > :global(svg) {
+    color: var(--d-mark);
+  }
+  summary::after {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--d-mark);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: translateY(-25%) rotate(45deg);
+  }
+  .ex[open] summary::after {
+    transform: translateY(25%) rotate(225deg);
+  }
+  summary:hover {
+    color: var(--d-mark);
+  }
+  .ex__in {
+    padding: 0.2rem clamp(1.1rem, 2.6vw, 1.9rem) 1.1rem;
+  }
+</style>

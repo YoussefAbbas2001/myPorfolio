@@ -1,0 +1,55 @@
+checks:
+  - id: priority
+    q: The best ask is 20.01 for 3,000 shares. You send a limit order to buy 1,000 at 20.05. What happens?
+    options: ['You wait at 20.05', 'You buy 1,000 at 20.05', 'You buy 1,000 at 20.01', 'The order is rejected as too high']
+    correct: 3
+    why: The waiting order sets the price. Your limit of 20.05 is only the worst price that you would accept.
+  - id: auction
+    q: In an auction you bid EGP 25 for a share that clears at EGP 20. What do you pay?
+    options: ['EGP 25', 'EGP 20', 'EGP 22.50', 'You do not trade']
+    correct: 2
+    why: Everyone trades at the one clearing price. Your high limit only made sure that you were included.
+  - id: widen
+    q: Nothing is announced, but the spread of a small company triples. Which explanation fits this chapter best?
+    options:
+      - The company must have become more valuable
+      - The exchange raised its fees for this share
+      - Those who quote prices fear that some traders know more
+      - A wide spread is random and carries no information
+    correct: 3
+    why: The spread is 2αδ. More informed traders, or more at stake, widen it before any news is public.
+quiz:
+  - id: q1
+    q: 'The book shows asks of 1,000 at 10.00 and 1,000 at 10.10, and a best bid of 9.90. You buy 2,000 at market. What is your effective spread?'
+    options: ['EGP 0.10', 'EGP 0.15', 'EGP 0.20', 'EGP 0.05']
+    correct: 3
+    why: 'The average is 10.05 and the middle price 9.95. Twice the difference of 0.10 is 0.20, against a quoted spread of 0.10.'
+  - id: q2
+    q: Which trader provides liquidity?
+    options: ['One who sends a market order', 'One whose limit order waits in the book', 'One who only watches', 'One who cancels a market order']
+    correct: 2
+    why: A waiting limit order is an open offer to everyone who comes later. Market orders use that offer.
+  - id: q3
+    q: In the Glosten and Milgrom model, 20% of traders are informed and the value can be EGP 3 above or below the middle. What is the spread?
+    options: ['EGP 0.60', 'EGP 1.20', 'EGP 3.00', 'EGP 6.00']
+    correct: 2
+    why: 2 × 0.2 × 3 = 1.20. It appears although the dealer has no costs and makes no profit.
+  - id: q4
+    q: You apply Roll’s formula to a thinly traded share and the covariance of its price changes is positive. What do you conclude?
+    options: ['The spread is negative', 'The spread is zero', 'The formula has no answer here, so you need another measure', 'The share is very liquid']
+    correct: 3
+    why: The model assumes independent news. Slow reactions make neighbouring changes move together, which breaks the assumption.
+  - id: q5
+    q: A share is locked at its lower daily limit with no buyers. Your stop order at 5% below yesterday was “triggered”. What protected you?
+    options: ['The stop order', 'The daily limit', 'Nothing, because no buyer was there', 'The closing auction']
+    correct: 3
+    why: A stop becomes an order to sell. Without a buyer there is no trade, and the limit only delays the price.
+  - id: q6
+    q: Why does an exchange end the day with an auction?
+    options:
+      - To earn a second commission
+      - To let the last trader choose the price
+      - Because gathering many orders gives a closing price that one small trade cannot push
+      - Because continuous trading is forbidden after lunch
+    correct: 3
+    why: The closing price values funds and margin accounts. An auction rests it on many shares at once.

@@ -1,0 +1,131 @@
+---
+/**
+ * The frame of an interactive figure: the drawing across the whole column, then its controls, then what they give.
+ * The drawing is in the figure's own file in labs/, through `figure` (src/lib/depth/figure.ts).
+ */
+import Icon from '@/components/Icon.astro';
+interface Props {
+  /** The figure's name: used by `figure` and by the statistics. */
+  id: string;
+  title: string;
+  /** What to try first. */
+  hint: string;
+  /** Describes the drawing to someone who can't see it. */
+  alt: string;
+  /** Width divided by height of the drawing. */
+  ratio?: number;
+  /** Two drawings above each other: keeps enough height on a phone. */
+  tall?: boolean;
+  /** Where the numbers come from: "Simulated", or the source of real data. */
+  data?: string;
+}
+const { id, title, hint, alt, ratio = 2.1, tall = false, data } = Astro.props;
+---
+
+<figure class="lab" data-lab={id} data-orgs="off">
+  <figcaption>
+    <h3><Icon name="sliders" size={20} /> {title}</h3>
+    <p>{hint}</p>
+  </figcaption>
+  <div class="lab__stage">
+    <canvas class:list={[tall && 'tall']} role="img" aria-label={alt} style={`aspect-ratio:${ratio}`}></canvas>
+    <slot name="stage" />
+  </div>
+  <div class="lab__controls"><slot /></div>
+  <dl class="lab__outs"><slot name="outs" /></dl>
+  {data && <p class="lab__data">{data}</p>}
+</figure>
+
+<style>
+  .lab {
+    margin: 1.8rem 0 2.8rem;
+    border-block: 3px double var(--d-mark);
+    background: var(--d-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  figcaption {
+    padding: 1.3rem clamp(1rem, 2.4vw, 1.8rem) 0.9rem;
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-family: var(--d-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  h3 :global(svg) {
+    color: var(--d-mark);
+  }
+  figcaption p {
+    margin: 0.3rem auto 0 !important;
+    max-width: 44rem;
+    color: var(--d-ink-2);
+    text-wrap: balance;
+  }
+  .lab__stage {
+    position: relative;
+    padding-inline: clamp(0.3rem, 1.6vw, 1.2rem);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    min-height: 18rem;
+    max-height: 36rem;
+    touch-action: pan-y;
+  }
+  canvas.tall {
+    min-height: 28rem;
+    max-height: 42rem;
+  }
+  .lab__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: center;
+    gap: 0.9rem 2rem;
+    padding: 1.1rem clamp(1rem, 2.6vw, 2rem) 0.4rem;
+  }
+  .lab__controls > :global(:is(.sl)) {
+    flex: 1 1 14rem;
+    max-width: 22rem;
+  }
+  .lab__controls:empty {
+    display: none;
+  }
+  .lab__outs {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.9rem 2.6rem;
+    margin: 0.9rem 0 0;
+    padding: 0.9rem clamp(1rem, 2.6vw, 2rem) 1.2rem;
+    border-top: 1px solid var(--d-line);
+    text-align: center;
+  }
+  .lab__outs:empty {
+    display: none;
+  }
+  @media (max-width: 560px) {
+    .lab__outs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.9rem 1rem;
+    }
+  }
+  .lab__data {
+    margin: 0 !important;
+    padding: 0 1rem 1rem;
+    color: var(--d-ink-3);
+    font-size: 0.93rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .lab__outs:empty + .lab__data {
+    padding-top: 0.8rem;
+  }
+</style>

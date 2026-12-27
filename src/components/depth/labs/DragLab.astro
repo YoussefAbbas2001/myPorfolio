@@ -1,0 +1,56 @@
+---
+/** Hold the average return, raise the volatility, and watch the typical wealth fall. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="drag" title="The drag machine" ratio={2.1}
+  hint="Leave the average where it is and raise only the volatility. Every path keeps the same average return."
+  alt="Many simulated wealth paths with the same average yearly return, the smooth path of that average, and the lower path of the typical investor."
+  data="Simulated: 60 investors, returns drawn from a bell curve whose average and spread you set.">
+  <Slider k="mean" label="Average yearly return" min={0} max={40} value={25} unit="%" />
+  <Slider k="sd" label="Volatility a year" min={0} max={70} value={35} unit="%" />
+  <Slider k="years" label="Years" min={5} max={30} value={20} />
+  <Seg k="scale" label="Scale" options={[['log', 'Equal steps multiply'], ['lin', 'Equal steps add']]} value="log" />
+  <Btn k="again">New luck</Btn>
+  <Fragment slot="outs">
+    <Out k="mean" label="Average of the yearly returns" />
+    <Out k="typical" label="Growth of the middle investor" />
+    <Out k="rule" label="Average − variance ÷ 2" />
+    <Out k="below" label="Ended below the smooth path" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, logTicks, num, pct } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+  import { quantile } from '@/lib/depth/stats';
+
+  figure('drag', (f) => {
+    const [mean, sd, years] = [f.n.mean! / 100, f.n.sd! / 100, Math.round(f.n.years!)];
+    const rnd = seeded(41 + f.b.again! * 97);
+    const luck = times(60, () => times(30, () => normal(rnd)));
+    // A loss of everything can't happen to a holder of shares without debt, so returns stop at −95%.
+    const paths = luck.map((l) => l.slice(0, years).reduce((w, z) => [...w, w.at(-1)! * Math.max(0.05, 1 + mean + sd * z)], [1]));
+    const ends = paths.map((p) => p.at(-1)!);
+    const middle = times(years + 1, (t) => quantile(paths.map((p) => p[t]!), 0.5));
+    const smooth = times(years + 1, (t) => (1 + mean) ** t);
+    const log = f.s.scale === 'log';
+    const top = log ? Math.max(smooth.at(-1)! * 6, 4) : Math.max(smooth.at(-1)! * 2, 2);
+    const bottom = log ? Math.min(0.5, Math.max(0.02, quantile(ends, 0.02))) : 0;
+    const h = legend(f, [['Average return, no volatility', f.c.mark, 'dash'], ['Middle investor', f.c.egp], ['60 investors', f.c.ink3]], 50);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, years], y: [bottom, top], yLog: log, yTicks: log ? logTicks(bottom, top).filter((v) => f.h > 380 || Math.abs(Math.log10(v) % 1) < 0.01) : undefined, xName: 'Years', yFmt: (v) => num(v, v < 1 ? 2 : 0), left: 54 });
+    paths.forEach((p) => g.line(p.map((v, t) => [t, v] as const), { color: f.c.ink3, width: 1, alpha: 0.3 }));
+    g.line(smooth.map((v, t) => [t, v] as const), { color: f.c.mark, width: 2.5, dash: [7, 6] });
+    g.line(middle.map((v, t) => [t, v] as const), { color: f.c.egp, width: 3.5 });
+    f.out('mean', `${pct(mean, 0)} a year`);
+    const typical = middle.at(-1)! ** (1 / years) - 1;
+    f.out('typical', `${pct(typical)} a year`, typical < mean - 0.005 ? 'bad' : '');
+    f.out('rule', `${pct(mean - sd ** 2 / 2)} a year`);
+    f.out('below', `${ends.filter((e) => e < smooth.at(-1)! * 0.9999).length} of 60`);
+  });
+</script>

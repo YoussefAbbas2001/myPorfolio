@@ -1,0 +1,56 @@
+---
+/** One company, two claims: lenders are paid first and owners keep the rest. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="claims" title="Who gets what" ratio={2.1}
+  hint="Drag the value of the company below its debt. Watch who stops first."
+  alt="The amounts that lenders and owners receive for every possible value of a company. Lenders receive the value up to the debt, owners receive what is above it.">
+  <Slider k="value" label="What the company turns out to be worth" min={0} max={200} value={130} unit=" m" before="EGP " />
+  <Slider k="debt" label="Debt to repay" min={0} max={120} value={60} unit=" m" before="EGP " />
+  <Seg k="view" label="Show" options={[['money', 'Money'], ['return', 'Return on what each put in']]} value="money" />
+  <Fragment slot="outs">
+    <Out k="lenders" label="Lenders receive" />
+    <Out k="owners" label="Owners receive" />
+    <Out k="rl" label="Lenders' return" />
+    <Out k="ro" label="Owners' return" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, signed } from '@/lib/depth/chart';
+
+  // The company cost 100 to build. Lenders gave the present value of their promise at 25%; owners gave the rest.
+  figure('claims', (f) => {
+    const pointer = f.p?.down ? f.p.x : null;
+    const debt = f.n.debt!;
+    const paid = { lenders: debt / 1.25, owners: 100 - debt / 1.25 };
+    const lenders = (v: number) => Math.min(v, debt);
+    const owners = (v: number) => Math.max(v - debt, 0);
+    const money = f.s.view === 'money';
+    const h = legend(f, [['Lenders', f.c.ink2], ['Owners', f.c.egp]], 56);
+    const scale = (v: number, base: number) => (money ? v : base > 0 ? (v / base - 1) * 100 : NaN);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, 200], y: money ? [0, 200] : [-110, 250], left: 56, xName: 'Value of the company, millions', yFmt: (v) => (money ? num(v) : `${num(v)}%`) });
+    const xs = Array.from({ length: 201 }, (_, i) => i);
+    const value = pointer === null ? f.n.value! : Math.min(200, Math.max(0, g.xAt(pointer)));
+    if (money) {
+      g.area(xs.map((v) => [v, lenders(v)]), 0, f.c.ink2, 0.14);
+      g.area(xs.map((v) => [v, v]), xs.map((v) => [v, lenders(v)]), f.c.egp, 0.14);
+    }
+    g.line(xs.map((v) => [v, scale(lenders(v), paid.lenders)]), { color: f.c.ink2, width: 3 });
+    g.line(xs.map((v) => [v, scale(owners(v), paid.owners)]), { color: f.c.egp, width: 3 });
+    if (debt) g.mark(debt, 'Debt');
+    g.pin(value, scale(lenders(value), paid.lenders) || 0, f.c.ink2);
+    g.pin(value, scale(owners(value), paid.owners), f.c.egp);
+    g.line([[value, g.yAt(g.inner.y + g.inner.h)], [value, g.yAt(g.inner.y)]], { color: f.c.ink3, width: 1 });
+    f.out('lenders', `EGP ${num(lenders(value))} m`);
+    f.out('owners', `EGP ${num(owners(value))} m`, 'egp');
+    f.out('rl', debt ? signed(lenders(value) / paid.lenders - 1, 0) : 'No lenders');
+    const ro = owners(value) / paid.owners - 1;
+    f.out('ro', signed(ro, 0), ro < 0 ? 'bad' : 'good');
+  });
+</script>

@@ -1,0 +1,207 @@
+---
+title: What volume and index points really measure
+question: “The EGX30 rose 300 points on heavy volume.” What happened, in pounds?
+summary: Volume, traded value and liquidity, how an index is built and kept honest, and how three companies can carry a falling market.
+module: A
+number: 3
+level: E
+minutes: 50
+goals:
+  - Turn a headline about points and volume into percentages and pounds
+  - Build an index from prices and share counts, and derive its divisor
+  - Compute which company moved the index, and by how many points
+  - Choose between a value-weighted and an equal-weighted index for a given question
+  - Rank shares by how much their price moves per pound traded
+needs: [what-a-market-is-for, inside-the-order-book]
+maths: [weighted averages]
+words:
+  - { key: volume, term: Volume, ar: حجم التداول, def: 'The number of shares that changed hands. Every trade has one buyer and one seller, and is counted once.' }
+  - { key: traded-value, term: Traded value, ar: قيمة التداول, def: 'Volume times price, in pounds. The only way to compare activity between shares.' }
+  - { key: free-float, term: Free float, ar: الأسهم حرة التداول, def: 'The part of a company’s shares that can really be bought, leaving out founders, governments and other long-term holders.' }
+  - { key: turnover, term: Turnover ratio, ar: معدل دوران السهم, def: 'Traded shares divided by free-float shares. The part of the available company that changed hands.' }
+  - { key: market-cap, term: Market capitalisation, ar: القيمة السوقية, def: 'Price times all shares. What the market says the whole equity is worth.' }
+  - { key: divisor, term: Index divisor, ar: المقسوم عليه في المؤشر, symbol: D, def: 'The number that turns the value of the members into index points. It is adjusted when members change, so that the index does not jump.' }
+  - { key: breadth, term: Breadth, ar: اتساع السوق, def: 'How many shares rose against how many fell.' }
+  - { key: illiquidity, term: Amihud illiquidity, ar: مقياس عدم السيولة, symbol: ILLIQ, def: 'The average size of a daily move divided by the traded value of that day.' }
+  - { key: equal-weight, term: Equal-weighted index, ar: مؤشر متساوي الأوزان, def: 'An index in which every member counts the same, and is put back to the same weight at each review.' }
+sources:
+  - { ref: bodie, where: Chapter 2, primary: true, why: 'Price-weighted, value-weighted and equal-weighted indices, with the divisor worked through by hand.' }
+  - { ref: egxSite, primary: true, why: 'The official rules of the EGX30, EGX70 EWI and the total return and capped versions. Check them after every review.' }
+  - { ref: amihud2002, primary: true, why: 'Introduces the illiquidity measure used below, and shows that less liquid shares had to offer higher returns.' }
+  - { ref: harris, where: Chapters 21 and 23, why: 'Liquidity and transaction costs, and index and portfolio markets, from the point of view of the people who trade them.' }
+updated: 2026-12-27
+---
+
+## What volume counts
+
+<T k="volume">Volume</T> is the number of shares that changed hands. Every trade has a buyer **and** a seller, so the common sentence “there were more buyers than sellers today” cannot be true. There were exactly as many shares bought as sold. What differed was who was in a hurry. When buyers are the impatient side, they lift the asks and the price rises.
+
+So volume has a size and no direction. It tells you how much disagreement met in the market, and nothing about who was right.
+
+It is also a poor number to compare. Ten million shares of a company at EGP 0.50 are five million pounds. One hundred thousand shares at EGP 90 are nine million. Three better measures exist, and each answers its own question.
+
+| Measure | Formula | Question it answers |
+| --- | --- | --- |
+| <T k="traded-value">Traded value</T> | <M x="\text{volume} \times \text{price}" /> | How much money moved? |
+| <T k="turnover">Turnover ratio</T> | <M x="\text{volume} \div \text{free-float shares}" /> | How much of the available company changed hands? |
+| Relative volume | <M x="\text{today} \div \text{average of 20 days}" /> | Is today unusual **for this share**? |
+
+“Heavy volume” in a headline should mean the third one. Ask for the average before you nod.
+
+<Box kind="example" title="heavy, or just cheap?">
+Share A trades 12 million shares at EGP 1.20 with a free float of 2,000 million. Share B trades 400,000 shares at EGP 85 with a free float of 20 million.
+
+| | Share A | Share B |
+| --- | --- | --- |
+| Volume | 12,000,000 | 400,000 |
+| Traded value | EGP 14.4 m | EGP 34 m |
+| Turnover | 0.6% | 2.0% |
+
+A leads the volume table with thirty times more shares. B moved more than twice the money and more than three times as much of itself.
+</Box>
+
+<Check id="buyers" />
+
+## The value of a company, and the part you can buy
+
+<T k="market-cap">Market capitalisation</T> is the price times all shares. It is the size that newspapers print, and it includes shares that nobody can buy: a founder's block, a ministry's stake, a parent company's holding. The part that really trades is the <T k="free-float">free float</T>.
+
+An index that funds must follow has to use free float. Otherwise the funds would be told to buy shares that are not for sale. A company worth EGP 100 billion with a free float of 15% counts as 15 billion.
+
+Free float is an estimate that people make, and it changes. When a holding company sells a block to the public, the float of that company jumps, its index weight rises at the next review, and every fund that copies the index must buy. Nothing happened to the business.
+
+## How an index is built
+
+An index compresses hundreds of prices into one line. Start with the value of its members and divide by a constant, so that the line begins at a round number.
+
+<Eq name="A value-weighted index" x="I_t = \frac{\sum_i P_{i,t}\, N_i\, f_i}{\mark{D}}" where={{ 'P_{i,t}': 'price of company i', 'N_i': 'its number of shares', 'f_i': 'its free-float factor, between 0 and 1', D: 'the divisor' }} />
+
+Points have no unit. An index of 51,200 is not “51,200 pounds”, and 300 points mean nothing until you divide by the level. Before we do that, one problem has to be solved: members change.
+
+<Derive title="The divisor that keeps an index honest" assume="the change happens after the close, so no price has moved.">
+<Step x="I = \frac{M_{\text{old}}}{D_{\text{old}}}">Let M be the free-float value of all members at the closing prices.</Step>
+<Step x="I = \frac{M_{\text{new}}}{D_{\text{new}}}">Tonight a company joins, leaves or issues shares, so M jumps to a new value. No investor gained or lost anything, so the index must stay where it is.</Step>
+<Step x="\frac{M_{\text{old}}}{D_{\text{old}}} = \frac{M_{\text{new}}}{D_{\text{new}}} \quad\Rightarrow\quad \boxed{\,D_{\text{new}} = D_{\text{old}}\,\frac{M_{\text{new}}}{M_{\text{old}}}\,}">Set the two equal and solve. The divisor absorbs the change.</Step>
+<Step x="P \to \frac{P}{k},\quad N \to kN \quad\Rightarrow\quad M_{\text{new}} = M_{\text{old}}">A split changes price and shares in opposite ways. The value stays the same, and a value-weighted index needs no correction at all.</Step>
+</Derive>
+
+<DivisorLab />
+
+An index is therefore a portfolio with a clean diary. It holds each member in proportion to its value, and the <T k="divisor">divisor</T> removes everything that is not a price change.
+
+There is one thing it does not remove. When a member pays a dividend, its price falls and a price index falls with it, as chapter 1.4 explains. A **total return** index adds the dividend back. The gap between the two versions of the same index is the dividend yield, year after year.
+
+<Check id="split" />
+
+## Who moved the index?
+
+Take the ratio of the index today and yesterday, with the same members and the same divisor.
+
+<Derive title="An index return is a weighted average of returns">
+<Step x="\frac{I_1}{I_0} = \frac{\sum_i P_{i,1} N_i f_i}{\sum_i P_{i,0} N_i f_i}">The divisor cancels.</Step>
+<Step x="= \sum_i \frac{P_{i,0} N_i f_i}{\sum_j P_{j,0} N_j f_j}\cdot\frac{P_{i,1}}{P_{i,0}} = \sum_i w_i\,(1 + R_i)">Multiply and divide each term by yesterday's price. The first fraction is the weight of company i at yesterday's close, and the second is its growth factor.</Step>
+<Step x="R_I = \sum_i w_i R_i">The weights add up to one, so subtract one from both sides.</Step>
+</Derive>
+
+<Eq name="Points added by one company" x="\Delta I_i = I_0 \times w_i \times R_i" where={{ 'I_0': "yesterday's index level", 'w_i': "the company's weight at yesterday's close", 'R_i': 'its return today' }} evidence="derived" />
+
+Now the headline can be read. At a level of 51,200, a rise of 300 points is <M x="300/51{,}200 = 0.59\%" />, a quiet day. And if a bank with a weight of 25% rose 2.3% that day, it alone added <M x="51{,}200 \times 0.25 \times 0.023 = 294" /> points. The other 29 companies together did nothing.
+
+<IndexLab />
+
+The figure starts with four companies out of five falling and an index that rises. Neither number is a lie. They answer different questions: what happened to a pound spread by size, and what happened to a company picked at random.
+
+The second question is measured by <T k="breadth">breadth</T>, the count of risers against fallers. When an index climbs while breadth is weak, the rise rests on few names. Many traders treat that as a warning. The arithmetic of concentration is <Evidence k="derived" />, and the claim that weak breadth **predicts** a fall is <Evidence k="weak" />. Part 3 tests it.
+
+<Box kind="egypt" title="how concentrated is the Egyptian market?">
+Ten companies hold 43.5% of the value of all 243 companies in our data of 9 December 2026, and [Commercial International Bank](https://www.cibeg.com/) alone holds 10.7%. Finance as a sector is 42.9%.
+
+By free float the concentration is much stronger. The [MSCI](https://www.msci.com/) Egypt index, which foreign funds use, held only three companies at the end of November 2026, with <F k="msciCib" /> in one bank. A foreign investor who buys “Egypt” through that index is buying mostly one share.
+</Box>
+
+<BreadthLab />
+
+## By value or equally?
+
+A value-weighted index describes the money. An <T k="equal-weight">equal-weighted index</T> describes the typical company. The EGX publishes both kinds: the EGX30 weighs its members by free-float value, and the EGX70 EWI gives [each of its seventy companies 1.43%](https://feas.org/?p=3554) at every quarterly review.
+
+| | Value-weighted | Equal-weighted |
+| --- | --- | --- |
+| Question | What did the average pound earn? | What did the average company earn? |
+| Leans towards | Large companies, and whatever has risen | Small and less liquid companies |
+| Between reviews | Weights look after themselves | Weights drift, then are reset |
+| Copying it costs | Little | More, since it sells risers and buys fallers |
+
+The last row hides something. Resetting to equal weights is a **strategy**: sell part of what went up, buy what went down. When prices swing around, that harvests a little return. When winners keep winning, it gives some up. And the reset assumes trading at the closing price of seventy shares, some of which hardly trade, with no cost. Your own account will not manage that.
+
+<TwoIndicesLab />
+
+From September 2021 to November 2026 the EGX70 multiplied by 6.5 and the EGX30 by 4.9. Yet in 26 of the 62 months the EGX30 did better, and the correlation of their monthly returns is only 0.50. These are close to being two different markets. Judging an account of small companies against the EGX30 will flatter or punish it for reasons that have nothing to do with skill.
+
+<Box kind="rule" title="Compare a portfolio with the index that it could have bought.">
+Same kind of companies, same currency, same treatment of dividends.
+</Box>
+
+## Liquidity in one number
+
+Chapter 1.2 measured liquidity from the order book. With only daily prices and traded values, a simple ratio does surprisingly well. Ask how far the price moved for each pound that traded.
+
+<Eq name="Amihud's illiquidity" x="\text{ILLIQ} = \frac{1}{T}\sum_{t=1}^{T} \frac{|R_t|}{\text{traded value}_t}" where={{ '|R_t|': 'size of the return on day t, without its sign', T: 'number of days' }} evidence="supported" />
+
+A share that moves 1% on EGP 100 million is deep. One that moves 1% on EGP 200,000 is a puddle. The number itself is tiny and has odd units, percent per pound, so use it only to **rank** shares or to follow one share over time.
+
+Amihud found that shares with higher illiquidity had to offer higher average returns, which makes sense: people want to be paid for owning something that is hard to sell. That was measured in the United States. Studies of emerging markets, such as Bekaert, Harvey and Lundblad, find that liquidity matters there at least as much.
+
+<Box kind="decision" title="reading a market headline">
+“The EGX30 jumped 700 points on EGP 7 billion, led by banks.” Work through it in this order.
+
+1. **Percent:** 700 on 51,000 is 1.4%, about one standard deviation of a day. Notable, not historic.
+2. **Money:** is 7 billion above the usual day? Compare with the last twenty.
+3. **Who:** multiply the weight and the return of the two or three largest members. Do they explain most of it?
+4. **Breadth:** how many rose and how many fell? What did the EGX70 do?
+5. **Blocks:** a single large deal between two parties can double the day's value and says nothing about mood.
+
+Five lines, two minutes, and you know more about the day than the headline does.
+</Box>
+
+<Extra title="what a point is worth, now that futures exist">
+Until 2026 an index point in Egypt was pure description. Since March 2026 it has a price tag: one EGX30 future gains or loses <F k="futurePoint" /> for each point.
+
+That makes the index tradable, and it also makes its construction matter more. Someone who holds shares worth EGP 512,000 that behave like the EGX30, at a level of 51,200, can offset the market's movement by selling <M x="512{,}000 / 51{,}200 = 10" /> contracts. A fall of 5% costs about 25,600 on the shares and earns <M x="10 \times 2{,}560 = 25{,}600" /> on the futures.
+
+The hedge is exact only if the portfolio **is** the index. If it holds other companies, part of the risk stays. Chapter 1.9 measures how much, and Part 4 turns it into a hedge ratio.
+</Extra>
+
+<Box kind="breaks" title="what these numbers can’t tell you">
+- **Direction.** Volume counts trades once. Any tool that calls part of it “buying volume” is using a rule of thumb about price moves, not a fact.
+- **Exact weights.** Free float comes from disclosures that arrive late, and the exchange rounds and caps it. Your home-made index will drift away from the official one.
+- **Survival.** Indices drop weak companies and add strong ones. The history of “the EGX30” is not the history of any thirty companies that you could have held from the start.
+- **Zero-volume days.** Amihud's ratio divides by the traded value, so a day without trades has no value at all. The most illiquid shares are the ones for which it fails.
+- **The market.** 243 companies are not the economy. Many of Egypt's largest businesses are not listed.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="rebuild an index by hand">
+```python
+import numpy as np
+
+shares = np.array([300, 120, 500, 80, 200])       # millions
+free = np.array([0.6, 0.35, 0.25, 0.5, 0.4])
+day0 = np.array([85.0, 60, 18, 42, 9])
+day1 = np.array([86.7, 59.4, 17.8, 42, 8.8])
+
+value0, value1 = (day0 * shares * free).sum(), (day1 * shares * free).sum()
+divisor = value0 / 1000                            # start the index at 1,000
+weights = day0 * shares * free / value0
+points = 1000 * weights * (day1 / day0 - 1)
+
+print("index:", round(value1 / divisor, 2))
+print("weights:", weights.round(3))
+print("points:", points.round(2), "sum", points.sum().round(2))
+```
+
+The index moves to 1,010.67, and the points of the five companies add up to exactly that change. Now replace the fifth company with one worth three times as much, and compute the divisor that keeps the index at 1,010.67.
+
+**With real data:** take the last closing prices of the five largest EGX30 members and their weights from a fund's monthly report. How much of yesterday's move did they explain?
+</Box>

@@ -1,0 +1,68 @@
+---
+/** A dealer who can't tell informed traders from the others learns from the direction of each order (Glosten and Milgrom). */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="informed" title="The dealer who knows less than some customers" ratio={2.1}
+  hint="Raise the number of informed traders. The gap opens, and the truth comes out faster."
+  alt="Bid and ask prices of a dealer over sixty orders. They start wide around the middle and close in on the true value."
+  data="Simulated: the share is worth 90 or 110 and only informed traders know which. The others buy or sell at random.">
+  <Slider k="informed" label="Traders who know the value" min={0} max={90} value={25} unit="%" />
+  <Slider k="orders" label="Orders so far" min={0} max={60} value={60} />
+  <Btn k="again">A new secret value</Btn>
+  <Fragment slot="outs">
+    <Out k="first" label="First bid and ask" />
+    <Out k="now" label="Bid and ask now" />
+    <Out k="belief" label="Dealer's odds that it is 110" />
+    <Out k="truth" label="It was worth" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+  import { seeded, times } from '@/lib/depth/random';
+
+  figure('informed', (f) => {
+    const share = f.n.informed! / 100;
+    const shown = Math.round(f.n.orders!);
+    const rnd = seeded(19 + f.b.again! * 53);
+    const high = rnd() > 0.5;
+    const luck = times(60, () => [rnd(), rnd()] as const);
+    // Bayes' rule: how likely a buy is when the value is high, against when it is low.
+    const buyIfHigh = share + (1 - share) / 2;
+    const buyIfLow = (1 - share) / 2;
+    const after = (p: number, buy: boolean) => {
+      const [a, b] = buy ? [buyIfHigh, buyIfLow] : [1 - buyIfHigh, 1 - buyIfLow];
+      return (p * a) / (p * a + (1 - p) * b || 1);
+    };
+    const value = (p: number) => 90 + 20 * p;
+    let p = 0.5;
+    const quotes = [{ bid: value(after(p, false)), ask: value(after(p, true)), buy: false }];
+    for (const [who, side] of luck) {
+      const buy = who < share ? high : side < 0.5;
+      quotes.at(-1)!.buy = buy;
+      p = after(p, buy);
+      quotes.push({ bid: value(after(p, false)), ask: value(after(p, true)), buy: false });
+    }
+    const seen = quotes.slice(0, shown + 1);
+    const h = legend(f, [['Ask', f.c.bad], ['Bid', f.c.egp], ['A buy order', f.c.bad, 'dot'], ['A sell order', f.c.egp, 'dot']], 50);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, 60], y: [88, 112], xName: 'Orders', yFmt: (v) => num(v) });
+    g.level(high ? 110 : 90, shown > 0 ? 'True value' : '?', f.c.mark, 'left');
+    const steps = (key: 'bid' | 'ask') => seen.flatMap((q, i) => (i ? [[i, seen[i - 1]![key]] as const, [i, q[key]] as const] : [[i, q[key]] as const]));
+    g.area(steps('ask'), steps('bid'), f.c.ink3, 0.16);
+    g.line(seen.map((q, i) => [i, q.ask]), { color: f.c.bad, steps: true });
+    g.line(seen.map((q, i) => [i, q.bid]), { color: f.c.egp, steps: true });
+    seen.slice(0, -1).forEach((q, i) => g.dots([[i, q.buy ? q.ask : q.bid]], q.buy ? f.c.bad : f.c.egp, 3.4, 1));
+    const last = seen.at(-1)!;
+    let belief = 0.5;
+    seen.slice(0, -1).forEach((q) => (belief = after(belief, q.buy)));
+    f.out('first', `${num(quotes[0]!.bid, 1)} / ${num(quotes[0]!.ask, 1)}`);
+    f.out('now', `${num(last.bid, 1)} / ${num(last.ask, 1)}`, 'mark');
+    f.out('belief', pct(belief, 0));
+    f.out('truth', String(high ? 110 : 90));
+  });
+</script>

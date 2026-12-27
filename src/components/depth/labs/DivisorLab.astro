@@ -1,0 +1,50 @@
+---
+/** The divisor keeps an index quiet when only its membership or share counts change. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="divisor" title="A jump that never happened" ratio={2.3}
+  hint="Choose an event for day 10. Then switch the correction off."
+  alt="An index over twenty days with an event in the middle. Without a corrected divisor the line jumps."
+  data="Simulated: three companies, prices that move a little each day.">
+  <Seg k="event" label="What happens before day 10" wide options={[['join', 'A large company replaces a small one'], ['raise', 'A company issues new shares'], ['split', 'A company splits 5 for 1']]} value="join" />
+  <Seg k="fix" label="Divisor" options={[['yes', 'Corrected'], ['no', 'Left alone']]} value="no" />
+  <Slider k="size" label="Size of the event" min={20} max={300} step={10} value={150} unit="%" />
+  <Fragment slot="outs">
+    <Out k="before" label="Divisor before" />
+    <Out k="after" label="Divisor after" />
+    <Out k="jump" label="Jump on the chart" />
+    <Out k="owner" label="Real change for owners" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+
+  figure('divisor', (f) => {
+    const rnd = seeded(23);
+    const drift = times(21, (i) => (i ? 0.006 * normal(rnd) + 0.001 : 0));
+    const growth = drift.reduce<number[]>((a, d) => [...a, (a.at(-1) ?? 1) * (1 + d)], []);
+    const size = f.n.size! / 100;
+    const base = 1000;
+    // The value of all members after the event, for the same prices.
+    const factor = f.s.event === 'join' ? 1 + 0.4 * size : f.s.event === 'raise' ? 1 + 0.3 * size : 1;
+    const fixed = f.s.fix === 'yes';
+    const divisor = [1, fixed ? factor : 1];
+    const index = growth.map((g, i) => (base * g * (i >= 10 ? factor : 1)) / divisor[i >= 10 ? 1 : 0]!);
+    const g = chart(f, { x: [0, 20], y: [900, Math.max(1120, ...index) * 1.03], xName: 'Days', yFmt: (v) => num(v), left: 56, yName: 'Index' });
+    g.mark(9.5, f.s.event === 'join' ? 'Members change' : f.s.event === 'raise' ? 'New shares' : 'Split');
+    g.line(growth.map((v, i) => [i, v * base]), { color: f.c.ink3, dash: [5, 5], width: 2 });
+    g.line(index.map((v, i) => [i, v]), { color: fixed ? f.c.egp : f.c.bad, width: 3.2 });
+    f.out('before', '1.000');
+    f.out('after', num(divisor[1]!, 3), fixed && factor !== 1 ? 'mark' : '');
+    const jump = index[10]! / index[9]! - 1;
+    f.out('jump', signed(jump), Math.abs(jump) > 0.03 ? 'bad' : '');
+    f.out('owner', signed(growth[10]! / growth[9]! - 1));
+  });
+</script>

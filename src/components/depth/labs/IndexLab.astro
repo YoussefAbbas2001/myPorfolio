@@ -1,0 +1,82 @@
+---
+/** Five companies, one index: which share moved it, and how the answer depends on the weights. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+const names = ['Bank', 'Property', 'Fertiliser', 'Telecom', 'Dairy'];
+const moves = [3, -1, -1.5, -0.5, -2];
+---
+
+<Lab id="index" title="Build an index and see who moved it" ratio={2.3}
+  hint="Four of the five companies fall and the index rises. Change the weighting and look again."
+  alt="Bars of the points that each of five companies adds to or takes from an index."
+  data="Fictional companies. The index starts the day at 50,000 points.">
+  <Seg k="scheme" label="Weights" wide options={[['cap', 'By free-float value'], ['capped', 'By value, at most 30% each'], ['equal', 'Equal']]} value="cap" />
+  {names.map((n, i) => <Slider k={`m${i}`} label={n} min={-10} max={10} step={0.5} digits={1} value={moves[i]!} unit="%" />)}
+  <Btn k="again" icon="play">Another day</Btn>
+  <Fragment slot="outs">
+    <Out k="index" label="The index" />
+    <Out k="points" label="In points" />
+    <Out k="breadth" label="Companies that rose" />
+    <Out k="top" label="Largest weight" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct, signed } from '@/lib/depth/chart';
+
+  const names = ['Bank', 'Property', 'Fertiliser', 'Telecom', 'Dairy'];
+  const values = [55, 18, 12, 10, 5];
+  /** Cuts every weight to the cap and hands the rest to the others in proportion, until all fit. */
+  function capped(weights: number[], cap: number): number[] {
+    let w = weights;
+    for (let i = 0; i < 20 && w.some((v) => v > cap + 1e-9); i++) {
+      const over = w.map((v) => v >= cap - 1e-9);
+      const free = w.reduce((s, v, j) => s + (over[j] ? 0 : v), 0);
+      const rest = 1 - over.filter(Boolean).length * cap;
+      w = w.map((v, j) => (over[j] ? cap : (v / free) * rest));
+    }
+    return w;
+  }
+
+  figure(
+    'index',
+    (f) => {
+      const total = values.reduce((a, b) => a + b);
+      const byValue = values.map((v) => v / total);
+      const w = f.s.scheme === 'cap' ? byValue : f.s.scheme === 'equal' ? values.map(() => 0.2) : capped(byValue, 0.3);
+      const moves = names.map((_, i) => f.n[`m${i}`]! / 100);
+      const adds = moves.map((m, i) => m * w[i]! * 50_000);
+      const sum = adds.reduce((a, b) => a + b);
+      const top = Math.max(400, ...adds.map(Math.abs), Math.abs(sum)) * 1.25;
+      const g = chart(f, { x: [-0.6, 5.6], y: [-top, top], xTicks: [], left: 64, yFmt: (v) => num(v), yName: 'Points added to the index' });
+      [...adds, sum].forEach((v, i) => {
+        const color = v >= 0 ? f.c.egp : f.c.bad;
+        const { ctx } = f;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = i === 5 ? 1 : 0.72;
+        const [y0, y1] = [g.Y(0), g.Y(v)];
+        ctx.fillRect(g.X(i - 0.3), Math.min(y0, y1), g.X(0.6) - g.X(0), Math.max(1.5, Math.abs(y1 - y0)));
+        ctx.globalAlpha = 1;
+        f.text(`${v > 0 ? '+' : ''}${num(v)}`, g.X(i), v >= 0 ? y1 - 8 : y1 + 19, { align: 'center', weight: 700, size: f.small ? 12.5 : 15, color: f.c.ink });
+        f.text(i === 5 ? 'Index' : names[i]!, g.X(i), g.inner.y + g.inner.h + 14, { align: 'center', weight: 650, size: f.small ? 12.5 : 14.5, color: f.c.ink });
+        if (i < 5) f.text(pct(w[i]!, 0), g.X(i), g.inner.y + g.inner.h + 33, { align: 'center', size: 13 });
+      });
+      f.out('index', signed(sum / 50_000, 2), sum >= 0 ? 'good' : 'bad');
+      f.out('points', `${sum > 0 ? '+' : ''}${num(sum)}`);
+      f.out('breadth', `${moves.filter((m) => m > 0).length} of 5`);
+      f.out('top', pct(Math.max(...w), 0));
+    },
+    {
+      setup: ({ root, set }) => {
+        root.addEventListener('press', () => {
+          const market = (Math.random() - 0.45) * 4;
+          names.forEach((_, i) => set(`m${i}`, Math.max(-10, Math.min(10, Math.round((market + (Math.random() - 0.5) * 7) * 2) / 2))));
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,12 @@
+---
+/** A button inside a <Lab>. The figure reads how often it was pressed as b.<k>. */
+import Icon from '@/components/Icon.astro';
+import type { IconName } from '@/config/icon-set';
+interface Props {
+  k: string;
+  icon?: IconName;
+}
+const { k, icon = 'reset' } = Astro.props;
+---
+
+<button type="button" class="d-btn" data-btn={k}><Icon name={icon} /> <slot /></button>

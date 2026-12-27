@@ -1,0 +1,74 @@
+---
+/** One question in the middle of the text: <Check id="…" />, from the "checks" list of the chapter's practice.yaml. */
+import Icon from '@/components/Icon.astro';
+import { chapterOfPage } from '@/utils/depth';
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+const { practice, slug } = await chapterOfPage(Astro.url.pathname);
+const q = practice.checks.find((c) => c.id === id);
+if (!q) throw new Error(`EGX, in depth: <Check id="${id}"> is not in the "checks" of ${slug}/practice.yaml`);
+---
+
+<section class="ck" data-check={id} data-correct={q.correct} aria-label="Check yourself" data-orgs="off">
+  <p class="ck__q"><Icon name="help" size={22} /> <span>{q.q}</span></p>
+  <div class:list={['d-options', q.options.every((o) => o.length < 32) && 'd-options--short']}>
+    {q.options.map((o, i) => <button type="button" class="d-option" value={i + 1}>{o}</button>)}
+  </div>
+  <p class="ck__why" data-why aria-live="polite"><template><strong class="d-verdict"></strong> {q.why}</template></p>
+</section>
+
+<style>
+  .ck {
+    margin: 1.4rem 0 2.2rem;
+    padding: 1.2rem clamp(1.1rem, 2.6vw, 1.9rem) 1.3rem;
+    background: var(--d-surface);
+    font-size: 1.05rem;
+  }
+  .ck__q {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .ck__q :global(svg) {
+    margin-top: 0.1em;
+    color: var(--d-mark);
+  }
+  .ck__why {
+    margin: 0.9rem 0 0 !important;
+    line-height: 1.55;
+  }
+  .ck__why:not(:has(strong)) {
+    display: none;
+  }
+</style>
+
+<script>
+  import { answered, onPageLoad, shuffle } from '@/lib/depth/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-check]').forEach((root) => {
+      const box = root.querySelector('.d-options')!;
+      const buttons = shuffle([...box.querySelectorAll('button')]);
+      buttons.forEach((b) => {
+        box.append(b);
+        b.addEventListener('click', () => {
+          const right = b.value === root.dataset.correct;
+          buttons.forEach((x) => {
+            x.disabled = true;
+            x.classList.toggle('is-right', x.value === root.dataset.correct);
+          });
+          b.classList.toggle('is-wrong', !right);
+          const why = root.querySelector('[data-why]')!;
+          why.append(why.querySelector('template')!.content.cloneNode(true));
+          const verdict = why.querySelector<HTMLElement>('.d-verdict')!;
+          verdict.textContent = right ? 'Correct.' : 'Not quite.';
+          verdict.dataset.right = String(right);
+          answered('check', root.dataset.check!, Number(b.value), right);
+        });
+      });
+    }),
+  );
+</script>

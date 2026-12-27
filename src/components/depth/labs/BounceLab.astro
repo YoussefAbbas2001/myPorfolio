@@ -1,0 +1,57 @@
+---
+/** Roll's idea: the bounce between bid and ask leaves a fingerprint in closing prices. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bounce" title="Read the spread from prices alone" ratio={2.1}
+  hint="Find the spread from the trades. Then add a trend and see the formula lose its answer."
+  alt="Trades that jump between the bid and the ask around a slowly moving middle price."
+  data="Simulated: 250 trades, the first 60 are drawn. The estimate uses all of them.">
+  <Slider k="spread" label="True spread" min={0} max={2} step={0.05} digits={2} value={0.8} before="EGP " />
+  <Slider k="noise" label="News between trades" min={0.02} max={0.6} step={0.02} digits={2} value={0.12} before="EGP " />
+  <Slider k="trend" label="Slow reaction to news" min={0} max={90} value={0} unit="%" />
+  <Btn k="again">New trades</Btn>
+  <Fragment slot="outs">
+    <Out k="cov" label="Covariance of neighbours" />
+    <Out k="roll" label="Roll's estimate" />
+    <Out k="truth" label="True spread" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num } from '@/lib/depth/chart';
+  import { normal, seeded } from '@/lib/depth/random';
+  import { covariance } from '@/lib/depth/stats';
+
+  figure('bounce', (f) => {
+    const [spread, noise, trend] = [f.n.spread!, f.n.noise!, f.n.trend! / 100];
+    const rnd = seeded(3 + f.b.again! * 71);
+    let [mid, step] = [50, 0];
+    const mids: number[] = [];
+    const trades: number[] = [];
+    for (let i = 0; i < 250; i++) {
+      step = trend * step + noise * normal(rnd);
+      mid += step;
+      mids.push(mid);
+      trades.push(mid + (rnd() < 0.5 ? -1 : 1) * (spread / 2));
+    }
+    const changes = trades.slice(1).map((p, i) => p - trades[i]!);
+    const cov = covariance(changes.slice(1), changes.slice(0, -1));
+    const seen = 60;
+    const all = [...mids.slice(0, seen).flatMap((m) => [m - spread / 2, m + spread / 2])];
+    const h = legend(f, [['Middle price', f.c.ink3], ['Trades', f.c.mark, 'dot']], 56);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, seen - 1], y: [Math.min(...all) - 0.2, Math.max(...all) + 0.2], xName: 'Trades', left: 56 });
+    const band = (s: number) => mids.slice(0, seen).map((m, i) => [i, m + (s * spread) / 2] as const);
+    g.area(band(1), band(-1), f.c.ink3, 0.14);
+    g.line(band(0), { color: f.c.ink3, width: 1.5 });
+    g.line(trades.slice(0, seen).map((p, i) => [i, p]), { color: f.c.mark, width: 1, alpha: 0.5 });
+    g.dots(trades.slice(0, seen).map((p, i) => [i, p]), f.c.mark, 3.6, 1);
+    f.out('cov', num(cov, 3), cov < 0 ? '' : 'bad');
+    f.out('roll', cov < 0 ? `EGP ${num(2 * Math.sqrt(-cov), 2)}` : 'No answer', cov < 0 ? 'mark' : 'bad');
+    f.out('truth', `EGP ${num(spread, 2)}`);
+  });
+</script>

@@ -1,0 +1,119 @@
+---
+/** A limit order book that the reader trades against. The book remembers every order until it is refilled. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="book" title="Trade against the book" ratio={1.9}
+  hint="Choose a size and read what it would cost. Then send it, and send it again, without refilling."
+  alt="An order book: buyers waiting at lower prices on the left and sellers at higher prices on the right, with the part that your order would take marked."
+  data="Simulated: a share near EGP 20, with a step of one piastre between prices.">
+  <Seg k="share" label="The share" options={[['deep', 'Busy'], ['thin', 'Thinly traded']]} value="deep" />
+  <Seg k="side" label="You want to" options={[['buy', 'Buy'], ['sell', 'Sell']]} value="buy" />
+  <Seg k="type" label="Kind of order" options={[['market', 'Market'], ['limit', 'Limit, 2 steps away']]} value="market" />
+  <Slider k="size" label="Shares" min={500} max={40000} step={500} value={9000} />
+  <Btn k="send" icon="send">Send the order</Btn>
+  <Btn k="refill">Refill the book</Btn>
+  <Fragment slot="outs">
+    <Out k="average" label="Average price" />
+    <Out k="slip" label="Worse than the middle by" />
+    <Out k="cost" label="That is, in money" />
+    <Out k="filled" label="Filled now" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct } from '@/lib/depth/chart';
+  import { averagePrice, depthAt, submit, type Book } from '@/lib/depth/book';
+  import { seeded } from '@/lib/depth/random';
+
+  const start = (share: string): Book => {
+    const rnd = seeded(share === 'deep' ? 5 : 11);
+    const [levels, gap, base] = share === 'deep' ? [11, 1, 2600] : [11, 2, 380];
+    const side = (sign: 1 | -1) =>
+      Array.from({ length: levels }, (_, i) => ({ id: i + (sign > 0 ? 100 : 0), side: sign > 0 ? ('sell' as const) : ('buy' as const), price: 2000 + sign * (gap + i * (share === 'deep' ? 1 : 1 + (i % 3 === 1 ? 1 : 0))), size: Math.round((base * (0.5 + rnd() + i * 0.22)) / 50) * 50 }));
+    return { bids: side(-1), asks: side(1) };
+  };
+  const books = new WeakMap<HTMLElement, Book>();
+  let ids = 1000;
+
+  figure(
+    'book',
+    (f) => {
+      const root = f.ctx.canvas.closest<HTMLElement>('[data-lab]')!;
+      if (!books.has(root)) books.set(root, start(f.s.share!));
+      const book = books.get(root)!;
+      const { ctx, c, w, h, text, small } = f;
+      const side = f.s.side as 'buy' | 'sell';
+      const size = f.n.size!;
+      const bid = book.bids[0]?.price;
+      const ask = book.asks[0]?.price;
+      const limit = f.s.type === 'limit' ? (side === 'buy' ? (ask ?? 2000) + 2 : (bid ?? 2000) - 2) : undefined;
+      const plan = submit(book, { id: 0, side, size, price: limit });
+      const taken = new Map(plan.fills.map((x) => [x.price, x.size]));
+      const middle = ((bid ?? 1990) + (ask ?? 2010)) / 2;
+      const rows = small ? 8 : 11;
+      const top = 44;
+      const row = (h - top - 14) / rows;
+      const biggest = Math.max(1, ...[...depthAt(book.bids).values(), ...depthAt(book.asks).values()]);
+      const half = w / 2;
+      const room = half - 92;
+      text('Buyers wait here', half - 16, 20, { align: 'right', weight: 650, size: 15, color: c.egp });
+      text('Sellers wait here', half + 16, 20, { weight: 650, size: 15, color: c.bad });
+      for (const [orders, sign, color] of [[book.bids, -1, c.egp], [book.asks, 1, c.bad]] as const) {
+        [...depthAt(orders)].slice(0, rows).forEach(([price, amount], i) => {
+          const y = top + i * row;
+          const wide = (amount / biggest) * room;
+          const x = half + sign * 78;
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(sign > 0 ? x : x - wide, y + 2, wide, row - 4);
+          const mine = ((side === 'buy') === sign > 0 && taken.get(price)) || 0;
+          const part = (mine / biggest) * room;
+          ctx.globalAlpha = 0.95;
+          ctx.fillStyle = c.mark;
+          ctx.fillRect(sign > 0 ? x : x - part, y + 2, part, row - 4);
+          ctx.globalAlpha = 1;
+          text((price / 100).toFixed(2), half + sign * 42, y + row / 2, { align: 'center', base: 'middle', weight: 700, size: 15, color: c.ink });
+          text(num(amount), sign > 0 ? x + 8 : x - 8, y + row / 2, { align: sign > 0 ? 'left' : 'right', base: 'middle', size: 13, color: mine > amount * 0.45 && part > 50 ? c.surface : c.ink2 });
+        });
+        if (!orders.length) text('Nobody left', half + sign * 90, top + 24, { align: sign > 0 ? 'left' : 'right', color: c.bad, weight: 650 });
+      }
+      if (!plan.fills.length) {
+        f.out('average', 'No trade');
+        f.out('slip', 'None');
+        f.out('cost', 'Waiting');
+      } else {
+        const average = averagePrice(plan.fills);
+        const slip = Math.abs(average - middle) / middle;
+        f.out('average', `EGP ${num(average / 100, 3)}`);
+        f.out('slip', pct(slip, 2), slip > 0.004 ? 'bad' : '');
+        f.out('cost', `EGP ${num((Math.abs(average - middle) / 100) * plan.fills.reduce((s, x) => s + x.size, 0))}`, slip > 0.004 ? 'bad' : '');
+      }
+      const filled = plan.fills.reduce((s, x) => s + x.size, 0);
+      f.out('filled', `${num(filled)} of ${num(size)}`, filled < size ? 'bad' : '');
+    },
+    {
+      setup: ({ root, redraw }) => {
+        const read = (name: string) => root.querySelector<HTMLButtonElement>(`[data-seg="${name}"] [aria-pressed="true"]`)!.value;
+        root.addEventListener('choice', (e) => (e as CustomEvent).detail.name === 'share' && books.set(root, start(read('share'))));
+        root.addEventListener('press', (e) => {
+          if ((e as CustomEvent).detail.name === 'refill') books.set(root, start(read('share')));
+          else {
+            const book = books.get(root)!;
+            const input = root.querySelector<HTMLInputElement>('[data-k="size"]')!;
+            const size = Number(input.value);
+            const side = read('side') as 'buy' | 'sell';
+            const [bid, ask] = [book.bids[0]?.price ?? 1990, book.asks[0]?.price ?? 2010];
+            books.set(root, submit(book, { id: ids++, side, size, price: read('type') === 'limit' ? (side === 'buy' ? ask + 2 : bid - 2) : undefined }).book);
+          }
+          redraw();
+        });
+      },
+    },
+  );
+</script>

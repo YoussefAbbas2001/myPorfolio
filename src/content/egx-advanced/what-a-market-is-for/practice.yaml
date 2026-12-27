@@ -1,0 +1,51 @@
+checks:
+  - id: leverage
+    q: A company is worth EGP 100 m and owes 60 m. Its value rises 10%. What happens to the value of the equity?
+    options: ['It rises 10%', 'It rises 25%', 'It rises 6%', 'It does not change']
+    correct: 2
+    why: Equity goes from 40 to 50 million, a rise of 25%. The lenders still get 60, so the whole gain lands on the smaller pile.
+  - id: ipo
+    q: An IPO sells 30% of a company, all of it by the founder. What did the company receive?
+    options: ['The full proceeds', 'Nothing', '30% of the proceeds', 'The proceeds less the founder’s salary']
+    correct: 2
+    why: Existing shares changed hands. The founder was paid, and the number of shares and the cash of the company stayed the same.
+  - id: rights
+    q: A share trades at EGP 10. Owners may buy 1 new share for every 4 held, at EGP 5. What should the price be afterwards?
+    options: ['EGP 5', 'EGP 7.50', 'EGP 9', 'EGP 10']
+    correct: 3
+    why: 'Per old share q is 0.25, so (10 + 0.25 × 5) ÷ 1.25 = 9. One right is worth 9 − 5 = 4.'
+quiz:
+  - id: q1
+    q: A company with debt of EGP 80 m is sold for 70 m on the day the debt is due. What do the owners pay or receive?
+    options: ['They pay 10 m', 'They receive 70 m', 'They receive nothing and pay nothing', 'They share the loss with the lenders']
+    correct: 3
+    why: 'max(70 − 80, 0) = 0. Limited liability means that the missing ten million is the lenders’ loss.'
+  - id: q2
+    q: Which statement about the daily trading of an already listed share is right?
+    options:
+      - Every purchase gives the company new capital
+      - The money goes to the seller, but an active market makes it easier for the company to raise money later
+      - It has no connection to the company at all
+      - The exchange keeps the difference between buyers and sellers
+    correct: 2
+    why: Secondary trades move money between investors. Their value to the company is indirect, through a higher price for future issues.
+  - id: q3
+    q: You own 1,000 shares and a rights issue is announced below the market price. You have no spare cash. What is the sensible move?
+    options: ['Ignore it, since your number of shares does not change', 'Sell the rights while they trade', 'Sell all the shares on the last day', 'Wait until the rights expire and complain']
+    correct: 2
+    why: The price will fall to its ex-rights level. Selling the rights gives you that difference in cash. Doing nothing gives it to someone else.
+  - id: q4
+    q: A share at EGP 60 gives one bonus share for every four held and opens at EGP 48. What did owners lose?
+    options: ['20%', '12 pounds a share', 'Nothing', '25%']
+    correct: 3
+    why: 'You held 4 × 60 = 240 and now hold 5 × 48 = 240. Only the units changed.'
+  - id: q5
+    q: Two traders hold opposite sides of an index future for a month. What is true about their profits, before fees?
+    options: ['Both can gain if the index rises', 'They add up to zero', 'They add up to the dividends of the index', 'The buyer always gains more']
+    correct: 2
+    why: One side gains exactly the points that the other loses. The rise of the shares behind the index belongs to the people who own the shares.
+  - id: q6
+    q: “This share is cheap at EGP 5.” What is missing from the sentence?
+    options: ['The number of shares traded', 'An estimate of value to compare with the price', 'The name of the broker', 'The price of gold']
+    correct: 2
+    why: A price is cheap or expensive only next to an estimate of value per share. Five pounds is just the size of the slice.

@@ -1,0 +1,94 @@
+---
+/** A formula on its own line, with what each symbol means: <Eq x="PV = \frac{C}{k-g}" where={{ C: 'cash next year' }} /> */
+import course from '@/data/egx-advanced.json';
+import { math } from './katex';
+interface Props {
+  x: string;
+  /** Symbol (in LaTeX) and meaning. */
+  where?: Record<string, string>;
+  /** What the formula is called, when it has a name. */
+  name?: string;
+  /** How far to trust it. */
+  evidence?: keyof typeof course.evidence;
+}
+const { x, where = {}, name, evidence } = Astro.props;
+const kind = evidence && course.evidence[evidence];
+---
+
+<div class="eq">
+  {(name || kind) && (
+    <p class="eq__name">
+      {name && <span>{name}</span>}
+      {kind && <span class="eq__kind" data-evidence={evidence} title={kind.about}>{kind.label}</span>}
+    </p>
+  )}
+  <div class="eq__scroll" tabindex="0" role="group" aria-label={name ?? 'Formula'} set:html={math(x, true)} />
+  {Object.keys(where).length > 0 && (
+    <dl>
+      {Object.entries(where).map(([k, v]) => (
+        <div>
+          <dt set:html={math(k)} />
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
+  )}
+</div>
+
+<style>
+  .eq {
+    margin: 0.9em 0 1.7em;
+    text-align: center;
+  }
+  .eq__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem 0.8rem;
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .eq__kind {
+    padding: 0.05rem 0.6rem;
+    border: 1.5px solid currentColor;
+    border-radius: 1rem;
+    color: var(--d-good);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: help;
+  }
+  .eq__kind[data-evidence='useful'] {
+    color: var(--d-real);
+  }
+  .eq__kind[data-evidence='weak'] {
+    color: var(--d-bad);
+  }
+  .eq__scroll {
+    overflow-x: auto;
+    padding: 0.35rem 0.2rem;
+    font-size: clamp(0.95rem, 0.82rem + 0.7vw, 1.28rem);
+  }
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.15rem 1.6rem;
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  dl div {
+    display: flex;
+    gap: 0.5rem;
+  }
+  dt {
+    white-space: nowrap;
+  }
+  dd {
+    margin: 0;
+    color: var(--d-ink-2);
+    text-align: start;
+  }
+</style>

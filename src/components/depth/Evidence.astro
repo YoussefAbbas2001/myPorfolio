@@ -1,0 +1,26 @@
+---
+/** Says how far to trust the claim before it: <Evidence k="supported" /> */
+import course from '@/data/egx-advanced.json';
+import Tip from './Tip.astro';
+interface Props {
+  k: keyof typeof course.evidence;
+}
+const kind = course.evidence[Astro.props.k];
+---
+
+<Tip><small class="ev" data-k={Astro.props.k}>{kind.label}</small><Fragment slot="tip">{kind.about}</Fragment></Tip>
+
+<style>
+  .ev {
+    color: var(--d-good);
+    font-size: 0.88em;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .ev[data-k='useful'] {
+    color: var(--d-real);
+  }
+  .ev[data-k='weak'] {
+    color: var(--d-bad);
+  }
+</style>
