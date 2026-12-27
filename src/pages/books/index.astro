@@ -3,32 +3,35 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import BookCard from '@/components/books/BookCard.astro';
 import BookCover from '@/components/books/BookCover.astro';
 import ReadingProgress from '@/components/books/ReadingProgress.astro';
-import RatingStars from '@/components/books/RatingStars.astro';
 import Icon from '@/components/Icon.astro';
 import { shelfIcons, topicIcons } from '@/config/icons';
 import type { IconName } from '@/config/icon-set';
 import { bookShelfGroups, bookShelves, bookStatuses, bookTopicInfo, bookTopics, type BookShelf, type BookShelfGroup, type BookStatus, type BookTopic } from '@/config/site';
 import { pageCopy } from '@/data/pages';
 import { url } from '@/utils';
-import { getBooks, isTechBook, progressOf, readingSummary, shelfOf, shelfStats, topicLabel } from '@/utils/books';
+import { getBooks, isTechBook, progressOf, readingSummary, shelfOf, shelfStats } from '@/utils/books';
 
 const copy = pageCopy('books');
 const allBooks = await getBooks();
 const stats = shelfStats(allBooks);
-// The library is the technical books. Everything else is a compact list under it.
+// Technical books come first, then everything else. Both use the same cards, and the search covers both.
 const books = allBooks.filter(isTechBook);
 const beyond = allBooks.filter((b) => !isTechBook(b));
+const sections = [
+  { id: 'library', title: 'Technical library', icon: 'library', books },
+  { id: 'beyond-tech', title: 'Investing & beyond tech', icon: 'sprout', books: beyond },
+].filter((s) => s.books.length > 0) as { id: string; title: string; icon: IconName; books: typeof allBooks }[];
 const reading = books.filter((b) => b.data.status === 'reading');
 const fmt = new Intl.NumberFormat('en-US');
 
 // Only shelves, topics and statuses that have books get a filter.
 const count = <K extends string>(keys: K[]) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<K, number>());
-const shelfCounts = count(books.map(shelfOf));
+const shelfCounts = count(allBooks.map(shelfOf));
 const shelves = (Object.keys(bookShelves) as BookShelf[]).filter((s) => shelfCounts.has(s));
 const groups = (Object.keys(bookShelfGroups) as BookShelfGroup[])
   .map((g) => ({ key: g, label: bookShelfGroups[g], shelves: shelves.filter((s) => bookShelves[s].group === g) }))
   .filter((g) => g.shelves.length > 0);
-const topicCounts = count(books.map((b) => b.data.topic));
+const topicCounts = count(allBooks.map((b) => b.data.topic));
 const topics = (Object.keys(bookTopics) as BookTopic[]).filter((t) => topicCounts.has(t));
 const statusCounts = count(allBooks.map((b) => b.data.status));
 const statuses = (Object.keys(bookStatuses) as BookStatus[]).filter((s) => statusCounts.has(s));
@@ -73,62 +76,20 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
     </dl>
   </section>
 
-  {
-    reading.length > 0 && (
-      <section class="container-wide" aria-labelledby="reading-now">
-        <h2 id="reading-now" class="mb-5 flex items-center justify-center gap-2 text-lg font-semibold tracking-tight">
-          <span class="relative flex size-2">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
-            <span class="relative inline-flex size-2 rounded-full bg-accent-500" />
-          </span>
-          Reading now <span class="font-normal text-zinc-400">({reading.length})</span>
-        </h2>
-        <div class="cards [--cols:1] [--gap:1rem] sm:[--cols:2] xl:[--cols:4]">
-          {reading.map((book) => {
-            const s = readingSummary(book);
-            return (
-              <article class="card card-hover relative flex items-center gap-4 p-4">
-                <div class="w-16 shrink-0">
-                  <BookCover book={book} eager />
-                </div>
-                <div class="min-w-0 flex-1">
-                  <h3 class="line-clamp-2 leading-snug font-semibold tracking-tight">
-                    <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
-                      {book.data.title}
-                    </a>
-                  </h3>
-                  <p class="mt-0.5 truncate text-sm text-zinc-500">{s.when ? `Reading ${s.when}` : book.data.authors.join(', ')}</p>
-                  {progressOf(book).source !== 'none' && (
-                    <div class="mt-2.5">
-                      <ReadingProgress book={book} />
-                    </div>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-    )
-  }
-
-  <section class="container-wide mt-16" aria-labelledby="library-title" data-shelf-root>
-    <div class="mb-6 flex flex-col items-center gap-4">
-      <h2 id="library-title" class="flex items-center gap-2 text-lg font-semibold tracking-tight">
-        <Icon name="library" size={20} class="text-accent-600 dark:text-accent-400" />
-        Technical library <span class="font-normal text-zinc-400" data-count>({books.length})</span>
-      </h2>
+  <div data-shelf-root>
+  <section class="container-wide" aria-label="Find a book">
+    <div class="mb-4 flex flex-col items-center gap-3">
+      <label class="relative w-full max-w-2xl">
+        <span class="sr-only">Search all books</span>
+        <Icon name="search" size={20} class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-zinc-400" />
+        <input
+          type="search"
+          placeholder="Search by title, author, topic or chapter"
+          class="h-12 w-full rounded-full border border-zinc-200 bg-white pr-4 pl-12 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-accent-500 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
+          data-search-input
+        />
+      </label>
       <div class="flex flex-wrap items-center justify-center gap-2">
-        <label class="relative w-full sm:w-auto">
-          <span class="sr-only">Search books</span>
-          <Icon name="search" size={16} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400" />
-          <input
-            type="search"
-            placeholder="Search title, author, topic"
-            class="h-9 w-full rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-accent-500 focus:outline-none sm:w-64 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-            data-search-input
-          />
-        </label>
         <label class="relative">
           <span class="sr-only">Filter by status</span>
           <Icon name="filter" size={16} class={selectIcon} />
@@ -161,7 +122,7 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
       shelves.length > 1 && (
         <div class="mb-3 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="Filter by shelf">
           <button type="button" class={chip} data-shelf-chip="all" aria-pressed="true">
-            <Icon name="library" size={14} class="mr-1.5" /> All <span class="ml-1 opacity-60">{books.length}</span>
+            <Icon name="library" size={14} class="mr-1.5" /> All <span class="ml-1 opacity-60">{allBooks.length}</span>
           </button>
           {groups.map((g) => (
             <>
@@ -175,7 +136,7 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
         </div>
       )
     }
-    <div class="mb-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter by topic" data-topic-row hidden>
+    <div class="flex flex-wrap justify-center gap-2" role="group" aria-label="Filter by topic" data-topic-row hidden>
       {
         topics.map((t) => (
           <button type="button" class={`${chip} !text-xs`} data-topic-chip={t} data-of={bookTopicInfo[t].shelf} aria-pressed="false">
@@ -185,65 +146,96 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
       }
     </div>
 
-    <div class="cards mt-8 [--cols:2] [--row-gap:3rem] sm:[--cols:3] lg:[--cols:4] xl:[--cols:5] 2xl:[--cols:6]" data-grid>
-      {
-        shelves.map((s) => (
-          <div class="-mb-4 w-full border-b text-center border-zinc-200 pb-3 first:mt-0 dark:border-zinc-800" data-heading-for={s} hidden>
-            <h3 class="flex items-center justify-center gap-2 text-base font-semibold tracking-tight"><Icon name={shelfIcons[s]} size={18} class="text-accent-600 dark:text-accent-400" /> {bookShelves[s].label}</h3>
-            <p class="text-sm text-zinc-500">{bookShelves[s].description}</p>
-          </div>
-        ))
-      }
-      {books.map((book, i) => <BookCard book={book} eager={i < 4} />)}
-    </div>
+    <p class="mt-4 text-center text-sm text-zinc-500" role="status" data-result></p>
     <div class="hidden py-16 text-center" data-empty>
-      <p class="text-zinc-500">No book matches those filters.</p>
+      <p class="text-zinc-500">No book matches that search.</p>
       <button type="button" class="btn btn-ghost mt-4" data-clear><Icon name="reset" size={16} /> Clear search and filters</button>
     </div>
+  </section>
 
     {
-      beyond.length > 0 && (
-        <section id="beyond-tech" class="mt-20 scroll-mt-28 border-t border-zinc-200 pt-8 dark:border-zinc-800" aria-labelledby="beyond-title" data-beyond>
-          <h2 id="beyond-title" class="flex items-center justify-center gap-2 text-sm font-medium text-zinc-500"><Icon name="sprout" size={16} /> Also on the shelf, beyond tech</h2>
-          <ul class="cards mt-4 [--cols:1] [--gap:2rem] [--row-gap:0.25rem] sm:[--cols:2] xl:[--cols:4]">
-            {beyond.map((book) => {
-              const p = progressOf(book);
+      reading.length > 0 && (
+        <section class="container-wide mt-12" aria-labelledby="reading-now" data-reading-now>
+          <h2 id="reading-now" class="mb-5 flex items-center justify-center gap-2 text-lg font-semibold tracking-tight">
+            <span class="relative flex size-2">
+              <span class="absolute inline-flex size-full animate-ping rounded-full bg-accent-500 opacity-60" />
+              <span class="relative inline-flex size-2 rounded-full bg-accent-500" />
+            </span>
+            Reading now <span class="font-normal text-zinc-400">({reading.length})</span>
+          </h2>
+          <div class="cards [--cols:1] [--gap:1rem] sm:[--cols:2] xl:[--cols:4]">
+            {reading.map((book) => {
+              const s = readingSummary(book);
               return (
-                <li
-                  class="relative flex items-center gap-3 rounded-xl py-2.5"
-                  data-beyond-book
-                  data-status={book.data.status}
-                  data-search={[book.data.title, book.data.authors.join(' '), book.data.tags.join(' '), topicLabel(book)].join(' ').toLowerCase()}
-                >
-                  <div class="w-9 shrink-0"><BookCover book={book} /></div>
-                  <div class="min-w-0 flex-1">
-                    <a href={url(`/books/${book.id}`)} class="block truncate text-sm font-medium text-zinc-700 transition after:absolute after:inset-0 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white">
-                      {book.data.title}
-                    </a>
-                    <p class="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
-                      <span class="truncate">{book.data.status === 'finished' ? `Read${book.data.finished ? ` ${book.data.finished.slice(0, 4)}` : ''}` : `${p.percent}% read`}</span>
-                      <RatingStars rating={book.data.rating} size={12} />
-                    </p>
+                <article class="card card-hover relative flex items-center gap-4 p-4">
+                  <div class="w-16 shrink-0">
+                    <BookCover book={book} eager />
                   </div>
-                </li>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="line-clamp-2 leading-snug font-semibold tracking-tight">
+                      <a href={url(`/books/${book.id}`)} class="after:absolute after:inset-0 after:rounded-2xl">
+                        {book.data.title}
+                      </a>
+                    </h3>
+                    <p class="mt-0.5 truncate text-sm text-zinc-500">{s.when ? `Reading ${s.when}` : book.data.authors.join(', ')}</p>
+                    {progressOf(book).source !== 'none' && (
+                      <div class="mt-2.5">
+                        <ReadingProgress book={book} />
+                      </div>
+                    )}
+                  </div>
+                </article>
               );
             })}
-          </ul>
+          </div>
         </section>
       )
     }
-  </section>
+
+    {
+      sections.map((section, n) => (
+        <section id={section.id} class="container-wide mt-16 scroll-mt-28" aria-labelledby={`${section.id}-title`} data-shelf-section>
+          <h2 id={`${section.id}-title`} class="flex items-center justify-center gap-2 text-lg font-semibold tracking-tight">
+            <Icon name={section.icon} size={20} class="text-accent-600 dark:text-accent-400" />
+            {section.title} <span class="font-normal text-zinc-400" data-count>({section.books.length})</span>
+          </h2>
+          <div class="cards mt-8 [--cols:2] [--row-gap:3rem] sm:[--cols:3] lg:[--cols:4] xl:[--cols:5] 2xl:[--cols:6]" data-grid>
+            {shelves
+              .filter((s) => section.books.some((b) => shelfOf(b) === s))
+              .map((s) => (
+                <div class="-mb-4 w-full border-b border-zinc-200 pb-3 text-center first:mt-0 dark:border-zinc-800" data-heading-for={s} hidden>
+                  <h3 class="flex items-center justify-center gap-2 text-base font-semibold tracking-tight">
+                    <Icon name={shelfIcons[s]} size={18} class="text-accent-600 dark:text-accent-400" /> {bookShelves[s].label}
+                  </h3>
+                  <p class="text-sm text-zinc-500">{bookShelves[s].description}</p>
+                </div>
+              ))}
+            {section.books.map((book, i) => (
+              <BookCard book={book} eager={n === 0 && i < 4} />
+            ))}
+          </div>
+        </section>
+      ))
+    }
+  </div>
 </BaseLayout>
 
 <script>
+  import { matchesQuery } from '@/lib/books/search';
+
   // The library's filters and sorting run in the browser on the cards' data-* attributes,
   // and are kept in the address (?shelf=markets&sort=progress) so a filtered view can be shared.
   function init() {
     const root = document.querySelector<HTMLElement>('[data-shelf-root]');
     if (!root) return;
-    const grid = root.querySelector<HTMLElement>('[data-grid]')!;
-    const cards = [...grid.querySelectorAll<HTMLElement>('[data-book]')];
-    const headings = [...grid.querySelectorAll<HTMLElement>('[data-heading-for]')];
+    const sections = [...root.querySelectorAll<HTMLElement>('[data-shelf-section]')].map((el) => ({
+      el,
+      grid: el.querySelector<HTMLElement>('[data-grid]')!,
+      count: el.querySelector<HTMLElement>('[data-count]')!,
+      cards: [...el.querySelectorAll<HTMLElement>('[data-book]')],
+      headings: [...el.querySelectorAll<HTMLElement>('[data-heading-for]')],
+    }));
+    const cards = sections.flatMap((s) => s.cards);
     const search = root.querySelector<HTMLInputElement>('[data-search-input]')!;
     const sort = root.querySelector<HTMLSelectElement>('[data-sort]')!;
     const status = root.querySelector<HTMLSelectElement>('[data-status-select]')!;
@@ -252,19 +244,15 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
     const topicRow = root.querySelector<HTMLElement>('[data-topic-row]')!;
     const topicChips = [...root.querySelectorAll<HTMLButtonElement>('[data-topic-chip]')];
     const empty = root.querySelector<HTMLElement>('[data-empty]')!;
-    const countEl = root.querySelector<HTMLElement>('[data-count]')!;
-    const beyond = root.querySelector<HTMLElement>('[data-beyond]');
-    const beyondBooks = [...root.querySelectorAll<HTMLElement>('[data-beyond-book]')];
-    const shelfOrder = headings.map((h) => h.dataset.headingFor!);
+    const result = root.querySelector<HTMLElement>('[data-result]')!;
+    const readingNow = root.querySelector<HTMLElement>('[data-reading-now]');
 
     const params = new URLSearchParams(location.search);
     let shelf = params.get('shelf') ?? 'all';
     let topic = params.get('topic') ?? 'all';
-    // Older links may name a shelf that is now in the list under the library.
-    if (shelf !== 'all' && !shelfOrder.includes(shelf)) {
-      shelf = topic = 'all';
-      beyond?.scrollIntoView();
-    }
+    // An old link may name a shelf or topic that is gone.
+    if (shelf !== 'all' && !shelfChips.some((c) => c.dataset.shelfChip === shelf)) shelf = topic = 'all';
+    if (topic !== 'all' && !topicChips.some((c) => c.dataset.topicChip === topic)) topic = 'all';
     search.value = params.get('q') ?? '';
     if (params.get('sort')) sort.value = params.get('sort')!;
     if (params.get('status')) status.value = params.get('status')!;
@@ -302,7 +290,6 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
     };
 
     const apply = () => {
-      const q = search.value.trim().toLowerCase();
       shelfChips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.shelfChip === shelf)));
       const shelfTopics = topicChips.filter((c) => c.dataset.of === shelf);
       topicRow.hidden = shelf === 'all' || shelfTopics.length < 2;
@@ -311,40 +298,31 @@ const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2
         c.setAttribute('aria-pressed', String(c.dataset.topicChip === topic));
       });
 
-      let shown = 0;
-      cards.forEach((card) => {
-        const match =
-          (shelf === 'all' || card.dataset.shelf === shelf) &&
-          (topic === 'all' || card.dataset.topic === topic) &&
-          (status.value === 'all' || card.dataset.status === status.value) &&
-          (!q || (card.dataset.search ?? '').includes(q));
-        card.hidden = !match;
-        if (match) shown++;
-      });
+      const isMatch = (card: HTMLElement) =>
+        (shelf === 'all' || card.dataset.shelf === shelf) &&
+        (topic === 'all' || card.dataset.topic === topic) &&
+        (status.value === 'all' || card.dataset.status === status.value) &&
+        matchesQuery(card.dataset.search ?? '', search.value);
 
-      // Search and status also apply to the list under the library; it has no shelves or topics of its own.
-      let shownBeyond = 0;
-      beyondBooks.forEach((el) => {
-        const match = shelf === 'all' && (status.value === 'all' || el.dataset.status === status.value) && (!q || (el.dataset.search ?? '').includes(q));
-        el.hidden = !match;
-        if (match) shownBeyond++;
-      });
-      if (beyond) beyond.hidden = shownBeyond === 0;
+      let total = 0;
+      for (const { el, grid, count, cards: own, headings } of sections) {
+        own.forEach((card) => (card.hidden = !isMatch(card)));
+        const shown = own.filter((c) => !c.hidden).length;
+        total += shown;
+        el.hidden = shown === 0;
+        count.textContent = shown === own.length ? `(${own.length})` : `(${shown} of ${own.length})`;
 
-      const sorted = [...cards].sort(compare);
-      if (groupToggle.checked) {
-        for (const s of shelfOrder) {
-          const heading = headings.find((h) => h.dataset.headingFor === s)!;
-          const inShelf = sorted.filter((c) => c.dataset.shelf === s);
-          heading.hidden = !inShelf.some((c) => !c.hidden);
-          grid.append(heading, ...inShelf);
-        }
-      } else {
-        headings.forEach((h) => (h.hidden = true));
-        grid.append(...sorted);
+        const sorted = [...own].sort(compare);
+        headings.forEach((h) => (h.hidden = !groupToggle.checked || !own.some((c) => !c.hidden && c.dataset.shelf === h.dataset.headingFor)));
+        if (groupToggle.checked) headings.forEach((h) => grid.append(h, ...sorted.filter((c) => c.dataset.shelf === h.dataset.headingFor)));
+        else grid.append(...sorted);
       }
-      countEl.textContent = shown === cards.length ? `(${cards.length})` : `(${shown} of ${cards.length})`;
-      empty.classList.toggle('hidden', shown + shownBeyond > 0);
+
+      // While someone is looking for a book, only the matches stay on the page.
+      const filtering = search.value.trim() !== '' || shelf !== 'all' || topic !== 'all' || status.value !== 'all';
+      if (readingNow) readingNow.hidden = filtering;
+      result.textContent = filtering && total > 0 ? `${total} of ${cards.length} books` : '';
+      empty.classList.toggle('hidden', total > 0);
       syncUrl();
     };
 

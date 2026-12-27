@@ -73,7 +73,8 @@ To add a topic or a shelf, edit `src/data/taxonomy.json`, then run `npm run admi
 
 `reading`, `finished`, `reference` (a book you dip into rather than read cover to cover), `paused` or `want`.
 Technical books you're reading appear at the top of the page with their progress. Books on a shelf whose group is
-`beyond` (stock market, popular science, personal growth…) sit in a small list under the library, and never on the home page.
+`beyond` (stock market, popular science, personal growth…) sit in their own section under the technical library, at the same size, and never on the home page.
+The search box covers every book: title, authors, tags, topic, shelf, publisher, ISBN, year read, chapter titles and brief.
 
 ### Progress by chapters
 

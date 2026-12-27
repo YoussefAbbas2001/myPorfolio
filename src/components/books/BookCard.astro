@@ -10,13 +10,14 @@ import { statusIcons, topicIcons } from '@/config/icons';
 import { bookShelves } from '@/config/site';
 import { bookDate, progressOf, readingSummary, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
 import { partialDateStart } from '@/utils/dates';
+import { searchText } from '@/lib/books/search';
 
 interface Props {
   book: Book;
   eager?: boolean;
 }
 const { book, eager = false } = Astro.props;
-const { title, authors, rating, status, topic, tags, pages } = book.data;
+const { title, subtitle, authors, rating, status, topic, tags, pages, publisher, isbn, chapterTitles, brief } = book.data;
 const summary = readingSummary(book);
 const progress = progressOf(book);
 const shelf = shelfOf(book);
@@ -37,7 +38,7 @@ const year = date?.slice(0, 4);
   data-progress={progress.percent}
   data-pages={pages ?? 0}
   data-date={date ? partialDateStart(date).getTime() : 0}
-  data-search={[title, authors.join(' '), tags.join(' '), topicLabel(book), shelfLabel(book)].join(' ').toLowerCase()}
+  data-search={searchText([title, subtitle, ...authors, ...tags, topicLabel(book), shelfLabel(book), publisher, isbn, year, ...(chapterTitles ?? []), brief])}
 >
   <ShelfStage name={`book-cover-${book.id}`}>
     <BookCover book={book} eager={eager} shelved />

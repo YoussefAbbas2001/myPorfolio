@@ -30,6 +30,7 @@
     { "id": "addison-wesley", "names": ["Addison-Wesley"], "website": "https://www.informit.com/", "fieldsOnly": true },
     { "id": "oreilly", "names": ["O'Reilly Media"], "website": "https://www.oreilly.com/", "fieldsOnly": true },
     { "id": "mit-press", "names": ["MIT Press"], "website": "https://mitpress.mit.edu/", "fieldsOnly": true },
+    { "id": "mcgraw-hill", "names": ["McGraw-Hill"], "website": "https://www.mheducation.com/", "fieldsOnly": true },
     { "id": "packt", "names": ["Packt"], "website": "https://www.packtpub.com/", "fieldsOnly": true },
     { "id": "wiley", "names": ["Wiley"], "website": "https://www.wiley.com/", "fieldsOnly": true },
     { "id": "penguin", "names": ["Penguin"], "website": "https://www.penguin.co.uk/", "fieldsOnly": true },

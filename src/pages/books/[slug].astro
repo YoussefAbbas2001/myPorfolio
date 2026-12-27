@@ -12,7 +12,7 @@ import { kindIcons, shelfIcons, statusIcons, topicIcons } from '@/config/icons';
 import type { IconName } from '@/config/icon-set';
 import { bookStatuses, site } from '@/config/site';
 import { imageSrc, url } from '@/utils';
-import { coverColor, getBooks, isTechBook, progressOf, readingSummary, resolveRelated, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
+import { coverColor, getBooks, progressOf, readingSummary, resolveRelated, shelfLabel, shelfOf, showsProgress, topicLabel, type Book } from '@/utils/books';
 import { formatPartialDate } from '@/utils/dates';
 
 export async function getStaticPaths() {
@@ -102,7 +102,7 @@ const jsonLd = {
         </div>
         <div>
           <div class="flex flex-wrap items-center justify-center gap-2 text-xs">
-            <a href={url(isTechBook(book) ? `/books?shelf=${shelfOf(book)}` : '/books#beyond-tech')} class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white"><Icon name={shelfIcons[shelfOf(book)]} size={14} /> {shelfLabel(book)}</a>
+            <a href={url(`/books?shelf=${shelfOf(book)}`)} class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 transition hover:text-zinc-900 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800 dark:hover:text-white"><Icon name={shelfIcons[shelfOf(book)]} size={14} /> {shelfLabel(book)}</a>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 font-medium text-accent-700 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-accent-400 dark:ring-zinc-800"><Icon name={topicIcons[d.topic]} size={14} /> {topicLabel(book)}</span>
             <span class="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-900/70 dark:text-zinc-300 dark:ring-zinc-800">
               <Icon name={statusIcons[d.status]} size={14} /> {bookStatuses[d.status]}{summary.when && d.status !== 'finished' ? ` ${summary.when}` : ''}
