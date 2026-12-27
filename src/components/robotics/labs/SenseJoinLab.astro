@@ -1,0 +1,40 @@
+---
+/** Two sensors measure the same distance. Their beliefs are joined, and the result is narrower than both. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-join" title="Two bad sensors, one good answer" hint="Make one of them much worse, and see that it still helps a little. Then push them far apart, and ask yourself who lies." alt="Two bell curves, and a third one between them that is narrower and higher." ratio={1.8}>
+  <Slider k="a" label="Laser says" min={80} max={120} value={96} step={1} unit=" cm" />
+  <Slider k="sa" label="and is unsure by" min={1} max={15} value={4} step={0.5} unit=" cm" digits={1} />
+  <Slider k="b" label="Ultrasound says" min={80} max={120} value={104} step={1} unit=" cm" />
+  <Slider k="sb" label="and is unsure by" min={1} max={15} value={6} step={0.5} unit=" cm" digits={1} />
+  <Out slot="outs" k="value" label="Together" />
+  <Out slot="outs" k="trust" label="Trust in the laser" />
+  <Out slot="outs" k="fight" label="Do they agree?" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { join } from '@/lib/robotics/sensing';
+  const xs = Array.from({ length: 301 }, (_, i) => 60 + (i * 80) / 300);
+  const bell = (m: number, s: number) => xs.map((x) => Math.exp(-((x - m) ** 2) / 2 / s ** 2) / s / Math.sqrt(2 * Math.PI));
+  defineLab('sense-join', (f) => {
+    const { w, h, n, c, out } = f;
+    const j = join(n.a!, n.sa!, n.b!, n.sb!);
+    const curves = [bell(n.a!, n.sa!), bell(n.b!, n.sb!), bell(j.value, j.sigma)] as const;
+    const top = legend(f, [['Laser', c.bad, 'line'], ['Ultrasound', c.measure, 'line'], ['Together', c.good, 'band']]);
+    const most = Math.max(...curves[2]) * 1.08;
+    const p = plot(f, { box: { x: -26, y: top, w: w + 20, h: h - top }, x: [60, 140], y: [0, most], xUnit: ' cm', yTicks: [] });
+    p.band(xs.map(() => 0), curves[2], 80 / 300, c.good, 0.3);
+    p.line(curves[2], 80 / 300, { color: c.good, width: 3.5 });
+    p.line(curves[0], 80 / 300, { color: c.bad, width: 3 });
+    p.line(curves[1], 80 / 300, { color: c.measure, width: 3 });
+    const apart = Math.abs(n.a! - n.b!) / Math.hypot(n.sa!, n.sb!);
+    out('value', `${j.value.toFixed(1)} ± ${j.sigma.toFixed(1)} cm`, 'good');
+    out('trust', `${(j.trustA * 100).toFixed(0)} %`);
+    out('fight', apart < 2 ? 'Yes' : apart < 3 ? 'Hardly' : 'No! One of them lies', apart < 2 ? 'good' : 'bad');
+  });
+</script>

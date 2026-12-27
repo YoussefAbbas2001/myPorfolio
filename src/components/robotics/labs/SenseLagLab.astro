@@ -1,0 +1,66 @@
+---
+/** How long the robot drives blind: the time between two readings, the time a reading takes, and the filter behind it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-lag" title="How far does it drive blind?" hint="A box falls in front of the robot. Make the robot faster, then the sensor slower. When do they meet?" alt="A robot drives towards a box. Coloured pieces of its way show the time to notice, to think and to brake." ratio={2.1}>
+  <Slider k="v" label="Speed of the robot" min={0.1} max={3} value={0.8} step={0.1} unit=" m/s" digits={1} />
+  <Slider k="rate" label="Readings a second" min={1} max={100} value={10} unit=" Hz" log />
+  <Slider k="many" label="Readings that must agree" min={1} max={10} value={3} step={1} />
+  <Slider k="brake" label="Brakes with" min={0.5} max={5} value={2} step={0.5} unit=" m/s²" digits={1} />
+  <Slider k="gap" label="The box is this far away" min={0.2} max={4} value={1} step={0.1} unit=" m" digits={1} />
+  <Out slot="outs" k="blind" label="Drives blind" />
+  <Out slot="outs" k="stop" label="Needs in all" />
+  <Out slot="outs" k="end" label="And then?" />
+</Lab>
+
+<script>
+  import { drawRover } from '@/lib/robotics/crew';
+  import { defineLab, ruler } from '@/lib/robotics/lab';
+  defineLab(
+    'sense-lag',
+    ({ ctx, w, h, n, t, c, out, text }) => {
+      const wait = n.many! / n.rate! + 0.05;
+      const blind = n.v! * wait;
+      const brake = n.v! ** 2 / 2 / n.brake!;
+      const stop = blind + brake;
+      const crash = stop > n.gap!;
+      const long = Math.max(1.6, n.gap! * 1.25, Math.min(stop * 1.1, 6));
+      const size = Math.min(w / 700, h / 330);
+      const [x0, floor] = [100 * size, h * 0.66];
+      const X = (m: number) => x0 + 50 * size + (m / long) * (w - x0 - 60 * size - 60 * size);
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, h - floor);
+      // Its way, in time.
+      const total = Math.min(stop, n.gap!);
+      const tCycle = t % 4.5;
+      const go = Math.min(1, tCycle / 2.4);
+      const at = tCycle > 3.8 ? total : go * total;
+      const bar = (from: number, to: number, color: string) => {
+        if (to <= from) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(X(from), floor + 14 * size, X(to) - X(from), 13 * size);
+      };
+      bar(0, Math.min(blind, long), c.bad);
+      bar(blind, Math.min(stop, long), c.measure);
+      ctx.fillStyle = '#c98a4b';
+      const drop = Math.min(1, tCycle * 5);
+      ctx.fillRect(X(n.gap!), floor - 62 * size * 1 - (1 - drop) * 90 * size, 62 * size, 62 * size);
+      ctx.fillStyle = '#a66d35';
+      ctx.fillRect(X(n.gap!) + 26 * size, floor - 62 * size - (1 - drop) * 90 * size, 10 * size, 62 * size);
+      drawRover(ctx, X(at) - 52 * size, floor, size * 0.72, { h: 0.2, t, look: [0.8, 0], mood: crash && go === 1 ? 'lost' : '', rolled: at * 8 });
+      ctx.strokeStyle = c.ink3;
+      ruler(ctx, X(0), floor + 46 * size, X(n.gap!), floor + 46 * size);
+      text(`${n.gap!.toFixed(1)} m`, (X(0) + X(n.gap!)) / 2, floor + 46 * size + 22, { align: 'center', color: c.ink, weight: 700 });
+      const narrow = w < 460;
+      text(narrow ? 'red: not noticed yet' : 'red: it doesn\'t know yet', 14, 24, { color: c.bad, weight: 700 });
+      text('blue: it brakes', 14, 46, { color: c.measure, weight: 700 });
+      out('blind', `${(blind * 100).toFixed(0)} cm`);
+      out('stop', `${(stop * 100).toFixed(0)} cm`, crash ? 'bad' : 'good');
+      out('end', crash ? 'Crash' : `Stops ${((n.gap! - stop) * 100).toFixed(0)} cm before`, crash ? 'bad' : 'good');
+    },
+    { animate: true, still: 2.4 },
+  );
+</script>

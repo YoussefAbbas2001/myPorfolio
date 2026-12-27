@@ -1,0 +1,115 @@
+---
+/** The reader's own phone as a set of robot sensors. Without them, a small robot is tilted with sliders. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-phone" title="You hold an IMU in your hand" hint="On a phone, tap the button and tilt it. On a computer, move the slider. Then lay the phone on the table, and read what a silent sensor says." alt="A spirit level that follows the phone, and lines of the last 200 readings of the accelerometer." ratio={1.6}>
+  <button type="button" class="r-btn r-btn--main" data-live>Use the sensors of this phone</button>
+  <p class="state" data-state aria-live="polite">Nothing leaves your device.</p>
+  <Slider k="tilt" label="Tilt by hand" min={-60} max={60} value={12} step={1} unit="°" />
+  <Out slot="outs" k="tilt" label="Tilt" />
+  <Out slot="outs" k="total" label="All three axes together" />
+  <Out slot="outs" k="noise" label="Jumps by (σ)" />
+  <Out slot="outs" k="rate" label="Readings a second" />
+</Lab>
+
+<style>
+  .state {
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+</style>
+
+<script>
+  import { drawRover } from '@/lib/robotics/crew';
+  import { random } from '@/lib/robotics/filters';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { onLeave } from '@/lib/robotics/browser';
+  import { plot } from '@/lib/robotics/plot';
+  interface Reading { x: number; y: number; z: number; at: number }
+  type Asking = { requestPermission?: () => Promise<string> };
+  const seen: Reading[] = [];
+  let live = false;
+  const r = random(3);
+  let lastFake = 0;
+  defineLab(
+    'sense-phone',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const now = t * 1000;
+      if (!live && (now - lastFake > 20 || now < lastFake)) {
+        lastFake = now;
+        const a = (n.tilt! * Math.PI) / 180;
+        do seen.push({ x: 9.81 * Math.sin(a) + r.gauss() * 0.04, y: 9.81 * Math.cos(a) + r.gauss() * 0.04, z: r.gauss() * 0.04, at: now });
+        while (seen.length < 200);
+      }
+      while (seen.length > 200) seen.shift();
+      const last = seen.slice(-8);
+      const mean = (k: 'x' | 'y' | 'z', list = last) => (list.length ? list.reduce((a, p) => a + p[k], 0) / list.length : 0);
+      const [x, y, z] = [mean('x'), mean('y'), mean('z')];
+      const tilt = Math.atan2(x, Math.hypot(y, z));
+      const split = h * 0.6;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, split);
+      ctx.clip();
+      ctx.translate(w / 2, split * 0.8);
+      ctx.rotate(tilt);
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(-w, 0, w * 2, h);
+      drawRover(ctx, 0, 0, Math.min(w / 560, split / 270), { h: Math.PI / 2, t, look: [-tilt, 0.2] });
+      ctx.restore();
+      text(`${((tilt * 180) / Math.PI).toFixed(1)}°`.replace('-', '−'), 14, 34, { size: 28, weight: 700, color: c.ink });
+      const p = plot(f, { box: { x: 6, y: split + 4, w: w - 12, h: h - split - 4 }, x: [0, 200], y: [-12, 12], yTicks: [-9.8, 0, 9.8] });
+      p.line(seen.map((s) => s.x), 1, { color: c.signal, width: 2 });
+      p.line(seen.map((s) => s.y), 1, { color: c.measure, width: 2 });
+      p.line(seen.map((s) => s.z), 1, { color: c.good, width: 2 });
+      const recent = seen.slice(-50);
+      const m = mean('x', recent);
+      const sigma = Math.sqrt(recent.reduce((a, s) => a + (s.x - m) ** 2, 0) / Math.max(1, recent.length));
+      const span = recent.length > 1 ? (recent.at(-1)!.at - recent[0]!.at) / 1000 : 0;
+      out('tilt', `${((tilt * 180) / Math.PI).toFixed(1)}°`.replace('-', '−'));
+      out('total', `${Math.hypot(x, y, z).toFixed(2)} m/s²`);
+      out('noise', `${sigma.toFixed(3)} m/s²`);
+      out('rate', live && span ? String(Math.round((recent.length - 1) / span)) : 'only a slider');
+    },
+    {
+      animate: true,
+      setup: ({ root, used }) => {
+        const state = root.querySelector<HTMLElement>('[data-state]')!;
+        const on = (e: DeviceMotionEvent) => {
+          const g = e.accelerationIncludingGravity;
+          if (g?.x == null || g.y == null || g.z == null) return;
+          if (!live) {
+            live = true;
+            seen.length = 0;
+            state.textContent = 'These are the real numbers of your phone.';
+          }
+          seen.push({ x: g.x, y: g.y, z: g.z, at: performance.now() });
+        };
+        root.querySelector('[data-live]')!.addEventListener('click', async () => {
+          used();
+          const Motion = window.DeviceMotionEvent as unknown as (typeof DeviceMotionEvent & Asking) | undefined;
+          if (!Motion) return void (state.textContent = 'This device has no motion sensors. The slider plays the phone.');
+          try {
+            if (Motion.requestPermission && (await Motion.requestPermission()) !== 'granted') return void (state.textContent = 'The phone said no. You can allow it in the settings of your browser.');
+          } catch {
+            return void (state.textContent = 'The phone said no. You can allow it in the settings of your browser.');
+          }
+          window.addEventListener('devicemotion', on);
+          state.textContent = 'Waiting for the first reading…';
+          setTimeout(() => {
+            if (!live) state.textContent = 'This device has no motion sensors. The slider plays the phone.';
+          }, 1500);
+        });
+        onLeave(() => {
+          window.removeEventListener('devicemotion', on);
+          live = false;
+          seen.length = 0;
+        });
+      },
+    },
+  );
+</script>

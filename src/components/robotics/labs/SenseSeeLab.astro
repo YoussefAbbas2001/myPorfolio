@@ -1,0 +1,229 @@
+---
+/** One place, five senses. Each of them tells the robot a different story. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import { eyes, things } from '@/lib/robotics/senses';
+const list = (o: Record<string, string>) => Object.entries(o) as [string, string][];
+---
+
+<Lab id="sense-see" title="Same place, different sense" hint="The laser scanner looks at a glass door. Read what it says. Then change the sense, change the thing, and dive." alt="A robot sends a signal to an obstacle. A bubble above it shows what it believes." ratio={1.75}>
+  <Seg k="world" label="Where?" value="ground" options={[['ground', 'In a room'], ['water', 'Under water']]} />
+  <div data-for="ground"><Seg k="thing-ground" label="What is there?" value="glass" options={list(things.ground)} /></div>
+  <div data-for="ground"><Seg k="eye-ground" label="What does it look with?" value="lidar" options={list(eyes.ground)} /></div>
+  <div data-for="water" hidden><Seg k="thing-water" label="What is there?" value="brown" options={list(things.water)} /></div>
+  <div data-for="water" hidden><Seg k="eye-water" label="What does it look with?" value="camera" options={list(eyes.water)} /></div>
+  <p class="why" slot="stage" data-why aria-live="polite"></p>
+  <Out slot="outs" k="says" label="It says" />
+  <Out slot="outs" k="truth" label="Is it true?" />
+</Lab>
+
+<style>
+  .why {
+    min-height: 3em;
+    margin: 0.8rem 0 0;
+    text-align: center;
+    font-size: 1.05rem;
+  }
+</style>
+
+<script>
+  import { drawDiver, drawRover } from '@/lib/robotics/crew';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { sights, type Sight, type World } from '@/lib/robotics/senses';
+
+  const paint = { sound: '#ffc94d', light: '#ff5a5f', ir: '#c084fc', free: '#5db2f7' };
+  defineLab(
+    'sense-see',
+    ({ ctx, w, h, s, t, out }) => {
+      const world = s.world as World;
+      const water = world === 'water';
+      const thing = s[`thing-${world}`]!;
+      const eye = s[`eye-${world}`]!;
+      const sight = (sights[world] as Record<string, Record<string, Sight>>)[eye]![thing]!;
+      const night = thing === 'dark';
+      const ground = h * 0.86;
+      // The place.
+      ctx.fillStyle = water ? (thing === 'brown' ? '#6d5a3a' : '#1c6f9c') : night ? '#0d1620' : '#dbe6ee';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = water ? (thing === 'brown' ? '#4a3c25' : '#0f4a6b') : night ? '#16232f' : '#b9c9d6';
+      ctx.fillRect(0, ground, w, h - ground);
+
+      const size = Math.min(w / 640, h / 360);
+      const [rx, ry] = water ? [w * 0.2, h * 0.56] : [w * 0.19, ground];
+      const target = w * 0.74;
+      const nose = rx + (water ? 78 : 62) * size;
+      const eyeY = water ? ry - 8 * size : ry - (eye === 'bumper' ? 22 : eye === 'ultra' ? 44 : eye === 'lidar' ? 60 : 78) * size;
+
+      // The thing.
+      ctx.save();
+      if (night) ctx.globalAlpha = 0.3;
+      if (water) {
+        ctx.fillStyle = '#5a6b75';
+        ctx.beginPath();
+        ctx.moveTo(target, ground);
+        ctx.lineTo(target + 10 * size, h * 0.42);
+        ctx.lineTo(target + 52 * size, h * 0.3);
+        ctx.lineTo(target + 112 * size, h * 0.4);
+        ctx.lineTo(target + 150 * size, ground);
+        ctx.fill();
+      } else if (thing === 'glass') {
+        ctx.fillStyle = 'rgba(120, 190, 220, 0.28)';
+        ctx.fillRect(target, h * 0.1, 12 * size, ground - h * 0.1);
+        ctx.strokeStyle = 'rgba(60, 120, 150, 0.8)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(target, h * 0.1, 12 * size, ground - h * 0.1);
+        ctx.fillStyle = '#42566a';
+        ctx.fillRect(target - 9 * size, h * 0.5, 8 * size, 40 * size);
+      } else if (thing === 'curtain') {
+        for (let i = 0; i < 5; i++) {
+          ctx.fillStyle = i % 2 ? '#b0413e' : '#cf5a52';
+          ctx.beginPath();
+          ctx.moveTo(target + i * 13 * size, h * 0.08);
+          ctx.quadraticCurveTo(target + (i * 13 - 7 + Math.sin(t * 1.5 + i) * 3) * size, h * 0.5, target + i * 13 * size, ground - 4);
+          ctx.lineTo(target + (i + 1) * 13 * size, ground - 4);
+          ctx.lineTo(target + (i + 1) * 13 * size, h * 0.08);
+          ctx.fill();
+        }
+      } else if (thing === 'table') {
+        ctx.fillStyle = '#8a5a34';
+        ctx.fillRect(target - 14 * size, ground - 112 * size, 190 * size, 15 * size);
+        for (const dx of [0, 140]) ctx.fillRect(target + dx * size, ground - 98 * size, 9 * size, 98 * size);
+      } else {
+        ctx.fillStyle = '#c8683f';
+        ctx.fillRect(target, h * 0.08, w, ground - h * 0.08);
+        ctx.strokeStyle = 'rgba(255,255,255,.35)';
+        ctx.lineWidth = 2;
+        for (let y = h * 0.08, i = 0; y < ground; y += 24 * size, i++) {
+          ctx.beginPath();
+          ctx.moveTo(target, y);
+          ctx.lineTo(w, y);
+          for (let x = target + (i % 2 ? 26 : 52) * size; x < w; x += 52 * size) {
+            ctx.moveTo(x, y);
+            ctx.lineTo(x, Math.min(ground, y + 24 * size));
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      const crash = eye === 'bumper';
+      const step = crash ? Math.min(1, (t * 0.35) % 1.5) : 0;
+      const goal = thing === 'curtain' || thing === 'table' ? 0.42 : target / w - rx / w - (64 * size) / w;
+      const x = rx + step * goal * w;
+      if (water) drawDiver(ctx, rx, ry + Math.sin(t * 1.4) * 4, size * 0.72, { h: 0, t, look: [0.7, 0], light: eye === 'camera' ? 1 : 0, thrust: 0.4 });
+      else drawRover(ctx, x, ry, size * 0.8, { h: 0.25, t, look: [0.8, 0], mood: crash && step === 1 && sight.seen === 'yes' ? 'lost' : '', rolled: step * 6 });
+
+      // What it sends out, and what comes back.
+      const near = thing === 'smoke' && sight.seen === 'no' ? nose + (target - nose) * 0.22 : target;
+      const phase = (t * 0.45) % 1;
+      const sound = eye === 'ultra' || eye === 'sonar';
+      const murk = () => {
+        if (thing === 'smoke' || thing === 'brown') {
+          for (let i = 0; i < 26; i++) {
+            const px = ((i * 97.3 + t * (6 + (i % 5) * 3)) % (w * 0.5)) + w * 0.34;
+            ctx.fillStyle = thing === 'smoke' ? 'rgba(110,125,138,.26)' : 'rgba(150,120,70,.24)';
+            ctx.beginPath();
+            ctx.arc(px, h * (0.15 + ((i * 37) % 66) / 100), (24 + (i % 4) * 10) * size, 0, 7);
+            ctx.fill();
+          }
+        }
+      };
+      // Sound passes through the clouds, light doesn't.
+      if (sound) murk();
+      const rings = (from: number, dir: 1 | -1, long: number, color: string, alpha: number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3 * size + 1;
+        for (let i = 0; i < 4; i++) {
+          const d = ((phase * 2 + i * 0.25) % 1) * long;
+          ctx.globalAlpha = alpha * (1 - d / long) * 0.9 + 0.08;
+          ctx.beginPath();
+          const [r0, a] = [d * 0.55 + 8, 0.42];
+          const cx = from + dir * (d - r0);
+          if (dir > 0) ctx.arc(cx, eyeY, r0, -a, a);
+          else ctx.arc(from - d + r0, eyeY, r0, Math.PI - a, Math.PI + a);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      };
+      if (sound) {
+        rings(nose, 1, target - nose, paint.sound, 1);
+        if (sight.seen !== 'no') rings(target, -1, target - nose, water ? '#ffffff' : '#c24400', sight.seen === 'yes' ? 1 : 0.35);
+      } else if (eye === 'lidar' || eye === 'depth') {
+        const angles = eye === 'lidar' ? [0] : [-0.2, -0.13, -0.06, 0.01, 0.08];
+        ctx.lineWidth = 2.5;
+        for (const a of angles) {
+          const reach = water ? nose + 26 * size : sight.seen === 'no' && thing === 'glass' ? w : near;
+          const y2 = eyeY + Math.tan(a) * (reach - nose);
+          const legOnly = thing === 'table' && eye === 'lidar';
+          ctx.strokeStyle = eye === 'lidar' ? paint.light : paint.ir;
+          ctx.globalAlpha = water ? 0.6 : 0.85;
+          ctx.beginPath();
+          ctx.moveTo(nose, eyeY);
+          ctx.lineTo(legOnly ? target : reach, y2);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          if (!water && !(thing === 'glass')) {
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.beginPath();
+            ctx.arc(reach, y2, 5 * size + 1, 0, 7);
+            ctx.fill();
+          }
+        }
+      } else if (eye === 'camera') {
+        const g = ctx.createLinearGradient(nose, 0, target, 0);
+        g.addColorStop(0, sight.seen === 'no' ? 'rgba(255,255,255,.35)' : 'rgba(93,178,247,.4)');
+        g.addColorStop(sight.seen === 'no' ? 0.35 : 1, 'rgba(93,178,247,.06)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(nose, eyeY);
+        ctx.lineTo(target, eyeY - 90 * size);
+        ctx.lineTo(target, eyeY + 80 * size);
+        ctx.fill();
+      } else if (eye === 'gps') {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 3; i++) {
+          ctx.globalAlpha = 0.8 - i * 0.22;
+          ctx.beginPath();
+          ctx.arc(rx, -30 * size, (34 + i * 13 + phase * 12) * size, 0.9, 2.24);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (!sound) murk();
+
+      // The bubble.
+      const tone = sight.seen === 'yes' ? '#19784a' : sight.seen === 'no' ? '#c02f45' : '#8a5a00';
+      const [bx, by] = [Math.max(12, x - 60 * size), h * (water ? 0.08 : 0.1)];
+      ctx.font = `700 ${Math.max(15, 21 * size)}px ${getComputedStyle(ctx.canvas).fontFamily}`;
+      const wide = ctx.measureText(sight.says).width + 30;
+      const tall = Math.max(34, 44 * size);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = tone;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(Math.min(bx, w - wide - 8), by, wide, tall, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = tone;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sight.says, Math.min(bx, w - wide - 8) + 15, by + tall / 2 + 1);
+
+      out('says', sight.says);
+      out('truth', { yes: 'Yes', partly: 'Half of it', no: 'No' }[sight.seen], sight.seen === 'yes' ? 'good' : sight.seen === 'no' ? 'bad' : '');
+      const why = ctx.canvas.parentElement!.querySelector<HTMLElement>('[data-why]')!;
+      if (why.textContent !== sight.why) why.textContent = sight.why;
+    },
+    {
+      animate: true,
+      still: 1.6,
+      setup: ({ root }) =>
+        root.addEventListener('choice', (e) => {
+          const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
+          if (name === 'world') root.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => (el.hidden = el.dataset.for !== value));
+        }),
+    },
+  );
+</script>

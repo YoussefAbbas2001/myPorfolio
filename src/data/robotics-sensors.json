@@ -1,0 +1,3797 @@
+{
+  "sensors": [
+    {
+      "id": "switch",
+      "name": "Limit switch and bumper",
+      "family": "touch",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "contact",
+      "principle": "mechanical",
+      "how": "A lever presses two pieces of metal together. The circuit closes.",
+      "range": "closed or open",
+      "step": "1 bit",
+      "error": "repeats within about 0.1 mm",
+      "rate": "1 kHz and more",
+      "cost": 1,
+      "bus": "digital pin",
+      "parts": "Omron SS series microswitch",
+      "ros": "std_msgs/Bool",
+      "good": "Sees glass, darkness and black velvet alike. It needs no program to be right.",
+      "bad": "It knows only after the touch.",
+      "fails": "The contact bounces for a few milliseconds. The lever bends.",
+      "fix": "Ignore changes for 5 to 20 ms, and use the closed contact, so that a cut wire looks like a crash.",
+      "not": "The robot is too fast or too heavy to touch things.",
+      "instead": [
+        "ultra",
+        "tof",
+        "fsr"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.01
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "fsr",
+      "name": "Force-sensing resistor (FSR)",
+      "family": "touch",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "force",
+      "principle": "resistive",
+      "how": "A printed film conducts better when you squeeze it.",
+      "range": "0.2 to 20 N",
+      "step": "no real step, it is analog",
+      "error": "±2 % for one part, ±6 % between parts, about 10 % hysteresis",
+      "rate": "1 kHz",
+      "cost": 2,
+      "bus": "analog pin",
+      "parts": "Interlink FSR 402",
+      "ros": "std_msgs/Float32",
+      "good": "Thin, cheap, and one resistor is all it needs.",
+      "bad": "It says \"light, medium, strong\", not newtons.",
+      "fails": "It creeps under a constant load, and it answers differently on the way down.",
+      "fix": "Calibrate in place with the final rubber on it, and compare only with itself.",
+      "not": "You need a number in newtons.",
+      "instead": [
+        "loadcell",
+        "tactile"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.01
+        ],
+        "force": [
+          0.2,
+          20
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 1,
+        "fast": 4,
+        "light": 5,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "piezo",
+      "name": "Piezo force and vibration sensor",
+      "family": "touch",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "force",
+      "principle": "piezoelectric",
+      "how": "A crystal gives a charge when it is squeezed.",
+      "range": "from mN to kN, by type",
+      "step": "very fine",
+      "error": "about 1 % for changes, useless for a constant force",
+      "rate": "up to 100 kHz",
+      "cost": 2,
+      "bus": "analog, with a charge amplifier",
+      "parts": "PCB Piezotronics 208 series",
+      "ros": "std_msgs/Float32",
+      "good": "Faster than every other force sensor. Finds knocks and worn bearings.",
+      "bad": "A constant force leaks away. After seconds, it reads zero.",
+      "fails": "Long cables pick up hum. The charge leaks through wet connectors.",
+      "fix": "Keep the cable short, and put the amplifier beside the crystal.",
+      "not": "You want to weigh something.",
+      "instead": [
+        "loadcell"
+      ],
+      "can": {
+        "force": [
+          0.01,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "loadcell",
+      "name": "Strain gauge and load cell",
+      "family": "touch",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "force",
+      "principle": "resistive",
+      "how": "Metal bends a little, and a thin wire on it gets longer. Four of them form a bridge.",
+      "range": "from 1 N to many tonnes, by type",
+      "step": "1 part in 10,000 and better",
+      "error": "0.02 to 0.1 % of its range",
+      "rate": "10 or 80 readings a second with an HX711",
+      "cost": 2,
+      "bus": "HX711, or a bridge amplifier with SPI",
+      "parts": "a 5 kg bar cell with an HX711",
+      "ros": "std_msgs/Float32",
+      "good": "A real force in newtons for little money.",
+      "bad": "It answers in one direction only, and one hard knock bends it for good.",
+      "fails": "Zero moves with temperature and with the screws that hold it.",
+      "fix": "Set zero before each job. Choose 2 to 3 times the largest load, and add a mechanical stop.",
+      "not": "The force comes from all sides.",
+      "instead": [
+        "ft6",
+        "torque"
+      ],
+      "can": {
+        "force": [
+          0.05,
+          5000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 2,
+        "light": 4,
+        "tough": 4,
+        "easy": 3
+      }
+    },
+    {
+      "id": "torque",
+      "name": "Joint torque sensor",
+      "family": "touch",
+      "level": 3,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "torque",
+      "principle": "resistive",
+      "how": "Strain gauges on the spokes of a wheel inside the joint.",
+      "range": "1 to 300 N·m, by type",
+      "step": "about 0.1 % of its range",
+      "error": "0.5 to 1 % of its range",
+      "rate": "1 kHz and more",
+      "cost": 4,
+      "bus": "CAN, EtherCAT",
+      "parts": "built into the joints of collaborative arms",
+      "ros": "sensor_msgs/JointState",
+      "good": "The arm feels a push anywhere along it, and can be led by hand.",
+      "bad": "Expensive, and it softens the joint.",
+      "fails": "Temperature moves zero. Gears add their own forces.",
+      "fix": "Subtract the weight of the arm with a model, and set zero often.",
+      "not": "You only want to notice a jam. Motor current is enough.",
+      "instead": [
+        "current",
+        "ft6"
+      ],
+      "can": {
+        "force": [
+          0.5,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "ft6",
+      "name": "Six-axis force and torque sensor",
+      "family": "touch",
+      "level": 3,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "force and torque",
+      "principle": "resistive",
+      "how": "A metal cross with many strain gauges. A matrix turns them into three forces and three torques.",
+      "range": "145 N and 5 N·m for a small one",
+      "step": "1/16 N",
+      "error": "about 1 to 2 % of its range",
+      "rate": "1 to 7 kHz",
+      "cost": 5,
+      "bus": "Ethernet, EtherCAT, USB",
+      "parts": "ATI Mini45",
+      "ros": "geometry_msgs/WrenchStamped",
+      "good": "Everything that happens at the wrist: push, pull and twist.",
+      "bad": "It costs more than many robots. It also weighs the tool.",
+      "fails": "Overload destroys it. The pull of the cables looks like a force.",
+      "fix": "Subtract the weight of the tool in each position, and lead cables loosely.",
+      "not": "A gripper only has to know \"holding\" or \"not holding\".",
+      "instead": [
+        "loadcell",
+        "torque",
+        "current"
+      ],
+      "can": {
+        "force": [
+          0.1,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 5,
+        "light": 3,
+        "tough": 4,
+        "easy": 2
+      }
+    },
+    {
+      "id": "tactile",
+      "name": "Tactile array",
+      "family": "touch",
+      "level": 3,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "pressure, as a picture",
+      "principle": "resistive or capacitive",
+      "how": "A grid of small pressure points, like a camera for touch.",
+      "range": "about 1 to 1,000 kPa",
+      "step": "2 to 5 mm between points",
+      "error": "5 to 10 %",
+      "rate": "50 to 1000 Hz",
+      "cost": 4,
+      "bus": "SPI, USB",
+      "parts": "XELA Robotics uSkin, BioTac class sensors",
+      "ros": "custom message",
+      "good": "Shows where and how a thing lies in the hand, and when it begins to slip.",
+      "bad": "Many wires, much data, and it wears out.",
+      "fails": "Single points die. The skin tears.",
+      "fix": "Calibrate each point, and make the skin easy to replace.",
+      "not": "One force value answers your question.",
+      "instead": [
+        "gelsight",
+        "fsr"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.01
+        ],
+        "force": [
+          0.05,
+          50
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 2,
+        "easy": 3
+      }
+    },
+    {
+      "id": "gelsight",
+      "name": "Tactile camera",
+      "family": "touch",
+      "level": 3,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "shape of a contact",
+      "principle": "optical",
+      "how": "A small camera looks at a soft gel from behind. The gel copies whatever it touches.",
+      "range": "a fingertip",
+      "step": "about 0.03 mm",
+      "error": "good shapes, forces only after learning",
+      "rate": "30 to 60 Hz",
+      "cost": 3,
+      "bus": "USB",
+      "parts": "DIGIT, GelSight Mini",
+      "ros": "sensor_msgs/Image",
+      "good": "Reads a coin with a finger. Cheap for what it shows.",
+      "bad": "Thick, slow for a touch sensor, and the gel is soft.",
+      "fails": "The gel scratches and gets dirty.",
+      "fix": "Change the gel often, and take a new empty picture each time.",
+      "not": "Hot, wet or sharp things.",
+      "instead": [
+        "tactile"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.01
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 3,
+        "tough": 2,
+        "easy": 2
+      }
+    },
+    {
+      "id": "pot",
+      "name": "Potentiometer",
+      "family": "angle",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "angle",
+      "principle": "resistive",
+      "how": "A finger slides along a resistor. The voltage tells where it is.",
+      "range": "270 to 300°, or many turns",
+      "step": "limited by the converter: 0.3° with 10 bits",
+      "error": "1 to 5 %",
+      "rate": "1 kHz",
+      "cost": 1,
+      "bus": "analog pin",
+      "parts": "the inside of a hobby servo",
+      "ros": "sensor_msgs/JointState",
+      "good": "It knows its place right after the switch is on.",
+      "bad": "The finger rubs. After a million movements, the track is worn.",
+      "fails": "A worn spot makes the reading jump. Dust makes it noisy.",
+      "fix": "Read it as a part of its own supply voltage, then a weak battery doesn't matter.",
+      "not": "The joint turns all day.",
+      "instead": [
+        "magangle",
+        "absenc"
+      ],
+      "can": {
+        "angle": [
+          0,
+          5
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 2,
+        "fast": 3,
+        "light": 4,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "hall",
+      "name": "Hall switch",
+      "family": "angle",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "passing magnet",
+      "principle": "magnetic",
+      "how": "A magnetic field pushes electrons to one side of a small plate. That makes a voltage.",
+      "range": "1 to 30 mm from the magnet",
+      "step": "1 bit",
+      "error": "about 0.1 to 1 mm",
+      "rate": "10 kHz and more",
+      "cost": 1,
+      "bus": "digital pin",
+      "parts": "A3144, DRV5032",
+      "ros": "std_msgs/Bool",
+      "good": "No contact, no wear. Dust, oil and water don't matter.",
+      "bad": "It needs a magnet on the other part.",
+      "fails": "Other magnets and motor currents trigger it.",
+      "fix": "Keep it away from motor cables, and choose one with built-in hysteresis.",
+      "not": "You can't glue a magnet to the thing.",
+      "instead": [
+        "switch",
+        "inductive"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.03
+        ]
+      },
+      "stoppedBy": [
+        "steel"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "encinc",
+      "name": "Incremental encoder",
+      "family": "angle",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "rotation",
+      "principle": "optical or magnetic",
+      "how": "A disc interrupts light or a field. Count the pulses.",
+      "range": "endless",
+      "step": "0.3 to 0.01° on the wheel",
+      "error": "one count, if nothing slips",
+      "rate": "100,000 counts a second and more",
+      "cost": 2,
+      "bus": "two digital pins, or a counter chip",
+      "parts": "a gear motor with 11 pulses and 30:1",
+      "ros": "nav_msgs/Odometry, sensor_msgs/JointState",
+      "good": "Fine, fast and cheap. The base of all wheel robots.",
+      "bad": "After the switch is on, it knows nothing. It measures the wheel, not the floor.",
+      "fails": "Slip, missed counts, two swapped wires.",
+      "fix": "Use interrupts or a hardware counter, and calibrate the wheel with a tape measure.",
+      "not": "The joint must know its place at once.",
+      "instead": [
+        "absenc",
+        "magangle",
+        "flow"
+      ],
+      "can": {
+        "angle": [
+          0,
+          1000
+        ],
+        "roll": [
+          0,
+          10000
+        ]
+      },
+      "stoppedBy": [
+        "slip",
+        "start"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "absenc",
+      "name": "Absolute encoder",
+      "family": "angle",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "angle",
+      "principle": "optical or magnetic",
+      "how": "Each position has its own pattern. It is read, not counted.",
+      "range": "one turn, or thousands with a gear or a battery",
+      "step": "12 to 23 bits",
+      "error": "0.01 to 0.1°",
+      "rate": "1 to 10 kHz",
+      "cost": 3,
+      "bus": "SSI, BiSS-C, CAN",
+      "parts": "the joints of industrial arms",
+      "ros": "sensor_msgs/JointState",
+      "good": "No search for zero after the switch is on.",
+      "bad": "More expensive, and it needs exact mounting.",
+      "fails": "Dirt on an optical disc. A middle that isn't the middle.",
+      "fix": "Measure one full turn against a good reference, and store the difference as a table.",
+      "not": "A wheel that only needs distance.",
+      "instead": [
+        "encinc",
+        "magangle",
+        "resolver"
+      ],
+      "can": {
+        "angle": [
+          0,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "magangle",
+      "name": "Magnetic angle chip",
+      "family": "angle",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "angle",
+      "principle": "magnetic",
+      "how": "A chip under the end of the shaft measures the direction of a small magnet.",
+      "range": "one full turn",
+      "step": "0.09° with 12 bits",
+      "error": "about 1°, or 0.2° after calibration",
+      "rate": "1 kHz and more",
+      "cost": 1,
+      "bus": "I²C, SPI, PWM",
+      "parts": "AS5600, AS5047",
+      "ros": "sensor_msgs/JointState",
+      "good": "Absolute, tiny and cheap. It may even sit behind plastic, away from water.",
+      "bad": "The magnet must sit in the middle.",
+      "fails": "Motor magnets nearby bend the field.",
+      "fix": "Calibrate it over one turn, and keep 2 to 3 cm from the motor.",
+      "not": "There is a strong magnet right beside it.",
+      "instead": [
+        "absenc",
+        "pot"
+      ],
+      "can": {
+        "angle": [
+          0,
+          7
+        ]
+      },
+      "stoppedBy": [
+        "steel"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 5,
+        "light": 5,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "resolver",
+      "name": "Resolver",
+      "family": "angle",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "angle",
+      "principle": "inductive",
+      "how": "A coil that turns inside two others. The ratio of the two voltages gives the angle.",
+      "range": "one full turn",
+      "step": "10 to 16 bits, from its converter",
+      "error": "0.05 to 0.2°",
+      "rate": "10 kHz",
+      "cost": 4,
+      "bus": "a resolver-to-digital chip",
+      "parts": "servo motors of machines and aircraft",
+      "ros": "sensor_msgs/JointState",
+      "good": "Survives heat, shock, oil and radiation.",
+      "bad": "Heavy, and it needs special electronics.",
+      "fails": "A broken wire in the moving cable.",
+      "fix": "Watch the strength of both signals: together they must stay constant.",
+      "not": "A small and light robot.",
+      "instead": [
+        "absenc"
+      ],
+      "can": {
+        "angle": [
+          0,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 2,
+        "tough": 5,
+        "easy": 2
+      }
+    },
+    {
+      "id": "lvdt",
+      "name": "LVDT and draw-wire sensor",
+      "family": "angle",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "length",
+      "principle": "inductive or resistive",
+      "how": "A core slides through three coils, or a wire unrolls from a drum.",
+      "range": "LVDT 1 to 500 mm, wire 0.1 to 50 m",
+      "step": "LVDT below 0.001 mm",
+      "error": "0.1 to 0.5 %",
+      "rate": "100 Hz to 10 kHz",
+      "cost": 3,
+      "bus": "analog, 4 to 20 mA",
+      "parts": "on hydraulic cylinders",
+      "ros": "std_msgs/Float32",
+      "good": "A straight answer for things that move straight.",
+      "bad": "It needs room along the movement.",
+      "fails": "Bent rods. A wire that frays or freezes.",
+      "fix": "Mount it exactly parallel, and protect the wire.",
+      "not": "A turning joint.",
+      "instead": [
+        "encinc",
+        "laser"
+      ],
+      "can": {
+        "length": [
+          0.001,
+          50
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 3,
+        "light": 3,
+        "tough": 4,
+        "easy": 3
+      }
+    },
+    {
+      "id": "inductive",
+      "name": "Inductive proximity switch",
+      "family": "angle",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "metal nearby",
+      "principle": "inductive",
+      "how": "A coil makes a field that changes quickly. Metal takes energy out of it.",
+      "range": "1 to 20 mm",
+      "step": "1 bit",
+      "error": "repeats within 0.01 to 0.1 mm",
+      "rate": "0.1 to 5 kHz",
+      "cost": 2,
+      "bus": "digital, often 24 V",
+      "parts": "M8 and M12 sensors in every factory",
+      "ros": "std_msgs/Bool",
+      "good": "Ignores dust, oil, water and light.",
+      "bad": "It sees metal only, and aluminium at less than half the distance.",
+      "fails": "Metal chips stick to it.",
+      "fix": "Mount it at half of its rated distance.",
+      "not": "Plastic, wood or people.",
+      "instead": [
+        "capprox",
+        "hall"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.02
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "capprox",
+      "name": "Capacitive proximity sensor",
+      "family": "angle",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "anything nearby",
+      "principle": "capacitive",
+      "how": "The thing and the plate form a capacitor. When it comes closer, the value grows.",
+      "range": "1 to 30 mm",
+      "step": "1 bit, or analog",
+      "error": "10 % and worse",
+      "rate": "100 Hz",
+      "cost": 2,
+      "bus": "digital, I²C",
+      "parts": "touch keys, level sensors behind plastic",
+      "ros": "std_msgs/Bool",
+      "good": "Notices water, wood and fingers, also through plastic.",
+      "bad": "It notices moisture just as well.",
+      "fails": "Rain, sweat and temperature move the threshold.",
+      "fix": "Let the threshold follow slow changes, and add a grounded shield.",
+      "not": "It gets wet from outside.",
+      "instead": [
+        "inductive",
+        "irprox"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.03
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 4,
+        "light": 4,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "accel",
+      "name": "Accelerometer",
+      "family": "motion",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "acceleration and gravity",
+      "principle": "capacitive, MEMS",
+      "how": "A tiny mass hangs on springs of silicon. It moves, and a capacitor changes.",
+      "range": "±2 to ±16 g",
+      "step": "0.06 mg at ±2 g",
+      "error": "zero is off by up to ±50 mg",
+      "rate": "1 to 4 kHz",
+      "cost": 1,
+      "bus": "I²C, SPI",
+      "parts": "inside MPU-6050, ADXL345",
+      "ros": "sensor_msgs/Imu",
+      "good": "It always knows where down is, and it doesn't drift.",
+      "bad": "It can't tell tilt from speeding up.",
+      "fails": "Vibration hides the slow signal. Zero moves with temperature.",
+      "fix": "Mount it on something soft, filter it, and calibrate on six sides.",
+      "not": "You want to calculate a position from it.",
+      "instead": [
+        "imu",
+        "incl"
+      ],
+      "can": {
+        "tilt": [
+          0,
+          3.2
+        ]
+      },
+      "stoppedBy": [
+        "shake"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "gyro",
+      "name": "Gyroscope (MEMS)",
+      "family": "motion",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "turning speed",
+      "principle": "capacitive, MEMS",
+      "how": "A tiny mass swings. When you turn it, it is pushed sideways.",
+      "range": "±250 to ±2000 °/s",
+      "step": "0.008 °/s at ±250",
+      "error": "zero is off by up to ±20 °/s before calibration",
+      "rate": "1 to 8 kHz",
+      "cost": 1,
+      "bus": "I²C, SPI",
+      "parts": "inside MPU-6050, ICM-20948",
+      "ros": "sensor_msgs/Imu",
+      "good": "Fast and smooth. It needs nothing from outside.",
+      "bad": "It measures speed. The angle is a sum, and small mistakes add up.",
+      "fails": "Zero moves when the chip gets warm.",
+      "fix": "Stand still for 2 seconds at the start, and subtract the mean. Correct it with a second sensor.",
+      "not": "You need north, or a heading for hours.",
+      "instead": [
+        "imu",
+        "ahrs",
+        "fog"
+      ],
+      "can": {
+        "spin": [
+          0,
+          35
+        ],
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [
+        "long"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "imu",
+      "name": "IMU, 6 axes",
+      "family": "motion",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "acceleration and turning",
+      "principle": "capacitive, MEMS",
+      "how": "Three accelerometers and three gyroscopes in one chip.",
+      "range": "as both of them",
+      "step": "as both of them",
+      "error": "heading drifts some degrees a minute",
+      "rate": "100 Hz to 8 kHz",
+      "cost": 2,
+      "bus": "I²C, SPI",
+      "parts": "MPU-6050, BMI270, ICM-42688",
+      "ros": "sensor_msgs/Imu",
+      "good": "The first sensor for each robot that can tip over.",
+      "bad": "Tilt is good, heading slips away, position is hopeless.",
+      "fails": "Mounted upside down in the code. Vibration. Warm-up.",
+      "fix": "Check each axis by hand, then mix both with a complementary filter.",
+      "not": "It is your only source of position.",
+      "instead": [
+        "ahrs",
+        "fog"
+      ],
+      "can": {
+        "spin": [
+          0,
+          35
+        ],
+        "tilt": [
+          0,
+          3.2
+        ],
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [
+        "long"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "magneto",
+      "name": "Magnetometer",
+      "family": "motion",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "magnetic field",
+      "principle": "magnetic",
+      "how": "A film changes its resistance in the field of the Earth, which is 25 to 65 µT.",
+      "range": "±50 to ±1600 µT",
+      "step": "0.1 to 0.3 µT",
+      "error": "1 to 5° in a clean place, 30° beside steel",
+      "rate": "10 to 200 Hz",
+      "cost": 1,
+      "bus": "I²C, SPI",
+      "parts": "QMC5883L, LIS3MDL, MMC5983MA",
+      "ros": "sensor_msgs/MagneticField",
+      "good": "The only cheap sensor that knows north.",
+      "bad": "It also knows every motor, screw and steel table.",
+      "fails": "Hard iron moves the circle. Soft iron squeezes it.",
+      "fix": "Turn the robot through all directions, fit the ellipse, and keep 20 cm from motors.",
+      "not": "Indoors near steel, or on a pipeline.",
+      "instead": [
+        "gyro",
+        "fog",
+        "rtk"
+      ],
+      "can": {
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [
+        "steel"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 3,
+        "light": 5,
+        "tough": 4,
+        "easy": 5
+      }
+    },
+    {
+      "id": "ahrs",
+      "name": "Orientation sensor, 9 axes",
+      "family": "motion",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "orientation",
+      "principle": "capacitive and magnetic, MEMS",
+      "how": "Accelerometer, gyroscope and magnetometer, with a filter on the same chip.",
+      "range": "all directions",
+      "step": "0.06°",
+      "error": "about 1° for tilt, 2 to 3° for heading in a clean field",
+      "rate": "100 Hz",
+      "cost": 2,
+      "bus": "I²C, UART, SPI",
+      "parts": "Bosch Sensortec BNO055, BNO085",
+      "ros": "sensor_msgs/Imu",
+      "good": "Ready angles, without a filter of your own.",
+      "bad": "You can't see what it does. Near steel it turns by itself.",
+      "fails": "It calibrates again in the middle of a drive.",
+      "fix": "Watch its own quality number, and switch the compass off indoors.",
+      "not": "You want to tune the filter yourself.",
+      "instead": [
+        "imu",
+        "fog"
+      ],
+      "can": {
+        "spin": [
+          0,
+          35
+        ],
+        "tilt": [
+          0,
+          3.2
+        ],
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [
+        "steel"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 4,
+        "tough": 4,
+        "easy": 5
+      }
+    },
+    {
+      "id": "fog",
+      "name": "Fibre-optic gyroscope",
+      "family": "motion",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "turning speed",
+      "principle": "optical",
+      "how": "Light runs both ways round a coil of fibre. When it turns, one way is longer.",
+      "range": "±500 °/s and more",
+      "step": "below 0.001 °/s",
+      "error": "drifts 0.01 to 1° an hour",
+      "rate": "100 Hz to 1 kHz",
+      "cost": 5,
+      "bus": "RS-422, Ethernet",
+      "parts": "systems from Exail",
+      "ros": "sensor_msgs/Imu",
+      "good": "Holds a heading for hours. Good ones find north from the turning Earth.",
+      "bad": "The price of a car.",
+      "fails": "Slow warm-up, which its electronics corrects.",
+      "fix": "Give it time to settle, as the manual says.",
+      "not": "A drive of ten minutes.",
+      "instead": [
+        "gyro",
+        "ahrs"
+      ],
+      "can": {
+        "spin": [
+          0,
+          8
+        ],
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 2,
+        "tough": 4,
+        "easy": 1
+      }
+    },
+    {
+      "id": "incl",
+      "name": "Inclinometer",
+      "family": "motion",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "tilt",
+      "principle": "capacitive, MEMS",
+      "how": "A calm accelerometer, filtered hard and calibrated in the factory.",
+      "range": "±15 to ±90°",
+      "step": "0.01°",
+      "error": "0.05 to 0.2°",
+      "rate": "1 to 50 Hz",
+      "cost": 3,
+      "bus": "RS-485, CAN, analog",
+      "parts": "on cranes and platforms",
+      "ros": "std_msgs/Float32",
+      "good": "A very good spirit level.",
+      "bad": "Slow. It is wrong while the machine speeds up.",
+      "fails": "A mount that isn't flat.",
+      "fix": "Measure once, turn it by 180° and measure again. Half the difference is the mistake.",
+      "not": "A robot that balances.",
+      "instead": [
+        "accel",
+        "imu"
+      ],
+      "can": {
+        "tilt": [
+          0,
+          1.5
+        ]
+      },
+      "stoppedBy": [
+        "shake"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 2,
+        "light": 3,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "flow",
+      "name": "Optical flow sensor",
+      "family": "motion",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "movement over the floor",
+      "principle": "optical",
+      "how": "A tiny camera compares two pictures and says how far the pattern moved.",
+      "range": "from 80 mm to far away, up to 7.4 rad/s",
+      "step": "about 1 pixel",
+      "error": "2 to 10 % of the way, with a known height",
+      "rate": "50 to 120 Hz",
+      "cost": 2,
+      "bus": "SPI",
+      "parts": "PMW3901, and the sensor in your mouse",
+      "ros": "geometry_msgs/TwistStamped",
+      "good": "Sees slip that an encoder can't. Drones hold their place with it.",
+      "bad": "It needs light, a pattern and the height.",
+      "fails": "A plain floor, a shadow that moves, darkness.",
+      "fix": "Add a small lamp and a distance sensor, and use its own quality number.",
+      "not": "A shiny white floor or a dark room.",
+      "instead": [
+        "encinc",
+        "gelsight",
+        "dvl"
+      ],
+      "can": {
+        "ground": [
+          0,
+          7
+        ],
+        "roll": [
+          0,
+          10000
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 4,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "irprox",
+      "name": "Infrared reflection sensor",
+      "family": "distance",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "brightness of a reflection",
+      "principle": "optical",
+      "how": "An LED shines, and a light sensor sees how much comes back.",
+      "range": "1 to 100 mm",
+      "step": "1 bit, or analog",
+      "error": "poor: white and near look the same as grey and far",
+      "rate": "1 kHz and more",
+      "cost": 1,
+      "bus": "digital or analog pin",
+      "parts": "TCRT5000, QTR line sensors",
+      "ros": "sensor_msgs/Range",
+      "good": "The best start for a line follower.",
+      "bad": "It measures brightness, not distance.",
+      "fails": "Sunlight, black tape on a dark floor.",
+      "fix": "Measure once with the LED off, once with it on, and subtract.",
+      "not": "You need centimetres.",
+      "instead": [
+        "irtri",
+        "tof"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.1
+        ]
+      },
+      "stoppedBy": [
+        "sun",
+        "glass",
+        "dark-surface"
+      ],
+      "scores": {
+        "exact": 1,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "irtri",
+      "name": "Infrared triangulation sensor",
+      "family": "distance",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance",
+      "principle": "optical",
+      "how": "A spot of light, seen from the side. Its place on the sensor tells how far it is.",
+      "range": "10 to 80 cm, other types to 5.5 m",
+      "step": "a few mm near, some cm far",
+      "error": "5 to 10 %",
+      "rate": "25 Hz",
+      "cost": 2,
+      "bus": "analog pin",
+      "parts": "Sharp GP2Y0A21",
+      "ros": "sensor_msgs/Range",
+      "good": "Cares little about colour. Narrow beam.",
+      "bad": "Below 10 cm, near looks like far.",
+      "fails": "Sunlight. A curve that isn't a line.",
+      "fix": "Mount it 10 cm inside the robot, and fit a curve of your own.",
+      "not": "Outside, or with glass.",
+      "instead": [
+        "tof",
+        "ultra"
+      ],
+      "can": {
+        "near": [
+          0.1,
+          0.8
+        ]
+      },
+      "stoppedBy": [
+        "sun",
+        "glass"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 3,
+        "light": 3,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "ultra",
+      "name": "Ultrasonic sensor",
+      "family": "distance",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance",
+      "principle": "acoustic",
+      "how": "A chirp above our hearing. Count the time until its echo is back.",
+      "range": "2 cm to 4 m",
+      "step": "3 mm",
+      "error": "about 1 %, and 0.17 % for each °C",
+      "rate": "up to 16 Hz with its 60 ms pause",
+      "cost": 1,
+      "bus": "two digital pins",
+      "parts": "HC-SR04, MaxBotix",
+      "ros": "sensor_msgs/Range",
+      "good": "Sees glass, smoke and darkness. Costs as much as a coffee.",
+      "bad": "A wide cone of 15° and more. It can't say where in the cone.",
+      "fails": "Curtains swallow the sound. A slanted wall throws it away. Two sensors hear each other.",
+      "fix": "Fire them one after the other, take the median of 5, and correct the temperature.",
+      "not": "Soft furniture, thin legs, or fast robots.",
+      "instead": [
+        "tof",
+        "lidar2",
+        "switch"
+      ],
+      "can": {
+        "near": [
+          0.02,
+          4
+        ]
+      },
+      "stoppedBy": [
+        "soft",
+        "angle"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 5,
+        "tough": 4,
+        "easy": 5
+      }
+    },
+    {
+      "id": "tof",
+      "name": "Time-of-flight chip",
+      "family": "distance",
+      "level": 1,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance",
+      "principle": "optical",
+      "how": "A tiny laser flashes, and a chip counts photons and their time.",
+      "range": "4 cm to 4 m in the dark",
+      "step": "1 mm",
+      "error": "about ±2 cm",
+      "rate": "up to 50 Hz",
+      "cost": 2,
+      "bus": "I²C",
+      "parts": "STMicroelectronics VL53L1X, VL53L5CX with 64 zones",
+      "ros": "sensor_msgs/Range",
+      "good": "Small as a lentil, quick, with a cone of 27°.",
+      "bad": "In strong sun, 4 m shrink to about 1 m.",
+      "fails": "Glass, black velvet, a dirty cover window.",
+      "fix": "Calibrate it behind its final cover, and read its status with each value.",
+      "not": "Glass doors or sunlight.",
+      "instead": [
+        "ultra",
+        "laser"
+      ],
+      "can": {
+        "near": [
+          0.04,
+          4
+        ],
+        "height": [
+          0.04,
+          4
+        ]
+      },
+      "stoppedBy": [
+        "sun",
+        "glass"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "laser",
+      "name": "Laser rangefinder, one beam",
+      "family": "distance",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance",
+      "principle": "optical",
+      "how": "One narrow laser beam, timed by its phase or its pulse.",
+      "range": "0.1 to 40 m, others to kilometres",
+      "step": "1 cm",
+      "error": "2 to 10 cm",
+      "rate": "100 Hz to 1 kHz",
+      "cost": 3,
+      "bus": "UART, I²C",
+      "parts": "TF-Luna, LIDAR-Lite",
+      "ros": "sensor_msgs/Range",
+      "good": "Far, narrow and fast. Good for the height of a drone.",
+      "bad": "One single point.",
+      "fails": "Glass, water, mirrors, fog.",
+      "fix": "Take the median, and check the strength of the echo.",
+      "not": "You need to know what is beside the beam.",
+      "instead": [
+        "tof",
+        "lidar2",
+        "radar"
+      ],
+      "can": {
+        "near": [
+          0.1,
+          40
+        ],
+        "height": [
+          0.1,
+          40
+        ]
+      },
+      "stoppedBy": [
+        "glass",
+        "fog"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 4
+      }
+    },
+    {
+      "id": "lidar2",
+      "name": "LiDAR, 2D",
+      "family": "distance",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distances all around",
+      "principle": "optical",
+      "how": "A laser that turns, and measures at every step.",
+      "range": "0.15 to 12 m for a small one",
+      "step": "1° or finer",
+      "error": "1 % of the distance up to 3 m",
+      "rate": "5 to 15 turns a second",
+      "cost": 3,
+      "bus": "UART, USB, Ethernet",
+      "parts": "Slamtec RPLIDAR A1, Hokuyo, SICK TiM",
+      "ros": "sensor_msgs/LaserScan",
+      "good": "A clean map of a room, also in the dark. The heart of most indoor robots.",
+      "bad": "It sees one flat slice. A table is only four legs.",
+      "fails": "Glass, mirrors, black paint, dust, table tops.",
+      "fix": "Add ultrasound for glass and a depth camera for tables. Mark glass on the map.",
+      "not": "Cloudy water, thick dust, or overhanging things.",
+      "instead": [
+        "lidar3",
+        "depthcam",
+        "sonar360"
+      ],
+      "can": {
+        "near": [
+          0.15,
+          12
+        ],
+        "map": [
+          0.15,
+          12
+        ]
+      },
+      "stoppedBy": [
+        "glass",
+        "fog"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 4
+      }
+    },
+    {
+      "id": "lidar3",
+      "name": "LiDAR, 3D",
+      "family": "distance",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "a cloud of points",
+      "principle": "optical",
+      "how": "Many lasers above each other, or one that is steered by a chip.",
+      "range": "0.1 to 200 m",
+      "step": "0.1 to 0.4° between points",
+      "error": "1 to 3 cm",
+      "rate": "10 to 20 clouds a second",
+      "cost": 4,
+      "bus": "Ethernet",
+      "parts": "Livox Mid-360, Ouster OS1, Velodyne",
+      "ros": "sensor_msgs/PointCloud2",
+      "good": "Shape of the world to the centimetre, day and night.",
+      "bad": "Price, power, and a million points a second.",
+      "fails": "Glass, rain, spray, and clouds that bend during a fast turn.",
+      "fix": "Correct the movement with an IMU, and remove rain with a filter.",
+      "not": "A small robot on a flat floor.",
+      "instead": [
+        "lidar2",
+        "stereo",
+        "radar"
+      ],
+      "can": {
+        "near": [
+          0.1,
+          200
+        ],
+        "map": [
+          0.1,
+          200
+        ]
+      },
+      "stoppedBy": [
+        "glass",
+        "fog"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 3,
+        "tough": 2,
+        "easy": 2
+      }
+    },
+    {
+      "id": "radar",
+      "name": "Millimetre-wave radar",
+      "family": "distance",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance and speed",
+      "principle": "radio",
+      "how": "It sends a tone that rises, and compares the echo. The Doppler shift gives the speed.",
+      "range": "0.2 to 200 m",
+      "step": "4 cm with 4 GHz of bandwidth",
+      "error": "a few cm, with coarse angles",
+      "rate": "10 to 50 Hz",
+      "cost": 3,
+      "bus": "SPI, UART, CAN",
+      "parts": "Texas Instruments IWR6843, 77 GHz car radars",
+      "ros": "sensor_msgs/PointCloud2",
+      "good": "Fog, dust, rain and darkness don't matter. It measures speed directly.",
+      "bad": "A blurred picture with false points.",
+      "fails": "Echoes that take a detour over metal walls.",
+      "fix": "Follow targets over time, and mix it with a camera.",
+      "not": "You need edges and exact shapes.",
+      "instead": [
+        "lidar3",
+        "ultra"
+      ],
+      "can": {
+        "near": [
+          0.2,
+          200
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "rgb",
+      "name": "Colour camera",
+      "family": "vision",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "light, as a picture",
+      "principle": "optical",
+      "how": "A lens throws a picture on millions of small light buckets. A filter gives each one a colour.",
+      "range": "from 5 cm to the horizon",
+      "step": "0.3 to 20 megapixels",
+      "error": "very good angles, no distance",
+      "rate": "30 to 120 Hz",
+      "cost": 2,
+      "bus": "MIPI CSI, USB, Ethernet",
+      "parts": "Raspberry Pi Camera Module 3",
+      "ros": "sensor_msgs/Image",
+      "good": "The most information for the money: colour, signs, faces.",
+      "bad": "It says what, not how far. And it needs light.",
+      "fails": "Motion blur, dazzling sun, dirty lens, bent lines of a rolling shutter.",
+      "fix": "Give it light of its own, lock the exposure, calibrate the lens.",
+      "not": "Darkness, or when one number is enough.",
+      "instead": [
+        "mono",
+        "stereo",
+        "event"
+      ],
+      "can": {
+        "image": [
+          0.05,
+          1000
+        ],
+        "ground": [
+          0,
+          5
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "mono",
+      "name": "Global-shutter camera",
+      "family": "vision",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "light, as a picture",
+      "principle": "optical",
+      "how": "All pixels look at the same moment. Often without colour, so it gets more light.",
+      "range": "as the colour camera",
+      "step": "0.3 to 5 megapixels",
+      "error": "sharp geometry, also while moving",
+      "rate": "60 to 400 Hz",
+      "cost": 3,
+      "bus": "MIPI CSI, USB 3, GigE",
+      "parts": "OV9281, Sony IMX296",
+      "ros": "sensor_msgs/Image",
+      "good": "No bent lines. The right eye for visual odometry.",
+      "bad": "No colour, fewer pixels for the price.",
+      "fails": "Darkness, plain walls.",
+      "fix": "Start it together with the IMU by a wire.",
+      "not": "You need colour or many megapixels.",
+      "instead": [
+        "rgb",
+        "event"
+      ],
+      "can": {
+        "image": [
+          0.05,
+          1000
+        ],
+        "ground": [
+          0,
+          20
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "stereo",
+      "name": "Stereo camera",
+      "family": "vision",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "picture and distance",
+      "principle": "optical",
+      "how": "Two cameras side by side. The nearer a thing is, the more it jumps between them.",
+      "range": "0.3 to 20 m, by the gap between them",
+      "step": "grows with the square of the distance",
+      "error": "about 2 % at 2 m",
+      "rate": "15 to 90 Hz",
+      "cost": 3,
+      "bus": "USB 3, GMSL",
+      "parts": "RealSense D435i, Stereolabs ZED 2",
+      "ros": "sensor_msgs/Image, sensor_msgs/PointCloud2",
+      "good": "Distance and colour together, also in sunlight.",
+      "bad": "A plain white wall gives it nothing to compare.",
+      "fails": "Two lenses that moved by a hair after a knock.",
+      "fix": "Calibrate again after each knock, or project a pattern of dots.",
+      "not": "Plain walls in the dark.",
+      "instead": [
+        "depthcam",
+        "lidar3"
+      ],
+      "can": {
+        "near": [
+          0.3,
+          20
+        ],
+        "map": [
+          0.3,
+          10
+        ],
+        "image": [
+          0.3,
+          100
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog",
+        "glass"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "depthcam",
+      "name": "Depth camera: structured light, ToF",
+      "family": "vision",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance for each pixel",
+      "principle": "optical",
+      "how": "It projects a pattern or pulses of infrared light, and measures at each pixel.",
+      "range": "0.2 to 6 m",
+      "step": "1 mm near, some cm far",
+      "error": "0.5 to 2 %",
+      "rate": "30 Hz",
+      "cost": 3,
+      "bus": "USB 3",
+      "parts": "Orbbec Femto, Azure Kinect class",
+      "ros": "sensor_msgs/Image, sensor_msgs/PointCloud2",
+      "good": "A full 3D picture indoors, also of plain walls.",
+      "bad": "The sun washes the pattern away.",
+      "fails": "Two of them disturb each other. Glass and black things leave holes.",
+      "fix": "Start them one after the other, and fill holes with a second view.",
+      "not": "Outside at noon.",
+      "instead": [
+        "stereo",
+        "lidar3"
+      ],
+      "can": {
+        "near": [
+          0.2,
+          6
+        ],
+        "map": [
+          0.2,
+          6
+        ]
+      },
+      "stoppedBy": [
+        "sun",
+        "glass",
+        "fog"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "event",
+      "name": "Event camera",
+      "family": "vision",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "changes of brightness",
+      "principle": "optical",
+      "how": "Each pixel works alone, and reports only when its light changes.",
+      "range": "as a camera",
+      "step": "0.3 to 1 megapixel",
+      "error": "a time stamp of microseconds",
+      "rate": "like 10,000 pictures a second",
+      "cost": 4,
+      "bus": "USB 3, MIPI",
+      "parts": "Prophesee EVK4, iniVation DAVIS",
+      "ros": "custom message",
+      "good": "No motion blur. It handles 120 dB from dark to bright.",
+      "bad": "Nothing moves? Then it sees nothing.",
+      "fails": "Flickering lamps flood it with events.",
+      "fix": "Filter the 100 Hz of the lamps, and pair it with a normal camera.",
+      "not": "Still scenes and standard software.",
+      "instead": [
+        "mono",
+        "rgb"
+      ],
+      "can": {
+        "image": [
+          0.1,
+          1000
+        ],
+        "ground": [
+          0,
+          50
+        ]
+      },
+      "stoppedBy": [
+        "fog"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 5,
+        "tough": 3,
+        "easy": 2
+      }
+    },
+    {
+      "id": "thermal",
+      "name": "Thermal camera",
+      "family": "vision",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "warmth, as a picture",
+      "principle": "thermal",
+      "how": "Everything warm glows at 8 to 14 µm. Tiny plates get warm and change their resistance.",
+      "range": "−10 to 400 °C",
+      "step": "0.05 °C between two pixels",
+      "error": "±5 °C or 5 %",
+      "rate": "9 to 60 Hz",
+      "cost": 3,
+      "bus": "SPI, USB",
+      "parts": "FLIR Lepton 3.5, MLX90640",
+      "ros": "sensor_msgs/Image",
+      "good": "Finds people in smoke and at night, and motors that run hot.",
+      "bad": "Few pixels, and glass is a wall for it.",
+      "fails": "Shiny metal shows the warmth of the room instead of its own.",
+      "fix": "Put matt tape on the metal, and measure the tape.",
+      "not": "Behind glass or under water.",
+      "instead": [
+        "rgb",
+        "ntc"
+      ],
+      "can": {
+        "image": [
+          0.2,
+          100
+        ],
+        "warm": [
+          0,
+          400
+        ]
+      },
+      "stoppedBy": [
+        "glass"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "hyper",
+      "name": "Multispectral and hyperspectral camera",
+      "family": "vision",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "many colours at each point",
+      "principle": "optical",
+      "how": "It splits light into 5 to 300 narrow bands instead of three.",
+      "range": "400 to 2500 nm, by type",
+      "step": "5 to 10 nm",
+      "error": "good after a white reference",
+      "rate": "1 to 100 lines or frames a second",
+      "cost": 5,
+      "bus": "GigE, USB 3",
+      "parts": "small ones for drones, line cameras for sorting",
+      "ros": "sensor_msgs/Image",
+      "good": "Tells healthy leaves from thirsty ones, and PET from PVC.",
+      "bad": "Huge data, exact light, high price.",
+      "fails": "Clouds change the light during the flight.",
+      "fix": "Take a picture of a white plate before and after.",
+      "not": "A colour camera already sees the difference.",
+      "instead": [
+        "rgb"
+      ],
+      "can": {
+        "image": [
+          0.1,
+          1000
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 3,
+        "light": 2,
+        "tough": 1,
+        "easy": 1
+      }
+    },
+    {
+      "id": "polar",
+      "name": "Polarisation camera",
+      "family": "vision",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "direction in which light swings",
+      "principle": "optical",
+      "how": "Four tiny filters over neighbouring pixels.",
+      "range": "as a camera",
+      "step": "a quarter of the pixels",
+      "error": "good",
+      "rate": "30 to 75 Hz",
+      "cost": 4,
+      "bus": "GigE, USB 3",
+      "parts": "cameras with Sony IMX250MZR",
+      "ros": "sensor_msgs/Image",
+      "good": "It sees glass, water on a road and stress in plastic.",
+      "bad": "Fewer pixels, and rare software.",
+      "fails": "Light that isn't polarised at all.",
+      "fix": "Combine it with the brightness picture.",
+      "not": "Glass isn't your problem.",
+      "instead": [
+        "rgb",
+        "ultra"
+      ],
+      "can": {
+        "image": [
+          0.1,
+          1000
+        ]
+      },
+      "stoppedBy": [
+        "dark",
+        "fog"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 4,
+        "tough": 3,
+        "easy": 2
+      }
+    },
+    {
+      "id": "gnss",
+      "name": "Satellite receiver (GNSS)",
+      "family": "place",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "place on Earth",
+      "principle": "radio",
+      "how": "Clocks in space send the time. Four of them give your place and your clock error.",
+      "range": "everywhere with a free sky",
+      "step": "1 cm in the message, not in truth",
+      "error": "1.5 to 3 m",
+      "rate": "1 to 10 Hz, up to 25 Hz",
+      "cost": 2,
+      "bus": "UART, I²C",
+      "parts": "u-blox NEO-M8N, M10",
+      "ros": "sensor_msgs/NavSatFix",
+      "good": "A place that never drifts, on the whole planet.",
+      "bad": "Nothing indoors, in tunnels, or one hand under water.",
+      "fails": "High walls reflect the signals, and you jump across the street.",
+      "fix": "Give the antenna a metal plate and a free view, and mix it with an IMU.",
+      "not": "Indoors, under water, or when centimetres matter.",
+      "instead": [
+        "rtk",
+        "uwb"
+      ],
+      "can": {
+        "place": [
+          3,
+          10000000
+        ]
+      },
+      "stoppedBy": [
+        "indoor",
+        "wet"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 2,
+        "light": 4,
+        "tough": 5,
+        "easy": 4
+      }
+    },
+    {
+      "id": "rtk",
+      "name": "GNSS with RTK",
+      "family": "place",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "place on Earth",
+      "principle": "radio",
+      "how": "A second receiver on a known point sends its errors. Both compare the waves themselves.",
+      "range": "up to 20 km from the base",
+      "step": "1 mm",
+      "error": "1 cm + 1 mm for each km",
+      "rate": "8 to 20 Hz",
+      "cost": 3,
+      "bus": "UART, USB",
+      "parts": "u-blox ZED-F9P",
+      "ros": "sensor_msgs/NavSatFix",
+      "good": "Centimetres in the open field. Two antennas also give the heading.",
+      "bad": "It needs a base or a service, and a radio link to it.",
+      "fails": "Under trees it falls back from 1 cm to 1 m, and tells you in one small flag.",
+      "fix": "Read that flag in each message, and widen the covariance when it changes.",
+      "not": "Cities, forests, indoors.",
+      "instead": [
+        "gnss",
+        "lidar3"
+      ],
+      "can": {
+        "place": [
+          0.02,
+          20000
+        ],
+        "heading": [
+          0,
+          6.3
+        ]
+      },
+      "stoppedBy": [
+        "indoor",
+        "wet"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 2,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "uwb",
+      "name": "UWB radio beacons",
+      "family": "place",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "distance to beacons",
+      "principle": "radio",
+      "how": "Very short radio pulses, timed there and back.",
+      "range": "10 to 100 m",
+      "step": "about 1 cm",
+      "error": "about 10 cm",
+      "rate": "10 to 100 Hz",
+      "cost": 3,
+      "bus": "SPI, UART",
+      "parts": "Qorvo DWM1000, DWM3000",
+      "ros": "sensor_msgs/Range",
+      "good": "A satellite system for your hall.",
+      "bad": "You have to put up beacons and measure their places.",
+      "fails": "A person in between makes the way longer.",
+      "fix": "Use more than the four beacons that you need, and throw out the worst.",
+      "not": "You may not change the building.",
+      "instead": [
+        "rtk",
+        "lidar2"
+      ],
+      "can": {
+        "place": [
+          0.1,
+          100
+        ]
+      },
+      "stoppedBy": [
+        "setup"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "mocap",
+      "name": "Motion capture and markers",
+      "family": "place",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "exact pose",
+      "principle": "optical",
+      "how": "Cameras with known places see markers with known shapes.",
+      "range": "a room of 3 to 30 m",
+      "step": "0.1 mm",
+      "error": "0.2 to 1 mm, printed markers 1 to 5 cm",
+      "rate": "100 to 300 Hz",
+      "cost": 5,
+      "bus": "Ethernet",
+      "parts": "OptiTrack, Vicon. Cheap: AprilTag with any camera",
+      "ros": "geometry_msgs/PoseStamped",
+      "good": "The truth that you test other sensors with.",
+      "bad": "It works in one prepared room.",
+      "fails": "A hidden marker. Two markers that swap.",
+      "fix": "Give each body its own pattern of markers.",
+      "not": "The robot leaves the lab.",
+      "instead": [
+        "uwb",
+        "rgb"
+      ],
+      "can": {
+        "place": [
+          0.001,
+          30
+        ]
+      },
+      "stoppedBy": [
+        "setup"
+      ],
+      "scores": {
+        "exact": 5,
+        "fast": 5,
+        "light": 2,
+        "tough": 3,
+        "easy": 2
+      }
+    },
+    {
+      "id": "rfid",
+      "name": "Bluetooth, Wi-Fi and RFID",
+      "family": "place",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "nearness of a radio tag",
+      "principle": "radio",
+      "how": "The closer the sender, the stronger the signal.",
+      "range": "1 cm to 50 m",
+      "step": "one tag, or some metres",
+      "error": "1 to 5 m, a tag only \"here\"",
+      "rate": "1 to 10 Hz",
+      "cost": 1,
+      "bus": "UART, SPI",
+      "parts": "ESP32, RC522",
+      "ros": "custom message",
+      "good": "\"I am at shelf 12\", for a few cents.",
+      "bad": "Signal strength is a bad ruler.",
+      "fails": "People, metal and your own hand change it.",
+      "fix": "Use tags as fixed points, not as distances.",
+      "not": "You need better than a few metres.",
+      "instead": [
+        "uwb",
+        "mocap"
+      ],
+      "can": {
+        "place": [
+          3,
+          50
+        ]
+      },
+      "stoppedBy": [
+        "setup",
+        "wet"
+      ],
+      "scores": {
+        "exact": 1,
+        "fast": 3,
+        "light": 4,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "depth",
+      "name": "Pressure sensor for depth",
+      "family": "water",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "water"
+      ],
+      "measures": "depth",
+      "principle": "resistive",
+      "how": "Water presses on a small membrane: about 1 bar for every 10 m.",
+      "range": "0 to 300 m",
+      "step": "2 mm",
+      "error": "up to ±2 m absolute, some cm after zeroing",
+      "rate": "10 to 100 Hz",
+      "cost": 3,
+      "bus": "I²C",
+      "parts": "Blue Robotics Bar30 (MS5837)",
+      "ros": "sensor_msgs/FluidPressure",
+      "good": "The one easy sensor under water. It never drifts far.",
+      "bad": "It depends on the density: fresh and salt water differ by 2.5 %.",
+      "fails": "The air pressure of the day is in the number. A flow over the hole adds to it.",
+      "fix": "Set zero at the surface on each dive, and hide the hole from the flow.",
+      "not": "You want the distance to the seabed.",
+      "instead": [
+        "altimeter"
+      ],
+      "can": {
+        "depth": [
+          0,
+          300
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "altimeter",
+      "name": "Echo sounder (altimeter)",
+      "family": "water",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "distance to the seabed",
+      "principle": "acoustic",
+      "how": "One ping down, and the time until it is back.",
+      "range": "0.3 to 100 m",
+      "step": "0.5 % of the range",
+      "error": "1 to 2 %, after setting the speed of sound",
+      "rate": "up to 30 Hz near the ground",
+      "cost": 3,
+      "bus": "UART",
+      "parts": "Blue Robotics Ping2, 115 kHz, 25°",
+      "ros": "sensor_msgs/Range",
+      "good": "A simple number: so far to the ground. Also works in soup.",
+      "bad": "Its cone is wide, so it reports the highest rock.",
+      "fails": "Fish, bubbles, soft mud, and its own echo in a small pool.",
+      "fix": "Read the confidence, and limit the range in small pools.",
+      "not": "You need a picture.",
+      "instead": [
+        "dvl",
+        "sonar360"
+      ],
+      "can": {
+        "near": [
+          0.3,
+          100
+        ],
+        "height": [
+          0.3,
+          100
+        ]
+      },
+      "stoppedBy": [
+        "small"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 4
+      }
+    },
+    {
+      "id": "sonar360",
+      "name": "Scanning sonar",
+      "family": "water",
+      "level": 2,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "echoes all around",
+      "principle": "acoustic",
+      "how": "One narrow beam that turns step by step.",
+      "range": "0.75 to 50 m",
+      "step": "0.9° and 0.08 % of the range",
+      "error": "a few cm",
+      "rate": "one round in 4 to 33 s",
+      "cost": 4,
+      "bus": "Ethernet, USB, RS-485",
+      "parts": "Blue Robotics Ping360, 750 kHz",
+      "ros": "sensor_msgs/LaserEcho",
+      "good": "Finds walls and wrecks in water without any view.",
+      "bad": "Slow. The robot moves while it draws.",
+      "fails": "Double echoes from the surface, and shadows behind things.",
+      "fix": "Hold still during a round, or correct with the DVL.",
+      "not": "Fast obstacles.",
+      "instead": [
+        "imgsonar",
+        "altimeter"
+      ],
+      "can": {
+        "near": [
+          0.75,
+          50
+        ],
+        "map": [
+          0.75,
+          50
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "imgsonar",
+      "name": "Imaging sonar, multibeam",
+      "family": "water",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "a picture made of sound",
+      "principle": "acoustic",
+      "how": "Many receivers side by side. Tiny differences in time give the direction.",
+      "range": "0.1 to 120 m",
+      "step": "about 1 cm, and 0.5 to 1°",
+      "error": "good distance, no height",
+      "rate": "up to 40 Hz",
+      "cost": 5,
+      "bus": "Ethernet",
+      "parts": "Blueprint Subsea Oculus",
+      "ros": "sensor_msgs/Image",
+      "good": "Almost a film, in black water.",
+      "bad": "It flattens the world: you don't know how high a thing is.",
+      "fails": "Bright side echoes beside strong targets.",
+      "fix": "Look at a thing from two heights.",
+      "not": "Clear water and a short distance. Take a camera.",
+      "instead": [
+        "sonar360",
+        "rgb"
+      ],
+      "can": {
+        "near": [
+          0.1,
+          120
+        ],
+        "map": [
+          0.1,
+          60
+        ],
+        "image": [
+          0.1,
+          120
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 4,
+        "tough": 2,
+        "easy": 2
+      }
+    },
+    {
+      "id": "sidescan",
+      "name": "Side-scan and mapping sonar",
+      "family": "water",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "a map of the seabed",
+      "principle": "acoustic",
+      "how": "Two beams, thin ahead and wide to the sides, draw line after line.",
+      "range": "10 to 300 m on each side",
+      "step": "1 to 20 cm",
+      "error": "depends on the position of the robot",
+      "rate": "1 to 30 lines a second",
+      "cost": 5,
+      "bus": "Ethernet",
+      "parts": "on survey AUVs",
+      "ros": "custom message",
+      "good": "Square kilometres in one day.",
+      "bad": "It needs a straight and steady drive.",
+      "fails": "Curves smear the picture.",
+      "fix": "Drive lanes like a lawn mower, and store position with each line.",
+      "not": "One small place. Take an imaging sonar.",
+      "instead": [
+        "imgsonar"
+      ],
+      "can": {
+        "map": [
+          5,
+          300
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 3,
+        "tough": 2,
+        "easy": 2
+      }
+    },
+    {
+      "id": "dvl",
+      "name": "Doppler velocity log (DVL)",
+      "family": "water",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "speed over the seabed",
+      "principle": "acoustic",
+      "how": "Four beams go down at an angle. Their echoes come back higher or lower in pitch.",
+      "range": "5 cm to 50 m above the ground, up to 3.75 m/s",
+      "step": "0.1 mm/s",
+      "error": "about 1 % of the way",
+      "rate": "4 to 26 Hz",
+      "cost": 5,
+      "bus": "Ethernet, UART",
+      "parts": "Water Linked A50, 1 MHz",
+      "ros": "geometry_msgs/TwistWithCovarianceStamped",
+      "good": "The encoder of the diver. It makes dead reckoning possible.",
+      "bad": "The price, and it goes blind when the ground is too far or too near.",
+      "fails": "It loses the ground above cliffs and in bubbles.",
+      "fix": "Check its valid flag. In between, let the IMU carry on for some seconds.",
+      "not": "A pool robot on a small budget.",
+      "instead": [
+        "flow",
+        "usbl"
+      ],
+      "can": {
+        "ground": [
+          0,
+          3.75
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 4,
+        "light": 4,
+        "tough": 4,
+        "easy": 2
+      }
+    },
+    {
+      "id": "usbl",
+      "name": "USBL acoustic positioning",
+      "family": "water",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "direction and distance to the ship",
+      "principle": "acoustic",
+      "how": "The ship asks, the robot answers. Several small receivers hear the answer at slightly different times.",
+      "range": "up to 1 km",
+      "step": "0.1 m",
+      "error": "about 2 % of the distance",
+      "rate": "0.1 to 1 Hz",
+      "cost": 5,
+      "bus": "Ethernet, RS-232",
+      "parts": "Blueprint SeaTrac, Exail Gaps",
+      "ros": "geometry_msgs/PoseWithCovarianceStamped",
+      "good": "A place that doesn't drift, without anything on the seabed.",
+      "bad": "Slow, late and noisy. It needs a good heading on the ship.",
+      "fails": "Echoes from the hull. Layers of water that bend the sound.",
+      "fix": "Mix it with a DVL and an IMU, and throw out jumps.",
+      "not": "Shallow pools with hard walls.",
+      "instead": [
+        "lbl",
+        "dvl"
+      ],
+      "can": {
+        "place": [
+          1,
+          1000
+        ]
+      },
+      "stoppedBy": [
+        "small"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 3,
+        "light": 3,
+        "tough": 3,
+        "easy": 1
+      }
+    },
+    {
+      "id": "lbl",
+      "name": "LBL and short-baseline positioning",
+      "family": "water",
+      "level": 3,
+      "sends": "active",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "distances to known beacons",
+      "principle": "acoustic",
+      "how": "The robot measures the way to three or more beacons with known places.",
+      "range": "100 m to 10 km",
+      "step": "cm to dm",
+      "error": "0.1 to 1 m, whatever the depth",
+      "rate": "0.1 to 4 Hz",
+      "cost": 5,
+      "bus": "Ethernet, RS-232",
+      "parts": "Water Linked Underwater GPS (short baseline)",
+      "ros": "geometry_msgs/PoseWithCovarianceStamped",
+      "good": "The best accuracy for a big and deep place.",
+      "bad": "You have to lay out the beacons and measure them first.",
+      "fails": "A beacon that moved.",
+      "fix": "Measure all distances between the beacons before the job.",
+      "not": "One short dive.",
+      "instead": [
+        "usbl"
+      ],
+      "can": {
+        "place": [
+          0.2,
+          10000
+        ]
+      },
+      "stoppedBy": [
+        "setup"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 3,
+        "tough": 2,
+        "easy": 1
+      }
+    },
+    {
+      "id": "leak",
+      "name": "Leak sensor",
+      "family": "water",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "water"
+      ],
+      "measures": "water inside",
+      "principle": "resistive",
+      "how": "Two bare wires in a little sponge. Water connects them.",
+      "range": "dry or wet",
+      "step": "1 bit",
+      "error": "yes or no",
+      "rate": "1 kHz",
+      "cost": 1,
+      "bus": "digital pin",
+      "parts": "Blue Robotics SOS, or a paper strip and foil",
+      "ros": "std_msgs/Bool",
+      "good": "The cheapest life insurance of each underwater robot.",
+      "bad": "It speaks when the water is already inside.",
+      "fails": "A cable that broke looks like \"dry\".",
+      "fix": "Put one at the lowest point of each box, and test it with a wet finger before each dive.",
+      "not": "Never leave it out.",
+      "instead": [
+        "humid"
+      ],
+      "can": {
+        "contact": [
+          0,
+          0.01
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "ctd",
+      "name": "CTD: conductivity, temperature, depth",
+      "family": "water",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "salt, warmth and pressure",
+      "principle": "electrical",
+      "how": "It sends a small current through the water. Salt conducts.",
+      "range": "0 to 70 mS/cm",
+      "step": "0.001 mS/cm",
+      "error": "0.3 % and better",
+      "rate": "1 to 24 Hz",
+      "cost": 4,
+      "bus": "RS-232, UART",
+      "parts": "Sea-Bird, or an Atlas Scientific EC probe",
+      "ros": "custom message",
+      "good": "Gives the true speed of sound for all your sonars.",
+      "bad": "It must be clean and in moving water.",
+      "fails": "Shells and algae grow on it.",
+      "fix": "Rinse it with fresh water after each dive.",
+      "not": "A pool, where the water is the same everywhere.",
+      "instead": [
+        "depth"
+      ],
+      "can": {
+        "water": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 3,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "chem",
+      "name": "Water quality: pH, oxygen, turbidity",
+      "family": "water",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "chemistry and cloudiness",
+      "principle": "chemical and optical",
+      "how": "A glass probe makes a small voltage, or light is scattered by particles.",
+      "range": "pH 0 to 14, oxygen 0 to 20 mg/l, 0 to 4000 NTU",
+      "step": "0.01 pH, 0.01 mg/l",
+      "error": "0.1 pH, 2 to 5 %",
+      "rate": "one stable value in 10 to 60 s",
+      "cost": 3,
+      "bus": "analog, I²C, UART",
+      "parts": "Atlas Scientific probes",
+      "ros": "custom message",
+      "good": "Makes a robot useful for fish farms and lakes.",
+      "bad": "Slow, sensitive, and it ages in the drawer.",
+      "fails": "A dry pH probe is dead.",
+      "fix": "Keep it wet, and calibrate it with fresh liquids each week.",
+      "not": "You fly past at 1 m/s and expect exact spots.",
+      "instead": [
+        "ctd"
+      ],
+      "can": {
+        "water": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 2,
+        "light": 3,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "hydro",
+      "name": "Hydrophone",
+      "family": "water",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "water"
+      ],
+      "measures": "sound in water",
+      "principle": "piezoelectric",
+      "how": "A piezo crystal in rubber listens.",
+      "range": "1 Hz to 200 kHz",
+      "step": "very fine",
+      "error": "1 to 3 dB",
+      "rate": "44 to 500 kHz",
+      "cost": 3,
+      "bus": "analog, audio",
+      "parts": "Aquarian H2a",
+      "ros": "audio_common_msgs/AudioData",
+      "good": "Hears whales, pumps, leaks and pingers from far away.",
+      "bad": "It hears your own thrusters best.",
+      "fails": "Noise of the robot, cable movement.",
+      "fix": "Stop the thrusters while you listen. Three of them give a direction.",
+      "not": "Thrusters must run all the time.",
+      "instead": [
+        "mic",
+        "usbl"
+      ],
+      "can": {
+        "sound": [
+          1,
+          10000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 4,
+        "tough": 4,
+        "easy": 3
+      }
+    },
+    {
+      "id": "ntc",
+      "name": "Thermistor (NTC)",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "temperature",
+      "principle": "resistive",
+      "how": "A ceramic bead that conducts better when it gets warm.",
+      "range": "−40 to 125 °C",
+      "step": "about 0.1 °C with a 10-bit converter",
+      "error": "±0.2 to 1 °C",
+      "rate": "slow: 1 to 30 s",
+      "cost": 1,
+      "bus": "analog pin",
+      "parts": "10 kΩ NTC on motors and batteries",
+      "ros": "sensor_msgs/Temperature",
+      "good": "Costs a few cents. Put one on each motor.",
+      "bad": "Its curve bends strongly.",
+      "fails": "Its own current warms it.",
+      "fix": "Use the Steinhart formula, and switch it on only to measure.",
+      "not": "Above 150 °C, or for a laboratory.",
+      "instead": [
+        "rtd",
+        "digitemp"
+      ],
+      "can": {
+        "warm": [
+          -40,
+          125
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "rtd",
+      "name": "Platinum thermometer (Pt100)",
+      "family": "around",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "temperature",
+      "principle": "resistive",
+      "how": "Platinum resists a little more with each degree: 0.385 Ω for a Pt100.",
+      "range": "−200 to 600 °C",
+      "step": "0.03 °C",
+      "error": "±0.1 to 0.3 °C",
+      "rate": "1 to 20 s",
+      "cost": 2,
+      "bus": "SPI, with a MAX31865",
+      "parts": "Pt100, Pt1000",
+      "ros": "sensor_msgs/Temperature",
+      "good": "Exact, and stable for years.",
+      "bad": "The resistance of its cable counts too.",
+      "fails": "Two-wire connections read too warm.",
+      "fix": "Use three or four wires.",
+      "not": "You only want to know \"too hot\".",
+      "instead": [
+        "ntc",
+        "thermocouple"
+      ],
+      "can": {
+        "warm": [
+          -200,
+          600
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 5,
+        "fast": 2,
+        "light": 4,
+        "tough": 4,
+        "easy": 3
+      }
+    },
+    {
+      "id": "thermocouple",
+      "name": "Thermocouple",
+      "family": "around",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "temperature",
+      "principle": "thermoelectric",
+      "how": "Two different metals, joined at the tip, make a tiny voltage.",
+      "range": "−200 to 1300 °C for type K",
+      "step": "0.25 °C with a MAX31855",
+      "error": "±1 to 2 °C",
+      "rate": "0.1 to 5 s",
+      "cost": 2,
+      "bus": "SPI, with a MAX31855",
+      "parts": "type K",
+      "ros": "sensor_msgs/Temperature",
+      "good": "Hot, small and robust: nozzles, ovens, engines.",
+      "bad": "40 µV for each degree is almost nothing.",
+      "fails": "Hum from motors. Copper in the middle of the cable.",
+      "fix": "Twist the cable, and use the right plug.",
+      "not": "Room temperature with 0.1 °C.",
+      "instead": [
+        "rtd"
+      ],
+      "can": {
+        "warm": [
+          -200,
+          1300
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 3,
+        "tough": 4,
+        "easy": 3
+      }
+    },
+    {
+      "id": "digitemp",
+      "name": "Digital thermometer",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "temperature",
+      "principle": "semiconductor",
+      "how": "A voltage inside silicon falls with warmth. The chip converts it itself.",
+      "range": "−55 to 125 °C",
+      "step": "0.0625 °C",
+      "error": "±0.5 °C",
+      "rate": "1.3 Hz at full resolution",
+      "cost": 1,
+      "bus": "1-Wire, I²C",
+      "parts": "DS18B20, TMP117",
+      "ros": "sensor_msgs/Temperature",
+      "good": "One wire for twenty of them, and no calibration.",
+      "bad": "Slow: 750 ms for one exact value.",
+      "fails": "Copies with much worse accuracy.",
+      "fix": "Start all of them together, and go on working while they think.",
+      "not": "Fast changes.",
+      "instead": [
+        "ntc",
+        "rtd"
+      ],
+      "can": {
+        "warm": [
+          -55,
+          125
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "humid",
+      "name": "Humidity sensor",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "moisture of the air",
+      "principle": "capacitive",
+      "how": "A plastic film drinks water from the air, and its capacitor grows.",
+      "range": "0 to 100 %",
+      "step": "0.01 %",
+      "error": "±2 to 3 %",
+      "rate": "1 Hz",
+      "cost": 1,
+      "bus": "I²C",
+      "parts": "SHT31, BME280",
+      "ros": "sensor_msgs/RelativeHumidity",
+      "good": "Warns of moisture inside a closed box, long before water drips.",
+      "bad": "It is slow.",
+      "fails": "After a day of rain, it reads too much.",
+      "fix": "Warm it for a while. Many have a built-in heater.",
+      "not": "Liquid water.",
+      "instead": [
+        "leak"
+      ],
+      "can": {
+        "gas": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "baro",
+      "name": "Barometer",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "self",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "air pressure, height",
+      "principle": "resistive or capacitive, MEMS",
+      "how": "The higher you are, the less air rests on the membrane: 12 Pa for each metre.",
+      "range": "300 to 1250 hPa",
+      "step": "about 1 Pa",
+      "error": "±0.66 m relative, some metres absolute",
+      "rate": "25 to 200 Hz",
+      "cost": 1,
+      "bus": "I²C, SPI",
+      "parts": "BMP388, MS5611",
+      "ros": "sensor_msgs/FluidPressure",
+      "good": "Tells floors apart. Holds the height of a drone.",
+      "bad": "Weather and doors change it as well.",
+      "fails": "Wind of the propellers blows into it.",
+      "fix": "Cover it with foam, and set zero at the start.",
+      "not": "You need the height above the ground.",
+      "instead": [
+        "laser",
+        "depth"
+      ],
+      "can": {
+        "height": [
+          0,
+          9000
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "gas",
+      "name": "Gas sensor (heated metal oxide)",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "gas in the air",
+      "principle": "chemical",
+      "how": "A hot oxide loses resistance when gas burns on it.",
+      "range": "100 to 10,000 ppm",
+      "step": "relative only",
+      "error": "shows a change, not a number",
+      "rate": "warm-up of minutes, answer in 10 s",
+      "cost": 1,
+      "bus": "analog pin",
+      "parts": "MQ-2, MQ-135",
+      "ros": "std_msgs/Float32",
+      "good": "Smells smoke, alcohol and leaks for little money.",
+      "bad": "It can't tell one gas from another.",
+      "fails": "Moisture, temperature and age.",
+      "fix": "Let it warm up for a day the first time, and look only at changes.",
+      "not": "A life depends on it.",
+      "instead": [
+        "ndir"
+      ],
+      "can": {
+        "gas": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 1,
+        "fast": 2,
+        "light": 3,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "ndir",
+      "name": "CO₂ sensor (infrared)",
+      "family": "around",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "carbon dioxide",
+      "principle": "optical",
+      "how": "CO₂ swallows infrared light at 4.3 µm. Measure how much is missing.",
+      "range": "400 to 5000 ppm",
+      "step": "1 ppm",
+      "error": "±(50 ppm + 2.5 %) up to 1000 ppm",
+      "rate": "one value each 5 s, 60 s to settle",
+      "cost": 2,
+      "bus": "I²C, UART",
+      "parts": "Sensirion SCD41",
+      "ros": "std_msgs/Float32",
+      "good": "A real number for one gas.",
+      "bad": "Slow. A robot must drive slowly with it.",
+      "fails": "It sets itself to 400 ppm in fresh air, wrong in a closed greenhouse.",
+      "fix": "Switch that off indoors, and calibrate outside.",
+      "not": "Other gases.",
+      "instead": [
+        "gas"
+      ],
+      "can": {
+        "gas": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 4,
+        "tough": 3,
+        "easy": 4
+      }
+    },
+    {
+      "id": "dust",
+      "name": "Particle sensor",
+      "family": "around",
+      "level": 2,
+      "sends": "active",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "dust in the air",
+      "principle": "optical",
+      "how": "A fan pulls air through a laser beam. Each grain flashes.",
+      "range": "0 to 1000 µg/m³",
+      "step": "1 µg/m³",
+      "error": "±10 %",
+      "rate": "1 Hz",
+      "cost": 2,
+      "bus": "UART, I²C",
+      "parts": "Sensirion SPS30, PMS5003",
+      "ros": "std_msgs/Float32",
+      "good": "Maps the air of a city, street by street.",
+      "bad": "Fog looks like dust.",
+      "fails": "The laser gets dirty.",
+      "fix": "Compare the numbers with the humidity.",
+      "not": "Wet air.",
+      "instead": [
+        "gas"
+      ],
+      "can": {
+        "gas": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [
+        "wet",
+        "fog"
+      ],
+      "scores": {
+        "exact": 4,
+        "fast": 3,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "light",
+      "name": "Light sensor",
+      "family": "around",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "brightness",
+      "principle": "semiconductor",
+      "how": "Light frees electrons in a diode.",
+      "range": "0.01 to 100,000 lux",
+      "step": "0.01 lux",
+      "error": "±10 to 20 %",
+      "rate": "10 Hz to MHz",
+      "cost": 1,
+      "bus": "analog pin, I²C",
+      "parts": "LDR, BH1750, photodiode",
+      "ros": "sensor_msgs/Illuminance",
+      "good": "Follows a lamp with two of them and no other brain.",
+      "bad": "Only brightness, from everywhere.",
+      "fails": "Lamps flicker with 100 Hz.",
+      "fix": "Measure for 20 ms, which is a full wave of the mains.",
+      "not": "You want to know what is there.",
+      "instead": [
+        "rgb",
+        "irprox"
+      ],
+      "can": {
+        "light": [
+          0,
+          100000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "flame",
+      "name": "UV, flame and radiation sensor",
+      "family": "around",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "rare light and rays",
+      "principle": "semiconductor or gas tube",
+      "how": "UV light or a ray knocks electrons loose, and each one gives a click.",
+      "range": "by type",
+      "step": "single events",
+      "error": "counts, so longer is better",
+      "rate": "1 to 1000 counts a second",
+      "cost": 2,
+      "bus": "digital pin, UART",
+      "parts": "flame sensors, Geiger tubes",
+      "ros": "std_msgs/Float32",
+      "good": "Goes where people should not.",
+      "bad": "Rare events need patience.",
+      "fails": "Welding looks like a fire.",
+      "fix": "Count longer, and use two kinds of light.",
+      "not": "You are in a hurry.",
+      "instead": [
+        "thermal"
+      ],
+      "can": {
+        "gas": [
+          0,
+          1
+        ]
+      },
+      "stoppedBy": [
+        "wet"
+      ],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 4,
+        "tough": 3,
+        "easy": 3
+      }
+    },
+    {
+      "id": "pitot",
+      "name": "Air speed and flow sensor",
+      "family": "around",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "world",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "speed of air or water",
+      "principle": "resistive or thermal",
+      "how": "A tube faces the flow. The pressure at its tip grows with the square of the speed.",
+      "range": "3 to 100 m/s in air",
+      "step": "0.1 m/s",
+      "error": "2 to 5 % at speed, bad when slow",
+      "rate": "100 Hz",
+      "cost": 2,
+      "bus": "I²C, analog",
+      "parts": "MS4525DO with a tube",
+      "ros": "sensor_msgs/FluidPressure",
+      "good": "Tells a plane whether it flies or falls.",
+      "bad": "Speed through the air, not over the ground.",
+      "fails": "Ice, insects, water in the tube.",
+      "fix": "Cover it on the ground, and set zero before the start.",
+      "not": "A slow drone.",
+      "instead": [
+        "gnss"
+      ],
+      "can": {
+        "ground": [
+          3,
+          100
+        ]
+      },
+      "stoppedBy": [
+        "slow"
+      ],
+      "scores": {
+        "exact": 2,
+        "fast": 3,
+        "light": 4,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "mic",
+      "name": "Microphone",
+      "family": "sound",
+      "level": 1,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "sound",
+      "principle": "capacitive, MEMS",
+      "how": "Sound moves a membrane, and a capacitor changes.",
+      "range": "20 Hz to 20 kHz",
+      "step": "16 to 24 bits",
+      "error": "±1 dB for good ones",
+      "rate": "16 to 48 kHz",
+      "cost": 1,
+      "bus": "I²S, PDM, analog",
+      "parts": "INMP441, SPH0645",
+      "ros": "audio_common_msgs/AudioData",
+      "good": "Hears commands, alarms and a bad gear.",
+      "bad": "Rooms echo, motors are loud.",
+      "fails": "Wind and the robot's own fans.",
+      "fix": "Record the robot alone first, and subtract its sound.",
+      "not": "Distance or direction with only one.",
+      "instead": [
+        "micarray"
+      ],
+      "can": {
+        "sound": [
+          0.1,
+          20
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "micarray",
+      "name": "Microphone array",
+      "family": "sound",
+      "level": 2,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "direction of a sound",
+      "principle": "capacitive, MEMS",
+      "how": "Sound reaches one microphone earlier than the next. 1 ms is 34 cm.",
+      "range": "1 to 10 m",
+      "step": "5 to 10°",
+      "error": "10° in a good room",
+      "rate": "10 to 50 Hz",
+      "cost": 2,
+      "bus": "USB, I²S",
+      "parts": "ReSpeaker with 4 microphones",
+      "ros": "custom message",
+      "good": "The robot turns to whoever calls.",
+      "bad": "Hard rooms send the voice from everywhere.",
+      "fails": "Two people at once.",
+      "fix": "Trust the first wave, and ignore the echoes after it.",
+      "not": "A loud factory hall.",
+      "instead": [
+        "mic",
+        "rgb"
+      ],
+      "can": {
+        "sound": [
+          0.1,
+          10
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 3,
+        "light": 4,
+        "tough": 4,
+        "easy": 4
+      }
+    },
+    {
+      "id": "usmic",
+      "name": "Ultrasonic microphone and acoustic camera",
+      "family": "sound",
+      "level": 3,
+      "sends": "passive",
+      "touch": "remote",
+      "about": "world",
+      "where": [
+        "ground",
+        "air"
+      ],
+      "measures": "sound above hearing",
+      "principle": "capacitive, MEMS",
+      "how": "Leaks of air and electric sparks hiss at 20 to 100 kHz.",
+      "range": "1 to 50 m",
+      "step": "some cm at 1 m",
+      "error": "shows the place, not the size",
+      "rate": "25 Hz",
+      "cost": 4,
+      "bus": "USB, Ethernet",
+      "parts": "acoustic cameras with 64 to 128 microphones",
+      "ros": "sensor_msgs/Image",
+      "good": "Inspection robots find a leak of air from metres away.",
+      "bad": "A special tool for special tasks.",
+      "fails": "Reflections on metal walls.",
+      "fix": "Look at the same spot from two sides.",
+      "not": "General listening.",
+      "instead": [
+        "mic",
+        "thermal"
+      ],
+      "can": {
+        "sound": [
+          0.5,
+          50
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 4,
+        "fast": 4,
+        "light": 3,
+        "tough": 2,
+        "easy": 2
+      }
+    },
+    {
+      "id": "vib",
+      "name": "Vibration sensor",
+      "family": "sound",
+      "level": 2,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "shaking of a machine",
+      "principle": "piezoelectric or MEMS",
+      "how": "A fast accelerometer that is glued to a bearing.",
+      "range": "1 Hz to 10 kHz",
+      "step": "very fine",
+      "error": "5 to 10 %",
+      "rate": "2 to 50 kHz",
+      "cost": 2,
+      "bus": "SPI, analog",
+      "parts": "ADXL1002, ADXL345",
+      "ros": "sensor_msgs/Imu",
+      "good": "A bearing tells you weeks before it breaks.",
+      "bad": "Raw data mean little without frequencies.",
+      "fails": "A soft mount swallows the high tones.",
+      "fix": "Screw or glue it, and look at the spectrum.",
+      "not": "You sample at 100 Hz.",
+      "instead": [
+        "accel",
+        "mic"
+      ],
+      "can": {
+        "sound": [
+          0,
+          0.1
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 4,
+        "tough": 3,
+        "easy": 4
+      }
+    },
+    {
+      "id": "current",
+      "name": "Current sensor",
+      "family": "body",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "motor current",
+      "principle": "resistive or magnetic",
+      "how": "A tiny resistor and its voltage, or the magnetic field around the wire.",
+      "range": "±0.1 to ±200 A",
+      "step": "0.8 mA with an INA219 and 0.1 Ω",
+      "error": "0.5 to 1.5 %",
+      "rate": "1 to 100 kHz",
+      "cost": 1,
+      "bus": "I²C, analog",
+      "parts": "INA219, INA226, ACS712",
+      "ros": "sensor_msgs/BatteryState",
+      "good": "Free force sensing: a blocked wheel draws more current.",
+      "bad": "Gears and friction hide small forces.",
+      "fails": "The peaks at the start of a motor look like a crash.",
+      "fix": "Ignore the first 200 ms, and compare with a table of normal values.",
+      "not": "You need a gentle touch.",
+      "instead": [
+        "torque",
+        "loadcell"
+      ],
+      "can": {
+        "load": [
+          0,
+          200
+        ],
+        "force": [
+          5,
+          1000
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 5,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    },
+    {
+      "id": "battery",
+      "name": "Battery gauge",
+      "family": "body",
+      "level": 1,
+      "sends": "passive",
+      "touch": "contact",
+      "about": "self",
+      "where": [
+        "ground",
+        "water",
+        "air"
+      ],
+      "measures": "voltage and charge",
+      "principle": "semiconductor",
+      "how": "It measures the voltage, and counts the charge that flows out.",
+      "range": "2 to 100 V",
+      "step": "1 to 5 mV",
+      "error": "1 % voltage, 3 to 5 % charge",
+      "rate": "1 Hz",
+      "cost": 1,
+      "bus": "I²C, analog",
+      "parts": "MAX17048, BQ27441, BQ34Z100",
+      "ros": "sensor_msgs/BatteryState",
+      "good": "The sensor that brings the robot home.",
+      "bad": "Voltage alone says little in the middle of the discharge.",
+      "fails": "The voltage sinks under load and comes back.",
+      "fix": "Measure at rest, or count the charge.",
+      "not": "Never leave it out.",
+      "instead": [
+        "current"
+      ],
+      "can": {
+        "load": [
+          0,
+          100
+        ]
+      },
+      "stoppedBy": [],
+      "scores": {
+        "exact": 3,
+        "fast": 4,
+        "light": 5,
+        "tough": 5,
+        "easy": 5
+      }
+    }
+  ]
+}

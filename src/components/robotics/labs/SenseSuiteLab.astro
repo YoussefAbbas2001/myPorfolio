@@ -1,0 +1,194 @@
+---
+/** A whole set of sensors for one robot, with too little money. Every need must be covered, and nothing may be useless. */
+import Tool from '../Tool.astro';
+import { missions } from '@/lib/robotics/sensors';
+const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+---
+
+<Tool id="sense-suite" title="Equip a robot, but don't go broke" hint="Tap the sensors that you buy. All needs must turn green, inside the budget and the power. Two robots, two shops." icon="target">
+  <div class="tabs" role="group" aria-label="Robots">
+    {Object.entries(missions).map(([k, m], i) => <button type="button" data-mission={k} aria-pressed={i === 0 ? 'true' : 'false'}>{m.name}</button>)}
+  </div>
+  {
+    Object.entries(missions).map(([k, m], i) => (
+      <div data-panel={k} hidden={i > 0}>
+        <p class="story">{m.story}</p>
+        <div class="two">
+          <div>
+            <h4>The shop</h4>
+            <div class="shop">
+              {m.parts.map((p) => (
+                <button type="button" data-part={p.id} aria-pressed="false">
+                  <span>{p.name}</span>
+                  <small>{money(p.price)} · {p.power ? `${p.power} W` : 'almost no power'}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <h4>What the robot must know</h4>
+            <ul class="needs">{Object.entries(m.needs).map(([n, name]) => <li data-need={n}>{name}</li>)}</ul>
+            <dl>
+              <div><dt>Money</dt><dd data-price>$0 of {money(m.budget)}</dd></div>
+              <div><dt>Power</dt><dd data-power>0 of {m.power} W</dd></div>
+            </dl>
+            <p class="verdict" data-verdict aria-live="polite">Buy the first sensor.</p>
+          </div>
+        </div>
+      </div>
+    ))
+  }
+</Tool>
+
+<style>
+  .tabs,
+  .shop {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.45rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-ink-3);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+  }
+  .shop {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  }
+  .shop small {
+    display: block;
+    color: var(--r-ink-2);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+  .story {
+    margin: 1rem 0 1.2rem;
+    font-size: 1.1rem;
+  }
+  .two {
+    display: grid;
+    gap: 1.4rem clamp(1.2rem, 3vw, 2.6rem);
+  }
+  @container (min-width: 52rem) {
+    .two {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    }
+  }
+  h4 {
+    margin: 0 0 0.6rem;
+    font-size: 1.02rem;
+  }
+  .needs {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+  }
+  .needs li {
+    margin: 0;
+    padding: 0.4rem 0.8rem;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+  }
+  .needs li::before {
+    content: '○ ';
+    color: var(--r-ink-3);
+  }
+  .needs li[data-ok] {
+    background: color-mix(in oklab, var(--r-good) 16%, var(--r-surface));
+  }
+  .needs li[data-ok]::before {
+    content: '✓ ';
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 0;
+  }
+  dt {
+    color: var(--r-ink-2);
+  }
+  dd {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  dd[data-tone='bad'] {
+    color: var(--r-bad);
+  }
+  .verdict {
+    min-height: 3.2em;
+    margin: 0.9rem 0 0;
+    font-weight: 600;
+  }
+  .verdict[data-tone='good'] {
+    color: var(--r-good);
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  import { missions, suite } from '@/lib/robotics/sensors';
+  const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-tool="sense-suite"]').forEach((root) => {
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-mission]')];
+      tabs.forEach((tab) =>
+        tab.addEventListener('click', () => {
+          tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === tab)));
+          root.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.mission));
+        }),
+      );
+      let touched = false;
+      root.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+        const m = missions[panel.dataset.panel as keyof typeof missions];
+        const parts = [...panel.querySelectorAll<HTMLButtonElement>('[data-part]')];
+        const show = () => {
+          const chosen = parts.filter((p) => p.getAttribute('aria-pressed') === 'true').map((p) => p.dataset.part!);
+          const r = suite(m, chosen);
+          panel.querySelectorAll<HTMLElement>('[data-need]').forEach((n) => n.toggleAttribute('data-ok', !r.missing.includes(n.dataset.need!)));
+          const price = panel.querySelector<HTMLElement>('[data-price]')!;
+          price.textContent = `${money(r.price)} of ${money(m.budget)}`;
+          price.dataset.tone = r.price > m.budget ? 'bad' : '';
+          const power = panel.querySelector<HTMLElement>('[data-power]')!;
+          power.textContent = `${Number(r.power.toFixed(1))} of ${m.power} W`;
+          power.dataset.tone = r.power > m.power ? 'bad' : '';
+          const says = panel.querySelector<HTMLElement>('[data-verdict]')!;
+          const useless = r.idle.map((p) => p.name.toLowerCase()).join(' and ');
+          says.dataset.tone = r.works && !r.idle.length ? 'good' : '';
+          says.textContent = r.price > m.budget ? 'Too expensive. Which need has a cheaper answer?'
+            : r.power > m.power ? 'It eats the battery. Take something out.'
+            : r.missing.length ? `${r.missing.length} ${r.missing.length === 1 ? 'need is' : 'needs are'} still open.`
+            : r.idle.length ? `It works. But why did you buy the ${useless}? It answers none of these needs here.`
+            : `It works, and ${money(m.budget - r.price)} are left for spare parts.`;
+        };
+        parts.forEach((p) =>
+          p.addEventListener('click', () => {
+            if (!touched) emit('figure', { id: 'sense-suite' });
+            touched = true;
+            p.setAttribute('aria-pressed', String(p.getAttribute('aria-pressed') !== 'true'));
+            show();
+          }),
+        );
+      });
+    }),
+  );
+</script>

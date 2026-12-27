@@ -1,0 +1,115 @@
+---
+/** The reader's own measurements become a calibration: gain, offset, noise, and the line for the program. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+/** An example to start with, not a measurement. The reader replaces it. */
+const sample = '10, 10.9\n10, 10.6\n20, 20.8\n20, 21.0\n30, 31.1\n30, 30.9\n40, 41.2\n40, 41.4\n60, 61.8\n60, 61.5\n80, 82.0\n80, 82.2';
+---
+
+<Lab id="sense-fit" title="Calibrate your own sensor" hint="Type two numbers in each line: the truth from a ruler, and what the sensor said. It works for each sensor with a straight answer." alt="Dots of your measurements and the best straight line through them." ratio={1.4}>
+  <label class="field">Truth, reading <textarea rows="8" spellcheck="false" data-points>{sample}</textarea></label>
+  <div class="copy" slot="stage"><pre><code data-line></code></pre><button type="button" class="r-btn" data-copy>Copy</button></div>
+  <Out slot="outs" k="gain" label="Gain" />
+  <Out slot="outs" k="offset" label="Offset" />
+  <Out slot="outs" k="before" label="Worst before" />
+  <Out slot="outs" k="after" label="Worst after" />
+</Lab>
+
+<style>
+  .field {
+    display: grid;
+    gap: 0.4rem;
+    color: var(--r-ink-2);
+  }
+  textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font-family: var(--r-code);
+    font-size: 1rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  .copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+  }
+  pre {
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    background: none;
+    color: #e8eef4;
+    font-family: var(--r-code);
+    font-size: 0.95rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { fitLine } from '@/lib/robotics/sensing';
+  const boxOf = (ctx: CanvasRenderingContext2D) => ctx.canvas.closest('[data-lab]')!;
+  defineLab(
+    'sense-fit',
+    (f) => {
+      const { ctx, w, h, c, out, text } = f;
+      const root = boxOf(ctx);
+      const points = root
+        .querySelector<HTMLTextAreaElement>('[data-points]')!
+        .value.split('\n')
+        .map((l) => l.trim().split(/[\s,;]+/).map(Number))
+        .filter((p): p is [number, number] => p.length === 2 && p.every(Number.isFinite));
+      const truth = points.map((p) => p[0]);
+      const line = root.querySelector<HTMLElement>('[data-line]')!;
+      if (new Set(truth).size < 2) {
+        text('Type at least two different places.', w / 2, h / 2, { align: 'center', size: 17 });
+        line.textContent = '';
+        return;
+      }
+      const { gain, offset } = fitLine(truth, points.map((p) => p[1]));
+      const all = points.flat();
+      const [low, high] = [Math.min(0, ...all), Math.max(...all) * 1.08];
+      const top = legend(f, [['Perfect', c.ink3, 'dash'], ['Your readings', c.signal, 'dots'], ['The best line', c.measure, 'line']]);
+      const p = plot(f, { box: { x: 6, y: top, w: w - 12, h: h - top }, x: [low, high], y: [low, high] });
+      p.line([low, high], high - low, { color: c.ink3, width: 2, dash: [6, 6] });
+      p.line([gain * low + offset, gain * high + offset], high - low, { color: c.measure, width: 3 });
+      ctx.fillStyle = c.signal;
+      for (const [a, b] of points) {
+        ctx.beginPath();
+        ctx.arc(p.X(a), p.Y(b), 6, 0, 7);
+        ctx.fill();
+      }
+      const worst = (g: (v: number) => number) => Math.max(...points.map(([a, b]) => Math.abs(g(b) - a)));
+      const code = `truth = (reading ${offset < 0 ? '+' : '-'} ${Math.abs(offset).toFixed(3)}) / ${gain.toFixed(4)}`;
+      line.textContent = code;
+      out('gain', gain.toFixed(3));
+      out('offset', offset.toFixed(2).replace('-', '−'));
+      out('before', worst((v) => v).toFixed(2), 'bad');
+      out('after', worst((v) => (v - offset) / gain).toFixed(2), 'good');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        root.querySelector('[data-points]')!.addEventListener('input', () => {
+          used();
+          redraw();
+        });
+        const button = root.querySelector<HTMLButtonElement>('[data-copy]')!;
+        button.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(root.querySelector('[data-line]')!.textContent ?? '');
+          button.textContent = 'Copied';
+          setTimeout(() => (button.textContent = 'Copy'), 1500);
+        });
+      },
+    },
+  );
+</script>

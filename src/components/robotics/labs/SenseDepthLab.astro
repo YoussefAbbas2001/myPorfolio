@@ -1,0 +1,70 @@
+---
+/** Pressure becomes a depth, if the program knows the water and the weather. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-depth" title="The weight of the water" hint="Dive to 20 metres in the sea with a program that believes in a swimming pool. Then change the weather, and at last set zero at the surface." alt="The yellow underwater robot at some depth, next to a scale in metres with the real depth and the depth it believes." ratio={1.5}>
+  <Slider k="d" label="Real depth" min={0} max={40} value={20} step={0.5} unit=" m" digits={1} />
+  <Seg k="water" label="The water" value="1025" options={[['1025', 'Sea'], ['1000', 'Pool or lake'], ['1240', 'Dead Sea']]} />
+  <Seg k="set" label="The program believes in" value="1000" options={[['1025', 'Sea'], ['1000', 'Fresh water']]} />
+  <Slider k="air" label="Air pressure today" min={970} max={1040} value={995} step={1} unit=" hPa" />
+  <Seg k="zero" label="Zero was set" value="no" options={[['no', 'In the factory (1013 hPa)'], ['yes', 'Just now, at the surface']]} />
+  <Out slot="outs" k="p" label="The sensor feels" />
+  <Out slot="outs" k="says" label="The robot believes" />
+  <Out slot="outs" k="off" label="Wrong by" />
+</Lab>
+
+<script>
+  import { drawDiver } from '@/lib/robotics/crew';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { depthOf, pressureAt } from '@/lib/robotics/sensing';
+  defineLab(
+    'sense-depth',
+    ({ ctx, w, h, n, s, t, out, text }) => {
+      const p = pressureAt(n.d!, n.air! * 100, Number(s.water));
+      const says = depthOf(p, s.zero === 'yes' ? n.air! * 100 : 101_325, Number(s.set));
+      const top = h * 0.16;
+      const Y = (m: number) => top + (m / 52) * (h - top - 16);
+      const sky = ctx.createLinearGradient(0, top, 0, h);
+      sky.addColorStop(0, '#2f9bd0');
+      sky.addColorStop(1, '#0b3550');
+      ctx.fillStyle = '#cfe6f3';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = sky;
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let x = 0; x <= w; x += 12) ctx.lineTo(x, top + Math.sin(x / 34 + t * 1.6) * 3);
+      ctx.lineTo(w, h);
+      ctx.fill();
+      const x = w * 0.3;
+      ctx.strokeStyle = 'rgba(255,255,255,.55)';
+      ctx.lineWidth = 2;
+      for (let m = 10; m <= 50; m += 10) {
+        ctx.beginPath();
+        ctx.moveTo(w - 66, Y(m));
+        ctx.lineTo(w - 48, Y(m));
+        ctx.stroke();
+        text(`${m} m`, w - 40, Y(m), { color: '#ffffff', base: 'middle', weight: 700 });
+      }
+      ctx.setLineDash([8, 7]);
+      ctx.strokeStyle = '#ffc94d';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(10, Y(Math.max(0, says)));
+      ctx.lineTo(w - 70, Y(Math.max(0, says)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      text(w < 460 ? 'it believes' : 'it believes it is here', w - 76, Y(Math.max(0, says)) - 9, { align: 'right', color: '#ffe08a', weight: 700 });
+      const size = Math.min(0.5, w / 1300) * 1.25;
+      drawDiver(ctx, x, Y(n.d!) + Math.sin(t * 1.3) * 2, size, { h: 0.35, t, light: Math.min(1, n.d! / 20), thrust: 0.3, tether: true });
+      out('p', `${(p / 1e5).toFixed(2)} bar`);
+      out('says', `${says.toFixed(2)} m`);
+      const off = says - n.d!;
+      out('off', `${(off * 100).toFixed(0)} cm`.replace('-', '−'), Math.abs(off) < 0.05 ? 'good' : 'bad');
+    },
+    { animate: true, still: 1 },
+  );
+</script>

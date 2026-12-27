@@ -1,0 +1,341 @@
+---
+/** The master matrix: from a requirement over the walls and the wishes to a sensor, with its reasons in one sentence. */
+import Tool from '../Tool.astro';
+import data from '@/data/robotics-sensors.json';
+import { costs, jobs, marks, places, quantities, troubles } from '@/lib/robotics/sensors';
+/** Only what the matrix needs: the cards below hold the rest. */
+const slim = data.sensors.map(({ id, name, cost, scores, can, stoppedBy, where, good, bad }) => ({ id, name, cost, scores, can, stoppedBy, where, good, bad }));
+const troublesHere = Object.entries(troubles);
+---
+
+<Tool id="sense-matrix" title="The sensor selection master matrix" hint="Start with a job, or build your own. The walls throw sensors out. The wishes sort those that are left." icon="target">
+  <div data-matrix={JSON.stringify(slim)}>
+    <div class="jobs" role="group" aria-label="Jobs">
+      {Object.entries(jobs).map(([id, j]) => <button type="button" data-job={id} aria-pressed="false">{j.name}</button>)}
+    </div>
+    <p class="hint" data-hint></p>
+    <div class="cols">
+      <div class="ask">
+        <h4>1. What must it know?</h4>
+        <div class="grid">
+          <label>Quantity <select data-f="need">{Object.entries(quantities).map(([k, [name]]) => <option value={k}>{name}</option>)}</select></label>
+          <label>Where <select data-f="where">{Object.entries(places).map(([k, name]) => <option value={k}>{name}</option>)}</select></label>
+          <label>From <span class="unit"><input type="number" step="any" min="-300" data-f="from" /> <i data-unit></i></span></label>
+          <label>To <span class="unit"><input type="number" step="any" data-f="to" /> <i data-unit></i></span></label>
+        </div>
+        <h4>2. The walls</h4>
+        <label class="wide">Price of the sensor <select data-f="budget">{costs.map((c, i) => <option value={i + 1}>{i === 4 ? 'doesn\'t matter' : c}</option>)}</select></label>
+        <div class="chips" role="group" aria-label="What the place is like">
+          {troublesHere.map(([k, [name]]) => <button type="button" data-trouble={k} aria-pressed="false">{name}</button>)}
+        </div>
+        <h4>3. The wishes, 0 to 5</h4>
+        <div class="grid">
+          {Object.entries(marks).map(([k, name]) => <label class="wish">{name} <output data-show={k}>3</output><input type="range" min="0" max="5" step="1" value="3" data-w={k} /></label>)}
+        </div>
+      </div>
+      <div class="result" aria-live="polite">
+        <h4 data-count></h4>
+        <ol data-left></ol>
+        <details data-more>
+          <summary data-out-title></summary>
+          <ul data-out-list></ul>
+        </details>
+        <div class="say">
+          <p data-say></p>
+          <button type="button" class="r-btn" data-copy>Copy this decision</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</Tool>
+
+<style>
+  h4 {
+    margin: 1.2rem 0 0.5rem;
+    font-size: 1.02rem;
+  }
+  h4:first-child {
+    margin-top: 0;
+  }
+  .jobs,
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .jobs button,
+  .chips button {
+    min-height: 2.4rem;
+    padding: 0.3rem 0.85rem;
+    border: 1.5px solid transparent;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chips {
+    margin-top: 0.6rem;
+  }
+  .chips button {
+    border-color: var(--r-line);
+    background: transparent;
+    color: var(--r-ink-2);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+    color: var(--r-ink);
+  }
+  .hint {
+    min-height: 1.5em;
+    margin: 0.8rem 0 1.2rem;
+    color: var(--r-signal);
+    font-weight: 600;
+  }
+  .cols {
+    display: grid;
+    gap: 1.6rem clamp(1.4rem, 3vw, 3rem);
+  }
+  @container (min-width: 56rem) {
+    .cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    }
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem 1rem;
+  }
+  label {
+    display: grid;
+    gap: 0.25rem;
+    color: var(--r-ink-2);
+  }
+  select,
+  input[type='number'] {
+    width: 100%;
+    min-height: 2.6rem;
+    padding: 0.35rem 0.6rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font: inherit;
+    font-weight: 600;
+  }
+  .unit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .unit i {
+    font-style: normal;
+  }
+  .wish {
+    grid-template-columns: 1fr auto;
+  }
+  .wish output {
+    color: var(--r-ink);
+    font-weight: 700;
+  }
+  .wish input {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 1.8rem;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+  }
+  .wish input::-webkit-slider-runnable-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: var(--r-raised);
+  }
+  .wish input::-moz-range-track {
+    height: 0.4rem;
+    border-radius: 1rem;
+    background: var(--r-raised);
+  }
+  .wish input::-webkit-slider-thumb {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: -0.475rem;
+    appearance: none;
+    border: 4px solid var(--r-signal-fill);
+    border-radius: 50%;
+    background: var(--r-surface);
+  }
+  .wish input::-moz-range-thumb {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 4px solid var(--r-signal-fill);
+    border-radius: 50%;
+    background: var(--r-surface);
+  }
+  ol,
+  ul {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .result :global(li) {
+    margin: 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: 0.6rem;
+    background: var(--r-raised);
+  }
+  .result :global(li.first) {
+    background: color-mix(in oklab, var(--r-good) 16%, var(--r-surface));
+  }
+  .result :global(.row) {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.8rem;
+    font-weight: 700;
+  }
+  .result :global(li a) {
+    color: inherit;
+  }
+  .result :global(.bar) {
+    height: 0.45rem;
+    margin: 0.4rem 0;
+    border-radius: 1rem;
+    background: linear-gradient(to right, var(--r-signal-fill) var(--v), var(--r-line) var(--v));
+  }
+  .result :global(.first .bar) {
+    background: linear-gradient(to right, var(--r-good) var(--v), var(--r-line) var(--v));
+  }
+  .result :global(small) {
+    display: block;
+    color: var(--r-ink-2);
+    font-size: 0.95rem;
+  }
+  details {
+    margin-top: 0.9rem;
+  }
+  summary {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .result :global(.why) {
+    color: var(--r-bad);
+    font-weight: 600;
+  }
+  .say {
+    display: grid;
+    justify-items: start;
+    gap: 0.7rem;
+    margin-top: 1.1rem;
+    padding: 1rem 1.2rem;
+    border-radius: 0.7rem;
+    background: color-mix(in oklab, var(--r-signal-fill) 13%, var(--r-surface));
+  }
+  .say p {
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  import { cost, decide, jobs, marks, places, quantities, reasons, troubles, type Job, type Mark, type Sensor, type Trouble } from '@/lib/robotics/sensors';
+  const el = (tag: string, cls = '', text = '') => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    e.textContent = text;
+    return e;
+  };
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-matrix]').forEach((root) => {
+      const sensors = JSON.parse(root.dataset.matrix!) as Sensor[];
+      const $ = <T extends HTMLElement>(q: string) => root.querySelector<T>(q)!;
+      const field = (k: string) => $<HTMLInputElement | HTMLSelectElement>(`[data-f="${k}"]`);
+      const wishes = [...root.querySelectorAll<HTMLInputElement>('[data-w]')];
+      const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-trouble]')];
+      let touched = false;
+
+      const read = (): Job => ({
+        need: field('need').value as Job['need'],
+        from: Number(field('from').value),
+        to: Number(field('to').value),
+        where: field('where').value as Job['where'],
+        troubles: chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.trouble as Trouble),
+        budget: Number(field('budget').value),
+        weights: Object.fromEntries(wishes.map((w) => [w.dataset.w!, Number(w.value)])) as Job['weights'],
+      });
+      const link = (s: Sensor) => {
+        const a = el('a', '', s.name) as HTMLAnchorElement;
+        a.href = `#s-${s.id}`;
+        return a;
+      };
+      const show = () => {
+        const job = read();
+        const unit = quantities[job.need][1];
+        root.querySelectorAll('[data-unit]').forEach((u) => (u.textContent = unit));
+        wishes.forEach((w) => ($(`[data-show="${w.dataset.w}"]`).textContent = w.value));
+        const { left, out } = decide(sensors, job);
+        $('[data-count]').textContent = left.length ? `${left.length} of ${left.length + out.length} are left` : 'Nobody is left';
+        $('[data-left]').replaceChildren(
+          ...left.slice(0, 6).map(({ sensor, score }, i) => {
+            const li = el('li', i ? '' : 'first');
+            const row = el('div', 'row');
+            row.append(link(sensor), el('span', '', `${score.toFixed(0)}`));
+            const bar = el('div', 'bar');
+            bar.style.setProperty('--v', `${score}%`);
+            li.append(row, bar, el('small', '', `${sensor.good} But: ${sensor.bad}`));
+            return li;
+          }),
+        );
+        const more = $<HTMLDetailsElement>('[data-more]');
+        more.hidden = !out.length;
+        $('[data-out-title]').textContent = `${out.length} ${out.length === 1 ? 'is' : 'are'} out, and why`;
+        $('[data-out-list]').replaceChildren(
+          ...out.map(({ sensor, why }) => {
+            const li = el('li');
+            li.append(link(sensor), el('span', 'why', `: ${why}`));
+            return li;
+          }),
+        );
+        const first = left[0];
+        const place = job.troubles.map((k) => troubles[k][0].toLowerCase()).join(', ');
+        const need = `${quantities[job.need][0].toLowerCase()} from ${job.from} to ${job.to} ${unit}, ${places[job.where].toLowerCase()}${place ? `, with: ${place}` : ''}`;
+        if (!first) {
+          $('[data-say]').textContent = `Nothing on this page can do this: ${need}. Give up one wall, or split the job between two sensors.`;
+          return;
+        }
+        const { pro, con } = reasons(first.sensor, job.weights);
+        const second = left[1];
+        const word = (m: Mark) => marks[m].toLowerCase();
+        $('[data-say]').textContent = `We need ${need}. We take: ${first.sensor.name} (${cost(first.sensor.cost)}), because it is ${word(pro)}. We accept that it isn't the best at "${word(con)}". ${second ? `Second choice: ${second.sensor.name}, ${(first.score - second.score).toFixed(0)} points behind.` : 'There is no second choice, so buy a spare one.'}`;
+      };
+      const load = (id: string) => {
+        const { job, hint } = jobs[id]!;
+        for (const k of ['need', 'where', 'from', 'to', 'budget'] as const) field(k).value = String(job[k]);
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(job.troubles.includes(c.dataset.trouble as Trouble))));
+        wishes.forEach((w) => (w.value = String(job.weights[w.dataset.w as Mark])));
+        root.querySelectorAll('[data-job]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.job === id)));
+        $('[data-hint]').textContent = hint;
+        show();
+      };
+      const used = () => {
+        if (!touched) emit('figure', { id: 'sense-matrix' });
+        touched = true;
+      };
+      root.querySelectorAll<HTMLElement>('[data-job]').forEach((b) => b.addEventListener('click', () => (used(), load(b.dataset.job!))));
+      chips.forEach((c) => c.addEventListener('click', () => (used(), c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')), show())));
+      root.addEventListener('input', () => (used(), show()));
+      $<HTMLButtonElement>('[data-copy]').addEventListener('click', async (e) => {
+        const b = e.currentTarget as HTMLButtonElement;
+        await navigator.clipboard.writeText($('[data-say]').textContent ?? '');
+        b.textContent = 'Copied';
+        setTimeout(() => (b.textContent = 'Copy this decision'), 1500);
+      });
+      load('glass');
+    }),
+  );
+</script>

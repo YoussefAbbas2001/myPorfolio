@@ -1,0 +1,57 @@
+---
+/** The frame of an interactive tool made of buttons, lists and tables, for labs without a canvas. See Lab.astro for those with one. */
+import Icon from '@/components/Icon.astro';
+import type { ComponentProps } from 'astro/types';
+interface Props {
+  /** The tool's name: used by its script and by the statistics. */
+  id: string;
+  title: string;
+  hint: string;
+  icon?: ComponentProps<typeof Icon>['name'];
+}
+const { id, title, hint, icon = 'sliders' } = Astro.props;
+---
+
+<section class="tool" data-tool={id} aria-label={title}>
+  <header>
+    <h3><Icon name={icon} size={20} /> {title}</h3>
+    <p>{hint}</p>
+  </header>
+  <slot />
+</section>
+
+<style>
+  .tool {
+    container-type: inline-size;
+    margin: 1.2rem 0 2.6rem;
+    padding: 1.4rem clamp(1.1rem, 2.4vw, 2rem) 1.6rem;
+    border-radius: 1rem;
+    background: var(--r-surface);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  header {
+    margin-bottom: 1.3rem;
+    text-align: center;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  h3 :global(svg) {
+    color: var(--r-signal);
+  }
+  .tool :global(h4) {
+    font-weight: 700;
+  }
+  header p {
+    margin: 0.25rem auto 0;
+    max-width: 46rem;
+    color: var(--r-ink-2);
+  }
+</style>

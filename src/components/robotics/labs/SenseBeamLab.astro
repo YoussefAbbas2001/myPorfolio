@@ -1,0 +1,89 @@
+---
+/** A table leg between two laser beams: angle, distance and width decide how many points land on it. Beside it, a cone of sound. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-beam" title="Can it see the table leg?" hint="Push the leg away, and count the dots on it. Then take a cone instead of beams." alt="From above: a robot, its beams, and a round table leg. Dots mark where beams hit." ratio={1.7}>
+  <Seg k="kind" label="It looks with" value="lidar" options={[['lidar', 'Laser beams'], ['cone', 'A cone of sound']]} />
+  <Slider k="step" label="Angle between two beams" min={0.1} max={4} value={1} step={0.1} unit="°" digits={1} />
+  <Slider k="d" label="Distance of the leg" min={0.4} max={8} value={2} step={0.1} unit=" m" digits={1} />
+  <Slider k="wide" label="Width of the leg" min={1} max={30} value={4} step={1} unit=" cm" />
+  <Out slot="outs" k="points" label="Beams on the leg" />
+  <Out slot="outs" k="gap" label="Gap between two beams" />
+  <Out slot="outs" k="verdict" label="So it knows" />
+</Lab>
+
+<script>
+  import { drawTop } from '@/lib/robotics/bases-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { pointsOn } from '@/lib/robotics/sensing';
+  defineLab(
+    'sense-beam',
+    ({ ctx, w, h, n, s, t, c, out, text }) => {
+      const cone = s.kind === 'cone';
+      const [d, wide] = [n.d!, n.wide! / 100];
+      const x0 = Math.min(90, w * 0.14);
+      const y0 = h / 2;
+      const k = (w - x0 - 26) / 8.6;
+      const r = Math.max(5, (wide / 2) * k);
+      const rad = Math.PI / 180;
+      const [lx, ly] = [x0 + d * k, y0];
+      if (cone) {
+        const g = ctx.createRadialGradient(x0, y0, 10, x0, y0, d * k + 40);
+        g.addColorStop(0, 'rgba(255,201,77,.75)');
+        g.addColorStop(1, 'rgba(255,201,77,.15)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.arc(x0, y0, d * k + 12, -15 * rad, 15 * rad);
+        ctx.fill();
+        ctx.strokeStyle = c.bad;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(x0, y0, d * k, -15 * rad, 15 * rad);
+        ctx.stroke();
+        text('It is somewhere on this line', x0 + d * k * 0.5, y0 + Math.sin(15 * rad) * d * k * 0.5 + 40, { align: 'center', color: c.bad, weight: 700 });
+      }
+      ctx.fillStyle = '#8a5a34';
+      ctx.beginPath();
+      ctx.arc(lx, ly, r, 0, 7);
+      ctx.fill();
+      let hits = 0;
+      const shift = Math.sin(t * 0.7) * 0.5;
+      if (!cone) {
+        const half = Math.min(26, 40 * n.step!);
+        for (let i = -Math.floor(half / n.step!); i <= half / n.step!; i++) {
+          const a = (i + shift) * n.step! * rad;
+          const miss = Math.abs(Math.sin(a) * d);
+          const hit = miss < wide / 2 && Math.abs(a) < 1;
+          const long = hit ? (d - Math.sqrt(Math.max(0, (wide / 2) ** 2 - miss ** 2))) * k : 9.5 * k;
+          if (hit) hits++;
+          ctx.strokeStyle = hit ? c.bad : c.ink3;
+          ctx.globalAlpha = hit ? 1 : 0.35;
+          ctx.lineWidth = hit ? 2.5 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + long * Math.cos(a), y0 + long * Math.sin(a));
+          ctx.stroke();
+          if (hit) {
+            ctx.fillStyle = c.bad;
+            ctx.beginPath();
+            ctx.arc(x0 + long * Math.cos(a), y0 + long * Math.sin(a), 5, 0, 7);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+      drawTop({ ctx }, 'two', x0 - 14, y0, Math.min(200, w * 0.34), 0);
+      const mean = pointsOn(wide, d, n.step!);
+      const gap = d * n.step! * rad * 100;
+      out('points', cone ? 'No beams, one cone' : `${hits} (about ${mean.toFixed(1)})`, cone ? '' : mean >= 3 ? 'good' : 'bad');
+      out('gap', cone ? `${(2 * d * Math.tan(15 * rad) * 100).toFixed(0)} cm wide` : `${gap.toFixed(1)} cm`);
+      out('verdict', cone ? 'How far, not where' : mean >= 3 ? 'There is a thing' : mean >= 1 ? 'Maybe noise' : 'Often nothing', cone ? '' : mean >= 3 ? 'good' : 'bad');
+    },
+    { animate: true, still: 0.4 },
+  );
+</script>

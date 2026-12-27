@@ -1,0 +1,143 @@
+---
+/** The three questions of the family tree, as a quick game with real sensors. */
+import Tool from '../Tool.astro';
+import data from '@/data/robotics-sensors.json';
+const ask = ['switch', 'ultra', 'encinc', 'rgb', 'lidar2', 'imu', 'loadcell', 'depth', 'gnss', 'dvl', 'battery', 'mic'];
+const list = ask.map((id) => {
+  const s = data.sensors.find((x) => x.id === id)!;
+  return { name: s.name, how: s.how, about: s.about, touch: s.touch, sends: s.sends };
+});
+const questions = [
+  { k: 'about', q: 'It tells the robot about…', options: [['self', 'itself'], ['world', 'the world']] },
+  { k: 'touch', q: 'It works…', options: [['contact', 'by touching'], ['remote', 'from a distance']] },
+  { k: 'sends', q: 'To measure, it…', options: [['active', 'sends something out'], ['passive', 'only listens']] },
+];
+---
+
+<Tool id="sense-sort" title="Three questions for each sensor" hint="Answer three times, and you know its family. Twelve sensors are waiting." icon="tag">
+  <div data-sort={JSON.stringify(list)}>
+    <p class="name" data-name>{list[0]!.name}</p>
+    <p class="how" data-how>{list[0]!.how}</p>
+    <div class="qs">
+      {
+        questions.map((q) => (
+          <div data-q={q.k} role="group" aria-label={q.q}>
+            <span>{q.q}</span>
+            {q.options.map(([v, label]) => <button type="button" value={v}>{label}</button>)}
+          </div>
+        ))
+      }
+    </div>
+    <p class="foot"><span data-state aria-live="polite">Sensor 1 of {list.length}</span> <button type="button" class="r-btn" data-next disabled>Next sensor</button></p>
+  </div>
+</Tool>
+
+<style>
+  .name {
+    margin: 0;
+    font-family: var(--r-display);
+    font-size: 1.6rem;
+    font-weight: 640;
+    text-align: center;
+  }
+  .how {
+    min-height: 3em;
+    margin: 0.3rem auto 1.1rem;
+    max-width: 40rem;
+    color: var(--r-ink-2);
+    text-align: center;
+  }
+  .qs {
+    display: grid;
+    gap: 1rem;
+  }
+  @container (min-width: 44rem) {
+    .qs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .qs > div {
+    display: grid;
+    align-content: start;
+    gap: 0.4rem;
+  }
+  .qs button {
+    min-height: 3rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .qs button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  .qs button[data-tone='good'] {
+    border-color: var(--r-good);
+    background: color-mix(in oklab, var(--r-good) 15%, transparent);
+  }
+  .qs button[data-tone='bad'] {
+    border-color: var(--r-bad);
+    color: var(--r-bad);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    margin: 1.2rem 0 0;
+    font-weight: 700;
+  }
+  .foot button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-sort]').forEach((root) => {
+      const list = JSON.parse(root.dataset.sort!) as Record<string, string>[];
+      const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+      const state = root.querySelector('[data-state]')!;
+      const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-q] button')];
+      let [at, right, open] = [0, 0, 3];
+      buttons.forEach((b) =>
+        b.addEventListener('click', () => {
+          if (at === 0) emit('figure', { id: 'sense-sort' });
+          const group = b.closest<HTMLElement>('[data-q]')!;
+          const truth = list[at]![group.dataset.q!];
+          if (b.value === truth) right++;
+          else b.dataset.tone = 'bad';
+          group.querySelectorAll<HTMLButtonElement>('button').forEach((x) => {
+            x.disabled = true;
+            if (x.value === truth) x.dataset.tone = 'good';
+          });
+          open--;
+          const done = (at + 1) * 3 - open;
+          if (!open && at === list.length - 1) state.textContent = `Finished: ${right} of ${done} right.`;
+          else state.textContent = `Sensor ${at + 1} of ${list.length}, ${right} of ${done} right`;
+          next.disabled = open > 0;
+          if (!open && at === list.length - 1) next.textContent = 'Once more';
+        }),
+      );
+      next.addEventListener('click', () => {
+        at = (at + 1) % list.length;
+        if (!at) right = 0;
+        open = 3;
+        next.textContent = 'Next sensor';
+        next.disabled = true;
+        root.querySelector('[data-name]')!.textContent = list[at]!.name!;
+        root.querySelector('[data-how]')!.textContent = list[at]!.how!;
+        state.textContent = `Sensor ${at + 1} of ${list.length}`;
+        buttons.forEach((b) => {
+          b.disabled = false;
+          delete b.dataset.tone;
+        });
+      });
+    }),
+  );
+</script>

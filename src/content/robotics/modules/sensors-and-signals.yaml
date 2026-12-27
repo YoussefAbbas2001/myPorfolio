@@ -4,11 +4,6 @@ order: 7
 part: lidar
 topics:
   - slug: choosing-sensors
-    title: "Choosing sensors"
-    summary: "Encoders count turns, IMUs feel motion, ultrasonic sensors listen for echoes and LiDAR sweeps a laser. See what each one really measures, and where it fails."
-    videos:
-      - title: "Sensors"
-        url: https://www.youtube.com/watch?v=DKQU64hH3yQ
   - slug: encoders
   - slug: signals
     title: "Signals and sampling"

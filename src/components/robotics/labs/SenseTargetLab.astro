@@ -1,0 +1,85 @@
+---
+/** Accuracy, precision and resolution on one target, and what an average can and can't heal. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-target" title="Three words that everybody mixes up" hint="Each dot is one reading, and the truth is in the middle. First make the dots wide. Then move them away from the middle. Which of the two can an average repair?" alt="Dots on a target with a truth in the middle, and a chart of how often each reading came." ratio={1.55}>
+  <Slider k="bias" label="Always wrong by (accuracy)" min={0} max={20} value={9} step={1} unit=" mm" />
+  <Slider k="noise" label="Jumps by (precision)" min={0} max={12} value={3} step={0.5} unit=" mm" digits={1} />
+  <Slider k="step" label="Smallest step (resolution)" min={0.1} max={10} value={0.1} step={0.1} unit=" mm" digits={1} />
+  <Slider k="many" label="Readings in one average" min={1} max={100} value={1} step={1} />
+  <Out slot="outs" k="mean" label="Off in the middle" />
+  <Out slot="outs" k="spread" label="Jumps by (σ)" />
+  <Out slot="outs" k="verdict" label="This sensor is" />
+</Lab>
+
+<script>
+  import { random } from '@/lib/robotics/filters';
+  import { defineLab } from '@/lib/robotics/lab';
+  const r = random(11);
+  const shots = Array.from({ length: 100 }, () => Array.from({ length: 100 }, () => [r.gauss(), r.gauss()] as const));
+  defineLab('sense-target', (f) => {
+    const { ctx, w, h, n, c, out, text } = f;
+    const snap = (v: number) => Math.round(v / n.step!) * n.step!;
+    const aim = 0.7;
+    const points = shots.map((group) => {
+      const part = group.slice(0, n.many);
+      const mean = (k: 0 | 1) => part.reduce((a, p) => a + snap(n.bias! * (k ? -aim : aim) + p[k] * n.noise!), 0) / part.length;
+      return [mean(0), mean(1)] as const;
+    });
+    const wide = w > 560;
+    const side = wide ? Math.min(h, w * 0.55) : Math.min(w * 0.94, h * 0.98);
+    const [cx, cy] = [wide ? side / 2 + 6 : w / 2, h / 2];
+    const k = side / 2 / 32;
+    for (let i = 4; i >= 1; i--) {
+      ctx.fillStyle = i % 2 ? c.surface : c.raised;
+      ctx.beginPath();
+      ctx.arc(cx, cy, i * 7.8 * k, 0, 7);
+      ctx.fill();
+    }
+    ctx.strokeStyle = c.good;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, cy);
+    ctx.lineTo(cx + 9, cy);
+    ctx.moveTo(cx, cy - 9);
+    ctx.lineTo(cx, cy + 9);
+    ctx.stroke();
+    ctx.fillStyle = c.signal;
+    ctx.globalAlpha = 0.65;
+    for (const [x, y] of points) {
+      ctx.beginPath();
+      ctx.arc(cx + x * k, cy + y * k, 4.5, 0, 7);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const mean = points.reduce((a, p) => a + p[0], 0) / points.length;
+    const off = Math.hypot(mean, points.reduce((a, p) => a + p[1], 0) / points.length);
+    const sigma = Math.sqrt(points.reduce((a, p) => a + (p[0] - mean) ** 2, 0) / points.length);
+    if (wide) {
+      const [x0, x1, y0] = [side + 34, w - 10, h - 34];
+      const bins = 33;
+      const count = new Array<number>(bins).fill(0);
+      for (const [x] of points) count[Math.max(0, Math.min(bins - 1, Math.floor(((x + 32) / 64) * bins)))]!++;
+      const most = Math.max(...count, 12);
+      const each = (x1 - x0) / bins;
+      ctx.fillStyle = c.signal;
+      count.forEach((v, i) => ctx.fillRect(x0 + i * each + 1, y0 - (v / most) * (h - 80), each - 2, (v / most) * (h - 80)));
+      const mid = (x0 + x1) / 2;
+      ctx.strokeStyle = c.good;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(mid, 24);
+      ctx.lineTo(mid, y0);
+      ctx.stroke();
+      text('truth', mid, 16, { align: 'center', color: c.good, weight: 700 });
+      text('how often each value came', mid, h - 10, { align: 'center' });
+    }
+    const [accurate, precise] = [off < 3, sigma < 4];
+    out('mean', `${off.toFixed(1)} mm`, accurate ? 'good' : 'bad');
+    out('spread', `${sigma.toFixed(1)} mm`, precise ? 'good' : 'bad');
+    out('verdict', accurate ? (precise ? 'right, every time' : 'right on average') : precise ? 'exactly wrong' : 'wrong and wild');
+  });
+</script>

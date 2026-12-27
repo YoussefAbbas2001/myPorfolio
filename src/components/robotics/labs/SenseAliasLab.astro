@@ -1,0 +1,37 @@
+---
+/** A shaking motor, sampled too slowly, becomes a calm wave that was never there. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-alias" title="The wave that never was" hint="A motor shakes 50 times a second. Move the reading rate down slowly, and watch the orange line. Stop at 55, and at 50." alt="A fast wave with dots where it is read. A line through the dots shows a much slower wave." ratio={1.9}>
+  <Slider k="f" label="The motor shakes" min={5} max={120} value={50} step={1} unit=" Hz" />
+  <Slider k="rate" label="The sensor is read" min={10} max={400} value={200} step={1} unit=" times a second" />
+  <Out slot="outs" k="sees" label="The robot believes" />
+  <Out slot="outs" k="need" label="You need more than" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { aliasOf } from '@/lib/robotics/sensing';
+  defineLab('sense-alias', (f) => {
+    const { w, h, n, c, out } = f;
+    const [freq, rate] = [n.f!, n.rate!];
+    const long = 0.4;
+    const wave = (t: number) => Math.sin(2 * Math.PI * freq * t + 0.6);
+    const ok = rate > 2 * freq;
+    const top = legend(f, [['The real shaking', c.measure, 'line'], ['Readings', c.signal, 'dots'], ['What the robot believes', c.signal, 'line']]);
+    const p = plot(f, { box: { x: 6, y: top, w: w - 12, h: h - top }, x: [0, long], y: [-1.2, 1.2], xUnit: ' s', yTicks: [-1, 0, 1] });
+    p.line(Array.from({ length: 1601 }, (_, i) => wave((i * long) / 1600)), long / 1600, { color: c.measure, width: 2, alpha: 0.55 });
+    const samples = Array.from({ length: Math.floor(long * rate) + 1 }, (_, i) => wave(i / rate));
+    // The slowest wave through the dots: that is what any program would draw.
+    const seen = aliasOf(freq, rate);
+    const shown = freq - rate * Math.round(freq / rate);
+    p.line(Array.from({ length: 1601 }, (_, i) => Math.sin(2 * Math.PI * shown * ((i * long) / 1600) + 0.6)), long / 1600, { color: c.signal, width: 3.5 });
+    p.dots(samples, 1 / rate, c.signal, 5, 1);
+    out('sees', seen < 0.5 ? 'It stands still' : `${seen.toFixed(0)} Hz`, ok ? 'good' : 'bad');
+    out('need', `${2 * freq} readings a second`);
+  });
+</script>
