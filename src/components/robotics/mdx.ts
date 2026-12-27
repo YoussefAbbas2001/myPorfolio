@@ -149,6 +149,26 @@ import BaseEnergyLab from './labs/BaseEnergyLab.astro';
 import BaseThrustLab from './labs/BaseThrustLab.astro';
 import BasePickLab from './labs/BasePickLab.astro';
 import BaseCodeLab from './labs/BaseCodeLab.astro';
+import SenseSeeLab from './labs/SenseSeeLab.astro';
+import SenseSortLab from './labs/SenseSortLab.astro';
+import SensePhoneLab from './labs/SensePhoneLab.astro';
+import SenseCurveLab from './labs/SenseCurveLab.astro';
+import SenseTargetLab from './labs/SenseTargetLab.astro';
+import SenseAdcLab from './labs/SenseAdcLab.astro';
+import SenseAliasLab from './labs/SenseAliasLab.astro';
+import SenseLagLab from './labs/SenseLagLab.astro';
+import SenseEchoLab from './labs/SenseEchoLab.astro';
+import SenseBeamLab from './labs/SenseBeamLab.astro';
+import SenseRaceLab from './labs/SenseRaceLab.astro';
+import SenseDepthLab from './labs/SenseDepthLab.astro';
+import SenseFitLab from './labs/SenseFitLab.astro';
+import SenseJoinLab from './labs/SenseJoinLab.astro';
+import SenseBusLab from './labs/SenseBusLab.astro';
+import SenseMatrixLab from './labs/SenseMatrixLab.astro';
+import SenseSuiteLab from './labs/SenseSuiteLab.astro';
+import SenseDoctorLab from './labs/SenseDoctorLab.astro';
+import SensorFinder from './SensorFinder.astro';
+import SensorCards from './SensorCards.astro';
 
 export const topicComponents = {
   Photo,
@@ -298,4 +318,24 @@ export const topicComponents = {
   EncPowerLab,
   EncDoctorLab,
   EncMineLab,
+  SenseSeeLab,
+  SenseSortLab,
+  SensePhoneLab,
+  SenseCurveLab,
+  SenseTargetLab,
+  SenseAdcLab,
+  SenseAliasLab,
+  SenseLagLab,
+  SenseEchoLab,
+  SenseBeamLab,
+  SenseRaceLab,
+  SenseDepthLab,
+  SenseFitLab,
+  SenseJoinLab,
+  SenseBusLab,
+  SenseMatrixLab,
+  SenseSuiteLab,
+  SenseDoctorLab,
+  SensorFinder,
+  SensorCards,
 };

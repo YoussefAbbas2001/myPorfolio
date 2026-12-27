@@ -1,0 +1,46 @@
+---
+/** Three ways to know a place, and how each one goes wrong with time. A place from outside stays, sums drift. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-race" title="Who is still right after ten minutes?" hint="Start at 5 seconds, then move the time. At which moment does the winner change?" alt="A chart of the mistake against the time. The accelerometer shoots up, counting grows slowly, the place from outside stays flat." ratio={1.8}>
+  <Slider k="t" label="It is on its way for" min={1} max={600} value={5} unit=" s" log />
+  <Slider k="mg" label="Zero of the accelerometer is wrong by" min={0.1} max={20} value={2} unit=" mg" digits={1} log />
+  <Slider k="part" label="The counter (wheel or DVL) is wrong by" min={0.2} max={10} value={1} unit=" %" digits={1} log />
+  <Slider k="v" label="Speed" min={0.1} max={3} value={0.5} step={0.1} unit=" m/s" digits={1} />
+  <Slider k="out" label="Place from outside (satellites, sonar)" min={0.1} max={10} value={2} unit=" m" digits={1} log />
+  <Out slot="outs" k="accel" label="Accelerometer" />
+  <Out slot="outs" k="count" label="Counting the way" />
+  <Out slot="outs" k="outside" label="From outside" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { drifts } from '@/lib/robotics/sensing';
+  const nice = (m: number) => (m < 0.01 ? `${(m * 1000).toFixed(0)} mm` : m < 1 ? `${(m * 100).toFixed(0)} cm` : m < 1000 ? `${m.toFixed(m < 10 ? 1 : 0)} m` : `${(m / 1000).toFixed(1)} km`);
+  defineLab('sense-race', (f) => {
+    const { ctx, w, h, n, c, out } = f;
+    const long = Math.max(10, n.t! * 1.25);
+    const at = (t: number) => [drifts.accelerometer(t, n.mg!), drifts.counting(t, n.v!, n.part! / 100), drifts.outside(t, n.out!)] as const;
+    const now = at(n.t!);
+    const colors = [c.bad, c.signal, c.measure];
+    const top = legend(f, [['Accelerometer', c.bad, 'line'], ['Counting', c.signal, 'line'], ['From outside', c.measure, 'line']]);
+    const most = Math.max(n.out! * 2.2, now[1] * 2.2, 0.2);
+    const p = plot(f, { box: { x: 6, y: top, w: w - 12, h: h - top }, x: [0, long], y: [0, most], xUnit: ' s', yUnit: ' m' });
+    const steps = 200;
+    [0, 1, 2].forEach((i) => p.line(Array.from({ length: steps + 1 }, (_, j) => at((j * long) / steps)[i]!), long / steps, { color: colors[i]!, width: 3.5 }));
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.X(n.t!), p.inner.y);
+    ctx.lineTo(p.X(n.t!), p.inner.y + p.inner.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const best = Math.min(...now);
+    (['accel', 'count', 'outside'] as const).forEach((k, i) => out(k, nice(now[i]!), now[i] === best ? 'good' : now[i]! > 20 ? 'bad' : ''));
+  });
+</script>

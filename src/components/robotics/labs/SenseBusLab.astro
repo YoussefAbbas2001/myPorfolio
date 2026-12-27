@@ -1,0 +1,93 @@
+---
+/** Which wire is fast enough for which sensor, and what the wires say to each other while one value travels. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import { buses } from '@/lib/robotics/sensing';
+const packs: [string, string][] = [['14', 'IMU, 14 bytes'], ['2', 'Pressure, 2 bytes'], ['3600', '2D LiDAR, one turn'], ['614400', 'Depth picture, 640 × 480']];
+---
+
+<Lab id="sense-bus" title="Is the wire full?" hint="Send the IMU over UART, and raise the rate until it is full. Then send a depth picture over I²C." alt="A timing diagram of the chosen wires above a bar that shows how full they are." ratio={1.8}>
+  <Seg k="bus" label="The wire" value="uart" options={Object.entries(buses).map(([k, b]) => [k, b.name])} />
+  <Seg k="bytes" label="One message" value="14" options={packs} />
+  <Slider k="rate" label="How often" min={1} max={8000} value={200} unit=" times a second" log />
+  <Out slot="outs" k="full" label="The wire is full to" />
+  <Out slot="outs" k="time" label="One message takes" />
+  <Out slot="outs" k="reach" label="Usual length" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { buses, busLoad, type BusKey } from '@/lib/robotics/sensing';
+
+  type Trace = { name: string; bits: string; tags?: [number, number, string][] };
+  // One character is half a bit: 1 high, 0 low. Tags name parts of it: from, to, text.
+  const clock = (n: number, idle = '11') => idle + '01'.repeat(n) + idle;
+  const data = (bits: string) => [...bits].map((b) => b + b).join('');
+  const diagrams: Record<string, { lines: Trace[]; note: string }> = {
+    uart: { note: 'No clock. Both sides agree on the speed before, so a wrong baud rate gives garbage.', lines: [{ name: 'TX', bits: `1111${data('0')}${data('10110010')}${data('1')}1111`, tags: [[4, 6, 'start'], [6, 22, '8 bits of data'], [22, 24, 'stop']] }] },
+    i2c: { note: 'Two wires for all sensors. Each one has its own address, and says "I am here" with ACK.', lines: [{ name: 'SCL', bits: clock(9, '1111') }, { name: 'SDA', bits: `1110${data('11010000')}${data('0')}0111`, tags: [[2, 4, 'start'], [4, 20, 'address 0x68 + write'], [20, 22, 'ACK']] }] },
+    spi: { note: 'One more wire, CS, for each sensor. No addresses, so it is fast. MISO brings the answer.', lines: [{ name: 'CS', bits: `11${'0'.repeat(18)}11` }, { name: 'SCK', bits: `000${'10'.repeat(8)}000` }, { name: 'MOSI', bits: `00${data('10111011')}0000`, tags: [[2, 18, 'register 0x3B, read']] }] },
+    can: { note: 'Two wires with opposite signals. A motor disturbs both, and the difference stays clean.', lines: [{ name: 'CAN H', bits: `00${data('10110100')}00` }, { name: 'CAN L', bits: `11${data('01001011')}11`, tags: [[2, 18, 'the smallest ID may speak first']] }] },
+    rs485: { note: 'UART on two opposite wires. Made for long cables, as in a tether.', lines: [{ name: 'A', bits: `11${data('0101100101')}11` }, { name: 'B', bits: `00${data('1010011010')}00`, tags: [[2, 22, 'always the opposite of A']] }] },
+    usb: { note: 'The computer asks, the device answers in packets. Power comes along.', lines: [{ name: 'D+', bits: data('0101010001101011') }, { name: 'D−', bits: data('1010101110010100'), tags: [[0, 14, 'sync'], [16, 32, 'packet']] }] },
+    eth: { note: 'Packets with an address, over 100 m. Several sensors share one switch.', lines: [{ name: 'Packet', bits: `00${'1'.repeat(28)}00`, tags: [[2, 8, 'to'], [8, 14, 'from'], [14, 26, 'your data'], [26, 30, 'check']] }] },
+  };
+  const nice = (s: number) => (s >= 1 ? `${s.toFixed(1)} s` : s >= 1e-3 ? `${(s * 1e3).toFixed(1)} ms` : `${(s * 1e6).toFixed(s < 1e-5 ? 1 : 0)} µs`);
+  defineLab('sense-bus', ({ ctx, w, h, n, s, c, out, text }) => {
+    const key = s.bus as BusKey;
+    const d = diagrams[key]!;
+    const load = busLoad(key, Number(s.bytes), n.rate!);
+    const left = 58;
+    const area = h * 0.62;
+    const each = area / d.lines.length;
+    d.lines.forEach((line, i) => {
+      const [hi, lo] = [i * each + each * 0.2 + 8, i * each + each * 0.62 + 4];
+      const step = (w - left - 12) / line.bits.length;
+      const X = (j: number) => left + j * step;
+      text(line.name, 8, (hi + lo) / 2, { base: 'middle', weight: 700, color: c.ink });
+      for (const [from, to, tag] of line.tags ?? []) {
+        ctx.fillStyle = c.raised;
+        ctx.fillRect(X(from) + 1, hi - 6, X(to) - X(from) - 2, lo - hi + 12);
+        const fits = tag.length * 7 < X(to) - X(from) + 26;
+        if (fits) text(tag, (X(from) + X(to)) / 2, lo + 22, { align: 'center', size: 13 });
+      }
+      ctx.strokeStyle = i === d.lines.length - 1 ? c.signal : c.measure;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      [...line.bits].forEach((b, j) => {
+        const y = b === '1' ? hi : lo;
+        ctx.lineTo(X(j), y);
+        ctx.lineTo(X(j + 1), y);
+      });
+      ctx.stroke();
+    });
+    // The note, on as many lines as it needs.
+    let row = '';
+    let y = area + 18;
+    ctx.font = ctx.font.replace(/^\d+ [\d.]+px/, '500 15px');
+    for (const word of d.note.split(' ')) {
+      if (ctx.measureText(`${row} ${word}`).width > w - 28) {
+        text(row, 12, y, { size: 15 });
+        row = word;
+        y += 20;
+      } else row = row ? `${row} ${word}` : word;
+    }
+    text(row, 12, y, { size: 15 });
+    const [bx, by, bw, bh] = [12, h - 40, w - 24, 26];
+    ctx.fillStyle = c.raised;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 8);
+    ctx.fill();
+    const tone = load > 1 ? 'bad' : load > 0.7 ? '' : 'good';
+    ctx.fillStyle = load > 1 ? c.bad : load > 0.7 ? c.signal : c.good;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, Math.max(6, Math.min(1, load) * bw), bh, 8);
+    ctx.fill();
+    const pct = load * 100;
+    out('full', pct > 1000 ? 'Far too much' : `${pct < 1 ? pct.toPrecision(1) : pct.toFixed(0)} %`, tone);
+    out('time', nice(load / n.rate!));
+    out('reach', buses[key].reach);
+  });
+</script>

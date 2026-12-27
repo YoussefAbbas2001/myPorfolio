@@ -1,0 +1,941 @@
+---
+title: "Choosing sensors"
+summary: "The hub for every sensor of a robot: 76 of them, what each one really measures, where it goes blind, and a matrix that finds the right one for your job. For robots on wheels and robots under water."
+minutes: 80
+updated: 2026-12-27
+goals:
+  - "Name what each kind of sensor really measures, and what fools it"
+  - "Read a data sheet: range, resolution, accuracy, noise, bandwidth and drift"
+  - "Calculate if a sensor is fine enough and fast enough for your robot"
+  - "Go from a requirement to a sensor with the selection matrix, and defend it"
+  - "Wire it, calibrate it, give it a time stamp, and fuse it with others"
+  - "Diagnose a robot that is lost, and equip an AUV and a delivery robot on a budget"
+videos:
+  - title: "Sensors"
+    url: https://www.youtube.com/watch?v=DKQU64hH3yQ
+sources:
+  - title: "BIPM: the international vocabulary of metrology (accuracy, precision, resolution, hysteresis)"
+    url: https://jcgm.bipm.org/vim/en
+  - title: "HC-SR04: data sheet of the ultrasonic sensor"
+    url: https://cse.unl.edu/~jfalkinburg/cse_courses/2019/236/HC-SR04.pdf
+  - title: "Slamtec: RPLIDAR A1, range, accuracy and angle"
+    url: https://www.slamtec.com/en/lidar/a1spec
+  - title: "Weerakoon and others (2022): Cartographer_glass, 2D SLAM in rooms with glass"
+    url: https://arxiv.org/pdf/2212.08633
+  - title: "Woodman (2007): an introduction to inertial navigation, and why its place drifts"
+    url: https://www.cl.cam.ac.uk/techreports/UCAM-CL-TR-696.pdf
+  - title: "Blue Robotics: Bar30, a depth sensor for 300 m"
+    url: https://bluerobotics.com/store/electronics/bar30-sensor-r1/
+  - title: "Blue Robotics: Water Linked DVL A50, speed over the seabed"
+    url: https://bluerobotics.com/?p=131218
+  - title: "Discovery of Sound in the Sea: how fast does sound travel?"
+    url: https://dosits.org/tutorials/science/tutorial-speed
+  - title: "Exploring Our Fluid Earth: light in the ocean"
+    url: https://manoa.hawaii.edu/exploringourfluidearth/physical/ocean-depths/light-ocean
+  - title: "RealSense: depth camera D435i"
+    url: https://realsenseai.com/products/depth-camera-d435i/
+  - title: "SparkFun: data sheet of the u-blox ZED-F9P"
+    url: https://cdn.sparkfun.com/assets/8/3/2/b/8/ZED-F9P_Data_Sheet.pdf
+  - title: "ROS 2 documentation: the messages of sensor_msgs"
+    url: https://docs.ros.org/en/jazzy/p/sensor_msgs/
+---
+
+A delivery robot drives through an office. Its laser scanner costs a hundred dollars, turns five times a second, and draws a perfect map. In front of it, there is a glass door. The scanner looks, and says: *free.* A sensor for three dollars hangs next to it, switched off. It would have known.
+
+<SenseSeeLab />
+
+Nothing was broken. The laser told the truth about light, and light goes through glass. **Every sensor answers its own question, never yours.** Choosing sensors means to know which question each of them answers, and where it goes blind.
+
+This page is the hub for all of them. It has three levels, and each one works alone:
+
+<Table>
+
+| | You learn | You can do it when |
+| --- | --- | --- |
+| **Level 1: Foundation** | What a sensor is, how to sort them, and all 76 of them on cards | you can say what fools a sensor |
+| **Level 2: Engineering** | The words of a data sheet, the physics, calibration, the matrix, a budget | you can defend a choice with numbers |
+| **Level 3: Advanced** | Wires, time, ROS 2, fusion, SLAM, whole robots, diagnosis | you can equip an AUV |
+
+</Table>
+
+Two robots help you. The orange one drives on floors, as in all lessons. The yellow one dives, and it is new here: it has a sonar on its head, a pressure sensor at its back and four sound beams under its belly.
+
+## Level 1: What a sensor is
+
+Hold your hand over a cup of tea. You don't feel the temperature. You feel how fast your skin warms up, and your brain makes "hot" out of it. A sensor works the same way. Between the world and the number in your program there are four steps, and each one can lie:
+
+<Table>
+
+| Step | Example: ultrasonic sensor | How it lies |
+| --- | --- | --- |
+| 1. Something in the world | The distance to the wall | A curtain hangs in front of it |
+| 2. A trick of nature | Sound needs 5.8 ms for one metre and back | Warm air is faster |
+| 3. An electric signal | A pin stays high for 5.8 ms | Another sensor shouted |
+| 4. A number, and a belief | "1.00 m" | The program thinks it is 20 °C |
+
+</Table>
+
+You own a dozen sensors already. Take one of them in your hand:
+
+<SensePhoneLab />
+
+A phone that lies still on the table doesn't say 0. It says 9.81 m/s², because the table pushes it up against gravity. That is the first surprise of most robot builders: **an accelerometer feels the push of the table, not the movement.**
+
+<Check id="tea" />
+
+## Three questions sort every sensor
+
+Shops sort by price, and books by physics. For a robot, three questions are enough:
+
+1. **Does it look inside or outside?** *Proprioceptive* sensors tell the robot about itself: its wheels, its tilt, its battery. *Exteroceptive* sensors tell it about the world.
+2. **Must it touch?** *Contact* sensors are honest and late. *Non-contact* sensors are early and can be fooled.
+3. **Does it send something?** *Active* sensors bring their own light or sound. They work in the dark, need power, and disturb each other. *Passive* sensors only listen, and they need a world that shines or makes noise.
+
+<SenseSortLab />
+
+There are more ways to sort. By **quantity**: distance, angle, force, heat. By **use**: don't crash, know the place, hold a thing. And by **principle**, the trick of nature in step 2. There are only a handful of these tricks, and they return in every family:
+
+<Table>
+
+| Trick | What changes | The equation | You meet it in |
+| --- | --- | --- | --- |
+| Resistive | A wire gets longer, warmer or squeezed | R = ρ · L ÷ A | strain gauge, Pt100, FSR, potentiometer |
+| Capacitive | Two plates move closer | C = ε · A ÷ d | accelerometer, touch, humidity |
+| Inductive | Metal enters the field of a coil | V = −N · dΦ ÷ dt | proximity switch, resolver |
+| Magnetic (Hall) | A field pushes electrons sideways | V = I · B ÷ (n · q · t) | Hall switch, angle chip, current sensor |
+| Piezoelectric | A squeezed crystal gives a charge | Q = d · F | knock sensor, ultrasonic, hydrophone |
+| Optical, thermal | Light frees electrons, or warms a plate | E = h · c ÷ λ | camera, encoder, LiDAR, thermal camera |
+| Time of flight | A wave needs time | d = v · t ÷ 2 | sonar, LiDAR, radar, UWB |
+| Doppler | A moving mirror changes the pitch | Δf = 2 · v · f ÷ c | radar, DVL |
+
+</Table>
+
+<Note title="What the letters mean">
+
+ρ is how badly a material conducts, L the length, A the area. ε is how well the material between the plates holds a field, and d the gap. N is the number of turns of the coil, Φ the magnetic flux through it. I is a current, B the field, n the electrons in a volume, q the charge of one, t the thickness of the plate. In the piezo row, d is a constant of the crystal and F the force. h is Planck's constant, c the speed of the wave, λ its length, f its frequency, and v the speed of the thing. For Doppler, the simple form is true if the thing moves straight along the beam. At an angle α, multiply by cos α.
+
+</Note>
+
+<Check id="active" />
+
+## The atlas: every sensor, on one card
+
+Here they are, in ten families. Each card says how it works, its range, resolution and accuracy, what it costs, how it fails, what helps, and what to take instead. The numbers are typical ones from data sheets. **Before you buy, read the data sheet of your own part.** The dollar signs mean: one is under 10 dollars, two under 50, three under 500, four under 3,000, five is more.
+
+<SensorFinder />
+
+### Touch and force
+
+Start here, because nothing is simpler, and nothing is more honest. A switch in the bumper costs less than a dollar. It is the last sensor that fails when all the clever ones are wrong. From there it goes up to sensors that feel an egg.
+
+<SensorCards family="touch" />
+
+### Position and angle
+
+Where is the arm, how far did the wheel turn? The big question of this family: **does it know its place right after the switch is on, or does it count from zero?** The lesson [Encoders](/learn/robotics/encoders/) lets you build and break one.
+
+<SensorCards family="angle" />
+
+### Motion and heading
+
+They need no light, no floor and no satellites. That's why everything that flies, dives or walks carries an IMU. The price: they feel *changes*, and somebody has to add them up. You will see the result in the race of Level 2.
+
+<SensorCards family="motion" />
+
+### Distance
+
+The largest family of a ground robot. Sound, light and radio do the same job in three ways, and each of them goes blind somewhere else. That is good news, because **two of them together have no common blind spot.**
+
+<SensorCards family="distance" />
+
+### Vision
+
+A camera gives a million numbers in one moment, and not one of them is a distance. [Choosing a camera](/learn/robotics/choosing-a-camera/) helps you with sensor, lens and wire. [Stereo and depth](/learn/robotics/stereo-and-depth/) shows how two pictures become a distance.
+
+<SensorCards family="vision" />
+
+### Place in the world
+
+All the sensors above slowly lose their way. These don't, because they look at something with a fixed place: satellites, beacons, marks on the wall. [Markers and pose](/learn/robotics/markers-and-pose/) builds the cheapest of them with a printer.
+
+<SensorCards family="place" />
+
+### Under water
+
+Now everything turns round. Water swallows radio within centimetres and half of the visible light in the first 10 metres. Red goes first. So the kings of the dry world, LiDAR and satellites, are out. But sound runs more than four times faster than in air, and it reaches kilometres. **On land, robots look. Under water, they listen.** [Light and water](/learn/robotics/light-and-water/) shows what is left for a camera.
+
+<SensorCards family="water" />
+
+### The world around
+
+Heat, gas, moisture, dust. Most of them are slow, and that changes how a robot must drive: past a gas leak at 1 m/s, a sensor that needs 10 seconds points to a place 10 metres too late.
+
+<SensorCards family="around" />
+
+### Sound and vibration
+
+Ears are cheap, look round corners, and tell you that a bearing dies weeks before it does.
+
+<SensorCards family="sound" />
+
+### The robot itself
+
+Two boring sensors that save more robots than any LiDAR.
+
+<SensorCards family="body" />
+
+<Check id="water-light" />
+
+<Rule title="Level 1 in three sentences">
+
+A sensor answers a question about light, sound, force or time, not about your problem. Every one of them has a place where it goes blind. So never ask "which sensor is the best?", ask "**what must my robot know, and where?**"
+
+</Rule>
+
+## Level 2: The language of a data sheet
+
+Data sheets use a dozen words, and sellers like to mix them up. Here are all of them. Read the second column now, and come back to the equations when you need them.
+
+<Table>
+
+| Word | In one sentence | The number | Unit |
+| --- | --- | --- | --- |
+| Range | From the smallest to the largest value it can tell | max − min | m, °/s, N |
+| Resolution | The smallest change that it can show | (max − min) ÷ 2ᵇⁱᵗˢ | the same |
+| Accuracy | How far the mean is from the truth | mean − truth | same, or % |
+| Precision, repeatability | How far single readings jump around their mean | σ | the same |
+| Sensitivity | How much the output changes for one step of the input | Δout ÷ Δin | V/N, mV/g |
+| Linearity | The largest distance from a straight line | worst gap ÷ range | % |
+| Hysteresis | Up and down give two answers | gap ÷ range | % |
+| Noise density | Noise for each root of bandwidth | σ = density · √bandwidth | °/s/√Hz |
+| Drift, bias stability | How the zero walks away with time or heat | Δzero ÷ Δt | °/h, Pa/K |
+| Sampling rate | How often you get a number | 1 ÷ T | Hz |
+| Bandwidth | The fastest shaking that it still follows | f where 71 % is left | Hz |
+| Response time | Until it shows 63 % of a jump | τ ≈ 0.16 ÷ bandwidth | s |
+| Dynamic range | Loudest to quietest at the same time | 20 · log₁₀(max ÷ noise) | dB |
+| Signal to noise (SNR) | How far the truth stands out | 20 · log₁₀(signal ÷ σ) | dB |
+| Field of view (FOV) | How wide it looks | 2 · atan(w ÷ 2f) | ° |
+| Angular resolution | The angle between two points | FOV ÷ points | ° |
+| Point density | Points on a thing | width ÷ (distance · angle in rad) | 1 |
+| Depth accuracy | Mistake in the distance | stereo: Z² ÷ (f · B) · Δd | m |
+| Wavelength | Smaller things than this are hard to see | λ = c ÷ f | mm, nm |
+| Detection probability | How often a real thing is noticed | hits ÷ all | % |
+| Operating conditions | Heat, water, shaking that it survives | IP code, °C, g | |
+| Power | It empties your battery all day | U · I | W |
+
+</Table>
+
+### Give it a face
+
+If you plot the truth against the reading, you see the character of a sensor. A perfect one is a straight line at 45 degrees. Nobody is perfect:
+
+<SenseCurveLab />
+
+An offset and a wrong steepness are harmless: two numbers in the program repair them. A bend needs a curve or a table. **Hysteresis can't be repaired, because the same reading stands for two truths.** And a sensor that is full says nothing at all.
+
+In one line, a sensor is this:
+
+<Formula of="reading = gain × truth + offset + bend + noise" where={{ gain: 'the sensitivity', offset: 'what it says at zero', bend: 'the part that isn\'t a straight line', noise: 'another number each time' }} />
+
+### Accurate, precise, fine
+
+These three get mixed up every day. A clock with seconds that runs five minutes late has a fine resolution, is very precise, and still makes you miss the bus.
+
+<SenseTargetLab />
+
+An average heals the jumping and never the mistake in the middle. With n readings, the noise shrinks with the square root:
+
+<Formula of="noise of the mean = σ ÷ √n" where={{ σ: 'how far one reading jumps', n: 'how many readings you average' }} />
+
+So 4 readings halve it, and 100 make it ten times smaller. It costs time, and it only works if the noise is different in each reading.
+
+<Check id="average" />
+
+### From a voltage to a number
+
+Many sensors only give a voltage. A converter (ADC) cuts it into steps. An Arduino Uno has 10 bits: 1024 steps between 0 and 5 V, so each is 4.9 mV.
+
+<SenseAdcLab />
+
+<Formula of="step = largest voltage ÷ 2^bits" where={{ bits: '8, 10, 12, 16 or 24' }} />
+
+More bits don't help if the signal fills only a corner of them. **First amplify, then convert.** That's why a load cell with its 0.01 volts always comes with an HX711, which is an amplifier and a 24-bit converter in one.
+
+<Note title="How much noise do the steps make?">
+
+If a value falls anywhere inside a step, the mistake is spread evenly between −½ and +½ of a step. The spread of such a mistake is step ÷ √12, which is 0.29 of a step. For a full sine wave, that gives the famous line of the data sheets: SNR = 6.02 · bits + 1.76 dB. With 10 bits, that is 62 dB. If the noise of the sensor is larger than one step, more bits only show you the noise more clearly. And the other way round: a little noise plus an average gives you values between the steps.
+
+</Note>
+
+### Read it often enough
+
+A motor shakes 50 times a second. You read the sensor 55 times a second, and your program sees a slow, gentle wave of 5 Hz. It isn't there.
+
+<SenseAliasLab />
+
+This ghost is called **aliasing**, and no program can remove it afterwards. The rule is from Nyquist and Shannon: read **more than twice as often** as the fastest shaking in the signal. In practice, take ten times. If the world shakes faster than you can read, soften the mount or put a small analog filter in front of the converter.
+
+Ten lines of Python show the same ghost. They need only `numpy`:
+
+```python
+import numpy as np
+
+def strongest(shaking, rate, seconds=2):
+    t = np.arange(0, seconds, 1 / rate)
+    power = abs(np.fft.rfft(np.sin(2 * np.pi * shaking * t)))
+    return np.fft.rfftfreq(len(t), 1 / rate)[power.argmax()]
+
+for rate in (400, 120, 90, 55):
+    print(f"read {rate} times a second: it looks like {strongest(50, rate):.0f} Hz")
+```
+
+```text
+read 400 times a second: it looks like 50 Hz
+read 120 times a second: it looks like 50 Hz
+read 90 times a second: it looks like 40 Hz
+read 55 times a second: it looks like 5 Hz
+```
+
+<Check id="alias" />
+
+### Time is distance
+
+A slow sensor is a short-sighted sensor. Until it has noticed something, the robot drives on, blind:
+
+<SenseLagLab />
+
+<Formula of="way to stop = speed × (readings ÷ rate + thinking) + speed² ÷ (2 × brakes)" where={{ readings: 'how many must agree before the robot believes it', thinking: 'time of the program, here 0.05 s' }} />
+
+This one line gives you a requirement for the shop: **the sensor must reach farther than the way to stop.** At 0.8 m/s that is 44 cm. At 3 m/s, it is more than 3 metres, and many cheap sensors are out.
+
+## Level 2: The physics, one trick at a time
+
+### Shout and count: sonar, LiDAR, radar
+
+All of them do the same: send, wait, count. Only the wave differs, and with it everything else.
+
+<SenseEchoLab />
+
+<Formula of="distance = speed of the wave × time ÷ 2" where={{ '÷ 2': 'because it goes there and back' }} />
+
+Sound needs 58 µs for each centimetre. A three-dollar chip can count that. Light needs 67 **pico**seconds. That's why a laser scanner costs more than a loudspeaker, and why most of them don't count the time at all. They let the brightness of the laser swing and compare how far the swing is behind when it comes back.
+
+Sound has another weak side. In warm air it is faster, 0.6 m/s for each degree. A robot that believes in 20 °C on a summer day of 35 °C reads 2 metres as 1.95.
+
+<Note title="How uncertain is a result that comes from two uncertain numbers?">
+
+Distance is speed times time ÷ 2, and both are a bit wrong. For a product, the relative mistakes add like the sides of a right triangle:
+
+(σd ÷ d)² = (σv ÷ v)² + (σt ÷ t)²
+
+The general form is the *law of propagation of uncertainty*: σf² = Σ (∂f ÷ ∂x)² · σx², if the mistakes don't depend on each other. An example: the temperature is known to ±5 °C, so the speed is known to ±0.9 %. The timer is off by ±10 µs of 11,660 µs, which is 0.09 %. Together: √(0.9² + 0.09²) = 0.9 %. The better timer wouldn't help at all. **Always repair the largest mistake first.**
+
+</Note>
+
+<Note title="The other ways to measure a distance, with their equations">
+
+- **Phase** (many laser sensors): d = c · φ ÷ (4π · f). With a swing of 10 MHz, it repeats after 15 m, so they use several frequencies.
+- **Triangulation** (infrared sensors, cheap LiDARs): d = f · b ÷ x. The spot moves by x on the sensor. Far away it hardly moves, so far is bad.
+- **Radar**: the finest step is c ÷ (2 · B). With 4 GHz of bandwidth B, that is 3.75 cm. Speed comes from Doppler: Δf = 2 · v ÷ λ.
+- **Satellites**: four distances to four satellites give four equations for x, y, z and the mistake of the receiver's clock.
+- **The echo gets weak.** For a small thing, the power that comes back falls with the fourth power of the distance: twice as far, a sixteenth. For a wall that is larger than the beam, it falls with the square.
+
+</Note>
+
+Now try it with a real program, but without a sensor. In [Wokwi](https://wokwi.com/projects/new/arduino-uno), add an HC-SR04 with TRIG on pin 9 and ECHO on pin 10, and paste this. A click on the sensor moves the wall.
+
+```cpp
+const int TRIG = 9, ECHO = 10;
+
+float metres(float celsius) {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  unsigned long us = pulseIn(ECHO, HIGH, 25000);   // 25 ms are about 4 m
+  if (us == 0) return NAN;                          // no echo: not "free", but "I don't know"
+  return us * 1e-6 * (331.3 + 0.606 * celsius) / 2;
+}
+
+float median5(float celsius) {
+  float v[5];
+  int n = 0;
+  for (int i = 0; i < 5; i++) {
+    float d = metres(celsius);
+    if (!isnan(d)) {
+      int k = n++;
+      while (k > 0 && v[k - 1] > d) { v[k] = v[k - 1]; k--; }
+      v[k] = d;
+    }
+    delay(60);                                      // let the old echo die
+  }
+  return n < 3 ? NAN : v[n / 2];
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  float d = median5(20);
+  if (isnan(d)) Serial.println("no echo");
+  else Serial.println(d * 100, 1);                  // centimetres
+}
+```
+
+Three habits of professionals hide in it. "No echo" is **not** the same as "free". One mad reading doesn't count, because the median throws it away. And it waits 60 ms, so that it never hears its own past.
+
+### Between two beams
+
+A laser scanner doesn't see a room. It sees dots, and between two dots it sees nothing.
+
+<SenseBeamLab />
+
+<Formula of="gap = distance × angle between two beams (in radians)" where={{ radians: 'degrees × π ÷ 180, so 1° is 0.0175' }} />
+
+One degree is 3.5 cm at 2 metres. A table leg gets one dot, maybe two, and one dot may be dust. **Ask for at least three dots on the smallest thing that hurts.** Sound does the opposite: one cone of 15 degrees or more covers everything, and says "somewhere here".
+
+A camera is the same calculation with more beams. Focal length and sensor width decide how wide it looks:
+
+<FovLab />
+
+And two cameras side by side can measure. Look at what happens to the mistake far away: it grows with the square of the distance.
+
+<StereoLab />
+
+### Turn and count
+
+For wheels and joints, the question is how fine one count is. Change the disc, the gearbox and the wheel:
+
+<EncFineLab />
+
+<Formula of="turns per minute = counts per second × 60 ÷ counts in one turn" where={{ 'counts in one turn': 'windows × 4 × gearbox' }} />
+
+### Sums drift
+
+Now the most important figure of this page. A robot wants to know where it is. It can feel its acceleration, count its way, or ask somebody outside.
+
+<SenseRaceLab />
+
+The accelerometer wins for the first second or two, and is hopeless after a minute. Its small mistake is added up twice, so it grows with the **square** of the time:
+
+<Formula of="mistake = ½ × bias × time²" where={{ bias: 'the acceleration that it feels although nothing happens' }} />
+
+A zero that is off by 2 mg sounds like nothing. After one minute it is 35 metres. Counting drifts slowly, with the way. The place from outside is rough, but it is as rough tomorrow as it is today. **So a robot needs both: one sensor that is smooth, and one that doesn't forget.** Remember this sentence for Level 3.
+
+<Note title="What a MEMS chip feels, and where its noise comes from">
+
+In an accelerometer, a small mass m hangs on springs with the stiffness k. If the chip speeds up with a, the mass stays behind by x = m · a ÷ k. Fingers of silicon measure x as a change of capacity. A soft spring feels more, but it is slower: its own frequency is √(k ÷ m) ÷ 2π. You can't have both.
+
+In a gyroscope, the mass swings with speed v. If the chip turns with ω, a force pushes it sideways, F = 2 · m · v · ω. It is named after Coriolis, and it is tiny.
+
+Three kinds of noise matter. *White noise* is another number each time, and an average helps. In an angle, it grows with √t: 0.005 °/s/√Hz is 0.3° after one hour. *Bias instability* is the slow wandering of the zero, and an average doesn't help. *Temperature* moves the zero as well. The Allan deviation is the plot that separates them: record two hours of a sensor that lies still, and calculate how much means of 1 s, 10 s and 100 s differ. The lowest point of the curve tells you how long an average is worth it.
+
+</Note>
+
+<Check id="bias" />
+
+### The weight of the water
+
+Ten metres of water weigh as much as all the air above you. So a pressure sensor is a depth sensor, and a very good one, if the program knows two things: the density of the water, and the air pressure of today.
+
+<SenseDepthLab />
+
+<Formula of="depth = (pressure − air pressure) ÷ (density × 9.81)" where={{ density: '1000 kg/m³ in a pool, about 1025 in the sea' }} />
+
+A wrong density is a wrong **gain**: the mistake grows with the depth. A wrong air pressure is a wrong **offset**: the same mistake everywhere. If you see how a mistake grows, you know where it comes from.
+
+<Check id="density" />
+
+### Bend the metal
+
+A force sensor is a piece of metal and a thin wire glued to it. Under a load, the metal gets longer by a part of a thousand, and the resistance rises by two parts. Nobody can measure that directly. So four of them form a **Wheatstone bridge**: without a load, both halves have the same voltage, and the difference is exactly zero. Now even a tiny change is easy to see.
+
+<Formula of="output = supply × 2 × stretch ÷ 4" where={{ '2': 'the gauge factor of a metal gauge', stretch: 'longer by which part, for example 0.001', '÷ 4': 'for one gauge in the bridge. Four gauges give all of it' }} />
+
+With 5 V and a stretch of 0.001, one gauge gives 2.5 mV. This is why its wires must be short, twisted and far from the motor.
+
+## Level 2: Make it honest
+
+Data sheets describe the average part. Yours has its own character, and you can find it out in half an hour. This is called **calibration**, and it needs a ruler, a scale or a cup of ice.
+
+1. **Repeat.** Read it 10 times at the same place. How far do the numbers jump? That's your precision.
+2. **Walk through the range.** At least 5 places, near, middle and far. Once up, once down. Two different answers mean hysteresis.
+3. **Fit a line.** Its steepness is the gain, its start the offset.
+4. **Test somewhere else.** Use a place that you didn't use for the line.
+5. **Repeat it warm.** Many sensors change after 10 minutes of work.
+
+<SenseFitLab />
+
+The same on your computer, with all ten readings for each place. The numbers here are an example, so put in your own:
+
+```python
+import numpy as np
+
+# Truth from a ruler, and ten readings at each place, in centimetres.
+truth = [10, 20, 40, 80]
+readings = [
+    [10.7, 10.9, 10.8, 10.4, 11.0, 10.7, 10.8, 10.9, 10.6, 10.8],
+    [20.9, 21.0, 20.8, 21.2, 20.9, 21.1, 20.7, 21.0, 21.0, 20.8],
+    [41.3, 41.2, 41.6, 41.4, 41.1, 41.5, 41.3, 41.2, 41.4, 41.5],
+    [82.2, 82.0, 82.5, 82.1, 81.8, 82.3, 82.2, 82.6, 82.0, 82.3],
+]
+
+mean = np.mean(readings, axis=1)
+noise = np.std(readings, axis=1, ddof=1).mean()
+gain, offset = np.polyfit(truth, mean, 1)
+fixed = (mean - offset) / gain
+
+print(f"gain {gain:.3f}, offset {offset:.2f} cm, noise {noise:.2f} cm")
+print(f"worst mistake before: {max(abs(mean - truth)):.2f} cm")
+print(f"worst mistake after:  {max(abs(fixed - truth)):.2f} cm")
+```
+
+```text
+gain 1.021, offset 0.54 cm, noise 0.18 cm
+worst mistake before: 2.20 cm
+worst mistake after:  0.02 cm
+```
+
+Two kinds of mistakes live in every sensor. **Systematic** ones are the same each time, and calibration removes them. **Random** ones are different each time, and an average or a [filter](/learn/robotics/digital-filters/) calms them. If you use the wrong medicine, nothing happens.
+
+<Rule title="Try it today: no money, no robot">
+
+Put your phone on a scale app or a spirit level app. Read the tilt on the table. Turn the phone by 180 degrees and read again. The true tilt of the table is half the *difference* of both numbers, and the mistake of the phone is half the *sum*. You just calibrated an accelerometer, the way it is done in a factory.
+
+</Rule>
+
+<Check id="medicine" />
+
+## Level 2: The master matrix
+
+Now everything comes together. A professional doesn't start with a sensor. They start with a sentence: *"The robot must notice a glass door, 20 cm to 2 m away, in the dark, for less than 50 dollars."* Then it goes in four steps.
+
+1. **The requirement.** Which quantity, from where to where, how exact, how fast, in which place?
+2. **The walls.** Yes or no. A sensor that can't see glass is out, and a low price doesn't bring it back.
+3. **The wishes.** Exact, fast, small, tough, easy, cheap. Give each one a weight from 0 to 5, *before* you look at the names.
+4. **The sentence.** Say what you take, why, and what you give up. If you can't say what you give up, you haven't looked closely.
+
+<SenseMatrixLab />
+
+Walls and wishes must stay apart. If you mix them, a cheap and light sensor collects so many points that it wins, though it can't see the door.
+
+<Formula of="points = Σ (weight × mark) ÷ Σ weights" where={{ weight: 'how much it matters for this job, 0 to 5', mark: 'how good the sensor is at it, 1 to 5' }} />
+
+The marks in this tool are a judgement for typical parts, not a measurement. If two sensors are less than 5 points apart, the matrix has no opinion. Then take the one that you know, that is in stock, and that has a driver.
+
+<Table>
+
+| You win | You pay with |
+| --- | --- |
+| More resolution | more data, more noise that you can see |
+| Wider view | fewer points on each thing |
+| More range | more power, slower, bigger |
+| Higher rate | more noise in each reading |
+| Active, sees in the dark | power, and two robots disturb each other |
+| No contact | it can be fooled |
+
+</Table>
+
+<Check id="walls" />
+
+### One robot, one budget
+
+A robot has more than one question. Buy a whole set, and watch the money and the battery:
+
+<SenseSuiteLab />
+
+<Rule title="Level 2 in three sentences">
+
+Write the requirement as a sentence with numbers. Let the walls throw sensors out, and let the wishes sort the rest. Then calibrate what you bought, because the data sheet describes somebody else's part.
+
+</Rule>
+
+## Level 3: Bring it into the robot
+
+### The wires
+
+A perfect sensor on a wrong wire is a bad sensor. Try to send a depth picture over I²C:
+
+<SenseBusLab />
+
+<Table>
+
+| Wire | Use it for | Watch out |
+| --- | --- | --- |
+| Digital pin (GPIO) | switches, Hall, leak | bouncing contacts, missing pull-up resistor |
+| Pulse, PWM | HC-SR04, cheap angle chips | the program must not look away |
+| Analog, ADC | FSR, NTC, gas | hum, and 5 V on a 3.3 V pin kills it |
+| I²C | IMU, pressure, ToF, up to 100 slow sensors | two with the same address, long wires |
+| SPI | fast IMU, encoders, flow | one more wire for each sensor |
+| UART | GNSS, small LiDAR | TX to RX, and the same baud rate |
+| RS-485, RS-232 | tether, sonars, industry | a resistor of 120 Ω at both ends of RS-485 |
+| CAN, CAN FD | motors, joints, cars | 120 Ω at both ends, 8 bytes a message, FD: 64 |
+| USB | cameras | power, and plugs that shake loose |
+| Ethernet | 3D LiDAR, DVL, imaging sonar | needs addresses, and a switch |
+
+</Table>
+
+A DAC is the ADC backwards: it makes a voltage from a number, for example to test your own electronics. The lesson [Camera interfaces](/learn/robotics/camera-interfaces/) goes deeper into the fast wires.
+
+This is the smallest useful wiring: an IMU on I²C and an ultrasonic sensor on a 3.3 V board such as an ESP32 or a [Raspberry Pi](https://www.raspberrypi.com/). The two resistors turn the 5 V of the echo into 3.3 V.
+
+```text
+          3.3 V ──────┬──────────── VCC  IMU
+                      │
+  board   SDA  ───────┼──────────── SDA  IMU     (the IMU module has the
+          SCL  ───────┼──────────── SCL  IMU      pull-up resistors on it)
+          GND  ───────┴─ to GND ─── GND  IMU
+
+          5 V  ──────────────────── VCC  HC-SR04
+          pin 5 ─────────────────── TRIG HC-SR04
+          pin 18 ──┬── 1 kΩ ─────── ECHO HC-SR04
+                   └── 2 kΩ ─── GND
+          GND  ──────────────────── GND  HC-SR04
+```
+
+And this is what happens on the wires of the ultrasonic sensor. Time runs to the right:
+
+```text
+TRIG  __|‾|________________________________________|‾|____
+        10 µs                                       next one, 60 ms later
+sound ____||||||||________________________________________
+          8 waves of 40 kHz
+ECHO  ____________|‾‾‾‾‾‾‾‾‾‾‾‾‾‾‾|_______________________
+                   58 µs for each cm
+```
+
+### When was it?
+
+A number without a time is half a number. A robot turns with 90 degrees a second. Its camera picture arrives 20 ms late, and the program believes that it is new. In these 20 ms, the robot turned by 1.8 degrees, and a thing 5 metres away is drawn 16 cm beside its place.
+
+- **Stamp the reading where it is born**, not where it arrives.
+- **One clock for all computers.** NTP is good to a few milliseconds, PTP over Ethernet to microseconds.
+- **For cameras and IMU, use a wire.** One pulse starts both.
+- **Measure what is left.** Move the robot, and shift one signal against the other until they fit.
+
+The lesson [Video streaming](/learn/robotics/video-streaming/) shows how much delay hides in a picture.
+
+### The same language for all: ROS 2
+
+In ROS 2, a driver turns each sensor into a standard message. Then a navigation program doesn't care who made your LiDAR. The message has a time, the name of the place where the sensor sits, the values, and how much to trust them.
+
+<Table>
+
+| Sensor | Message | The detail that everybody forgets |
+| --- | --- | --- |
+| IMU | `sensor_msgs/Imu` | covariance. If there is no orientation, set its first number to −1 |
+| LiDAR 2D | `sensor_msgs/LaserScan` | `time_increment`: the scan takes time |
+| LiDAR 3D, stereo | `sensor_msgs/PointCloud2` | movement during the scan |
+| Ultrasonic, ToF, altimeter | `sensor_msgs/Range` | nothing in reach is +infinity, not 0 |
+| Pressure | `sensor_msgs/FluidPressure` | pascals, not metres |
+| GNSS | `sensor_msgs/NavSatFix` | the status flag: with or without a fix |
+| Compass | `sensor_msgs/MagneticField` | tesla, not microtesla |
+| Encoder | `sensor_msgs/JointState` | radians |
+| Camera | `sensor_msgs/Image` and `CameraInfo` | the calibration belongs to it |
+
+</Table>
+
+This is a whole driver. It runs with ROS 2 Jazzy. Only `read_metres` changes when you connect your own sensor:
+
+```python
+import math
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import Range
+
+
+def read_metres():
+    """Put your own sensor here. None means: no echo."""
+    return 1.25
+
+
+class Ultrasonic(Node):
+    def __init__(self):
+        super().__init__('ultrasonic')
+        self.out = self.create_publisher(Range, 'range/front', qos_profile_sensor_data)
+        self.create_timer(0.1, self.tick)
+
+    def tick(self):
+        m = Range()
+        m.header.stamp = self.get_clock().now().to_msg()
+        m.header.frame_id = 'ultra_front'          # where it sits on the robot
+        m.radiation_type = Range.ULTRASOUND
+        m.field_of_view = math.radians(15)
+        m.min_range, m.max_range = 0.02, 4.0
+        d = read_metres()
+        m.range = math.inf if d is None else d     # nothing in reach
+        self.out.publish(m)
+
+
+def main():
+    rclpy.init()
+    rclpy.spin(Ultrasonic())
+
+
+if __name__ == '__main__':
+    main()
+```
+
+Look at it with `ros2 topic echo /range/front`, and check the rate with `ros2 topic hz /range/front`. It should say 10.
+
+<Check id="late" />
+
+## Level 3: Two sensors are more than two
+
+You know from the race: one sensor is smooth and drifts, the other is rough and stays. Fusion takes the best of both.
+
+### Trust the better one more
+
+Two sensors measure the same thing, and they don't agree. Take the mean? No. **Weigh them by how sure they are:**
+
+<SenseJoinLab />
+
+<Formula of="together = (a ÷ σa² + b ÷ σb²) ÷ (1 ÷ σa² + 1 ÷ σb²)" where={{ σa: 'how unsure a is', σb: 'how unsure b is' }} />
+
+The green curve is always narrower than the better one of the two. Even a bad sensor helps a little, if it is *honestly* bad. But if the two are more than three widths apart, don't mix them. One of them lies, and a mean of a truth and a lie is a lie.
+
+### Fast and smooth, slow and right
+
+A gyro is right for seconds, gravity is right for ever. The **complementary filter** listens to the gyro for fast changes, and lets gravity pull it back slowly:
+
+<TiltLab />
+
+<Formula of="angle = 0.98 × (angle + turning speed × dt) + 0.02 × angle from gravity" where={{ '0.98': 'trust in the gyro', dt: 'time between two readings' }} />
+
+### Kalman: the filter that knows how sure it is
+
+A Kalman filter does two steps, for ever. **Guess**: I moved like this, so I should be there, and I am a bit less sure now. **Correct**: a sensor speaks, and I move towards it, by how much I trust it.
+
+<KalmanLab />
+
+Here it is for a robot that counts its wheels, and asks a radio beacon once a second. No library, 20 lines:
+
+```python
+import numpy as np
+rng = np.random.default_rng(1)
+
+dt, seconds = 0.1, 120
+speed = 0.5                       # the truth, in m/s
+way = p = 0.0                     # counted by the wheels, and fused
+unsure = 1.0                      # variance of p, in m²
+wheel, beacon = 0.02, 0.5         # 2 % too much, and ±0.5 m of noise
+
+for k in range(1, int(seconds / dt) + 1):
+    truth = speed * k * dt
+    step = speed * (1 + wheel) * dt
+    way += step
+    p += step                     # 1. believe the wheels
+    unsure += 3e-5
+    if k % 10 == 0:               # 2. once a second, ask the beacon
+        seen = truth + rng.normal(0, beacon)
+        trust = unsure / (unsure + beacon ** 2)
+        p += trust * (seen - p)
+        unsure *= 1 - trust
+
+print(f"wheels alone: {way - truth:+.2f} m, fused: {p - truth:+.2f} m, trust {trust:.2f}")
+```
+
+```text
+wheels alone: +1.20 m, fused: +0.26 m, trust 0.03
+```
+
+The trust is only 3 percent, because the beacon is rough. But it speaks 120 times, and it never drifts. Change `beacon` to 5, then `wheel` to 0.2, and see when the filter loses.
+
+<Table>
+
+| Name | In one sentence | Take it when |
+| --- | --- | --- |
+| Complementary | Two sensors, one fixed trust | tilt from an IMU, on a tiny chip |
+| Kalman (KF) | Calculates the trust itself, for straight equations | one distance, one temperature, one speed |
+| Extended (EKF) | Draws a straight line at the point where you are | robots that turn. The standard, in `robot_localization` |
+| Unscented (UKF) | Sends some test points through the bent equation | strong bends, or if you don't want to derive |
+| Particle filter | Hundreds of guesses, and the bad ones die | "I have no idea where I am" on a known map |
+| Factor graph | Looks again at the whole past | SLAM, VIO, big maps |
+
+</Table>
+
+<Note title="The equations of the Kalman filter, with their plain meaning">
+
+- x = F · x + B · u: I move, as my wheels say.
+- P = F · P · Fᵀ + Q: and I am less sure than before. Q is how much the movement may surprise me.
+- y = z − H · x: the surprise. The sensor says z, and I expected H · x.
+- S = H · P · Hᵀ + R: how big a surprise is normal. R is the noise of the sensor.
+- K = P · Hᵀ · S⁻¹: the trust.
+- x = x + K · y: move towards the sensor.
+- P = (I − K · H) · P: and be more sure.
+
+In an EKF, f(x) and h(x) are bent, and F and H are their slopes at the present guess. R comes from your own measurement of the noise: that is the σ² from the calibration above. Q is mostly found by trying. **Gating** throws out liars: if yᵀ · S⁻¹ · y is larger than about 9 for one value, which is 3σ, ignore the reading.
+
+</Note>
+
+### From eyes and ears to a place
+
+- **Visual odometry (VO)** follows points from picture to picture and adds up the movement. One camera doesn't know the scale: a small near room and a large far one look the same.
+- **Visual-inertial odometry (VIO)** adds an IMU. It brings the scale, and carries the robot through a second of darkness. Your phone does this when it puts a sofa into your room.
+- **LiDAR odometry** lays one scan over the next. Very exact in a room with corners, lost in a long empty corridor.
+- **LiDAR and camera** need the exact place of one to the other. With a chessboard that both can see, you find it once. Then each point gets a colour.
+- **GNSS and IMU**: the IMU fills the gaps under bridges, the satellites stop the drift.
+- **DVL, IMU and depth** are the same under water. The USBL plays the satellites.
+- **SLAM** draws the map and finds the own place on it, at the same time. The magic moment is the *loop closure*: "I have been here before!" At this moment, all the drift since then is bent back.
+
+<Check id="fusion" />
+
+### What if one of them dies?
+
+**Redundancy** means that the robot survives the loss of one sensor. Two of the same kind don't help against glass: both see nothing. So take **different** tricks of nature. If a laser misses the door once in 20 times, and sound misses it once in 50 times, both miss it once in 1000 times, as long as the reasons have nothing to do with each other.
+
+And teach each sensor to say "I don't know". Check that the value is possible, that it changes, that it is fresh, and that the others agree. A frozen reading looks perfect, and it has killed more robots than a noisy one.
+
+## Level 3: Four robots, four sets
+
+### A robot in a warehouse (AMR)
+
+<Table>
+
+| Job | Sensor | Rate | Why this one |
+| --- | --- | --- | --- |
+| How far | wheel encoders | 100 Hz | cheap, smooth, drifts slowly |
+| Where it looks | IMU | 100 to 400 Hz | sees the turn when a wheel slips |
+| Where it is | 2D LiDAR and a map | 10 to 15 Hz | walls don't move, and it works at night |
+| Forks, table tops | depth camera, tilted down | 30 Hz | the LiDAR sees only one slice |
+| Glass, wrapped pallets | ultrasonic | 10 Hz | sound doesn't care about light |
+| People | safety LiDAR, certified, straight to the brakes | 30 ms | no program may stand in between |
+| The last chance | bumper | at once | never needs an update |
+
+</Table>
+
+The trap: a safety scanner is not only "a better LiDAR". It checks itself all the time, and it switches off the power without asking your computer. For a robot among people, this is a rule, not a wish.
+
+### The diver: an AUV that maps the seabed
+
+<Table>
+
+| Job | Sensor | Rate | Why this one |
+| --- | --- | --- | --- |
+| How deep | pressure | 10 to 50 Hz | exact to centimetres, never drifts far |
+| Which way | IMU, better a fibre-optic gyro | 100 Hz | steel and thrusters disturb a compass |
+| How fast over ground | DVL | 4 to 26 Hz | the only encoder that works without wheels |
+| Where in the world | GNSS at the surface, USBL below | 1 Hz, or slower | stops the drift |
+| How far to the ground | altimeter, or the DVL itself | 10 Hz | don't hit it |
+| The map | side-scan or multibeam sonar | 10 Hz | sees through brown water |
+| Photos | camera and strong lights, 2 m above ground | 2 Hz | for what the sonar found |
+| Water inside | leak sensor in each box | always | come up now |
+
+</Table>
+
+The heart is DVL, IMU and depth. With 1 percent of drift, the diver is 10 metres off after one kilometre. Every surfacing for a satellite fix costs time, so a mission is planned around the drift. An **ROV** on a cable has it easier: a person looks through the camera, power comes from above, and a small set of camera, depth, IMU, leak and scanning sonar is enough. The suite figure above is exactly this robot.
+
+### An arm that works beside people
+
+Absolute encoders on every joint, because it must know its place at power-on. Torque sensors or motor currents in the joints to feel a push. A six-axis force sensor at the wrist to put a plug into a socket. A camera at the hand to find the part, and a touch sensor in the finger to notice that it slips. The surprise: for the last millimetre, **force beats vision**. You can plug in a charger in the dark, too.
+
+### A robot with legs
+
+An IMU at 400 Hz and more, because falling takes less than a second. Encoders and torque in twelve joints. A switch or the torque in each foot: does it stand? From the legs that stand, it calculates its way, and this *leg odometry* is fused with the IMU. Depth cameras look at the ground right in front, a 3D LiDAR looks far.
+
+**And a drone?** It needs an IMU first, since it can't stand still without one. Then a barometer and a downward distance sensor for the height, optical flow for the place indoors, and GNSS outside. Its enemy is weight, so each gram of sensor costs flight time.
+
+<Check id="arm" />
+
+## Level 3: The sensor doctor
+
+Robots don't say "my gyro has a bias". They draw a crooked map. The way to the cause is always the same: **stand still, then move only one thing, then compare two sensors that work in different ways.**
+
+<SenseDoctorLab />
+
+<Table>
+
+| What you see | Most likely | One quick test |
+| --- | --- | --- |
+| The map turns, though the robot stands | bias of the gyro | lay it down for 60 seconds |
+| The way is always 3 % too long | size of the wheel | 1 metre with a tape |
+| Error grows only in curves | distance between the wheels, or slip | turn 10 times on the spot |
+| The place jumps, and comes back | multipath: satellites, sonar | look at the distance from walls |
+| Everything is right, but late | time stamps | shake the robot, compare the curves |
+| Fine on the table, wild on the robot | shaking, or hum of the motors | lift it, let the motors run |
+| Exactly the same number for ever | wire, or a frozen driver | cover the sensor with a hand |
+| Good in the morning, bad at noon | sun, or temperature | a cardboard roof, a hair dryer |
+
+</Table>
+
+## Six missions for you
+
+Do at least two of them on paper. Each has a possible answer, so think first and open it later.
+
+**1. A robot for 100 dollars.** It drives in your home, avoids furniture, and comes back to its start. All sensors together may cost 100 dollars. Write a list with prices, and for each sensor the sentence "Without it, …".
+
+<Note title="A possible answer">
+
+Two encoders (20), an IMU (10 to 30), three ToF chips to the front and the sides (30), one ultrasonic sensor for glass and mirrors (4), a bumper (3), a battery gauge (8). That is about 95 dollars. No LiDAR, so there is no real map: it returns by counting, with an error of 1 or 2 percent of the way. An infrared lamp on the dock leads it home for the last metre.
+
+</Note>
+
+**2. The part is sold out.** Your rover uses a 2D LiDAR to follow a wall at 30 cm. It can't be bought for half a year. What do you take instead, and what does the robot lose?
+
+<Note title="A possible answer">
+
+For following a wall, two ToF chips that look to the side are enough. The difference of both gives the angle to the wall. You lose the map, and black or glass walls become a problem. A depth camera could also replace the map, but it sees 87 degrees instead of 360, and it needs a bigger computer.
+
+</Note>
+
+**3. Lost after ten minutes.** A robot drives in circles in a hall. After 10 minutes it believes that it is 4 metres beside its real place, and its heading is wrong by 20 degrees. The encoders and the wheel sizes are right. Name the cause, and calculate its size.
+
+<Note title="The answer">
+
+20 degrees in 600 seconds are 0.033 °/s: a small rest of the gyro bias, or its change with warmth. Measuring the zero for longer helps only a bit. The real answer is a second sensor that knows the heading from outside: a LiDAR on a map, a marker on the wall, or a visit to the dock with a known direction.
+
+</Note>
+
+**4. Equip an AUV.** It must take photos of a coral reef, 8 to 15 m deep, on a track of 500 m, and come back to within 5 metres. Clear water. Choose the sensors, and prove the 5 metres.
+
+<Note title="A possible answer">
+
+Depth sensor, IMU, DVL, camera with lights, altimeter from the DVL, GNSS for the start and the end, leak sensors. The proof: 500 m with 1 percent of drift is 5 m. That is exactly the limit, and the heading adds more: 1 degree wrong over 500 m is 9 m to the side. So it isn't enough. Either it surfaces once in the middle for a satellite fix, or it finds the same corals again in its photos and closes the loop.
+
+</Note>
+
+**5. Two rivals.** Compare a stereo camera and a depth camera with its own light, for a robot that picks apples. Use the matrix, and then write three sentences.
+
+<Note title="A possible answer">
+
+Outside, the sun washes out a pattern of infrared light, so the depth camera is stopped by a wall, not by a wish. The stereo camera likes daylight and has leaves and apples full of texture. It must be calibrated again after knocks, and at night it needs lamps.
+
+</Note>
+
+**6. Write a spec sheet.** Before you compare sensors, write down what you need. Copy this, and fill it in. A line that you can't fill is the most important one.
+
+```yaml
+need: "notice a glass door before the robot hits it"
+quantity: distance
+range: [0.10, 2.0]        # m, nearest and farthest that matter
+accuracy: 0.05            # m, how wrong may the mean be?
+noise: 0.02               # m, one sigma
+rate: 10                  # Hz, from the way to stop
+latency: 0.10             # s, from the world to the program
+field_of_view: 30         # degrees
+smallest_thing: "door frame, 4 cm"
+place: "indoors, -5 to 35 C, dust, no water"
+blind_when: ["dark", "glass", "black surfaces"]   # must still work
+interface: "3.3 V, GPIO or I2C"
+power: 0.1                # W
+budget: 20                # dollars
+if_it_dies: "stop, and beep"
+test: "drive at a closed glass door, 20 times. 20 stops."
+```
+
+Its last two lines are the ones that companies pay for. **What does the robot do when the sensor dies, and which test proves that it works?**
+
+<Check id="spec" />
+
+## Where to go next
+
+- **Hands on:** [Encoders](/learn/robotics/encoders/), the first sensor of most robots, and [Digital filters](/learn/robotics/digital-filters/), which calm all of them.
+- **Eyes:** [How a camera sees](/learn/robotics/how-a-camera-sees/), [Choosing a camera](/learn/robotics/choosing-a-camera/), [Stereo and depth](/learn/robotics/stereo-and-depth/), [Markers and pose](/learn/robotics/markers-and-pose/).
+- **Under water:** [Light and water](/learn/robotics/light-and-water/).
+- **The whole robot:** [From requirements to parts](/learn/robotics/from-requirements-to-parts/) uses the same matrix for motors and computers, and [Choosing how it moves](/learn/robotics/choosing-how-it-moves/) for wheels, legs and thrusters.
+- **Counting becomes a place:** [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/).
+
+The robot stands in front of the glass door again. The laser says "free". The little sensor says "80 centimetres". And the program? It believes the one that is afraid, and stops.

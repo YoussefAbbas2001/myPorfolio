@@ -1,0 +1,78 @@
+---
+/** Count the time until the echo is back: with sound in air, sound in water, and light. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-echo" title="Shout, and count" hint="Send a pulse and read the clock. Then change the wave. For light, look at the time that is left to measure one centimetre." alt="A pulse runs to a wall and back. A clock counts the time." ratio={2.1}>
+  <Seg k="wave" label="It sends" value="sound" options={[['sound', 'Sound in air'], ['water', 'Sound in water'], ['light', 'Light']]} />
+  <Slider k="d" label="Distance" min={0.1} max={10} value={2} step={0.1} unit=" m" digits={1} />
+  <Slider k="temp" label="The real temperature" min={-10} max={40} value={35} step={1} unit=" °C" />
+  <Out slot="outs" k="time" label="There and back" />
+  <Out slot="outs" k="cm" label="Time for 1 cm" />
+  <Out slot="outs" k="wrong" label="If the program believes in 20 °C" />
+  <Out slot="outs" k="rate" label="Pings a second, at most" />
+</Lab>
+
+<script>
+  import { drawDiver, drawRover } from '@/lib/robotics/crew';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { echoTime, lightSpeed, soundInAir, soundInWater } from '@/lib/robotics/sensing';
+  const speeds = {
+    sound: soundInAir,
+    water: (celsius: number) => soundInWater(Math.max(0, celsius), 35),
+    light: () => lightSpeed,
+  };
+  const nice = (s: number) => (s >= 1e-3 ? `${(s * 1e3).toPrecision(3)} ms` : s >= 1e-6 ? `${(s * 1e6).toPrecision(3)} µs` : s >= 1e-9 ? `${(s * 1e9).toPrecision(3)} ns` : `${(s * 1e12).toFixed(0)} ps`);
+  defineLab(
+    'sense-echo',
+    ({ ctx, w, h, n, s, t, c, out, text }) => {
+      const wave = s.wave as keyof typeof speeds;
+      const v = speeds[wave](n.temp!);
+      const time = echoTime(n.d!, v);
+      const water = wave === 'water';
+      const size = Math.min(w / 700, h / 330);
+      const floor = h * 0.8;
+      if (water) {
+        ctx.fillStyle = '#1c6f9c';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.fillStyle = water ? '#0f4a6b' : c.raised;
+      ctx.fillRect(0, floor, w, h - floor);
+      const x0 = 150 * size;
+      const wall = x0 + (0.18 + 0.82 * (n.d! / 10)) * (w - x0 - 40 * size);
+      ctx.fillStyle = '#c8683f';
+      ctx.fillRect(wall, h * 0.16, 26 * size, floor - h * 0.16);
+      const mid = h * 0.52;
+      if (water) drawDiver(ctx, 80 * size, mid, size * 0.62, { h: 0, t, look: [0.8, 0], thrust: 0.3 });
+      else drawRover(ctx, 82 * size, floor, size * 0.72, { h: 0.2, t, look: [0.8, 0] });
+      // Every wave takes the same 2.4 seconds here: slowed down until you can see it.
+      const run = Math.min(1, (t % 3.2) / 2.4);
+      const there = run < 0.5;
+      const at = there ? run * 2 : 2 - run * 2;
+      const x = x0 + at * (wall - x0);
+      ctx.strokeStyle = there ? '#ffc94d' : water ? '#ffffff' : c.signal;
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 3; i++) {
+        const r = (16 + i * 11) * size;
+        ctx.globalAlpha = 1 - i * 0.28;
+        ctx.beginPath();
+        if (there) ctx.arc(x - 34 * size, mid, r + 14 * size, -0.55, 0.55);
+        else ctx.arc(x + 34 * size, mid, r + 14 * size, Math.PI - 0.55, Math.PI + 0.55);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      text(nice(time * run), w / 2, Math.max(28, h * 0.13), { align: 'center', size: Math.max(20, 30 * size), weight: 700, color: water ? '#ffffff' : c.ink });
+      text(`slowed down ${(2.4 / time).toLocaleString('en-US', { maximumSignificantDigits: 1 })} times`, w / 2, h - 12, { align: 'center', color: water ? '#ffffff' : c.ink2 });
+      const believed = (time * speeds[wave](20)) / 2;
+      const wrong = believed - n.d!;
+      out('time', nice(time));
+      out('cm', nice(echoTime(0.01, v)));
+      out('wrong', wave === 'light' ? 'Light doesn\'t care' : `${wrong > 0 ? '+' : '−'}${Math.abs(wrong * 100).toFixed(1)} cm`, Math.abs(wrong) < 0.01 ? 'good' : 'bad');
+      out('rate', Math.floor(1 / time).toLocaleString('en-US'));
+    },
+    { animate: true, still: 0.8 },
+  );
+</script>

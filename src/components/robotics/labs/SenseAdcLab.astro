@@ -1,0 +1,44 @@
+---
+/** From a smooth voltage to whole numbers: bits, reference, and an amplifier that uses the whole range. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="sense-adc" title="Stairs instead of a slope" hint="A sensor of a 5 kg scale gives only a small voltage. Move the bits, and then the amplifier. Which of them helps more?" alt="A smooth line of a voltage, and the stairs that a converter makes of it." ratio={1.75}>
+  <Slider k="bits" label="Bits of the converter" min={3} max={16} value={5} step={1} />
+  <Seg k="ref" label="Largest voltage it can read" value="5" options={[['5', '5 V'], ['3.3', '3.3 V'], ['1.1', '1.1 V']]} />
+  <Slider k="amp" label="Amplifier in front of it" min={1} max={16} value={1} step={1} unit=" ×" />
+  <Out slot="outs" k="steps" label="Whole numbers in all" />
+  <Out slot="outs" k="used" label="Used by this sensor" />
+  <Out slot="outs" k="step" label="One step is" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { adc, adcStep } from '@/lib/robotics/sensing';
+  /** The sensor gives 0.3 V at its full 5 kg. */
+  const [full, load] = [0.3, 5];
+  defineLab('sense-adc', (f) => {
+    const { w, h, n, s, c, out, ctx } = f;
+    const ref = Number(s.ref);
+    const step = adcStep(ref, n.bits!);
+    const weight = (x: number) => load * (0.5 + 0.42 * Math.sin(x * 1.7) + 0.06 * Math.sin(x * 6));
+    const volts = (x: number) => (weight(x) / load) * full * n.amp!;
+    const clipped = full * n.amp! > ref;
+    const top = legend(f, [['On the scale', c.measure, 'line'], ['What the program gets', c.signal, 'line']]);
+    const p = plot(f, { box: { x: 6, y: top, w: w - 12, h: h - top }, x: [0, 5], y: [0, 5.4], xUnit: ' s', yUnit: ' kg' });
+    const xs = Array.from({ length: 801 }, (_, i) => (i * 5) / 800);
+    const kilos = (code: number) => ((code + 0.5) * step * load) / full / n.amp!;
+    p.line(xs.map(weight), 5 / 800, { color: c.measure, width: 3, alpha: 0.7 });
+    p.line(xs.map((x) => kilos(adc(volts(x), ref, n.bits!))), 5 / 800, { color: clipped ? c.bad : c.signal, width: 3, steps: true });
+    const grams = (step / full / n.amp!) * load * 1000;
+    const codes = Math.min(2 ** n.bits!, Math.max(1, Math.floor((full * n.amp!) / step) + 1));
+    ctx.globalAlpha = 1;
+    out('steps', (2 ** n.bits!).toLocaleString('en-US'));
+    out('used', clipped ? 'Too much! It is cut off' : `${codes.toLocaleString('en-US')} (${((codes / 2 ** n.bits!) * 100).toFixed(0)} %)`, clipped ? 'bad' : codes / 2 ** n.bits! > 0.5 ? 'good' : '');
+    out('step', grams >= 1000 ? `${(grams / 1000).toFixed(1)} kg` : grams >= 1 ? `${grams.toFixed(0)} g` : `${grams.toFixed(2)} g`, grams <= 10 ? 'good' : '');
+  });
+</script>

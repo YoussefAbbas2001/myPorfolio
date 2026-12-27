@@ -1,0 +1,109 @@
+---
+/** Search and filters over every sensor card of the page. A hit is a link to its card. */
+import data from '@/data/robotics-sensors.json';
+import Tool from './Tool.astro';
+import { families, places, type Family, type Sensor } from '@/lib/robotics/sensors';
+const list = data.sensors as unknown as Sensor[];
+const filters = [
+  ['where', 'Where', Object.entries(places)],
+  ['level', 'Level', [['1', 'Foundation'], ['2', 'Engineering'], ['3', 'Advanced']]],
+  ['cost', 'Price', [['2', 'under $50'], ['3', 'under $500']]],
+] as [string, string, [string, string][]][];
+---
+
+<Tool id="sensor-finder" title={`Find one of ${list.length} sensors`} hint="Type what you want to know, such as depth, heat or glass. A tap opens its card." icon="search">
+  <div class="top">
+    <input type="search" placeholder="depth, heat, glass, I²C, IMU …" aria-label="Search the sensors" data-search />
+    {filters.map(([k, name, options]) => (
+      <label>{name} <select data-filter={k}><option value="">all</option>{options.map(([v, label]) => <option value={v}>{label}</option>)}</select></label>
+    ))}
+  </div>
+  <p class="count" data-count aria-live="polite">{list.length} sensors</p>
+  <ul>
+    {list.map((s) => (
+      <li data-where={s.where.join(' ')} data-level={s.level} data-cost={s.cost} data-text={[s.name, families[s.family as Family], s.measures, s.principle, s.good, s.parts, s.bus].join(' ').toLowerCase()}>
+        <a href={`#s-${s.id}`}>{s.name}</a>
+      </li>
+    ))}
+  </ul>
+</Tool>
+
+<style>
+  .top {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    align-items: end;
+    gap: 0.7rem;
+  }
+  .top input {
+    grid-column: 1 / -1;
+  }
+  input,
+  select {
+    width: 100%;
+    min-height: 2.8rem;
+    padding: 0.4rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.6rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font: inherit;
+  }
+  label {
+    color: var(--r-ink-2);
+  }
+  .count {
+    margin: 1rem 0 0.6rem;
+    font-weight: 700;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 24rem;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  li {
+    margin: 0;
+  }
+  li a {
+    display: block;
+    padding: 0.35rem 0.8rem;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+    color: var(--r-ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  li a:hover {
+    color: var(--r-signal);
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-tool="sensor-finder"]').forEach((root) => {
+      const items = [...root.querySelectorAll<HTMLElement>('li')];
+      const search = root.querySelector<HTMLInputElement>('[data-search]')!;
+      const value = (k: string) => root.querySelector<HTMLSelectElement>(`[data-filter="${k}"]`)!.value;
+      let touched = false;
+      root.addEventListener('input', () => {
+        if (!touched) emit('figure', { id: 'sensor-finder' });
+        touched = true;
+        const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        const [where, level, cost] = [value('where'), value('level'), value('cost')];
+        let n = 0;
+        for (const li of items) {
+          const d = li.dataset;
+          li.hidden = !(words.every((w) => d.text!.includes(w)) && (!where || d.where!.includes(where)) && (!level || d.level === level) && (!cost || Number(d.cost) <= Number(cost)));
+          if (!li.hidden) n++;
+        }
+        root.querySelector('[data-count]')!.textContent = n === 1 ? '1 sensor' : n ? `${n} sensors` : 'Nothing found. Try another word.';
+      });
+    }),
+  );
+</script>

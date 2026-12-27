@@ -1,0 +1,177 @@
+---
+/** Every sensor of one family as a card that opens. The data are in src/data/robotics-sensors.json. */
+import data from '@/data/robotics-sensors.json';
+import Icon from '@/components/Icon.astro';
+import { cost, places, type Family, type Sensor } from '@/lib/robotics/sensors';
+interface Props {
+  family: Family;
+}
+const all = data.sensors as unknown as Sensor[];
+const names = new Map(all.map((s) => [s.id, s.name]));
+const list = all.filter((s) => s.family === Astro.props.family);
+const level = ['', 'Foundation', 'Engineering', 'Advanced'];
+---
+
+<div class="sc">
+  {
+    list.map((s) => (
+      <details id={`s-${s.id}`} data-sensor={s.id}>
+        <summary>
+          <span class="sc__name">{s.name}</span>
+          <span class="sc__what">Measures {s.measures} · {s.range}</span>
+          <span class="sc__cost" title={cost(s.cost)} aria-label={cost(s.cost)}>{'$'.repeat(s.cost)}</span>
+          <Icon name="chevronDown" size={20} />
+        </summary>
+        <div class="sc__body">
+          <p class="sc__how">{s.how}</p>
+          <dl class="sc__spec">
+            <div><dt>Principle</dt><dd>{s.principle}</dd></div>
+            <div><dt>Range</dt><dd>{s.range}</dd></div>
+            <div><dt>Resolution</dt><dd>{s.step}</dd></div>
+            <div><dt>Accuracy</dt><dd>{s.error}</dd></div>
+            <div><dt>Rate</dt><dd>{s.rate}</dd></div>
+            <div><dt>Price</dt><dd>{cost(s.cost)}</dd></div>
+            <div><dt>Wires</dt><dd>{s.bus}</dd></div>
+            <div><dt>For example</dt><dd data-orgs="each">{s.parts}</dd></div>
+            <div><dt>ROS 2 message</dt><dd><code>{s.ros}</code></dd></div>
+          </dl>
+          <div class="sc__two">
+            <p><strong>Good at</strong> {s.good}</p>
+            <p><strong>Its limit</strong> {s.bad}</p>
+            <p><strong>How it fails</strong> {s.fails}</p>
+            <p><strong>What helps</strong> {s.fix}</p>
+            <p><strong>Don't take it for</strong> {s.not}</p>
+            <p><strong>Look at instead</strong> {s.instead.map((i, n) => <>{n ? ', ' : ''}<a href={`#s-${i}`}>{names.get(i)}</a></>)}</p>
+          </div>
+          <p class="sc__tags">
+            <span>{level[s.level]}</span>
+            <span>{s.sends === 'active' ? 'Active' : 'Passive'}</span>
+            <span>{s.touch === 'contact' ? 'Contact' : 'No contact'}</span>
+            <span>{s.about === 'self' ? 'Looks inside' : 'Looks outside'}</span>
+            {s.where.map((w) => <span>{places[w]}</span>)}
+          </p>
+        </div>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  .sc {
+    display: grid;
+    gap: 0.5rem;
+    margin: 1rem 0 2rem;
+    font-size: 1rem;
+    line-height: 1.45;
+    container-type: inline-size;
+  }
+  details {
+    border-radius: 0.8rem;
+    background: var(--r-surface);
+    scroll-margin-top: 6rem;
+  }
+  details:target {
+    outline: 2px solid var(--r-signal);
+  }
+  summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 0.1rem 1rem;
+    padding: 0.8rem 1.1rem;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .sc__name {
+    font-weight: 700;
+    font-size: 1.08rem;
+  }
+  .sc__what {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    color: var(--r-ink-2);
+  }
+  .sc__cost {
+    color: var(--r-good);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  summary :global(svg) {
+    transition: rotate 0.2s;
+  }
+  details[open] summary :global(svg) {
+    rotate: 180deg;
+  }
+  @container (min-width: 46rem) {
+    summary {
+      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 4rem auto;
+    }
+    .sc__what {
+      grid-row: auto;
+      grid-column: auto;
+    }
+  }
+  .sc__body {
+    padding: 0.2rem 1.1rem 1.2rem;
+  }
+  .sc__body p {
+    margin: 0;
+  }
+  .sc__how {
+    font-size: 1.1rem;
+  }
+  .sc__spec {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 0.8rem 1.4rem;
+    margin: 1rem 0;
+    padding: 1rem 0;
+    border-block: 1px solid var(--r-line);
+  }
+  dt {
+    color: var(--r-ink-3);
+    font-size: 0.92rem;
+  }
+  dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .sc__two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 0.9rem 1.6rem;
+  }
+  .sc__two strong {
+    display: block;
+  }
+  .sc__body .sc__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 1rem;
+  }
+  .sc__tags span {
+    padding: 0.15rem 0.6rem;
+    border-radius: 0.4rem;
+    background: var(--r-raised);
+    color: var(--r-ink-2);
+    font-size: 0.92rem;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/robotics/browser';
+  /** A link to a card opens it. */
+  const open = () => {
+    const card = location.hash.startsWith('#s-') ? document.querySelector<HTMLDetailsElement>(`details[id="${CSS.escape(location.hash.slice(1))}"]`) : null;
+    if (!card) return;
+    card.open = true;
+    card.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  window.addEventListener('hashchange', open);
+  onPageLoad(open);
+</script>

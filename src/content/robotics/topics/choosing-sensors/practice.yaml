@@ -1,0 +1,127 @@
+checks:
+  - id: tea
+    q: "Your phone lies on the table and doesn't move. What does its accelerometer say, all three axes together?"
+    options: ["0 m/s²", "9.81 m/s²", "It depends on how fast the table once was"]
+    correct: 2
+    why: "It feels the table, which pushes against gravity. Only in free fall would it say 0."
+  - id: active
+    q: "Two robots with the same sensor meet, and both see ghosts. Which kind of sensor is it, most likely?"
+    options: ["A passive one, such as a camera", "An active one, such as an ultrasonic sensor", "A contact switch"]
+    correct: 2
+    why: "Both send, and each one hears the echo of the other. A sensor that only listens can't disturb its neighbour."
+  - id: water-light
+    q: "A robot for a harbour with brown water needs the distance to a wall 15 m away. What do you take?"
+    options: ["A 3D LiDAR, because it is the most exact", "A sonar", "A camera with stronger lights"]
+    correct: 2
+    why: "Water swallows the light of the LiDAR, and mud throws the light of the lamps back. Sound goes through both."
+  - id: average
+    q: "A sensor always says 5 cm too much, and jumps by ±2 cm. You take the mean of 100 readings. What is left?"
+    options: ["Nothing, it is right now", "5 cm too much, and ±0.2 cm", "0.5 cm too much, and ±2 cm"]
+    correct: 2
+    why: "The jumping shrinks by √100 = 10. The constant mistake is in each reading, so it is in the mean as well."
+  - id: alias
+    q: "A propeller shakes the robot 80 times a second. You read the IMU 100 times a second. What do you see?"
+    options: ["80 Hz", "20 Hz, which isn't there", "Nothing, it is too fast"]
+    correct: 2
+    why: "100 is less than twice 80. The ghost appears at 100 − 80 = 20 Hz."
+  - id: bias
+    q: "After 10 seconds, an accelerometer alone is 1 m off. How far is it off after 30 seconds?"
+    options: ["3 m", "9 m", "30 m"]
+    correct: 2
+    why: "The mistake grows with the square of the time. Three times as long is nine times as far."
+  - id: density
+    q: "A diving robot is right at the surface, 25 cm off at 10 m, and 50 cm off at 20 m. What is wrong?"
+    options: ["The air pressure of the day", "The density of the water in the program", "The battery"]
+    correct: 2
+    why: "The mistake grows with the depth, so it is a gain. 2.5 percent is exactly the step from fresh water to the sea."
+  - id: medicine
+    q: "Which mistake can calibration not remove?"
+    options: ["It always reads 3 % too much", "It says 2 cm at zero", "It jumps by ±1 cm"]
+    correct: 3
+    why: "Gain and offset are the same each time. Jumping is random, so it needs an average or a filter."
+  - id: walls
+    q: "A sensor gets 90 points for its price, size and speed. But it goes blind in the sun, and your robot works outside. What now?"
+    options: ["90 points are the most, so take it", "It is out", "Take half of its points away"]
+    correct: 2
+    why: "Blind in the sun is a wall, not a wish. No price makes up for a sensor that sees nothing."
+  - id: late
+    q: "The map is sharp while the robot drives straight, and smears whenever it turns. Which is the first suspect?"
+    options: ["The time stamps of LiDAR and IMU don't fit", "The LiDAR has too little range", "The battery is empty"]
+    correct: 1
+    why: "In a turn, even 20 ms shift a far wall by many centimetres. Straight ahead, nobody notices the delay."
+  - id: fusion
+    q: "Which pair is a good team?"
+    options: ["Two gyros of the same kind", "A gyro, and a camera that sees a marker now and then", "Two satellite receivers in a tunnel"]
+    correct: 2
+    why: "One is smooth and drifts, the other is rare and doesn't forget. Twins make the same mistakes together."
+  - id: arm
+    q: "An arm must push a plug into a socket. The camera is off by 1 mm. What helps most?"
+    options: ["A camera with twice the pixels", "A force sensor at the wrist", "A faster computer"]
+    correct: 2
+    why: "The hand covers the view of the camera anyway. With a feeling for force, the arm can search until the plug slides in."
+  - id: spec
+    q: "Which of these is a good requirement?"
+    options: ["We need a LiDAR", "We need a very accurate sensor", "It must notice a 4 cm post 2 m away, 10 times a second, in the sun"]
+    correct: 3
+    why: "It says what, how far, how often and where. The first is already an answer, and the second can't be tested."
+quiz:
+  - id: glass-door
+    q: "A laser scanner looks at a clean glass door. What does it most likely report?"
+    options: ["The distance to the door", "The distance to the wall behind the door", "An error"]
+    correct: 2
+    why: "Light goes through. The scanner measures correctly, but the wrong thing."
+  - id: soft
+    q: "Which sensor has trouble with a thick curtain?"
+    options: ["Ultrasonic", "Laser scanner", "Depth camera"]
+    correct: 1
+    why: "Cloth swallows sound. Light bounces off it well."
+  - id: counts
+    q: "A sensor shows 0.01 mm, and is wrong by 2 mm. Which word describes the 0.01 mm?"
+    options: ["Accuracy", "Resolution", "Precision"]
+    correct: 2
+    why: "The smallest step on the display is the resolution. It says nothing about the truth."
+  - id: hysteresis
+    q: "A force sensor says 5 N on the way up, and 6 N on the way down, for the same weight. What is it?"
+    options: ["Hysteresis", "Noise", "Offset"]
+    correct: 1
+    why: "The answer depends on where it comes from. No formula repairs that, since one reading has two truths."
+  - id: adc-bits
+    q: "A converter has 12 bits and a reference of 3.3 V. How big is one step?"
+    options: ["About 0.8 mV", "About 3.2 mV", "About 275 mV"]
+    correct: 1
+    why: "3.3 V ÷ 4096 = 0.8 mV."
+  - id: echo
+    q: "An underwater sonar hears its echo after 20 ms. Sound runs 1500 m/s. How far is the wall?"
+    options: ["30 m", "15 m", "3.4 m"]
+    correct: 2
+    why: "1500 × 0.02 = 30 m, but that is there and back."
+  - id: beams
+    q: "A scanner has a beam every 0.5°. How far apart are two dots on a wall 6 m away?"
+    options: ["About 5 cm", "About 0.5 cm", "About 50 cm"]
+    correct: 1
+    why: "0.5° is 0.0087 rad, times 6 m is 5.2 cm."
+  - id: strong
+    q: "A robot must hold its heading for two hours beside a steel pipeline. What do you take?"
+    options: ["A magnetic compass", "A cheap MEMS gyro", "A fibre-optic gyro"]
+    correct: 3
+    why: "Steel bends the compass, and the cheap gyro drifts by degrees every minute."
+  - id: dvl
+    q: "What is a DVL to a diving robot?"
+    options: ["Its encoder: speed over the ground", "Its camera", "Its battery gauge"]
+    correct: 1
+    why: "Four sound beams come back with another pitch, and that gives the speed over the seabed."
+  - id: rough
+    q: "Sensor A is unsure by 1 cm, sensor B by 2 cm. How much trust does A get when they are fused?"
+    options: ["50 %", "67 %", "80 %"]
+    correct: 3
+    why: "The weights are 1 ÷ 1² = 1 and 1 ÷ 2² = 0.25. So A gets 1 ÷ 1.25 = 80 %."
+  - id: brakes
+    q: "A robot drives 1 m/s, reads its sensor 5 times a second, and wants 2 readings that agree. How far does it drive before it believes them?"
+    options: ["10 cm", "40 cm", "2 m"]
+    correct: 2
+    why: "Two readings take 0.4 s, and at 1 m/s that is 40 cm. The brakes come on top."
+  - id: twins
+    q: "The laser misses glass. What makes the robot safer?"
+    options: ["A second laser of the same kind", "One ultrasonic sensor", "A laser with twice the range"]
+    correct: 2
+    why: "Another trick of nature has another blind spot. Two twins are blind together."
