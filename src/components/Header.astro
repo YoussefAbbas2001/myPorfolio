@@ -51,7 +51,9 @@ const tab = (active: boolean) => [
               <div id={`nav-menu-${i}`} class="nav-panel" data-dropdown-menu>
                 <div class="rounded-2xl border border-zinc-200 bg-white p-2 shadow-2xl shadow-zinc-900/12 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-black/50">
                   {item.description && <p class="px-3 pt-2 pb-2.5 text-sm text-zinc-500 dark:text-zinc-400">{item.description}</p>}
-                  {item.children.map((child) => (
+                  {item.children.map((child, j) => (
+                    <>
+                    {child.section && child.section !== item.children[j - 1]?.section && <p class="px-3 pt-3 pb-1 text-[0.8125rem] font-semibold text-accent-700 dark:text-accent-400">{child.section}</p>}
                     <a
                       href={url(child.href)}
                       class:list={['group/link flex items-center gap-3.5 rounded-xl p-3 transition-colors hover:bg-zinc-100 dark:hover:bg-zinc-800', isActive(child.href) && 'bg-zinc-100 dark:bg-zinc-800']}
@@ -65,6 +67,7 @@ const tab = (active: boolean) => [
                         {child.description && <span class="mt-0.5 block text-[0.8125rem] leading-snug text-zinc-500 dark:text-zinc-400">{child.description}</span>}
                       </span>
                     </a>
+                    </>
                   ))}
                 </div>
               </div>
@@ -126,7 +129,10 @@ const tab = (active: boolean) => [
                 class="flex flex-col items-start gap-3 rounded-2xl bg-zinc-100 p-3.5 text-sm font-medium text-zinc-900 aria-[current=page]:ring-2 aria-[current=page]:ring-accent-500 dark:bg-zinc-900 dark:text-zinc-50"
               >
                 <Icon name={child.icon ?? 'book'} size={22} class="text-accent-600 dark:text-accent-400" />
-                {child.label}
+                <span>
+                  {child.section && <span class="block text-xs font-normal text-zinc-500 dark:text-zinc-400">{child.section}</span>}
+                  {child.label}
+                </span>
               </a>
             ))}
           </div>

@@ -14,6 +14,7 @@ interface Link {
   icon?: string;
   description?: string;
   collection?: string;
+  section?: string;
 }
 const items: (Link | { label: string; children: Link[] })[] = JSON.parse(read('src/data/navigation.json')).items;
 const links = items.flatMap((i) => ('children' in i ? i.children : [i]));
@@ -27,6 +28,11 @@ test('every menu link leads to a page that exists', () => {
 
 test('every section is reachable from the menu', () => {
   for (const href of ['/about', '/projects', '/publications', '/labs', '/articles', '/books', '/courses', '/papers', '/learn/egx']) assert.equal(links.filter((l) => l.href === href).length, 1, `${href} should be in the menu once`);
+});
+
+test('the EGX courses share one menu entry under Investing', () => {
+  const egx = links.filter((l) => l.href.startsWith('/learn/egx'));
+  assert.deepEqual(egx.map((l) => [l.href, l.section]), [['/learn/egx', 'Investing']]);
 });
 
 test('every dropdown link has a description, a known icon and a real collection', () => {
