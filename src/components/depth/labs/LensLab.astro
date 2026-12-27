@@ -1,0 +1,52 @@
+---
+/** The same index seen in pounds, in dollars and in what it can buy. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="lenses" title="One index, three lenses" ratio={2.1}
+  hint="Move the purchase date to early 2024 and look at the blue line. Hover to read a month."
+  alt="EGP 100 in the EGX30 from a chosen month, in pounds, in dollars and in purchasing power."
+  data="EGX30 month ends, CBE exchange rate and urban consumer prices, September 2021 to November 2026. Prices only, no dividends.">
+  <Slider k="from" label="Bought at the end of month" min={1} max={58} value={1} />
+  <Seg k="show" label="Look at" options={[['all', 'All three'], ['usd', 'Dollars'], ['real', 'Purchasing power']]} value="all" />
+  <Fragment slot="outs">
+    <Out k="since" label="Bought" />
+    <Out k="egp" label="In pounds" />
+    <Out k="usd" label="In dollars" />
+    <Out k="real" label="In what it buys" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, logTicks, num, signed } from '@/lib/depth/chart';
+  import { januaries, lenses, monthName, months, yearAt } from '@/lib/depth/market';
+
+  figure('lenses', (f) => {
+    const from = f.n.from! - 1;
+    const last = months.length - 1;
+    const names = { egp: 'Pounds', usd: 'Dollars', real: 'Purchasing power' } as const;
+    const keys = Object.keys(names) as (keyof typeof names)[];
+    const lines = Object.fromEntries(keys.map((k) => [k, lenses[k].map((v) => (v / lenses[k][from]!) * 100)])) as Record<keyof typeof names, number[]>;
+    const seen = keys.flatMap((k) => lines[k].slice(from));
+    const [low, high] = [Math.min(...seen) * 0.94, Math.max(...seen) * 1.08];
+    const top = legend(f, keys.map((k) => [names[k], f.c[k]]), 52);
+    const wide = high / low > 4;
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [from, last], y: [low, high], yLog: true, yTicks: wide ? logTicks(low, high) : [40, 60, 80, 100, 120, 140, 160, 180, 200, 250, 300].filter((v) => v > low && v < high), xTicks: januaries.filter((j) => j >= from), xFmt: yearAt, yFmt: (v) => num(v), left: 52 });
+    g.level(100, 'What you paid', f.c.ink3);
+    for (const k of keys) {
+      const on = f.s.show === 'all' || f.s.show === k || k === 'egp';
+      g.line(lines[k].slice(from).map((y, i) => [from + i, y]), { color: f.c[k], width: on ? 3 : 2, alpha: on ? 1 : 0.18 });
+    }
+    const p = g.pointer();
+    if (p) {
+      const i = Math.round(p.x);
+      g.reader(i, monthName(months[i]!), keys.map((k) => [names[k], num(lines[k][i]!), f.c[k]]));
+    }
+    f.out('since', monthName(months[from]!));
+    for (const k of keys) f.out(k, signed(lines[k][last]! / 100 - 1, 0), k);
+  });
+</script>

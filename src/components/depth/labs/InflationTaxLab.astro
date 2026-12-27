@@ -1,0 +1,49 @@
+---
+/** A tax on nominal interest also taxes the part that only repairs inflation. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="inflation-tax" title="Taxed on money you never earned" ratio={2.4}
+  hint="Lenders ask for the same real return at every inflation rate. Find the inflation at which the tax takes all of it."
+  alt="Real return before tax, a flat line, and after tax, a falling line, against inflation.">
+  <Slider k="real" label="Real return before tax" min={1} max={14} step={0.5} digits={1} value={6} unit="%" />
+  <Slider k="tax" label="Tax on interest" min={0} max={35} value={20} unit="%" />
+  <Slider k="pi" label="Inflation" min={0} max={50} value={14} unit="%" />
+  <Fragment slot="outs">
+    <Out k="nominal" label="Interest before tax" />
+    <Out k="after" label="Real return after tax" />
+    <Out k="effective" label="Part of the real gain taken" />
+    <Out k="zero" label="All of it is taken at" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, pct, signed } from '@/lib/depth/chart';
+  import { realReturn } from '@/lib/depth/money';
+
+  figure('inflation-tax', (f) => {
+    const [r, tax, pi] = [f.n.real! / 100, f.n.tax! / 100, f.n.pi! / 100];
+    const nominal = (p: number) => (1 + r) * (1 + p) - 1;
+    const after = (p: number) => realReturn(nominal(p) * (1 - tax), p);
+    const line = Array.from({ length: 101 }, (_, i) => i / 200);
+    const low = Math.min(-0.01, after(0.5)) - 0.005;
+    const g = chart(f, { x: [0, 0.5], y: [low, r + 0.015], xFmt: (v) => pct(v, 0), yFmt: (v) => pct(v, 0), xName: 'Inflation', yName: 'Real return' });
+    const kept = line.map((p) => [p, after(p)] as const);
+    g.area(line.map((p) => [p, r]), kept, f.c.bad, 0.2);
+    g.line(line.map((p) => [p, r]), { color: f.c.ink2, width: 2.2 });
+    g.line(kept, { color: f.c.real, width: 3.2 });
+    g.level(0, '', f.c.ink3);
+    f.text('Before tax', g.X(0.495), g.Y(r) - 8, { align: 'right', weight: 650 });
+    if (tax > 0.04) f.text(f.small ? 'The tax' : 'Taken by the tax', g.X(0.44), (g.Y(r) + g.Y(after(0.44))) / 2 + 5, { align: 'center', weight: 650, color: f.c.bad });
+    g.pin(pi, after(pi), f.c.real, 'After tax', { dy: 24, dx: -6 });
+    // after(p) = 0  →  (1 + r)(1 + p) − 1 = p / (1 − tax)
+    const zero = r / (1 / (1 - tax) - 1 - r);
+    f.out('nominal', pct(nominal(pi)));
+    f.out('after', signed(after(pi)), after(pi) >= 0 ? 'real' : 'bad');
+    f.out('effective', pct((r - after(pi)) / r, 0), 'bad');
+    f.out('zero', zero > 0 ? `${pct(zero, 0)} inflation` : 'No inflation rate');
+  });
+</script>

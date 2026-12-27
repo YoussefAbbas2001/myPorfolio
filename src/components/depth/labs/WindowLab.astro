@@ -1,0 +1,51 @@
+---
+/** The real EGX30, month by month: choose a start and an end, and compare the average with the growth. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="window" title="Your entry and exit on the real EGX30" ratio={2.1}
+  hint="Move the start and the end. Find a window where the average return is positive and the investor still lost."
+  alt="The EGX30 from September 2021 to November 2026, with the chosen holding period shaded."
+  data="EGX30 at month ends, September 2021 to November 2026, prices only. The average month is compounded for twelve months.">
+  <Slider k="from" label="Buy at month" min={1} max={62} value={4} />
+  <Slider k="held" label="Months held" min={1} max={62} value={8} />
+  <Seg k="money" label="Counted in" options={[['egp', 'Pounds'], ['usd', 'Dollars']]} value="usd" />
+  <Fragment slot="outs">
+    <Out k="when" label="Held" />
+    <Out k="mean" label="Average month, over a year" />
+    <Out k="made" label="What the investor made" />
+    <Out k="cagr" label="Growth a year" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, signed } from '@/lib/depth/chart';
+  import { januaries, lenses, monthName, months, yearAt } from '@/lib/depth/market';
+  import { mean } from '@/lib/depth/stats';
+
+  figure('window', (f) => {
+    const money = f.s.money as 'egp' | 'usd';
+    const v = lenses[money];
+    const last = v.length - 1;
+    const from = Math.min(last - 1, Math.round(f.n.from!) - 1);
+    const to = Math.min(last, from + Math.round(f.n.held!));
+    const g = chart(f, { x: [0, last], y: [0, money === 'egp' ? 550 : 200], xTicks: januaries, xFmt: yearAt, yFmt: (x) => num(x), yName: `EGX30 in ${money === 'egp' ? 'pounds' : 'dollars'}, September 2021 = 100` });
+    const pts = v.map((y, x) => [x, y] as const);
+    g.area(pts.slice(from, to + 1), 0, f.c[money], 0.18);
+    g.line(pts, { color: f.c.ink3, width: 1.5 });
+    g.line(pts.slice(from, to + 1), { color: f.c[money], width: 3.5 });
+    g.pin(from, v[from]!, f.c[money], `Buy at ${num(v[from]!)}`, { dy: -12, dx: 0, align: from > last * 0.8 ? 'right' : 'left' });
+    g.pin(to, v[to]!, f.c[money], `Sell at ${num(v[to]!)}`, { dy: -12, dx: 0, align: to > last * 0.8 ? 'right' : 'left' });
+    const r = v.slice(from + 1, to + 1).map((x, i) => x / v[from + i]! - 1);
+    const made = v[to]! / v[from]! - 1;
+    const average = (1 + mean(r)) ** 12 - 1;
+    f.out('when', `${monthName(months[from]!)} to ${monthName(months[to]!)}`);
+    f.out('mean', signed(average), average >= 0 ? 'good' : 'bad');
+    f.out('made', signed(made), made >= 0 ? 'good' : 'bad');
+    f.out('cagr', r.length < 12 ? 'Under a year' : signed((1 + made) ** (12 / r.length) - 1), made >= 0 ? 'good' : 'bad');
+  });
+</script>

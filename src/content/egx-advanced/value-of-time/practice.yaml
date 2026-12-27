@@ -1,0 +1,47 @@
+checks:
+  - id: who
+    q: The yield of safe Treasury bills falls from 27% to 20%. What happens to the present value of a dividend paid in ten years?
+    options: ['It falls', 'It stays the same, since the dividend did not change', 'It rises by about three quarters', 'It rises by 7%']
+    correct: 3
+    why: 'If the required return falls by the same amount: 100 ÷ 1.27¹⁰ = 9.2 and 100 ÷ 1.20¹⁰ = 16.2. The payment is the same and its price rose 76%.'
+  - id: simple
+    q: A bank offers 24% a year, paid monthly. What do you really earn in a year if you leave the interest in?
+    options: ['24.0%', '26.8%', '25.4%', '28.8%']
+    correct: 2
+    why: 1.02¹² − 1 = 26.8%.
+quiz:
+  - id: q1
+    q: What is EGP 1,000 in three years worth today at 25%?
+    options: ['EGP 512', 'EGP 571', 'EGP 250', 'EGP 640']
+    correct: 1
+    why: 1,000 ÷ 1.25³ = 512.
+  - id: q2
+    q: A share will pay EGP 2 in a year, growing at 14% for ever. You require 24%. What is it worth?
+    options: ['EGP 8.33', 'EGP 14.29', 'EGP 20.00', 'EGP 22.80']
+    correct: 3
+    why: 2 ÷ (0.24 − 0.14) = 20.
+  - id: q3
+    q: You require 22% and a share has a dividend yield of 5% on the last dividend. What growth does the price assume?
+    options: ['17.0%', '16.2%', '27.0%', '4.4%']
+    correct: 2
+    why: (0.22 − 0.05) ÷ 1.05 = 16.2%.
+  - id: q4
+    q: An instalment plan has a hidden rate of 14%. Your savings earn 20% after tax. Which is cheaper, looking only at present value?
+    options: ['Cash', 'The plan', 'They are equal', 'It depends on the size of the flat']
+    correct: 2
+    why: You borrow at 14% and earn 20%. The plan’s present value at 20% is below the cash price.
+  - id: q5
+    q: An analyst forecasts sales in today’s prices, growing 4% a year, and discounts at a nominal 26%. What is wrong?
+    options:
+      - Nothing, if the forecast is right
+      - Real growth is discounted at a nominal rate, so the value is far too low
+      - The value is too high, because inflation was left out
+      - The growth must be higher than the rate
+    correct: 2
+    why: Either add inflation to the growth, or use a real discount rate.
+  - id: q6
+    from: real-and-dollar-returns
+    q: A one-year bill pays 25% before a tax of 20%, and inflation is 15%. What is the real return after tax?
+    options: ['10.0%', '8.7%', '4.3%', '5.0%']
+    correct: 3
+    why: After tax you keep 20%, and 1.20 ÷ 1.15 − 1 = 4.3%.

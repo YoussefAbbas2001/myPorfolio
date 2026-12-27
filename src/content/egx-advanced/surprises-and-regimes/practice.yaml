@@ -1,0 +1,59 @@
+checks:
+  - id: surprise
+    q: A company reports profit growth of 25%. Its share falls 6% within minutes. What is the most likely reason?
+    options:
+      - Investors made a mistake
+      - The market had expected more than 25%
+      - Growth of 25% is always bad
+      - The share must have paid a dividend
+    correct: 2
+    why: The expected part was in the price already. The share moved by the disappointment.
+  - id: window
+    q: A study tries event windows of 1, 3, 5, 10 and 20 days, and reports the one with a significant result. What is the problem?
+    options:
+      - Windows must always be 20 days
+      - With five tries, luck alone has a good chance of producing one
+      - Event studies cannot use days
+      - There is no problem
+    correct: 2
+    why: This is the data snooping of chapter 1.8. The window has to be fixed before looking.
+quiz:
+  - id: q1
+    q: The market expects a cut of 2 points and the bank cuts 1 point. What should share prices do, if nothing else is in the news?
+    options: ['Rise, since rates were cut', 'Fall, since the cut was smaller than expected', 'Stay the same', 'Rise by 1%']
+    correct: 2
+    why: The surprise is a rate one point higher than believed.
+  - id: q2
+    q: With k = 30% and g = 20%, news raises expected growth by half a point. About how much does the price rise?
+    options: ['0.5%', '2%', '5%', '10%']
+    correct: 3
+    why: 0.5 ÷ (30 − 20) = 5%. The duration of ten multiplies every surprise.
+  - id: q3
+    q: A share with a beta of 1.2 rises 5% on a day when the market rises 3%. Its alpha is near zero. What is the abnormal return?
+    options: ['5%', '2%', '1.4%', '3.6%']
+    correct: 3
+    why: 5% − 1.2 × 3% = 1.4%.
+  - id: q4
+    q: Inflation is higher and growth is weaker than expected. Which asset is hurt most by theory?
+    options: ['Gold', 'The dollar', 'Long bonds in pounds', 'Goods in a warehouse']
+    correct: 3
+    why: A fixed payment in pounds loses twice, through inflation and through higher rates.
+  - id: q5
+    q: After nine rate rises, the EGX30 moved +0.39% on average the next day, with a t of 0.58. What can you conclude?
+    options:
+      - Rate rises are good for shares
+      - Rate rises have no effect
+      - These nine cases cannot tell the effect from luck
+      - The central bank causes the market to rise
+    correct: 3
+    why: A weak test is not evidence for zero. It is no evidence at all, in either direction.
+  - id: q6
+    from: pound-and-foreign-money
+    q: In the year to November 2023 the EGX30 rose 86.5% while the economy was weak. What explains it best?
+    options:
+      - Profits had almost doubled in real terms
+      - Money was fleeing the pound into anything else
+      - Rates had been cut
+      - Foreign investors returned
+    correct: 2
+    why: A share is a claim on a business, and businesses adjust their prices. In a time of fear for the currency, that alone is worth paying for.

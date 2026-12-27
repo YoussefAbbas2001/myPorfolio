@@ -1,0 +1,41 @@
+---
+/** Public debt as a share of the economy: growth against interest, and the primary balance. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="debt" title="The race between interest and growth" ratio={2.3}
+  hint="It starts from the budget debt of June 2026. Raise the interest rate by five points and see what the surplus must do."
+  alt="Public debt as a percent of the economy over ten years."
+  data="Debt of the budget sector, 81.8% of GDP in June 2026, and a primary surplus of 4.9%, via Ahram Online. The two rates are assumptions.">
+  <Slider k="i" label="Average interest on the debt" min={2} max={35} step={0.5} digits={1} value={20} unit="%" />
+  <Slider k="g" label="Growth in pounds" min={0} max={35} step={0.5} digits={1} value={18} unit="%" />
+  <Slider k="ps" label="Primary surplus" min={-6} max={8} step={0.1} digits={1} value={4.9} unit="%" />
+  <Fragment slot="outs">
+    <Out k="end" label="Debt after ten years" />
+    <Out k="need" label="Surplus that holds it steady" />
+    <Out k="bill" label="Interest, of GDP, first year" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+
+  figure('debt', (f) => {
+    const [i, g, ps] = [f.n.i! / 100, f.n.g! / 100, f.n.ps! / 100];
+    const path = [0.818];
+    for (let y = 0; y < 10; y++) path.push(Math.max(0, (path[y]! * (1 + i)) / (1 + g) - ps));
+    const c = chart(f, { x: [0, 10], y: [0, Math.min(3, Math.max(1.2, ...path) * 1.08)], xTicks: [0, 2, 4, 6, 8, 10], xName: 'Years', yFmt: (v) => pct(v, 0), yName: 'Debt as a part of one year of GDP', left: 54 });
+    const none = path.map((_, y) => 0.818 * ((1 + i) / (1 + g)) ** y);
+    c.line(none.map((v, y) => [y, v]), { color: f.c.ink3, dash: [6, 5], width: 2.2 });
+    c.area(path.map((v, y) => [y, v]), none.map((v, y) => [y, v]), ps >= 0 ? f.c.good : f.c.bad, 0.15);
+    c.line(path.map((v, y) => [y, v]), { color: path[10]! > 0.818 ? f.c.bad : f.c.egp, width: 3.4 });
+    f.text('Without the surplus', c.X(6.2), c.Y(Math.min(2.9, none[6]!)) - 10, { size: 13, halo: true });
+    c.pin(10, Math.min(3, path[10]!), path[10]! > 0.818 ? f.c.bad : f.c.egp, pct(path[10]!, 0), { align: 'right', dx: -12, dy: 22 });
+    f.out('end', pct(path[10]!, 0), path[10]! > 0.818 ? 'bad' : 'good');
+    f.out('need', `${num(((0.818 * (i - g)) / (1 + g)) * 100, 1)}% of GDP`, 'mark');
+    f.out('bill', pct((0.818 * i) / (1 + g)));
+  });
+</script>

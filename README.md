@@ -16,9 +16,10 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **Smooth page transitions**, accessible markup, mobile-first layout
 - **Certificates gallery** with a lightbox
 - **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx`: 12 chapters, one folder each
+- **EGX, in depth** at `/learn/egx/advanced`: the mathematics of markets for readers who know the basics. Part 1 has 14 chapters with derivations, interactive figures, real EGX data, Python exercises and quizzes, a glossary in English and Arabic, a maths toolkit and a final checkpoint
 - **Robotics reference** at `/learn/robotics`: nine modules drawn on one robot, with topics that stand alone, so each can be sent as a link. It opens with "What is a robot, and how do I begin one?", and the computer vision module is written, with interactive figures and quizzes
 - **Analytics** in admin mode at `/admin/analytics`: visitors over time, top pages, referrers, countries, devices, clicks on the CV and links, busiest hours, and pages nobody opened (cookie-free, via GoatCounter)
-- **Course analytics** in admin mode at `/admin/learning`, for the EGX course and the robotics reference: for each chapter or topic, how many readers opened it, read to the end, started and finished the quiz, their score spread, which questions they get wrong, and which chapters stick in the final quiz
+- **Course analytics** in admin mode at `/admin/learning`, for both EGX courses and the robotics reference: for each chapter or topic, how many readers opened it, read to the end, started and finished the quiz, their score spread, which questions they get wrong, and which chapters stick in the final quiz
 - **Data separate from code**: profile, menus, categories, shelves and page text live in `src/data/*.json`, so the site can be re-used for someone else
 - **Auto-deploy** to GitHub Pages on every push to `master`, plus a CI build on every pull request
 
@@ -85,6 +86,7 @@ npm run new:project "My project"    # src/content/projects/my-project/index.mdx 
 npm run new:lab "My lab"
 npm run new:article "My article"
 npm run new:chapter "Chapter title" # an EGX course chapter, in both languages
+npm run new:depth "Chapter title"   # a chapter of the advanced EGX course
 npm run new:topic pid-control       # start writing a planned topic of the robotics reference
 npm run new:book "Book title"       # set topic, chapters and chaptersRead for the progress bar
 npm run book:cover book-folder      # save the real cover, looked up by ISBN
@@ -102,12 +104,13 @@ src/
 ├── data/                  # owner data (JSON): profile, navigation, taxonomy, pages, analytics, about-page data
 ├── config/site.ts         # loads src/data and gives it types (no values of its own)
 ├── content/<collection>/<slug>/index.mdx   # projects, labs, articles, books, egx-guide
+├── content/egx-advanced/  # the advanced EGX course: one folder for each chapter, and the maths toolkit
 ├── content/robotics/      # modules/<module>.yaml and topics/<slug>/
 ├── content.config.ts      # schemas: a content typo fails the build
-├── lib/                   # pure logic, unit-tested: books/progress, analytics/*, egx/*, robotics/*
+├── lib/                   # pure logic, unit-tested: books/progress, analytics/*, egx/*, depth/*, robotics/*
 ├── utils/                 # helpers that read collections (getBooks, url, dates)
-├── components/            # UI pieces; books/, egx/ and robotics/ hold feature components
-├── layouts/               # BaseLayout, GuideLayout, RoboticsLayout
+├── components/            # UI pieces; books/, egx/, depth/ and robotics/ hold feature components
+├── layouts/               # BaseLayout, GuideLayout, DepthLayout, RoboticsLayout
 ├── pages/                 # routes, incl. admin/analytics.astro
 └── styles/                # Tailwind theme (accent colour) and the guide's styles
 public/admin/              # sign-in + editor (Sveltia CMS), config.yml, encrypted credentials.json

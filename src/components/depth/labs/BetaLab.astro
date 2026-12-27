@@ -1,0 +1,61 @@
+---
+/** Real weekly betas: the window decides the answer. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="beta" title="The beta microscope" ratio={2.1}
+  hint="Shorten the window and move it. The company is the same, and its beta is not."
+  alt="Weekly returns of a share against the EGX30 with a regression line, or its beta through time."
+  data="Weekly returns against the EGX30, August 2021 to December 2026. COMI is Commercial International Bank and SWDY is Elsewedy Electric.">
+  <Seg k="who" label="Share" options={[['comi', 'COMI'], ['swdy', 'SWDY'], ['egx70', 'EGX70 index']]} value="swdy" />
+  <Seg k="view" label="Show" options={[['dots', 'The weeks'], ['time', 'Beta through time']]} value="dots" />
+  <Slider k="n" label="Window" min={13} max={275} value={52} unit=" weeks" />
+  <Slider k="end" label="Window ends at week" min={13} max={275} value={275} />
+  <Fragment slot="outs">
+    <Out k="beta" label="Beta" />
+    <Out k="ci" label="95% interval" />
+    <Out k="r2" label="R², from the market" />
+    <Out k="own" label="Own risk, a week" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { regress } from '@/lib/depth/stats';
+
+  const m = market.weekly.egx30;
+  figure('beta', (f) => {
+    const y = market.weekly[f.s.who as 'comi' | 'swdy' | 'egx70'];
+    const n = f.n.n!;
+    const end = Math.max(n, f.n.end!);
+    const cut = (v: number[], e: number) => v.slice(e - n, e);
+    const at = (e: number) => regress(cut(y, e), cut(m, e));
+    const fit = at(end);
+    if (f.s.view === 'dots') {
+      const g = chart(f, { x: [-12, 12], y: [-22, 22], xTicks: [-10, -5, 0, 5, 10], yTicks: [-20, -10, 0, 10, 20], xFmt: (v) => `${num(v)}%`, yFmt: (v) => `${num(v)}%`, xName: 'EGX30, one week', yName: 'Share, one week', left: 54 });
+      g.dots(m.map((v, i) => [v, y[i]!]), f.c.ink3, 2.6, 0.28);
+      const edge = [-12, 12] as const;
+      g.area(edge.map((x) => [x, fit.alpha + (fit.beta + 1.96 * fit.se) * x]), edge.map((x) => [x, fit.alpha + (fit.beta - 1.96 * fit.se) * x]), f.c.mark, 0.16);
+      g.line(edge.map((x) => [x, x]), { color: f.c.ink3, dash: [5, 5], width: 1.6 });
+      g.line(edge.map((x) => [x, fit.alpha + fit.beta * x]), { color: f.c.mark, width: 3 });
+      g.dots(cut(m, end).map((v, i) => [v, cut(y, end)[i]!]), f.c.egp, 4.6, 0.85);
+      f.text('Beta of 1', g.X(11.6), g.Y(11.6) + 20, { align: 'right', size: 13, halo: true });
+    } else {
+      const g = chart(f, { x: [n, 275], y: [-0.4, 2.6], xName: 'Window ends at week', yName: 'Beta' });
+      const all = Array.from({ length: Math.max(1, 276 - n) }, (_, i) => n + i).map((e) => [e, at(e)] as const);
+      g.area(all.map(([e, q]) => [e, q.beta + 1.96 * q.se]), all.map(([e, q]) => [e, q.beta - 1.96 * q.se]), f.c.mark, 0.18);
+      g.level(1, 'Moves like the market');
+      g.line(all.map(([e, q]) => [e, q.beta]), { color: f.c.mark, width: 3 });
+      if (n < 275) g.pin(end, fit.beta, f.c.egp);
+    }
+    f.out('beta', num(fit.beta, 2), 'mark');
+    f.out('ci', `${num(fit.beta - 1.96 * fit.se, 2)} to ${num(fit.beta + 1.96 * fit.se, 2)}`);
+    f.out('r2', pct(fit.r2, 0));
+    f.out('own', pct(fit.residual / 100));
+  });
+</script>

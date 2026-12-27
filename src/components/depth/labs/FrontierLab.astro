@@ -1,0 +1,66 @@
+---
+/** The frontier of four shares, and how wildly the "best" portfolio jumps when its inputs are estimated from a few years. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="frontier" title="The frontier, and its wobble" ratio={1.8}
+  hint="The thick curve uses the true averages, which nobody knows. Thin curves are what twelve investors believe after seeing a few years of data."
+  alt="Risk and return of four shares, their efficient frontier, the line from the safe rate, and frontiers estimated from short samples."
+  data="Four invented shares. Only the average returns are estimated with error. Mixes are listed as bank / property / fertiliser / telecom, and weights may be negative.">
+  <Slider k="rf" label="Safe rate" min={5} max={27} step={0.5} digits={1} value={21} unit="%" />
+  <Slider k="rho" label="Correlation" min={0} max={0.9} step={0.05} digits={2} value={0.35} />
+  <Slider k="years" label="Years of data" min={2} max={200} log value={5} />
+  <Btn k="again" icon="play">Another history</Btn>
+  <Fragment slot="outs">
+    <Out k="truth" label="Best mix, if you knew the truth" />
+    <Out k="seen" label="Best mix from the first history" />
+    <Out k="low" label="Mix with the least risk" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+  import { covarianceOf, dot, frontier, minVariance, portfolioVariance, tangency } from '@/lib/depth/portfolio';
+  import { normal, seeded, times } from '@/lib/depth/random';
+
+  const names = ['Bank', 'Property', 'Fertiliser', 'Telecom'];
+  const mean = [0.31, 0.35, 0.29, 0.28];
+  const vol = [0.32, 0.44, 0.36, 0.27];
+  figure('frontier', (f) => {
+    const [rf, rho, years] = [f.n.rf! / 100, f.n.rho!, Math.round(f.n.years!)];
+    const cov = covarianceOf(vol, names.map((_, i) => names.map((__, j) => (i === j ? 1 : rho))));
+    const targets = Array.from({ length: 61 }, (_, i) => i / 60 * 0.6 + 0.05);
+    const top = legend(f, [['True frontier', f.c.mark], ['What samples suggest', f.c.ink3], ['Safe rate plus best mix', f.c.egp, 'dash']], 52);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, 0.6], y: [0.05, 0.6], xFmt: (v) => pct(v, 0), yFmt: (v) => pct(v, 0), xName: 'Risk (volatility a year)', left: 52 });
+    const rnd = seeded(8 + f.b.again! * 53);
+    const guesses = times(12, () => {
+      const shared = normal(rnd);
+      return mean.map((m, i) => m + (vol[i]! / Math.sqrt(years)) * (Math.sqrt(rho) * shared + Math.sqrt(1 - rho) * normal(rnd)));
+    });
+    for (const m of guesses) g.line(frontier(cov, m, targets).map((p) => [p.risk, p.target]), { color: f.c.ink3, width: 1.3, alpha: 0.5 });
+    g.line(frontier(cov, mean, targets).map((p) => [p.risk, p.target]), { color: f.c.mark, width: 3.4 });
+    const best = tangency(cov, mean, rf);
+    const risk = Math.sqrt(portfolioVariance(best, cov));
+    const reward = dot(best, mean);
+    const safest = minVariance(cov);
+    const sensible = rf < dot(safest, mean) - 0.002;
+    if (sensible) {
+      g.line([[0, rf], [0.6, rf + (0.6 * (reward - rf)) / risk]], { color: f.c.egp, width: 2.4, dash: [7, 5] });
+      if (risk < 0.6 && reward < 0.6) g.pin(risk, reward, f.c.egp, 'Best mix', { align: 'right', dx: -12, dy: -8 });
+    }
+    names.forEach((n, i) => {
+      g.dots([[vol[i]!, mean[i]!]], f.c.ink, 5, 1);
+      f.text(f.small ? n[0]! : n, g.X(vol[i]!) + 10, g.Y(mean[i]!) + 5, { size: 13.5, weight: 650, color: f.c.ink, halo: true });
+    });
+    g.pin(Math.sqrt(portfolioVariance(safest, cov)), dot(safest, mean), f.c.mark, 'Least risk', { align: 'right', dx: -12 });
+    const show = (w: number[]) => w.map((v) => `${num(v * 100)}%`).join(' / ');
+    const none = 'No best mix: the safe rate is too high';
+    f.out('truth', sensible ? show(best) : none, 'egp');
+    f.out('seen', rf < dot(safest, guesses[0]!) - 0.002 ? show(tangency(cov, guesses[0]!, rf)) : 'Hold only the safe asset', 'bad');
+    f.out('low', show(safest));
+  });
+</script>

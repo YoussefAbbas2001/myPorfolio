@@ -1,0 +1,202 @@
+---
+title: Expectations, surprises and economic regimes
+question: Inflation fell and the market dropped. Why?
+summary: Why prices answer only to what nobody expected, how to measure the effect of an event, and what growth and inflation together tend to do to shares, bonds, gold and the dollar.
+module: D
+number: 14
+level: I
+minutes: 65
+goals:
+  - Turn a piece of news into a surprise, with a number
+  - Split a price change into news about cash and news about the discount rate
+  - Run a small event study, and judge whether its result is more than noise
+  - Place an economy on the map of growth and inflation, and say what usually follows
+  - Write a view that can be proved wrong
+needs: [central-bank-and-inflation, pound-and-foreign-money, covariance-and-beta]
+maths: [derivatives, averages]
+words:
+  - { key: expectation, term: Expectation, ar: التوقعات, def: 'What the market already believes. It is in the price before the news arrives.' }
+  - { key: surprise, term: Surprise, ar: المفاجأة, def: 'What happened minus what was expected. The only part of the news that moves the price.' }
+  - { key: consensus, term: Consensus, ar: متوسط توقعات المحللين, def: 'The middle of the published forecasts. A rough picture of what the market expects.' }
+  - { key: efficiency, term: Efficient market, ar: كفاءة السوق, def: 'A market whose prices already contain the public information, so that news known to all earns nothing.' }
+  - { key: event-study, term: Event study, ar: دراسة الحدث, def: 'A comparison of returns around an event with the returns that would have been normal.' }
+  - { key: abnormal, term: Abnormal return, ar: العائد غير العادي, symbol: AR, def: 'The return minus what beta and the market explain on that day.' }
+  - { key: car, term: Cumulative abnormal return, ar: العائد غير العادي التراكمي, symbol: CAR, def: 'Abnormal returns added up over the days of the event.' }
+  - { key: regime, term: Regime, ar: النظام الاقتصادي السائد, def: 'A stretch of time in which growth, inflation and policy behave in one recognisable way.' }
+  - { key: stagflation, term: Stagflation, ar: الركود التضخمي, def: 'Weak growth together with high inflation.' }
+sources:
+  - { ref: mackinlay1997, primary: true, why: 'The standard guide to event studies: normal returns, abnormal returns, and how to test them.' }
+  - { ref: bernanke2005, primary: true, why: 'Splits rate decisions into expected and unexpected parts, and asks why shares react.' }
+  - { ref: bodie, where: Chapter 17, primary: true, why: 'The economy, its indicators and cycles, and which industries are sensitive to them.' }
+  - { ref: elgharib2025, why: 'An event study of Egyptian shares around the float of March 2024.' }
+  - { ref: mankiw, where: Chapters 10 to 13, why: 'Why output and inflation move together in some shocks and apart in others.' }
+  - { ref: murphy, where: Chapter 17, why: 'The link between currencies, commodities, bonds and shares as chart analysts see it. A practitioner view, and not evidence.' }
+updated: 2026-12-27
+---
+
+## The answer first
+
+Inflation came out at 12.7%, lower than the month before. The market fell. It was not irrational, and nobody was cheating. People had expected 12.0%.
+
+A price is a sum of beliefs about the future. When the news confirms the beliefs, there is nothing to change. When it differs, the price moves by the difference.
+
+<Eq name="The surprise" x="\text{surprise} = \text{actual} - \mark{\text{expected}}" where={{ expected: 'what was in the price a minute before the news' }} />
+
+So every headline needs a second number that headlines rarely print, because only the <T k="surprise">surprise</T> counts. Where do you find the <T k="expectation">expectation</T>?
+
+- **Surveys.** News agencies ask ten or fifteen economists before each decision and publish the middle, the <T k="consensus">consensus</T>.
+- **Prices.** The last bill auction contains the rates that lenders expect, as chapter 1.11 showed. Futures will do the same for the EGX30.
+- **The run before the news.** A share that climbed 20% in the two weeks before its results has a high expectation in it, whatever the analysts wrote.
+
+<GuessLab />
+
+Those are fifteen real decisions. From the headline alone, most people score close to a coin. After rises of the rate, the EGX30 moved +0.39% on average on the next day, and after cuts +0.50%. By theory, cuts should help and rises should hurt. The difference between the two averages is far smaller than the noise of a single day, which is 1.39%.
+
+It does not follow that rates do not matter. It follows that **the direction of a decision is not the news**. The largest move on the list, +5.1%, came after the largest rise, the six points of March 2024. For the market, the news of that day was that the waiting was over.
+
+<Check id="surprise" />
+
+## Two kinds of news
+
+There are only two reasons for a share to be worth more today than yesterday: people expect more cash, or they discount it at less.
+
+<Derive title="Splitting a price change" assume="a share worth D₁/(k − g), with news that moves both k and g a little.">
+<Step x="\ln P = \ln D_1 - \ln(k-g)">Take logs, so that changes become percentages.</Step>
+<Step x="d\ln P = d\ln D_1 + \frac{dg - dk}{k-g}">Take the derivative.</Step>
+<Step x="\boxed{\,\frac{\Delta P}{P} \approx \underbrace{\frac{\Delta D}{D} + \frac{\Delta g}{k-g}}_{\egp{\text{news about cash}}} \;-\; \underbrace{\frac{\Delta k}{k-g}}_{\usd{\text{news about the discount rate}}}\,}">All changes are measured against what was expected. The factor 1/(k − g) is the duration of chapter 1.11.</Step>
+</Derive>
+
+<SurpriseLab />
+
+Now the riddle has a full solution. Inflation falls because people stopped buying. Rates will fall, which helps: +3.8% in the figure. But sales and profits will grow more slowly than hoped, which hurts: −11.1%. Together the share loses 7.7%, on a day that newspapers call good.
+
+This gives four kinds of days. Learn to sort a headline into one of them.
+
+| | Rates lower than expected | Rates higher than expected |
+| --- | --- | --- |
+| **Profits better than expected** | The best mix. Everything rises | Strong economy. Banks and exporters rise, long shares struggle |
+| **Profits worse than expected** | A weak economy is being rescued. It can go either way | The worst mix. Everything falls |
+
+The same number belongs to different boxes at different times. Strong growth is good news in a slump, and bad news when the central bank is afraid of inflation.
+
+Ben Bernanke and Kenneth Kuttner studied American decisions in this way. A cut that nobody expected, of a quarter point, came with a rise of about 1% in the share market. An expected cut did next to nothing. And most of the reaction did not come from interest itself, but from the **risk premium**: people became more willing to hold risk. <Evidence k="supported" />
+
+## Measuring an event
+
+“The float was good for exporters.” How would we test this? The share of an exporter rose 4% that day, but the whole market moved. We need the part that belongs to the event.
+
+<Eq name="Abnormal return" x="AR_{i,t} = R_{i,t} - (\hat\alpha_i + \hat\beta_i R_{m,t}) \qquad CAR_i = \sum_{t=t_1}^{t_2} AR_{i,t}" where={{ 'R_{i,t}': 'return of share i on day t', '\\hat\\alpha_i,\\hat\\beta_i': 'estimated from quiet days before the event' }} evidence="useful" />
+
+An <T k="event-study">event study</T> has five steps.
+
+1. **Date the event** by the moment when people learned of it, and not when it became law.
+2. **Estimate what is normal** from a window that ends well before the event, with the regression of chapter 1.9.
+3. **Subtract** to get the <T k="abnormal">abnormal return</T> of each day, and add it up over the window. The sum is the <T k="car">cumulative abnormal return</T>.
+4. **Average** over many companies, so that own news cancels.
+5. **Compare with noise.** Over L days, own news alone moves a share by about <M x="\sigma_\varepsilon\sqrt{L}" />.
+
+<Box kind="example" title="is it more than noise?">
+A share has an own risk of 2.4% a day. In the three days around its results it had a CAR of +5.0%. Noise for three days is <M x="2.4\% \times \sqrt{3} = 4.2\%" />. The t-statistic is <M x="5.0/4.2 = 1.2" />.
+
+A story could be written about these 5%. Plain luck does as much about once in four times.
+</Box>
+
+<EventLab />
+
+Three floats, three pictures. In March and October 2022 the EGX30 jumped 4.9% on the day. In March 2024 it lost 3.0% first, stood 8.8% higher at the end of the fourth session, and was 9% below the start after twenty. Someone who ends the study on the fourth session proves that floats are good for shares. Someone who waits until the twentieth proves the opposite. **The window must be chosen before you look.**
+
+In dollars all three were losses, of 31% by the fourth session in the last case.
+
+<Box kind="egypt" title="twenty-nine companies around the float">
+Elgharib, Elmarzouky and Shohaieb [studied 29 companies of the EGX30](https://publications.aston.ac.uk/id/eprint/48433/1/jrfm-18-00663.pdf) around 6 March 2024. In the twenty days **before** the event the average abnormal return was not distinguishable from zero. In the twenty days **after** it, the average was −5.3%, and significant at 5%.
+
+The companies went in opposite directions. In the weeks before the float, [Fawry](https://fawry.com/) gained 22% more than normal. In the weeks after it, [Ibnsina Pharma](https://www.ibnsina-pharma.com/) lost 44%. And there is a warning for simple stories. [Abu Qir Fertilizers](https://www.abuqir.net/), an exporter that textbooks would call a winner, had already fallen 30% against normal in the weeks before. The label “exporter” did not tell you the return.
+
+One event is one sample. The study tells you what happened that time, and not what the next float will do.
+</Box>
+
+<Check id="window" />
+
+## How efficient is this market?
+
+If everybody knows a fact, it is in the price, and trading on it earns nothing. A market in which this always holds is called <T k="efficiency">efficient</T>. No market is perfectly so, since then nobody would be paid for finding things out.
+
+For a reader of news in Egypt, a practical version is enough.
+
+- A rate decision, a budget or a CPI number: read by thousands at the same second. **In the price before you finish the headline.**
+- The results of a large bank: within minutes.
+- A footnote in the report of a small company that no analyst follows: possibly weeks.
+- How three known facts fit together: sometimes never, until somebody does the work.
+
+An advantage lives where few people look, or where looking is tedious. It does not live in being fast with public news.
+
+## The four seasons
+
+A single surprise moves a day. A long series of surprises in the same direction makes a <T k="regime">regime</T>. Two of them matter most: growth and inflation, each compared with what people expected.
+
+<SeasonsLab />
+
+| Season | What it means for shares | Egyptian memory |
+| --- | --- | --- |
+| **Recovery**: growth up, inflation down | Profits rise and rates fall. The kindest place | 2025: the EGX30 gained 35% in pounds and 40% in dollars in the year to November, while rates were cut by more than six points |
+| **Heating up**: both up | Profits rise, and so do rates. Companies that can raise prices win | Parts of 2021 |
+| **<T k="stagflation">Stagflation</T>**: growth down, inflation up | Costs rise, buyers stay away, rates rise | 2022 to early 2024 |
+| **Slump**: both down | Profits fall, then rates follow. Bonds shine first | Spring 2020 |
+
+The table hides a puzzle, and it is a good one to end this part with. In the year to November 2023, in the middle of stagflation, the EGX30 rose 86.5% in pounds. How can the worst season bring the best number?
+
+Because the number was in pounds. People were not buying growth. They were leaving the pound, and shares were one of the few doors that were open. Prices rose 34.5% in the same year, so what the money could buy grew by 39%. And by April 2024, after the float, the same purchase stood 5% below its start in dollars. **In Egypt the currency is part of every season.** Read each asset in pounds, in dollars and in what it buys, as you learned in chapter 1.5, before you say who won.
+
+The links between seasons and assets are <Evidence k="useful" />. As tendencies they are well reasoned. As a timing tool they fail, because you learn which season it was only after the data has been revised.
+
+<Box kind="decision" title="a view that can be wrong">
+Before you act on a view about the economy, write five lines. If you cannot fill them, you have a mood and not a view.
+
+1. **What I expect:** “Inflation will be below 12% by June.”
+2. **What the market expects,** and where I read it: “The bills imply a fall of rates by about three points.”
+3. **Why they are wrong,** or what they have missed.
+4. **Which price should move,** in which direction, by about how much.
+5. **What would prove me wrong,** and by which date.
+
+Line 2 is the one that people skip. If your view equals the market's, you may be perfectly right about the economy and still earn nothing.
+</Box>
+
+<Extra title="how many events does a small effect need?">
+Suppose good news from the central bank truly adds 0.5% on the next day, and a normal day has a noise of 1.39%. For n decisions, the error of the average is <M x="1.39\%/\sqrt{n}" />. To see 0.5% at two standard errors you need
+
+<Eq x="n = \left(\frac{2\times 1.39}{0.5}\right)^2 \approx 31" />
+
+decisions of the same kind. In five years Egypt had fifteen changes in both directions together. The effect may be there. These data could not show it, and an honest study says so.
+
+Researchers help themselves with shorter windows. In the thirty minutes around a decision, noise is far smaller, and the same effect stands out. For the EGX this rarely works, since decisions usually come after the close.
+</Extra>
+
+<Box kind="breaks" title="what surprises can’t explain">
+- **Expectations are invisible.** A consensus of twelve analysts is not the market. Many “surprises” are errors in measuring what was expected.
+- **Leaks.** If news is known early to some, the move comes before the event, and the study finds nothing on the day.
+- **Two events on one day.** A rate rise, a float and a loan from the [IMF](https://www.imf.org/) arrived together in March 2024. No statistic can separate them.
+- **Explaining afterwards.** After every move, a reason can be found. Write the reason first.
+- **Regimes in hindsight.** The map is clear for 2023 today. In the spring of 2023 it was not.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="does the EGX30 care about rate decisions?">
+```python
+from statistics import mean, stdev
+
+# EGX30 on the first trading day after each change of the CBE rate, 2022 to 2026, in %
+after_rises = [1.3, -0.8, 0.3, -0.7, 1.7, 1.4, -3.1, 5.1, -1.7]
+after_cuts = [-0.7, 0.2, -1.6, 0.8, 0.8, 3.5]
+normal_day, noise = 0.12, 1.39
+
+for name, days in [("rises", after_rises), ("cuts", after_cuts)]:
+    extra = mean(days) - normal_day
+    t = extra / (noise / len(days) ** 0.5)
+    print(f"after {name}: extra {extra:+.2f}%, t = {t:.2f}, spread {stdev(days):.2f}%")
+```
+
+Neither effect is near the usual bar of 2. Look at the spread instead: 2.37% and 1.74%, against 1.39% on a normal day. The decisions do not push the market in one direction. They **shake** it.
+
+**Now with expectations.** Before the next decision, search for a survey of economists and write down its middle. Afterwards, sort the decision into “as expected”, “more” or “less”. In two years you will have a table that almost nobody in Egypt keeps.
+</Box>

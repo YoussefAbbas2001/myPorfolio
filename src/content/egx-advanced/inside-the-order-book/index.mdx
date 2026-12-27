@@ -1,0 +1,231 @@
+---
+title: Inside the order book
+question: How does a crowd of orders become one price, and why is there always a gap between buying and selling?
+summary: Limit and market orders, queues, auctions, the cost of a large order, and why dealers protect themselves with a spread.
+module: A
+number: 2
+level: E
+minutes: 55
+goals:
+  - Read an order book and predict which orders trade, at what price and in which order
+  - Compute the average price, slippage and effective spread of an order before sending it
+  - Find the price that clears an auction
+  - Derive the spread a dealer needs when some traders know more
+  - Estimate a spread from closing prices, and notice when the estimate is meaningless
+needs: [what-a-market-is-for]
+maths: [averages, probability]
+words:
+  - { key: limit-order, term: Limit order, ar: أمر محدد السعر, def: 'An order with a worst acceptable price. It may wait, and it may never trade.' }
+  - { key: market-order, term: Market order, ar: أمر بسعر السوق, def: 'An order to trade now at the best prices available. It is certain to trade if someone is there, and uncertain in price.' }
+  - { key: order-book, term: Order book, ar: دفتر الأوامر, def: 'All waiting limit orders of a share, sorted by price and then by time.' }
+  - { key: bid-ask, term: Bid and ask, ar: سعر الطلب وسعر العرض, def: 'The best price a waiting buyer offers, and the best price a waiting seller accepts.' }
+  - { key: spread, term: Spread, ar: الفرق بين العرض والطلب, symbol: s, def: 'The ask minus the bid. The price of trading at once instead of waiting.' }
+  - { key: depth, term: Depth, ar: عمق السوق, def: 'How many shares wait near the best prices.' }
+  - { key: slippage, term: Slippage, ar: الانزلاق السعري, def: 'The difference between the price you had in mind and the average price you got.' }
+  - { key: effective-spread, term: Effective spread, ar: الفرق الفعلي, def: 'Twice the distance between your average price and the middle price. It includes the cost of walking up the book.' }
+  - { key: call-auction, term: Call auction, ar: المزاد, def: 'Trading at one moment and one price, chosen to trade the most shares.' }
+  - { key: adverse-selection, term: Adverse selection, ar: الاختيار العكسي, def: 'The tendency to trade with someone exactly when they know something that you do not.' }
+  - { key: price-discovery, term: Price discovery, ar: اكتشاف السعر, def: 'The process by which orders carry scattered information into one public price.' }
+sources:
+  - { ref: harris, where: 'Chapters 4 to 6, 14 and 19', primary: true, why: 'Orders, market structures, the bid-ask spread and liquidity, explained without equations. Start here.' }
+  - { ref: hasbrouck, where: 'Chapters 2, 3 and 5', primary: true, why: 'The Roll model, univariate price dynamics and sequential trade models, with the mathematics written out.' }
+  - { ref: roll1984, primary: true, why: 'The original derivation of a spread from the covariance of price changes. Nine readable pages.' }
+  - { ref: glosten1985, primary: true, why: 'Shows that a spread appears even with no costs and no profit for the dealer, only because some customers know more.' }
+  - { ref: kyle1985, why: 'The step after this chapter: an informed trader who hides in the crowd, and prices that move in proportion to orders.' }
+updated: 2026-12-27
+---
+
+## Two ways to ask
+
+You can tell the market one of two things. “I want it **now**, at whatever the best price is”, or “I want it at **this price**, and I will wait”. Every order type ever sold to traders is built from those two sentences.
+
+A <T k="market-order">market order</T> buys certainty of trading and gives up control of the price. A <T k="limit-order">limit order</T> buys control of the price and gives up certainty. Neither is safer. They put the risk in different places.
+
+There is a deeper difference. The person with the limit order is making an **offer** to everyone who comes later, free of charge. If news arrives while they are at lunch, someone faster accepts the stale offer. So the patient trader provides a service, being there, and is exposed for it. The impatient trader uses the service. The gap between the two sides of the market is the price of that service.
+
+## The queue
+
+The waiting orders form the <T k="order-book">order book</T>. The rules for whose turn it is are simple, and together they are called price-time priority.
+
+1. **Price first.** The buyer who offers more, or the seller who accepts less, goes ahead.
+2. **Then time.** At the same price, whoever came first trades first.
+3. **The waiting order sets the price.** A new order trades at the price of the order that it meets.
+
+The highest waiting purchase is the <T k="bid-ask">bid</T> and the lowest waiting sale is the **ask**. Their difference is the <T k="spread">spread</T>, and the point halfway between them, the **middle price**, is the best quick guess of what the share is worth. The bid is always below the ask, because the moment they touch, they trade.
+
+| Buyers wait | Price | Sellers wait |
+| --- | --- | --- |
+| | 20.07 | 5,000 |
+| | 20.04 | 4,000 |
+| | 20.02 | 2,500 |
+| | 20.01 | 3,000 |
+| 4,200 | 19.99 | |
+| 6,000 | 19.98 | |
+| 3,500 | 19.96 | |
+
+Rule 3 has a consequence that surprises new traders. A limit order to buy at 21.00 does not pay 21.00 here. It takes the shares at 20.01, then those at 20.02, and so on. The limit is a ceiling. Setting it a little above the ask gives you nearly the speed of a market order, with protection against an empty book. For a share that trades rarely, that is the order to use.
+
+<Check id="priority" />
+
+## What a large order really costs
+
+The spread on the screen is the cost of trading a few shares. A bigger order eats through the best price and then through the next ones, which is called **walking the book**. So the honest measure compares your average price with the middle price at the moment you decided.
+
+<Eq name="Cost of an order" x="\bar P = \frac{\sum_i q_i P_i}{\sum_i q_i} \qquad \text{slippage} = \frac{|\bar P - m|}{m} \qquad s_{\text{eff}} = 2\,|\bar P - m|" where={{ 'q_i': 'shares filled at price Pᵢ', '\\bar P': 'your average price', m: 'middle price before the order', 's_{\\text{eff}}': 'effective spread' }} evidence="derived" />
+
+<Box kind="example" title="buying 9,000 shares from the book above">
+The order takes 3,000 at 20.01, 2,500 at 20.02 and the last 3,500 at 20.04.
+
+<Eq x="\bar P = \frac{3{,}000 \times 20.01 + 2{,}500 \times 20.02 + 3{,}500 \times 20.04}{9{,}000} = 20.0244" />
+
+The middle price was 20.00, so the slippage is 0.12%, or EGP 220 on a purchase of 180,220. The quoted spread was 2 piastres. The <T k="effective-spread">effective spread</T> of this order was 4.9 piastres, more than twice as much.
+
+What remains is a book whose best ask is now 20.04. The next buyer meets a worse price, and if you still want more, that buyer is you.
+</Box>
+
+<BookLab />
+
+Try the two shares with the same order. In the busy one, 9,000 shares cost a few hundredths of a percent. In the thin one, the same order climbs through several prices and may not even find enough sellers. Nothing about the companies differs in this figure, only how many people are waiting. That is <T k="depth">depth</T>, and it belongs to the share as much as its profits do.
+
+Also try sending the order three times without refilling. Real books refill, because new orders arrive, but they need time. This is why large investors cut orders into pieces and spread them over hours or days. They pay less <T k="slippage">slippage</T> and accept the risk that the price moves away while they wait.
+
+<Box kind="decision" title="is this order too big for this share?">
+Before you trade, compare the order with the share, not with your account.
+
+- **Against the book:** if it needs more than the first three price levels, use a limit order or split it.
+- **Against a day:** under 1% of a normal day's traded value is rarely noticed. Above 10%, you are the news.
+- **Against your exit:** compute the days you would need to sell if you were a tenth of the volume. If the answer is weeks, demand a better price for that inconvenience today.
+
+These percentages are <Evidence k="useful" />. They come from trading practice, and Part 3 replaces them with a measured cost curve.
+</Box>
+
+## One price for everyone: auctions
+
+Continuous trading works when orders arrive all the time. At the start and the end of a day it works badly: a night of news waits, and the first small order could set an odd price. So exchanges gather orders for a while and trade them all at **one price**, in a <T k="call-auction">call auction</T>.
+
+Which price? The one that trades the most shares. At any price p, buyers with limits of p or higher are willing, and sellers with limits of p or lower are willing.
+
+<Eq name="The auction price" x="p^* = \arg\max_p\ \min\big(\egp{D(p)},\ \bad{S(p)}\big)" where={{ 'D(p)': 'shares wanted at p or higher', 'S(p)': 'shares offered at p or lower' }} evidence="derived" />
+
+<AuctionLab />
+
+In an auction, everyone who trades pays the same price, whatever limit they wrote. That changes the best behaviour. You can state your true limit without fear, because you pay it only if it happens to be the clearing price. A very aggressive limit is nearly a market order here, and it cannot walk a book.
+
+The closing auction matters most. The closing price values every fund, settles comparisons and decides margin calls, so a price made by thousands of shares at once is much harder to push than one made by the last trade of the day. On the EGX continuous trading runs until 14:15, and a closing auction follows until 14:30.
+
+<Check id="auction" />
+
+## Why the spread exists
+
+Suppose a dealer stands ready to buy and sell all day. Competition is fierce and the dealer has no costs at all. Should the bid equal the ask? It seems so. The answer is no, and the reason is one of the most useful ideas in this course.
+
+Some customers trade because they need cash or have a salary to invest. Others trade because they **know something**. The dealer cannot tell them apart. When an informed person buys, the share was worth more than the ask, and the dealer loses. This is <T k="adverse-selection">adverse selection</T>: the trades that come to you are more likely to be the ones you will regret.
+
+So the dealer must gain a little from the ordinary customers to pay for losses to the informed ones. The size of “a little” can be derived.
+
+<Derive title="The break-even spread of Glosten and Milgrom" assume="a share worth either m + δ or m − δ with equal odds, a fraction α of customers who know which, others who buy or sell at random, and dealers who compete until their expected profit is zero.">
+<Step x="\text{ask} = \E[V \mid \text{the next customer buys}]">If the dealer makes no profit on average, the ask must equal the expected value of the share **given that someone just bought**. A buy order is information.</Step>
+<Step x="P(\text{buy} \mid V = m+\delta) = \alpha + \tfrac{1-\alpha}{2}">When the value is high, every informed customer buys, and half of the others do.</Step>
+<Step x="P(\text{buy} \mid V = m-\delta) = \tfrac{1-\alpha}{2}">When it is low, only the uninformed half buys.</Step>
+<Step x="P(V = m+\delta \mid \text{buy}) = \frac{\frac12\left(\alpha + \frac{1-\alpha}{2}\right)}{\frac12\left(\alpha + \frac{1-\alpha}{2}\right) + \frac12\cdot\frac{1-\alpha}{2}} = \frac{1+\alpha}{2}">Bayes' rule turns this around: how likely is the high value, now that a customer bought? The two possibilities had equal odds before.</Step>
+<Step x="\text{ask} = \frac{1+\alpha}{2}(m+\delta) + \frac{1-\alpha}{2}(m-\delta) = m + \alpha\delta">Average the two values with those odds.</Step>
+<Step x="\text{bid} = m - \alpha\delta \quad\Rightarrow\quad \boxed{\,s = 2\alpha\delta\,}">The same steps for a sale give the bid. The gap has two ingredients: how many people know more, and how much there is to know.</Step>
+</Derive>
+
+<Eq name="Spread from information alone" x="s = 2\,\mark{\alpha}\,\bad{\delta}" where={{ '\\alpha': 'share of traders who know the value', '\\delta': 'how far the value can be from the middle' }} evidence="derived" />
+
+<InformedLab />
+
+The formula turns a boring number into a signal. When the spread of a share widens for no visible reason, the people who quote it have become afraid of someone. Spreads tend to be wide in small companies that few analysts follow, just before results, and in any week when insiders may know more than you do.
+
+The figure also shows <T k="price-discovery">price discovery</T> happening. Nobody announces the value. The informed trade in one direction a little more often, the dealer updates the odds after every order, and the quotes close in on the truth. Losing money to informed traders is how the market learns.
+
+Real spreads add two more parts: the dealer's costs, and payment for the risk of holding shares overnight. Together they explain why there is always a gap, even where nobody is cheating anyone.
+
+<Check id="widen" />
+
+## Measuring a spread you cannot see
+
+Free data for the EGX usually contains closing prices and not the order book. Roll noticed in 1984 that the spread still leaves a trace. Trades hit the ask and the bid at random, so prices bounce even when nothing happened. A bounce up is more likely to be followed by a bounce down, and that shows up as a **negative covariance** between neighbouring price changes.
+
+<Derive title="Roll's spread estimate" assume="a middle price that moves by independent news, and trades that hit bid or ask with equal odds, independently.">
+<Step x="P_t = m_t + \tfrac{s}{2}\,q_t, \qquad q_t = \pm 1">The trade price is the middle price plus or minus half the spread.</Step>
+<Step x="\Delta P_t = u_t + \tfrac{s}{2}(q_t - q_{t-1})">Take changes. The first part is news. The second is the bounce.</Step>
+<Step x="\Cov(\Delta P_t, \Delta P_{t-1}) = \tfrac{s^2}{4}\,\Cov(q_t - q_{t-1},\ q_{t-1} - q_{t-2})">News in different periods is independent, so it drops out and only the bounce remains.</Step>
+<Step x="= \tfrac{s^2}{4}\,\big(-\Var(q_{t-1})\big) = -\tfrac{s^2}{4}">The two brackets share one term, with opposite signs. Its variance is 1, because it is plus or minus one.</Step>
+<Step x="\boxed{\,s = 2\sqrt{-\Cov(\Delta P_t, \Delta P_{t-1})}\,}">Solve for the spread.</Step>
+</Derive>
+
+<BounceLab />
+
+It is a lovely result, and it fails often. When prices react slowly to news, neighbouring changes move together, the covariance turns positive, and the square root has no answer. In the figure, set the news to EGP 0.40 and the slow reaction to 70%. Thinly traded shares behave that way, which means the estimate breaks exactly where you needed it. <Evidence k="useful" /> Treat it as a rough reading for active shares, and prefer real quotes whenever you have them.
+
+<Extra title="from one trade to a price that moves with orders">
+Glosten and Milgrom take customers one at a time. Kyle, in the same year, let one informed trader choose the **size** of an order and hide it among random orders. The dealer sees only the total and sets
+
+<Eq x="\Delta P = \lambda \cdot (\text{net order flow})" />
+
+The number <M x="\lambda" /> measures how much the price moves per share bought. It is large where information is plentiful and ordinary trading is scarce. The inverse, <M x="1/\lambda" />, is a definition of depth.
+
+Two practical lessons follow. First, the informed trader deliberately trades in small pieces, so information enters the price gradually and not in one jump. Second, a price move without news often has a cause that you will read about later. Measured impact in real markets grows more slowly than in proportion to size, closer to its square root, which Part 3 examines when it builds a cost model.
+</Extra>
+
+## On the Egyptian Exchange
+
+<Box kind="egypt" title="one market, two worlds">
+On 9 December 2026, trading in 225 shares came to about EGP 5.2 billion. It was shared very unequally.
+
+| Part of the market | Share of the day's value |
+| --- | --- |
+| The 10 busiest shares | 40% |
+| The 30 busiest shares | 67% |
+| The quieter half, 112 shares | 4% |
+
+The median share traded about EGP 6 million in the whole day, 46 traded less than EGP 1 million, and 15 less than EGP 100,000. In one of those 15, a purchase of EGP 50,000 is half of a day.
+
+So “the EGX is liquid” and “the EGX is illiquid” are both true, for different lines on the same screen.
+</Box>
+
+Two local rules shape the book as well. A move of <F k="haltAt" /> pauses a share for ten minutes, and no ordinary share may move more than <F k="dailyLimit" /> in a day. Both give people time to think. They also mean that the price you see can be a **boundary** and not an agreement. When a share is locked at its lower limit, there are sellers and no buyers, and a stop order protects nobody. The real price will show itself tomorrow or the day after.
+
+<Box kind="breaks" title="when the book misleads you">
+- **The book is a promise that can be withdrawn.** Large orders may be cancelled before you reach them. Depth is what is offered now, not what will be there.
+- **Hidden interest exists.** Big investors rarely show their size, so a thin book may hide a patient buyer.
+- **The middle price is not the value.** After a one-sided shock, the whole book is somewhere it should not be, and a narrow spread does not help.
+- **Glosten and Milgrom need competing dealers.** The EGX is mainly driven by orders from investors, so the spread there reflects whoever happens to be waiting. The logic of adverse selection still holds, because those who wait face the same risk.
+- **Price limits cut the data.** Volatility measured on days that hit a limit is too low, which chapter 1.7 picks up.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="a matching engine in fifteen lines">
+This is the core of every exchange. Feed it orders and predict the output before you run it.
+
+```python
+import heapq
+
+bids, asks, clock = [], [], 0
+
+def order(side, price, size):
+    global clock
+    clock += 1
+    mine, other = (bids, asks) if side == "buy" else (asks, bids)
+    sign = 1 if side == "buy" else -1
+    while size and other and sign * price >= sign * abs(other[0][0]):
+        best, t, waiting = heapq.heappop(other)
+        traded = min(size, waiting)
+        print(f"{traded} at {abs(best):.2f}")
+        size -= traded
+        if waiting > traded:
+            heapq.heappush(other, (best, t, waiting - traded))
+    if size:
+        heapq.heappush(mine, (-sign * price, clock, size))
+
+for o in [("sell", 20.01, 3000), ("sell", 20.02, 2500), ("sell", 20.04, 4000), ("buy", 19.99, 4200), ("buy", 20.05, 9000)]:
+    order(*o)
+```
+
+It prints three trades: 3,000 at 20.01, 2,500 at 20.02 and 3,500 at 20.04. Now extend it: compute the average price and the effective spread, then add a “fill all of it at once or nothing” option.
+
+**With real data:** open the order book of two shares in your trading app at the same minute, one from the EGX30 and one you had never heard of. Write down the spread as a percentage and the money waiting at the first three prices. That is your cost of being wrong in each of them.
+</Box>

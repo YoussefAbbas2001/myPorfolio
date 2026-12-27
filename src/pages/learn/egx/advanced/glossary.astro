@@ -1,0 +1,154 @@
+---
+/** Every new word of the course, in English and Arabic, with its symbol and the chapter that explains it. */
+import Icon from '@/components/Icon.astro';
+import { math } from '@/components/depth/katex';
+import DepthLayout from '@/layouts/DepthLayout.astro';
+import { url } from '@/utils';
+import { depthPath, getDepth } from '@/utils/depth';
+
+const words = (await getDepth())
+  .flatMap((c) => c.data.words.map((w) => ({ ...w, chapter: c })))
+  .sort((a, b) => a.term.localeCompare(b.term, 'en'));
+const letters = [...new Set(words.map((w) => w.term[0]!.toUpperCase()))];
+---
+
+<DepthLayout title="Words" description={`${words.length} terms of financial markets in English and Arabic, each with a short meaning and the chapter that explains it.`}>
+  <div class="d-wrap" data-glossary>
+    <header class="d-head">
+      <h1 class="d-title">Words</h1>
+      <p>{words.length} terms in English and Arabic, with the chapter that explains each one.</p>
+      <label class="find"><Icon name="search" /><span class="find__label">Find a word</span><input type="search" placeholder="beta, inflation, تضخم" autocomplete="off" data-find /></label>
+    </header>
+    <p class="none" data-none role="status" hidden>No word matches. Try a shorter one.</p>
+    {
+      letters.map((letter) => (
+        <section class="letter" aria-labelledby={`letter-${letter}`} data-letter data-orgs="off">
+          <h2 class="d-title" id={`letter-${letter}`}>{letter}</h2>
+          <dl>
+            {words
+              .filter((w) => w.term[0]!.toUpperCase() === letter)
+              .map((w) => (
+                <div data-word={`${w.term} ${w.ar} ${w.symbol ?? ''} ${w.def}`.toLowerCase()} data-module={w.chapter.data.module} id={w.key}>
+                  <dt>
+                    <b>{w.term}</b>
+                    <span lang="ar" dir="rtl">{w.ar}</span>
+                    {w.symbol && <span class="sym" set:html={math(w.symbol)} />}
+                  </dt>
+                  <dd>{w.def} <a href={url(depthPath(w.chapter.slug))}>Chapter {w.chapter.label}</a></dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+      ))
+    }
+  </div>
+</DepthLayout>
+
+<style>
+  .find {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: min(100%, 30rem);
+    padding: 0 1rem;
+    border: 1.5px solid var(--d-mark);
+    border-radius: 0.35rem;
+    background: var(--d-surface);
+  }
+  .find:focus-within {
+    outline: 3px solid var(--d-mark);
+    outline-offset: 2px;
+  }
+  .find__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .find input {
+    flex: 1;
+    min-width: 0;
+    height: 3rem;
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--d-ink);
+    font: inherit;
+    font-size: 1.1rem;
+  }
+  .none {
+    margin-top: 3rem;
+    text-align: center;
+  }
+  .letter {
+    margin: 3rem auto 0;
+    max-width: 84rem;
+  }
+  .letter h2 {
+    color: var(--d-mark);
+    font-size: 2.2rem;
+    text-align: center;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: 0 3rem;
+    margin: 0.9rem 0 0;
+  }
+  dl > div {
+    padding: 1rem 0 1.1rem;
+    border-top: 1px solid var(--d-line);
+  }
+  dl > div:target {
+    background: color-mix(in oklab, var(--d-mark) 12%, transparent);
+  }
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.1rem 0.9rem;
+    font-size: 1.16rem;
+  }
+  dt [lang='ar'] {
+    color: var(--d-mark);
+    font-weight: 600;
+  }
+  .sym {
+    margin-inline-start: auto;
+    color: var(--d-ink-2);
+  }
+  dd {
+    margin: 0.25rem 0 0;
+    color: var(--d-ink-2);
+    line-height: 1.55;
+  }
+  dd a {
+    color: var(--d-mark);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    white-space: nowrap;
+  }
+  [hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/depth/browser';
+  onPageLoad(() => {
+    const root = document.querySelector<HTMLElement>('[data-glossary]');
+    if (!root) return;
+    const input = root.querySelector<HTMLInputElement>('[data-find]')!;
+    const letters = [...root.querySelectorAll<HTMLElement>('[data-letter]')];
+    input.addEventListener('input', () => {
+      const looked = input.value.trim().toLowerCase();
+      for (const letter of letters) {
+        const words = [...letter.querySelectorAll<HTMLElement>('[data-word]')];
+        words.forEach((w) => (w.hidden = !w.dataset.word!.includes(looked)));
+        letter.hidden = words.every((w) => w.hidden);
+      }
+      root.querySelector<HTMLElement>('[data-none]')!.hidden = letters.some((l) => !l.hidden);
+    });
+  });
+</script>

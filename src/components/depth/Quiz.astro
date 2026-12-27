@@ -1,0 +1,189 @@
+---
+/** A quiz, one question at a time. The end of a chapter shows its own; the checkpoint page mixes all of them. */
+import Icon from '@/components/Icon.astro';
+import type { Question } from '@/lib/depth/outline';
+interface Props {
+  /** `from` names the chapter to read again, on pages that mix chapters. */
+  questions: (Omit<Question, 'from'> & { from?: { label: string; href: string } })[];
+  title?: string;
+  /** Ask this many at random instead of all of them. */
+  pick?: number;
+}
+const { questions, title = 'Test yourself', pick = questions.length } = Astro.props;
+---
+
+<section class="qz" data-quiz data-pick={pick} data-questions={JSON.stringify(questions)} aria-labelledby="quiz-title" data-orgs="off">
+  <h2 class="d-title" id="quiz-title">{title}</h2>
+  <div data-intro>
+    <p>{pick} questions{pick < questions.length ? `, drawn from ${questions.length}` : ''}. You see why after each answer.</p>
+    <button type="button" class="d-btn d-btn--main" data-start><Icon name="play" /> Start the quiz</button>
+  </div>
+  <div data-stage hidden>
+    <ol class="qz__dots" aria-hidden="true">{Array.from({ length: pick }, () => <li></li>)}</ol>
+    <p class="qz__q" data-q tabindex="-1"></p>
+    <div class="d-options" data-options></div>
+    <div aria-live="polite"><p class="qz__why" data-why hidden><strong class="d-verdict"></strong> <span></span> <a hidden></a></p></div>
+    <div class="qz__next"><button type="button" class="d-btn d-btn--main" data-next hidden></button></div>
+  </div>
+  <div data-result hidden>
+    <p class="qz__score d-title" data-score tabindex="-1"></p>
+    <p data-message></p>
+    <button type="button" class="d-btn" data-again><Icon name="reset" /> Try again</button>
+  </div>
+</section>
+
+<style>
+  .qz {
+    padding: clamp(1.5rem, 3vw, 2.5rem) clamp(1.1rem, 3vw, 2.5rem);
+    border-block: 3px double var(--d-mark);
+    background: var(--d-surface);
+    font-size: 1.1rem;
+    line-height: 1.55;
+  }
+  h2 {
+    font-size: 1.8rem;
+  }
+  h2,
+  [data-intro],
+  [data-result],
+  .qz__next {
+    text-align: center;
+  }
+  [data-intro] p,
+  [data-message] {
+    margin: 0.5rem 0 1.2rem;
+    color: var(--d-ink-2);
+  }
+  .qz__dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 1rem 0 1.2rem;
+    padding: 0;
+    list-style: none;
+  }
+  .qz__dots li {
+    width: 100%;
+    max-width: 2.2rem;
+    height: 0.35rem;
+    border-radius: 1rem;
+    background: var(--d-raised);
+  }
+  .qz__dots :global(.is-now) {
+    background: var(--d-ink-3);
+  }
+  .qz__dots :global(.is-right) {
+    background: var(--d-good);
+  }
+  .qz__dots :global(.is-wrong) {
+    background: var(--d-bad);
+  }
+  .qz__q {
+    margin: 0 0 1rem;
+    font-size: 1.22rem;
+    font-weight: 700;
+    line-height: 1.4;
+    outline: none;
+  }
+  .qz__why {
+    margin: 1rem 0 0;
+  }
+  .qz__why a {
+    color: var(--d-mark);
+    text-decoration: underline;
+  }
+  [data-next] {
+    margin-top: 1.2rem;
+  }
+  .qz__score {
+    margin: 1.2rem 0 0;
+    font-size: 2.2rem;
+    outline: none;
+  }
+</style>
+
+<script>
+  import { answered, emit, onPageLoad, shuffle, store } from '@/lib/depth/browser';
+  import type { Question } from '@/lib/depth/outline';
+
+  type Asked = Omit<Question, 'from'> & { from?: { label: string; href: string } };
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
+      const all = JSON.parse(root.dataset.questions!) as Asked[];
+      const pick = Number(root.dataset.pick);
+      let questions = all;
+      const $ = <T extends HTMLElement = HTMLElement>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
+      const dots = [...root.querySelectorAll('.qz__dots li')];
+      const best = `egx-advanced:quiz:${document.documentElement.dataset.topic}`;
+      let index = 0;
+      let score = 0;
+      const show = (name: 'intro' | 'stage' | 'result') => ['intro', 'stage', 'result'].forEach((x) => ($(x).hidden = x !== name));
+
+      const ask = () => {
+        const q = questions[index]!;
+        dots[index]!.className = 'is-now';
+        $('q').textContent = q.q;
+        $('why').hidden = $('next').hidden = true;
+        $('options').replaceChildren(
+          ...shuffle(q.options.map((text, i) => ({ text, n: i + 1 }))).map(({ text, n }) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'd-option';
+            b.value = String(n);
+            b.textContent = text;
+            b.addEventListener('click', () => answer(n));
+            return b;
+          }),
+        );
+        $('options').classList.toggle('d-options--short', q.options.every((o) => o.length < 32));
+        $('q').focus({ preventScroll: true });
+      };
+      const answer = (choice: number) => {
+        const q = questions[index]!;
+        const right = choice === q.correct;
+        if (right) score++;
+        $('options')
+          .querySelectorAll('button')
+          .forEach((b) => {
+            b.disabled = true;
+            if (Number(b.value) === q.correct) b.classList.add('is-right');
+            else if (Number(b.value) === choice) b.classList.add('is-wrong');
+          });
+        dots[index]!.className = right ? 'is-right' : 'is-wrong';
+        const [verdict, why, link] = $('why').children as unknown as [HTMLElement, HTMLElement, HTMLAnchorElement];
+        verdict.textContent = right ? 'Correct.' : 'Not quite.';
+        verdict.dataset.right = String(right);
+        why.textContent = q.why;
+        link.hidden = right || !q.from;
+        if (q.from) {
+          link.href = q.from.href;
+          link.textContent = `Read ${q.from.label} again`;
+        }
+        $('why').hidden = $('next').hidden = false;
+        $('next').textContent = index === questions.length - 1 ? 'See my score' : 'Next question';
+        answered('quiz', q.id, choice, right);
+      };
+      const start = () => {
+        questions = pick < all.length ? shuffle(all).slice(0, pick) : all;
+        index = score = 0;
+        dots.forEach((d) => (d.className = ''));
+        show('stage');
+        emit('start');
+        ask();
+      };
+      $('start').addEventListener('click', start);
+      $('again').addEventListener('click', start);
+      $('next').addEventListener('click', () => {
+        if (++index < questions.length) return ask();
+        const before = store.get<number | null>(best, null);
+        store.set(best, Math.max(score, before ?? 0));
+        show('result');
+        $('score').textContent = `${score} of ${questions.length}`;
+        $('message').textContent =
+          score === questions.length ? 'All correct. Explain one of them to someone else, without the page.' : score >= questions.length / 2 ? 'Good. Read again the parts you missed, then try once more.' : 'Go back to the figures and the worked examples first. Then try again.';
+        $('score').focus({ preventScroll: true });
+        emit('quiz', { score, total: questions.length, first: before === null });
+      });
+    }),
+  );
+</script>

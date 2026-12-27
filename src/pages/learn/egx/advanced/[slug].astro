@@ -1,0 +1,12 @@
+---
+/** A chapter of "EGX, in depth": /learn/egx/advanced/<chapter> */
+import ChapterPage from '@/components/depth/ChapterPage.astro';
+import { getDepth } from '@/utils/depth';
+
+export async function getStaticPaths() {
+  return (await getDepth()).map((chapter) => ({ params: { slug: chapter.slug }, props: { chapter } }));
+}
+const { chapter } = Astro.props;
+---
+
+<ChapterPage chapter={chapter} />

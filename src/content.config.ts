@@ -20,6 +20,8 @@ import { chapterProblem } from './lib/books/progress';
 import course from './data/egx-course.json';
 import { iconSet, type IconName } from './config/icon-set';
 import { robotParts } from './lib/robotics/outline';
+import depth from './data/egx-advanced.json';
+import { levels, type Level } from './lib/depth/outline';
 import { withoutBlankFields } from './lib/content/blank-fields';
 
 /** Lets entries saved in /admin pass: its empty optional fields are treated as missing. */
@@ -422,4 +424,45 @@ const roboticsPractice = defineCollection({
   schema: entry(z.object({ checks: z.array(roboticsQuestion).default([]), quiz: z.array(roboticsQuestion).default([]) })),
 });
 
-export const collections = { projects, labs, articles, egxGuide, egxPractice, books, courses, papers, publications, roboticsModules, roboticsTopics, roboticsPractice };
+/**
+ * The advanced EGX course, "EGX, in depth" (/learn/egx/advanced). See docs/content-guide.md.
+ *   egx-advanced/<chapter>/index.mdx       the text -> /learn/egx/advanced/<chapter>
+ *   egx-advanced/<chapter>/practice.yaml   the short checks inside it and the quiz at its end
+ * Modules, dated facts and the library of sources are in src/data/egx-advanced.json.
+ */
+const keysOf = <K extends string>(o: Record<K, unknown>) => z.enum(Object.keys(o) as [K, ...K[]]);
+const egxAdvanced = defineCollection({
+  loader: folderEntries('./src/content/egx-advanced'),
+  schema: entry(z.object({
+    title: z.string(),
+    /** The puzzle that opens the chapter, in the words of someone who meets it. */
+    question: z.string().max(200),
+    /** In lists and link previews. */
+    summary: z.string().max(200),
+    module: keysOf(depth.modules),
+    /** Place in the part: 4 is shown as 1.4. */
+    number: z.number().int().positive(),
+    level: keysOf(levels as Record<Level, string>),
+    minutes: z.number().int().positive(),
+    goals: z.array(z.string()).min(3).max(6),
+    /** Folder names of earlier chapters that this one builds on. */
+    needs: z.array(z.string()).default([]),
+    /** School or first-year mathematics it uses, linked to the toolkit. */
+    maths: z.array(keysOf(depth.maths)).default([]),
+    /** New words. Shown with <T k="…"> in the text and collected in the glossary. */
+    words: z.array(z.object({ key: z.string(), term: z.string(), ar: z.string(), symbol: z.string().optional(), def: z.string() })).default([]),
+    /** Books and papers by their key in egx-advanced.json, with the reason to open them. */
+    sources: z.array(z.object({ ref: keysOf(depth.library), where: z.string().optional(), why: z.string(), primary: z.boolean().default(false) })).min(1),
+    updated: z.coerce.date(),
+    draft: z.boolean().default(false),
+  })),
+});
+/** `from` is the folder name of the chapter to read again, for a question that repeats an earlier one. */
+const depthQuestion = z.object({ id: gameId, from: z.string().optional(), ...question });
+const egxAdvancedPractice = defineCollection({
+  // One file for each chapter, and the self-test of the maths toolkit.
+  loader: glob({ pattern: ['*/practice.yaml', 'toolkit.yaml'], base: './src/content/egx-advanced', generateId: ({ entry }) => entry.split(/[/.]/)[0] }),
+  schema: entry(z.object({ checks: z.array(depthQuestion).default([]), quiz: z.array(depthQuestion).min(1) })),
+});
+
+export const collections = { projects, labs, articles, egxGuide, egxPractice, books, courses, papers, publications, roboticsModules, roboticsTopics, roboticsPractice, egxAdvanced, egxAdvancedPractice };

@@ -1,0 +1,205 @@
+---
+title: The pound, foreign money and government borrowing
+question: Who holds Egypt’s debt, and why does the EGX care when they leave?
+summary: Where dollars come from and go to, what ties an exchange rate to prices and interest rates, how the carry trade works and ends, and when a debt grows by itself.
+module: D
+number: 13
+level: I
+minutes: 65
+goals:
+  - Read a balance of payments, and find what pays for a trade gap
+  - Tell fixed, managed and floating rates apart, and state what each one costs
+  - Derive the break-even exchange rate of a carry trade
+  - Compute when public debt shrinks or grows by itself
+  - Sort Egyptian companies by what a weaker pound does to them
+needs: [central-bank-and-inflation]
+maths: [ratios, probability]
+words:
+  - { key: bop, term: Balance of payments, ar: ميزان المدفوعات, def: 'The record of all money that enters and leaves a country in a year.' }
+  - { key: current-account, term: Current account, ar: الحساب الجاري, def: 'Trade, services, income and money sent home. A deficit has to be paid with foreign capital or with reserves.' }
+  - { key: reserves, term: Foreign reserves, ar: احتياطي النقد الأجنبي, def: 'Foreign money and gold that the central bank holds to meet payments and to calm the currency market.' }
+  - { key: fdi, term: Direct investment, ar: الاستثمار الأجنبي المباشر, def: 'Foreign money that builds or buys businesses. It is slow to come and slow to leave.' }
+  - { key: portfolio-flows, term: Portfolio flows, ar: استثمارات الحافظة, def: 'Foreign money in bills, bonds and shares. It can leave within a day.' }
+  - { key: float, term: Float, ar: تعويم سعر الصرف, def: 'Letting buyers and sellers set the exchange rate.' }
+  - { key: carry, term: Carry trade, ar: تجارة الفائدة, def: 'Borrowing in a currency with a low rate to lend in one with a high rate.' }
+  - { key: parity, term: Interest parity, ar: تعادل أسعار الفائدة, def: 'The idea that a higher interest rate only pays for the expected loss of the currency.' }
+  - { key: primary-balance, term: Primary balance, ar: الميزان الأولي, def: 'The budget balance before interest payments.' }
+  - { key: crowding-out, term: Crowding out, ar: مزاحمة القطاع الخاص, def: 'Government borrowing that takes the savings which companies would have borrowed.' }
+sources:
+  - { ref: mankiw, where: 'Chapters 6, 14 and 18', primary: true, why: 'The open economy, exchange rate regimes in the short run, and the arithmetic and politics of public debt.' }
+  - { ref: mishkin, where: Chapters 15 and 16, primary: true, why: 'The foreign exchange market, what moves exchange rates, and the international financial system.' }
+  - { ref: cbeSite, primary: true, why: 'The balance of payments, reserves and daily exchange rates.' }
+  - { ref: mofSite, primary: true, why: 'The monthly report on revenue, spending, interest and debt.' }
+  - { ref: bekaert2007, why: 'Liquidity as a source of risk and return in emerging share markets.' }
+updated: 2026-12-27
+---
+
+## A country has a wallet too
+
+Egypt buys wheat, fuel and machines with dollars. It cannot print them. So every dollar that leaves must have come in before, or be borrowed, or be taken from savings.
+
+The <T k="bop">balance of payments</T> is the list of these movements. Look at one full year.
+
+<BopLab />
+
+In the fiscal year 2025/26, Egypt [bought far more goods than it sold](https://english.ahram.org.eg/News/578779.aspx): a gap of $64.8 billion. Egyptians abroad sent home $47.3 billion, tourists spent $18.4 billion and ships in the [Suez Canal](https://www.suezcanal.gov.eg/) paid $4.4 billion. After interest, profits and other services, the <T k="current-account">current account</T> was short by $22.5 billion.
+
+That hole was filled from three sources, and they are very different from each other.
+
+| Source | 2025/26 | How fast it can leave |
+| --- | ---: | --- |
+| <T k="fdi">Direct investment</T> | $18.0 bn | Years. A factory cannot fly |
+| <T k="portfolio-flows">Portfolio flows</T>, mostly bills | $4.2 bn | Days |
+| Loans and other | $3.1 bn | On fixed dates |
+
+What was left, $2.8 billion, went into the <T k="reserves">reserves</T>. The accounts always balance. The question is only what makes them balance: calm savings, or a crisis.
+
+<Check id="bop" />
+
+## Three ways to run a currency
+
+The exchange rate is the price at which dollars wanted meet dollars offered. A country can treat this price in three ways.
+
+- **Fixed.** The central bank promises one rate and sells its own dollars to defend it. Everybody can plan, until the dollars run out.
+- **<T k="float">Floating</T>.** Buyers and sellers decide. The rate moves every day, and shocks are absorbed a little at a time.
+- **Managed.** Something in between, often a quiet promise that nobody writes down.
+
+Behind the choice stands a hard limit, called the **impossible trinity**. A country can have any two of these three: a fixed exchange rate, free movement of capital, and its own interest rate. If capital can leave freely and the rate is fixed, then interest must follow the rest of the world. Whoever tries to keep all three loses one of them, usually on a bad day.
+
+Look at what this meant for Egypt. From spring 2023 until 5 March 2024, the official rate stood at 30.9 pounds while prices rose by more than 30% a year.
+
+<ParityLab />
+
+The amber line shows a simple idea, **purchasing power parity**. If prices rise 30% at home and 3.5% abroad, the dollar must rise by about 26% for goods to cost the same in both places. The pound had been let go in steps in 2022 and early 2023, and then it was held while prices ran on. On 6 March 2024 the bank [let the rate go and raised interest by six points](https://www.cnbc.com/2024/03/06/egypt-hikes-interest-rates-by-600-basis-points-pound-crumbles-to-record-low.html). The dollar rose about 60% within a day.
+
+Now move the starting month and be careful. If you call September 2021 balanced, the dollar went far beyond the value that prices suggest. If you start in March 2024, it has stayed close to the line since. Parity says where a rate is pulled over many years. It is <Evidence k="supported" /> as a slow force, and it says nothing about next month.
+
+## Interest rates and the break-even dollar
+
+An investor in London compares two bills. A dollar bill of the Egyptian government pays <F k="tbillUsd" />, and a pound bill pays <F k="tbill" />. Why would anyone take the first?
+
+<Derive title="The dollar rate that makes both equal">
+<Step x="\egp{S_0}\,(1+i_{\egp{£}})">Change one dollar into S₀ pounds and lend them for a year.</Step>
+<Step x="\frac{S_0(1+i_{\egp{£}})}{S_1}">Change the result back at next year's rate S₁, which nobody knows today.</Step>
+<Step x="\frac{S_0(1+i_{\egp{£}})}{S_1} = 1+i_{\usd{\$}}">Both are equally good when this equals the dollar bill.</Step>
+<Step x="\boxed{\,S^{*} = S_0\,\frac{1+i_{\egp{£}}}{1+i_{\usd{\$}}}\,}">Solve for the rate. Below S* the pound bill wins, and above it the dollar bill does.</Step>
+</Derive>
+
+With 54.33 pounds for a dollar, <M x="S^{*} = 54.33 \times 1.26517/1.046 = 65.7" />. The dollar can rise by 21% before the pound bill becomes the worse choice. After the 20% tax on the interest, the limit is 63.0, a rise of 16%.
+
+The theory of <T k="parity">interest parity</T> says that this is exactly what people expect to happen. If so, the high rate is no gift. It is the price of the expected loss.
+
+Is it true? Decades of data say: not quite. Currencies with high rates tend to lose less than the difference, for long periods, and then a lot at once. That pattern is <Evidence k="supported" />, and it has a name.
+
+## Coins and the bulldozer
+
+The <T k="carry">carry trade</T> borrows where money is cheap and lends where it is dear. In quiet years it earns the whole gap.
+
+<CarryLab />
+
+With the assumptions in the figure, a quiet year pays 16.5% in dollars and a year with a jump costs 22%. The average is 8.8%, well above the 4.6% of a dollar bill. So it is worth doing, on average. It also has the ugly shape that you know from chapter 1.7: many small gains, and a rare large loss. Negative skew, sold as a high yield.
+
+Now put many such investors into one market. All of them know that they should leave before the others. When the news turns bad, they sell bills, buy dollars and push the rate up, which is the reason for the next one to leave. The jump makes itself.
+
+<Box kind="egypt" title="four exits in eight years">
+Mohamed Maait, then finance minister, [counted three waves in June 2022](https://cyprus-mail.com/2022/06/28/egypt-can-no-longer-depend-on-hot-money-for-budget-finance-minister): about $15 billion in 2018, close to $20 billion in 2020 with the pandemic, and about $20 billion in 2022 after the invasion of Ukraine. “You cannot depend on this type of investment,” he said.
+
+The fourth came in 2026. Foreign holdings of Egyptian bills [fell from $39.1 billion in February to $22.2 billion in early April](https://enterpriseam.com/egypt/2026/12/27/egypt-sat-out-the-war-in-2026-and-still-paid-in-pounds-gas-and-a-rate-hike/), as war spread in the region. The dollar went from 46.83 to 54.73 pounds.
+
+Compare 2026 with 2022. This time the rate moved at once, by 17% in seven weeks, and the reserves stood at $57.6 billion in November. In 2022 and 2023 the pound was held for months at a time and then fell in steps. A float does not prevent the exit. It makes leaving expensive for the leaver and less ruinous for the country.
+</Box>
+
+<Check id="carry" />
+
+## When the government borrows
+
+The state spends more than it takes in, and sells bills and bonds for the difference. Two questions matter to an owner of shares.
+
+### Who is left to lend to companies?
+
+A bank with EGP 100 can lend it to a factory at some risk, or to the state at 26.5% with almost no work. If the state asks for a lot, the factory goes without. This is <T k="crowding-out">crowding out</T>. It rarely shows up in a headline. It shows up as factories that were never built.
+
+### Does the debt grow by itself?
+
+<Derive title="The race between interest and growth" assume="D is debt, Y the yearly output of the economy, i the average interest, g the growth of output in pounds.">
+<Step x="D_1 = D_0(1+i) - \text{PS}">Next year's debt is the old debt with interest, minus the <T k="primary-balance">primary surplus</T>, the budget before interest.</Step>
+<Step x="\frac{D_1}{Y_1} = \frac{D_0(1+i)}{Y_0(1+g)} - \frac{\text{PS}}{Y_1}">Divide by next year's output.</Step>
+<Step x="\boxed{\,d_1 = d_0\,\frac{1+i}{1+g} - ps\,}">With small letters for parts of the economy. If growth beats interest, the debt shrinks relative to the economy, even with a small deficit.</Step>
+</Derive>
+
+<DebtLab />
+
+Inflation makes g large, since output is counted in pounds. High rates, set to fight the same inflation, make i large. If a bill of last year paid less than prices rose, the lender paid part of the debt without being asked.
+
+In Egypt the debt of the budget sector [fell from 95.7% of the economy in June 2023 to 81.8% in June 2026](https://english.ahram.org.eg/UI/Front/Inner.aspx?NewsContentID=577858), with a primary surplus of 4.9%. The weight of interest is the other side: about <F k="interestRevenue" /> of revenue, by an estimate of [S&P Global Ratings](https://www.spglobal.com/ratings/en/). For each pound collected, two thirds went to lenders before a single teacher was paid.
+
+What Egypt owes abroad is a different matter, because inflation at home does not melt dollars. It was <F k="externalDebt" /> in June 2026.
+
+## What reaches the shares
+
+Foreigners made up <F k="foreignShare" /> of trading in November 2026, so they do not run the EGX every day. They matter through three doors. They trade the largest companies, which are the index. Their exits from bills raise yields, which are the discount rate for everybody. And the dollar changes the profits themselves.
+
+| Company type | A weaker pound does this |
+| --- | --- |
+| Exporter with costs in pounds, such as fertiliser or urea | Sales jump in pounds, costs follow slowly. A winner |
+| Importer who sells at home, such as cars or medicine at set prices | Costs jump at once, prices later or never. A loser |
+| Company with debt in dollars and income in pounds | The debt grows overnight. Dangerous |
+| Property developer | Buyers flee into flats, and building costs rise. It depends on the timing |
+| Bank | Gains on dollars it owns, and more borrowers in trouble |
+
+This is why the EGX30 can **rise** in pounds when the pound falls. Four days after the float of March 2024 it stood 9% higher. In dollars it had lost about a third. A share is a claim on a business, and part of the business adjusts to the new pound. Cash does not.
+
+<Box kind="decision" title="how exposed is this company to the dollar?">
+Take the annual report and fill in four lines.
+
+1. **Sales in foreign money**, as a part of all sales.
+2. **Costs in foreign money**, including fuel and parts whose price follows the dollar.
+3. **Debt in foreign money**, minus foreign cash.
+4. **Freedom to raise prices.** Who sets them, the company or the state?
+
+Lines 1 and 2 give the effect on profit, line 3 the shock on the day itself, and line 4 decides how long the pain lasts. Part 2 turns this into numbers.
+</Box>
+
+<Extra title="when one share has two prices">
+Some Egyptian companies trade in Cairo in pounds, and in London in dollars as depositary receipts. One receipt can be exchanged for a fixed number of shares, so the two prices contain an exchange rate:
+
+<Eq x="S_{\text{implied}} = \frac{P_{\text{Cairo}}\times\text{shares per receipt}}{P_{\text{London}}}" />
+
+When capital moves freely, this equals the official rate, since anyone could buy the cheap one and sell the dear one. When it does not move freely, the two drift apart, and the implied rate shows what people pay to get their money out. Before a float, watch this number. It has no reason to be polite.
+
+The same trick works with gold: the price of a gram in Cairo, divided by its price in dollars abroad.
+</Extra>
+
+<Box kind="breaks" title="the limits of these tools">
+- **Timing.** An overvalued currency can stay so for years. Being right too early costs as much as being wrong.
+- **Parity needs trade.** Haircuts and rents are not traded, so poorer countries stay cheaper for good reasons.
+- **Recorded flows are not all flows.** When there are two exchange rates, money moves outside the banks, and the statistics become fiction.
+- **Averages of rare events.** The chance of a jump cannot be estimated from four cases. The slider in the figure is an opinion.
+- **Debt ratios hide dates.** What breaks a country is rarely the total. It is what falls due next month, in which currency.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="a break-even table for three horizons">
+```python
+spot = 54.33
+pounds = {91: 0.25123, 182: 0.25806, 364: 0.26517}     # simple yearly yields
+dollars, tax = 0.046, 0.20
+
+for days, y in pounds.items():
+    part = days / 365
+    grown = 1 + y * (1 - tax) * part
+    safe = 1 + dollars * part
+    even = spot * grown / safe
+    print(f"{days:3} days: break-even {even:.2f}, the dollar may rise {even / spot - 1:.1%}")
+
+quiet, jump, chance = 0.04, 0.50, 0.20
+year = 1 + pounds[364] * (1 - tax)
+average = (1 - chance) * year / (1 + quiet) + chance * year / ((1 + quiet) * (1 + jump)) - 1
+print(f"average year in dollars: {average:.1%}")
+```
+
+The table gives 56.41, 58.58 and 62.94 pounds, and the average year is 8.8%.
+
+**Then test yourself.** At which chance of a jump does the average fall to the 4.6% of a dollar bill? Do you believe that number for next year?
+</Box>

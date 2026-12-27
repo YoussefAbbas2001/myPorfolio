@@ -1,0 +1,168 @@
+All the mathematics of this course fits on this page. Most of it you met at school. Read the topic that a chapter sends you to, or test yourself at the end and read only what you missed.
+
+<Topic k="averages" title="Averages" />
+
+The average of a list is its sum divided by its length. The sign Σ says “add these up”, exactly like a loop in a program.
+
+<Eq x="\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i" where={{ 'x_i': 'item number i', n: 'how many items' }} />
+
+When the items don't matter equally, give each a **weight**. The weights add up to 1.
+
+<Eq name="Weighted average" x="\bar{x} = \sum_i w_i x_i \qquad \sum_i w_i = 1" where={{ w_i: 'the share of item i in the whole' }} />
+
+<Box kind="example" title="a savings account and a share">
+You have EGP 70,000 at 20% and EGP 30,000 at −10%. The plain average of the returns is 5%. The return of your money is
+
+<Eq x="0.7 \times 20\% + 0.3 \times (-10\%) = 11\%" />
+</Box>
+
+Two rules are used without a word in the chapters. Adding a constant to every item adds it to the average. Multiplying every item by a constant multiplies the average. In symbols, <M x="E[a + bX] = a + bE[X]" />.
+
+**Common slip:** averaging averages. If one shop sells 10 items at EGP 100 and another 1,000 items at EGP 50, the average price is close to 50, and not 75.
+
+<Topic k="ratios" title="Ratios and percentages" />
+
+A change in percent compares with the starting point. So it has to be undone by division, and never by subtraction.
+
+<Eq x="\text{change} = \frac{\text{new}}{\text{old}} - 1 \qquad 1 + r_{\text{real}} = \frac{1+r}{1+\pi}" />
+
+- After −50% you need +100% to come back, since 0.5 × 2 = 1.
+- Changes in a row multiply: +20% and then −20% gives 1.2 × 0.8 = 0.96, a loss of 4%.
+- **Percent and percentage points differ.** If a rate goes from 20% to 21%, it rose by one point, or by 5%. A basis point is a hundredth of a point.
+
+<Box kind="example" title="more pounds, less bread">
+Your salary rises 20% while prices rise 30%. Subtraction says −10%. The truth is 1.20 ÷ 1.30 − 1 = −7.7%.
+</Box>
+
+<Topic k="powers" title="Powers and logarithms" />
+
+Growth at a steady rate multiplies by the same number every year.
+
+<Eq x="V_n = V_0(1+r)^n" />
+
+The **logarithm** turns the question around: to which power must I raise <M x="e \approx 2.718" /> to get this number? What makes it valuable is a single property. It turns multiplying into adding.
+
+<Eq x="\ln(ab) = \ln a + \ln b \qquad \ln(a^n) = n\ln a \qquad e^{\ln a} = a" />
+
+<LogLab />
+
+**Finding a time.** How long until money doubles? Solve <M x="(1+r)^n = 2" /> by taking logs: <M x="n = \ln 2/\ln(1+r)" />. At 26.5% that is 2.9 years. The famous rule of 72 says 72 ÷ 26.5 = 2.7, which is close, because the rule was made for rates near 8%.
+
+**Where e comes from.** Pay 100% interest once a year and EGP 1 becomes 2. Pay 50% twice and it becomes 2.25. Pay it every second and it approaches <M x="e" />. So <M x="e^{rt}" /> is growth that never pauses.
+
+<Topic k="series" title="Geometric series" />
+
+A series is **geometric** when each term is the one before times a fixed number q. Rent that rises 10% a year is one. So are the present values of a steady dividend.
+
+<Derive title="Adding endlessly many numbers in three lines" assume="q lies between −1 and 1.">
+<Step x="S = a + aq + aq^2 + aq^3 + \cdots">Call the unknown total S.</Step>
+<Step x="qS = \phantom{a + {}} aq + aq^2 + aq^3 + \cdots">Multiply by q. Everything moves one place.</Step>
+<Step x="S - qS = a \;\Rightarrow\; \boxed{\,S = \frac{a}{1-q}\,}">Subtract. All terms but the first cancel.</Step>
+</Derive>
+
+<SeriesLab />
+
+If you stop after n terms, the total is <M x="a\,\frac{1-q^n}{1-q}" />. A loan with equal instalments, a bond, a share with a growing dividend and the money multiplier are this one formula with different names for a and q.
+
+**Common slip:** using it when q is 1 or more. Then the blocks don't shrink, and no wall exists. In valuation this happens when growth reaches the required return.
+
+<Topic k="spread" title="Squares, roots and spread" />
+
+How far are the numbers from their average? If you simply average the distances, plus and minus cancel to zero. So square them first, average, and take the root at the end to get back to the original unit.
+
+<Eq name="Standard deviation" x="\sigma = \sqrt{\frac{1}{n-1}\sum_i (x_i - \bar{x})^2}" />
+
+Squares have a second gift. For independent quantities, **variances add**, and standard deviations do not.
+
+<Eq x="\sigma_{a+b} = \sqrt{\sigma_a^2 + \sigma_b^2} \qquad \sigma_{T\text{ days}} = \sigma_{1\text{ day}}\sqrt{T}" />
+
+- Two independent risks of 3% and 4% make 5% together, and not 7%. It is the triangle of Pythagoras.
+- A share that moves 2% a day moves about <M x="2\% \times \sqrt{250} = 31.6\%" /> a year.
+- To make an average twice as exact, you need four times as many observations.
+
+<Topic k="probability" title="Probability and expected value" />
+
+The **expected value** is the average over many repetitions: each outcome times its chance.
+
+<Eq x="E[X] = \sum_i p_i x_i" />
+
+<Box kind="example" title="right six times out of ten, and still losing">
+A trade gains EGP 100 with a chance of 60% and loses EGP 200 with a chance of 40%. Its expected value is 0.6 × 100 − 0.4 × 200 = −20. Being right more often than wrong says nothing by itself.
+</Box>
+
+A **conditional probability** is the chance of A among the cases where B is true.
+
+<Eq x="P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}" />
+
+It isn't the same in both directions. Most crashes follow rising markets, and yet most rising markets aren't followed by a crash.
+
+**At least once.** If something has a chance p in one try, the chance that it happens at least once in n independent tries is <M x="1-(1-p)^n" />. A useless trading rule looks good in 5% of tests. Try twenty rules, and the chance that at least one looks good is <M x="1 - 0.95^{20} = 64\%" />.
+
+<Topic k="lines" title="Straight lines" />
+
+<Eq x="y = \alpha + \beta x" where={{ '\\alpha': 'y when x is zero', '\\beta': 'how much y moves when x moves by one' }} />
+
+Real points don't lie on a line. **Regression** picks the line for which the squared vertical distances add up to the least. Its slope is
+
+<Eq x="\hat\beta = \frac{\sum_i (x_i-\bar x)(y_i-\bar y)}{\sum_i (x_i-\bar x)^2}" />
+
+Read the top as “do they move together?” and the bottom as “how much did x move at all?”. A slope is not a proof that x causes y, and a line fitted between 0 and 10 knows nothing about 50.
+
+<Topic k="derivatives" title="Derivatives and approximation" />
+
+A **derivative** is the slope of a curve at one point. It answers: if x moves a little, how much does y move for each unit?
+
+| Function | Derivative | Where you meet it |
+| --- | --- | --- |
+| <M x="x^n" /> | <M x="n\,x^{n-1}" /> | Variance of a mix, price of a bond |
+| <M x="e^{x}" /> | <M x="e^{x}" /> | Growth without pauses |
+| <M x="\ln x" /> | <M x="1/x" /> | A small change in ln x is a change in percent |
+| <M x="\dfrac{1}{x-g}" /> | <M x="-\dfrac{1}{(x-g)^2}" /> | Value of a growing dividend |
+| <M x="f(g(x))" /> | <M x="f'(g(x))\,g'(x)" /> | The chain rule |
+
+At the lowest or highest point of a smooth curve the slope is zero. That is how the least risky mix and the regression line are found: take the derivative, set it to zero, solve.
+
+<Eq name="Taylor approximation" x="f(x+h) \approx f(x) + \usd{f'(x)\,h} + \real{\tfrac12 f''(x)\,h^2}" where={{ h: 'the step', "f'": 'slope', "f''": 'how fast the slope changes' }} />
+
+<TangentLab />
+
+The line alone is good for small steps. The parabola repairs most of the rest. In chapter 1.11 the two have names of their own: **duration** and **convexity**.
+
+<Topic k="matrices" title="Vectors and matrices" />
+
+A **vector** is a list of numbers, such as the weights of a portfolio. A **matrix** is a table. There is only one operation to learn: multiply pairs and add them up.
+
+<Eq x="\mathbf{w}^{\!\top}\mathbf{r} = \begin{pmatrix}0.6 & 0.4\end{pmatrix}\begin{pmatrix}30\% \\ 10\%\end{pmatrix} = 0.6 \times 30\% + 0.4 \times 10\% = 22\%" />
+
+The risk of a portfolio uses it twice. Write the covariances of all pairs in a table Σ. Multiply each cell by the weight of its row and the weight of its column, and add up all cells.
+
+<Eq name="Variance of a portfolio" x="\sigma_p^2 = \mathbf{w}^{\!\top}\Sigma\,\mathbf{w} = \sum_i\sum_j w_i w_j \sigma_{ij}" />
+
+<Box kind="example" title="four cells">
+Two shares have risks of 30% and 20% and a correlation of 0.5. The table is
+
+<Eq x="\Sigma = \begin{pmatrix}0.09 & 0.03\\ 0.03 & 0.04\end{pmatrix}" />
+
+With weights of 0.6 and 0.4, the cells give 0.0324 + 0.0072 + 0.0072 + 0.0064 = 0.0532. The root is 23.1%. The weighted average of the risks would be 26%, and the difference is what mixing gave you.
+</Box>
+
+## A few lines that hold it all
+
+<Box kind="try" title="check the examples of this page">
+Run this in [Google Colab](https://colab.research.google.com/). Then change one number in each line, and say what should happen before you press the button.
+
+```python
+import numpy as np
+
+print(np.average([0.20, -0.10], weights=[0.7, 0.3]))     # averages
+print(1.20 / 1.30 - 1)                                   # ratios
+print(np.log(2) / np.log(1.265))                         # powers: years to double
+print(1 / (1 - 0.75), sum(0.75**i for i in range(6)))    # series: for ever, and six terms
+print(np.hypot(3, 4), 2 * np.sqrt(250))                  # adding risks
+print(1 - 0.95**20)                                      # at least one lucky rule
+f = lambda y: 100 * (1 + y) ** -5                        # derivative, by a tiny step
+print((f(0.21 + 1e-6) - f(0.21)) / 1e-6 / 100)           # price change per point of yield
+w, S = np.array([0.6, 0.4]), np.array([[0.09, 0.03], [0.03, 0.04]])
+print(np.sqrt(w @ S @ w))                                # portfolio risk
+```
+</Box>

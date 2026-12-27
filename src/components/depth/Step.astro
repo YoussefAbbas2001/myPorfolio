@@ -1,0 +1,48 @@
+---
+/** One step of a <Derive>: the reason, then the line of mathematics it gives. */
+import { math } from './katex';
+interface Props {
+  x?: string;
+}
+const { x } = Astro.props;
+---
+
+<div class="st">
+  <div class="st__why"><slot /></div>
+  {x && <div class="st__eq" data-formula tabindex="0" role="group" aria-label="Step" set:html={math(x, true)} />}
+</div>
+
+<style>
+  .st {
+    counter-increment: step;
+    position: relative;
+    margin: 0 0 1.1rem;
+    padding-inline-start: 2.9rem;
+  }
+  .st::before {
+    position: absolute;
+    top: 0.05em;
+    left: 0;
+    width: 1.9rem;
+    color: var(--d-mark);
+    font-family: var(--d-display);
+    font-size: 1.35em;
+    font-weight: 620;
+    line-height: 1.25;
+    text-align: right;
+    content: counter(step);
+  }
+  .st__why :global(p) {
+    margin: 0;
+  }
+  .st__eq {
+    overflow-x: auto;
+    padding: 0.55rem 0.1rem;
+    font-size: 1.05em;
+  }
+  @media (max-width: 560px) {
+    .st__eq {
+      margin-inline-start: -2.9rem;
+    }
+  }
+</style>

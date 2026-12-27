@@ -1,0 +1,292 @@
+---
+title: Returns, compounding and volatility drag
+question: A share gains 50% and then loses 50%. The average is zero. Why are you down 25%?
+summary: Simple and log returns, growth against averages, the hidden cost of volatility, and what dividends add to a price chart.
+module: B
+number: 4
+level: E
+minutes: 45
+goals:
+  - Turn any list of prices into simple returns, log returns and one honest yearly growth rate
+  - Work out the gain that repairs any loss
+  - Derive why volatility lowers growth, and by how much
+  - Separate what the price did from what the owner earned, dividends included
+  - Take apart an advertised average return
+needs: [volume-and-indices]
+maths: [powers]
+words:
+  - { key: simple-return, term: Simple return, ar: العائد البسيط, symbol: R, def: 'The change in price divided by the starting price. Money gained per pound invested.' }
+  - { key: log-return, term: Log return, ar: العائد اللوغاريتمي, symbol: r, def: 'The natural logarithm of the price ratio. It adds up over time, which simple returns do not.' }
+  - { key: compounding, term: Compounding, ar: التراكم المركب, def: 'Earning a return on past returns, so that money grows by multiplication.' }
+  - { key: cagr, term: Compound annual growth rate (CAGR), ar: معدل النمو السنوي المركب, symbol: g, def: 'The one steady yearly rate that would have taken you from the first value to the last.' }
+  - { key: arithmetic-mean, term: Arithmetic average, ar: المتوسط الحسابي, symbol: \mu, def: 'The plain average of the returns. It describes a typical single year, not the growth over many.' }
+  - { key: volatility, term: Volatility, ar: التقلب, symbol: \sigma, def: 'The standard deviation of returns, usually quoted per year.' }
+  - { key: volatility-drag, term: Volatility drag, ar: أثر التقلب على النمو, def: 'The gap between the average return and the growth rate. About half the variance.' }
+  - { key: total-return, term: Total return, ar: العائد الكلي, def: 'Price change plus dividends, usually with every dividend reinvested on the day it leaves the price.' }
+  - { key: ex-dividend, term: Ex-dividend date, ar: تاريخ استحقاق التوزيع, def: 'The first day on which a buyer no longer receives the coming dividend. The price opens lower by about that amount.' }
+sources:
+  - { ref: bodie, where: Chapter 5, primary: true, why: 'Compares arithmetic and geometric averages and shows how each one is used in practice.' }
+  - { ref: tsay, where: Section 1.1, primary: true, why: 'Sets out every definition of a return in two pages, including portfolios and dividends. The cleanest reference for notation.' }
+  - { ref: brealey, where: Chapter 2, why: 'A slower second explanation of compounding, useful if the algebra here goes too fast.' }
+updated: 2026-12-27
+---
+
+
+## What a return is
+
+A price on its own says almost nothing. A share at EGP 5 is not cheaper than a share at EGP 500, and a rise of three pounds may be huge or trivial. What matters to an owner is how much each invested pound became. That number is the <T k="simple-return">simple return</T>.
+
+<Eq x="R_t = \frac{P_t - P_{t-1}}{P_{t-1}} = \frac{P_t}{P_{t-1}} - 1" where={{ 'P_t': 'price at the end of the period', 'P_{t-1}': 'price at its start' }} />
+
+Read the second form again, because it is the one that does the work. The ratio <M x="P_t/P_{t-1}" /> is the **growth factor**: what one pound turned into. A gain of 50% is a factor of 1.5, and a loss of 50% is a factor of 0.5. Money moves through time by multiplying factors, never by adding percentages.
+
+That settles the opening question. Two years with factors 1.5 and 0.5 leave you with
+
+<Eq x="1.5 \times 0.5 = 0.75" />
+
+so one pound became 75 piastres. The two returns do add up to zero. Your money does not care, because the second return acted on a different amount from the first: you gained 50% of 100 pounds, then lost 50% of 150.
+
+<ReturnsLab />
+
+The order of the returns changes the journey and leaves the destination alone, since multiplication can be done in any order. This is true only while you neither add nor withdraw money. Someone who saves every month, or who retires and starts spending, does care very much about the order.
+
+## Losses and gains are not mirror images
+
+A loss shrinks the base that every later gain works on. So the way back is always longer than the way down, and it gets longer faster than most people guess.
+
+<Derive title="How large a gain repairs a loss of L?">
+<Step x="1 \xrightarrow{\ \text{loss}\ } (1-L) \xrightarrow{\ \text{gain}\ } (1-L)(1+G)">Start with one pound. The loss leaves a part of it, and the gain works only on that part.</Step>
+<Step x="(1-L)(1+G) = 1">Being repaired means that you are back at one pound.</Step>
+<Step x="G = \frac{1}{1-L} - 1 = \frac{L}{1-L}">Solve for the gain. The denominator shrinks as the loss grows, which is why the last few points of a loss are the expensive ones.</Step>
+</Derive>
+
+| Loss | Gain needed | Years at 20% a year |
+| --- | --- | --- |
+| 5% | 5.3% | 0.3 |
+| 10% | 11.1% | 0.6 |
+| 20% | 25.0% | 1.2 |
+| 35% | 53.8% | 2.4 |
+| 50% | 100.0% | 3.8 |
+| 75% | 300.0% | 7.6 |
+| 90% | 900.0% | 12.6 |
+
+The last column answers a more useful question: if the money then earns a good 20% a year, how long until it is whole again? The answer is <M x="\ln(1/(1-L))/\ln 1.2" />. Losses below 20% are part of owning shares. Losses above 50% cost years of a working life, and this is the arithmetic behind every rule that limits the size of a single position.
+
+<Check id="recover" />
+
+## Log returns, and when each kind adds
+
+<T k="compounding">Compounding</T> multiplies, while averages are built from sums. The logarithm turns the product into a sum, which gives a second way to measure the same move, the <T k="log-return">log return</T>.
+
+<Eq x="r_t = \ln\frac{P_t}{P_{t-1}} = \ln(1 + R_t)" where={{ 'r_t': 'log return', 'R_t': 'simple return' }} />
+
+<Derive title="Why log returns add up over time and simple returns add up across shares">
+<Step x="\frac{P_T}{P_0} = \frac{P_1}{P_0}\cdot\frac{P_2}{P_1}\cdots\frac{P_T}{P_{T-1}}">Over time, prices in the middle cancel. The whole move is the product of the small ones.</Step>
+<Step x="\ln\frac{P_T}{P_0} = r_1 + r_2 + \cdots + r_T">Take logarithms of both sides. The logarithm of a product is the sum of logarithms, so log returns add **over time**.</Step>
+<Step x="V_1 = \sum_i w_i V_0 (1 + R_i) = V_0\Big(1 + \sum_i w_i R_i\Big)">Across shares, start with money split in weights that add to one. Each part grows by its own factor, and the pounds are added at the end.</Step>
+<Step x="R_p = \sum_i w_i R_i">So a portfolio's simple return is the weighted average of the simple returns. The logarithm of a sum is not a sum of logarithms, which means that log returns do **not** add across shares.</Step>
+</Derive>
+
+The two measures agree for small moves and part company for large ones.
+
+| Simple return | Log return | Gap |
+| --- | --- | --- |
+| +1% | +0.995% | tiny |
+| +10% | +9.53% | 0.5 points |
+| +50% | +40.5% | 9.5 points |
+| −10% | −10.5% | 0.5 points |
+| −50% | −69.3% | 19.3 points |
+
+Look at the two halves of that table together. A rise of 50% is +0.405 in logs, and undoing it needs a fall of 33.3%, which is −0.405. Equal steps up and down cancel in logs, as they do for an owner. In simple returns they never do.
+
+<Box kind="rule" title="Use logs along time, and simple returns across shares.">
+Convert at the end if someone needs to understand the number: <M x="R = e^{r} - 1" />.
+</Box>
+
+<Check id="which-return" />
+
+## One growth rate for many years
+
+A list of ten yearly returns is hard to compare with a bank certificate that pays the same rate every year. So we ask for the one steady rate that gives the same final amount, the <T k="cagr">compound annual growth rate</T>.
+
+<Eq x="FV = PV\,(1+g)^{n} \quad\Longrightarrow\quad g = \left(\frac{FV}{PV}\right)^{1/n} - 1" where={{ PV: 'value at the start', FV: 'value at the end', n: 'years', g: 'compound annual growth rate' }} />
+
+It uses only two numbers, the first and the last. That is its strength, since it cannot be flattered by a clever average, and its weakness, since it says nothing about how rough the road was. Two funds with the same CAGR may have given their owners very different nights.
+
+The same formula answers how long money takes to double. Set <M x="(1+g)^n = 2" /> and solve, which gives <M x="n = \ln 2/\ln(1+g)" />. For small rates that is close to 70 divided by the rate in percent. For Egyptian rates the shortcut drifts, so it is worth knowing how far.
+
+| Growth a year | Exact years to double | 72 ÷ rate |
+| --- | --- | --- |
+| 5% | 14.2 | 14.4 |
+| 8% | 9.0 | 9.0 |
+| 20% | 3.8 | 3.6 |
+| 30% | 2.6 | 2.4 |
+
+<Evidence k="useful" /> The rule of 72 is exact near 8% and a few months early at 30%.
+
+## Volatility drag
+
+Now for the main result of the chapter. Take two investments with the same average yearly return of 25%. The first earns exactly 25% every year. The second earns 60% in one year and −10% in the next, over and over. Their averages are equal. After two years the first turned 100 pounds into 156, and the second into <M x="100 \times 1.6 \times 0.9 = 144" />.
+
+The money that went missing has a name, <T k="volatility-drag">volatility drag</T>, and it is not a fee. Nobody took it. It is the price of multiplying numbers that are spread out.
+
+<DragLab />
+
+Set the <T k="volatility">volatility</T> to zero and the bundle collapses onto the dashed line. Raise it, and the middle of the crowd sinks although the average return of every single year stays the same. A few lucky paths run far above the line, and they are the reason the average holds.
+
+<Derive title="Growth ≈ average − half the variance" assume="returns with a stable average μ and variance σ², and moves that are not enormous.">
+<Step x="g = \E\left[\ln(1+R)\right]">Over many periods, the growth of wealth in logs is the average log return, because log returns add over time.</Step>
+<Step x="\ln(1+R) \approx R - \frac{R^2}{2} + \frac{R^3}{3} - \cdots">Expand the logarithm around zero. The second term is always a subtraction, whatever the sign of the return. This is where the loss comes from.</Step>
+<Step x="g \approx \E[R] - \tfrac12\,\E[R^2]">Keep two terms and take the average.</Step>
+<Step x="\E[R^2] = \sigma^2 + \mu^2 \quad\Rightarrow\quad g \approx \mu - \tfrac12(\sigma^2 + \mu^2)">Replace the average square by the variance plus the squared mean.</Step>
+<Step x="\mu - \tfrac12\mu^2 \approx \ln(1+\mu)">The part without volatility is just the log growth of a steady return. Turning everything back into a simple yearly rate gives the version that people remember.</Step>
+<Step x="\boxed{\,g \approx \mu - \tfrac12\sigma^2\,}">Growth is the average return less half the variance.</Step>
+</Derive>
+
+<Eq name="Volatility drag" x="\egp{g} \;\approx\; \mark{\mu} - \bad{\frac{\sigma^2}{2}}" where={{ g: 'compound growth rate', '\\mu': 'arithmetic average return', '\\sigma': 'volatility over the same period' }} evidence="derived" />
+
+Two features of the formula deserve a second look. The cost depends on the **square** of volatility, so a share at 40% loses four times as much as one at 20%: 8 points a year against 2. And it does not depend on being right or wrong about direction. Volatility taxes good forecasts as well as bad ones.
+
+<Box kind="example" title="a fund that made 16% a year on average">
+A brochure shows five yearly returns: +60%, −35%, +45%, −20% and +30%. The average is
+
+<Eq x="\mu = \frac{60 - 35 + 45 - 20 + 30}{5} = 16\%" />
+
+An investor who put in EGP 100,000 at the start holds
+
+<Eq x="100{,}000 \times 1.60 \times 0.65 \times 1.45 \times 0.80 \times 1.30 = 156{,}832" />
+
+so the growth rate is <M x="1.56832^{1/5} - 1 = 9.4\%" />. Test the shortcut. The variance of the five returns is 0.1374, half of it is 6.9 points, and <M x="16 - 6.9 = 9.1\%" />. The shortcut is a third of a point off, on returns that are anything but small.
+
+A savings account that paid a steady 10% would have beaten this fund, with an average that looks far worse.
+</Box>
+
+### Which average should you use?
+
+Both numbers are true, and they answer different questions.
+
+- The <T k="arithmetic-mean">arithmetic average</T> is the right input when you ask what to expect from **one** coming year, or from many people who each invest for one year. Chapter 1.10 uses it for exactly that.
+- The growth rate describes what **one** investor lived through over many years. Use it for goals, savings plans and comparisons of track records.
+
+Projecting wealth ten years ahead with the arithmetic average is the common error. It gives the average outcome of a crowd in which a few people became very rich, and most of the crowd ends below it. The figure above counts how many.
+
+<Extra title="why the average path and the middle path separate">
+Suppose log returns over a year follow a bell curve with mean <M x="m" /> and standard deviation <M x="\sigma" />. After <M x="T" /> years the log of wealth has mean <M x="mT" /> and variance <M x="\sigma^2 T" />. Half of the investors end above <M x="e^{mT}" /> and half below, because the logarithm keeps the order. That is the **median**.
+
+The **average** wealth is larger, since a bell curve in logs has a long right tail in pounds:
+
+<Eq x="\E[W_T] = e^{mT + \frac12\sigma^2 T}, \qquad \frac{\text{average}}{\text{median}} = e^{\frac12\sigma^2 T}" />
+
+At 40% volatility over 20 years the ratio is <M x="e^{1.6} \approx 5" />. The average investor is five times richer than the middle one, and almost nobody is the average investor. The gap grows with time, which is why “shares always win in the long run” needs the word *who* added to it.
+
+Leverage makes this sharper. Borrowing to hold <M x="\lambda" /> times your money multiplies the average by <M x="\lambda" /> and the drag by <M x="\lambda^2" />. Beyond some point, more borrowing lowers growth. Part 4 turns that point into the Kelly rule for position size.
+</Extra>
+
+<Check id="drag-double" />
+
+## Dividends and total return
+
+So far a return came only from the price. A company also hands cash to its owners, and a price chart does not show it. Worse, the chart shows the payment as a loss.
+
+On the <T k="ex-dividend">ex-dividend date</T> a buyer no longer receives the coming dividend. The evening before, the share was a claim on the company including the cash in its account. In the morning, it is a claim on the same company without that cash.
+
+<Derive title="Why the price drops by the dividend" assume="no taxes or trading costs, and no other news between the close and the open.">
+<Step x="\text{buy at } P_{\text{cum}},\ \text{receive } D,\ \text{sell at } P_{\text{ex}}">Suppose the price fell by less than the dividend. Then buying in the evening, collecting the dividend and selling in the morning would pay more than it cost, without any risk.</Step>
+<Step x="P_{\text{ex}} + D > P_{\text{cum}} \;\Rightarrow\; \text{everyone buys in the evening}">Everyone would do it. Their buying lifts the evening price until the profit is gone.</Step>
+<Step x="P_{\text{ex}} < P_{\text{cum}} - D \;\Rightarrow\; \text{everyone waits until morning}">If it fell by more, nobody would buy in the evening, and the evening price would sink until waiting has no advantage.</Step>
+<Step x="P_{\text{ex}} = P_{\text{cum}} - D">Only one gap leaves nothing to exploit.</Step>
+</Derive>
+
+In practice the opening price mixes this drop with a night of news and with taxes. When the dividend is taxed and a capital gain is not, the drop tends to be slightly smaller than the dividend. A trader who reads the gap as bad news has misread a transfer from the company's pocket to the owner's.
+
+So the <T k="total-return">total return</T> of an owner has two parts:
+
+<Eq name="Total return over one period" x="R^{\text{total}} = \egp{\frac{P_1 - P_0}{P_0}} + \real{\frac{D}{P_0}}" where={{ 'P_1 - P_0': 'price appreciation', D: 'dividend received during the period', 'D/P_0': 'dividend yield on your cost' }} evidence="derived" />
+
+Over many years it matters what you did with the cash. The usual convention is that each dividend buys more of the same share on the ex-dividend day, so the number of shares grows and compounds together with the price.
+
+<DividendLab />
+
+<Box kind="example" title="ten years with and without the dividends">
+A share returns 25% a year in total and pays out 6% of its price at each year end. The price keeps the rest: <M x="1.25 \times 0.94 = 1.175" />, a rise of 17.5% a year.
+
+| After ten years, EGP 100 became | Amount | A year |
+| --- | --- | --- |
+| Price alone | 502 | 17.5% |
+| Dividends reinvested, 5% tax | 904 | 24.6% |
+| Dividends reinvested, no tax | 931 | 25.0% |
+
+More than half of the gain never appears on the price chart. The tax costs about a third of a point a year.
+</Box>
+
+This has a direct consequence for every comparison you make. The EGX30 is a **price** index, so it falls when its members pay dividends. Comparing it with a savings certificate that pays interest treats the index unfairly by roughly its dividend yield, <F k="dividendYield" />. The exchange also publishes a total return version of the index, which is the fair partner for a fund's result.
+
+<Check id="ex-day" />
+
+## On the Egyptian Exchange
+
+<WindowLab />
+
+From September 2021 to November 2026 the EGX30 multiplied by 4.86 in pounds. The 62 monthly returns behind that number let us test the formula on real data.
+
+<Box kind="egypt" title="does the drag formula survive five wild years?">
+| Monthly EGX30 returns | Value |
+| --- | --- |
+| Arithmetic average | 2.76% a month |
+| Standard deviation | 6.14% a month |
+| Average − variance ÷ 2 | 2.58% a month |
+| Growth that really happened | 2.58% a month |
+
+The shortcut matches to two decimals. Compounded for twelve months, the average month promises 38.7% a year and the investor received 35.8%. Volatility took about three points a year and nobody sent a bill.
+
+Now count the same index in dollars. Someone who held it from November 2021 to January 2025 earned a **positive** average month and still lost 17.6% of the money. You can rebuild that window in the figure: buy at month 3 and hold for 38.
+</Box>
+
+Those are price returns, so the owners of the shares did somewhat better. They are also pounds, and a pound of 2026 buys much less than a pound of 2021. Chapter 1.5 takes that apart.
+
+<Box kind="decision" title="taking apart “an average return of 40%”">
+Ask four questions before you believe any performance number.
+
+1. **Which average?** Ask for the growth rate, or for the first and last value of one invested pound.
+2. **Price or total return?** A fund that reinvests dividends should be compared with a total return index.
+3. **Which window?** A start at the bottom of a crash flatters everyone. Ask for each calendar year.
+4. **How rough was it?** The same growth with twice the volatility is a worse product, because fewer people manage to stay in it.
+
+If the seller has only the average, compute the growth yourself. Take the average, subtract half the square of the volatility, and see what is left.
+</Box>
+
+<Box kind="breaks" title="when these results stop being true">
+- **Large moves.** The drag formula drops the third and later powers. With swings of 80% in both directions, average minus half the variance gives −32% while the truth is −40%. Use the exact product.
+- **Money that comes and goes.** CAGR assumes one deposit and no withdrawals. A saver who adds money every month needs a money-weighted return, which Part 4 covers.
+- **Changing volatility.** The formula uses one variance. In Egypt it changes with the regime, so an average over calm and crisis years describes neither.
+- **A return of −100%.** The logarithm of zero does not exist. A company that goes bankrupt breaks the log scale, and one factor of zero ends the product for good.
+- **Prices that you could not trade.** A return computed from a last price nobody could sell at is a number without an owner. Chapter 1.2 explains how to notice.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="turn a column of prices into the whole chapter">
+Paste this into any Python notebook, such as [Google Colab](https://colab.research.google.com/). Then replace the prices with the closing prices of a share you follow.
+
+```python
+import numpy as np
+
+price = np.array([100, 150, 75, 90, 81])
+simple = price[1:] / price[:-1] - 1
+logs = np.log(price[1:] / price[:-1])
+
+years = len(simple)
+growth = (price[-1] / price[0]) ** (1 / years) - 1
+
+print("simple:", simple.round(3), "average", simple.mean().round(3))
+print("logs:  ", logs.round(3), "sum", logs.sum().round(3))
+print("growth a year:", round(growth, 3))
+print("shortcut:     ", round(simple.mean() - simple.var() / 2, 3))
+```
+
+It prints an average of 0.025, a growth of −0.051 and a shortcut of −0.043. Three things to try next:
+
+1. Shuffle the order of the returns and confirm that the last price does not move.
+2. Double every return. By how much did the drag grow, and does that match <M x="\sigma^2" />?
+3. Add a dividend column and compute the total return with and without reinvestment.
+</Box>

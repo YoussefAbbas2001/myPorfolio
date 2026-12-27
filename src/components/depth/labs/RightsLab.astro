@@ -1,0 +1,76 @@
+---
+/** A rights issue below the market price: the price must fall, and only the owner who does nothing loses. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="rights" title="Three owners, one capital increase" ratio={2.8}
+  hint="Set the terms. Then compare the owner who subscribes, the one who sells the rights and the one who forgets."
+  alt="The wealth of an owner of one thousand shares before a rights issue and after it, for three choices.">
+  <Slider k="price" label="Price with the right" min={0.5} max={20} step={0.01} digits={2} value={1.51} before="EGP " />
+  <Slider k="offer" label="Price of a new share" min={0.1} max={20} step={0.05} digits={2} value={0.2} before="EGP " />
+  <Slider k="ratio" label="New shares for each old one" min={0.05} max={2} step={0.01} digits={2} value={0.98} />
+  <Seg k="who" label="An owner of 1,000 shares" wide options={[['take', 'Subscribes'], ['sell', 'Sells the rights'], ['nothing', 'Does nothing']]} value="nothing" />
+  <Fragment slot="outs">
+    <Out k="terp" label="Price after, in theory" />
+    <Out k="drop" label="Fall on the screen" />
+    <Out k="right" label="Worth of one right" />
+    <Out k="lost" label="This owner's result" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, signed } from '@/lib/depth/chart';
+  import { exRights } from '@/lib/depth/money';
+
+  figure('rights', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const [price, offer, ratio] = [f.n.price!, f.n.offer!, f.n.ratio!];
+    const terp = exRights(price, offer, 1, ratio);
+    const right = Math.max(0, terp - offer);
+    const n = 1000;
+    const extra = ratio * n * offer;
+    // Everyone starts with the shares plus the cash that subscribing would need, so the three can be compared.
+    const before = [[n * price, c.egp, 'Shares'], [extra, c.usd, 'Cash']] as [number, string, string][];
+    const after = {
+      take: [[n * (1 + ratio) * terp, c.egp, `${num(n * (1 + ratio))} shares`]],
+      sell: [[n * terp, c.egp, '1,000 shares'], [extra + ratio * n * right, c.usd, 'Cash']],
+      nothing: [[n * terp, c.egp, '1,000 shares'], [extra, c.usd, 'Cash']],
+    }[f.s.who as 'take' | 'sell' | 'nothing'] as [number, string, string][];
+    const total = n * price + extra;
+    const left = small ? 14 : 100;
+    const width = w - left - (small ? 20 : 150);
+    const bar = Math.min(64, h * 0.19);
+    ([['Before', h * 0.2, before], ['After', h * 0.58, after]] as const).forEach(([name, y, parts]) => {
+      text(name, small ? left : left - 14, small ? y - 8 : y + bar / 2 + 5, { align: small ? 'left' : 'right', size: 15, weight: 650, color: c.ink });
+      let x = left;
+      for (const [money, color, label] of parts) {
+        const wide = (money / total) * width;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(x, y, Math.max(0, wide - 1), bar);
+        ctx.globalAlpha = 1;
+        if (wide > label.length * 7.6 + 10) text(label, x + wide / 2, y + bar / 2 + 5, { align: 'center', color: c.surface, weight: 650, size: 14 });
+        x += wide;
+      }
+      const sum = parts.reduce((s, p) => s + p[0], 0);
+      if (total - sum > total * 0.002) {
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = c.bad;
+        ctx.strokeRect(x, y, ((total - sum) / total) * width, bar);
+        ctx.setLineDash([]);
+        text('Lost', x + (((total - sum) / total) * width) / 2, y + bar / 2 + 5, { align: 'center', color: c.bad, weight: 700 });
+      }
+      text(`EGP ${num(sum)}`, small ? left + width : left + width + 14, small ? y - 8 : y + bar / 2 + 5, { align: small ? 'right' : 'left', size: 16, weight: 700, color: c.ink });
+    });
+    const sum = after.reduce((s, p) => s + p[0], 0);
+    f.out('terp', `EGP ${num(terp, 3)}`);
+    f.out('drop', signed(terp / price - 1), terp < price ? 'bad' : '');
+    f.out('right', `EGP ${num(right, 3)}`);
+    const lost = sum - total;
+    f.out('lost', Math.abs(lost) < 0.5 ? 'Nothing lost' : `${lost > 0 ? '+' : '−'}EGP ${num(Math.abs(lost))}`, Math.abs(lost) < 0.5 ? 'good' : 'bad');
+  });
+</script>

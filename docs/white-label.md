@@ -25,6 +25,8 @@ Remove `/learn/egx` if the client doesn't want the EGX guide: delete `src/conten
 `src/components/egx`, `src/lib/egx`, `src/pages/learn/egx`, `src/layouts/GuideLayout.astro`, `src/styles/egx.css`,
 `tests/egx`, `src/data/egx*.json`, `src/utils/egx.ts`, `scripts/new-egx-chapter.mjs`, its collections in `src/content.config.ts`
 and `public/admin/config.yml`, and its entry in `navigation.json` and the Labs page.
+The advanced course goes with it: `src/content/egx-advanced`, `src/components/depth`, `src/lib/depth`, `src/layouts/DepthLayout.astro`,
+`src/styles/depth.css`, `src/utils/depth.ts`, `tests/depth`, `scripts/egx-advanced-data.mjs` and `scripts/new-depth-chapter.mjs`.
 Remove `/learn/robotics` the same way: `src/content/robotics`, `src/components/robotics`, `src/lib/robotics`,
 `src/pages/learn/robotics`, `src/layouts/RoboticsLayout.astro`, `src/styles/robotics.css`, `src/utils/robotics.ts`, `tests/robotics`,
 `scripts/new-robotics-topic.mjs`, its collections in the same two files, and its entry in `navigation.json`.

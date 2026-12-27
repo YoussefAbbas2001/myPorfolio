@@ -1,0 +1,54 @@
+checks:
+  - id: buyers
+    q: “Today there were more buyers than sellers, so the price rose.” What is the accurate version?
+    options:
+      - More shares were bought than sold
+      - Buyers were more impatient, so trades happened at rising asks
+      - More people bought, so volume was higher
+      - The sentence is accurate as it stands
+    correct: 2
+    why: Every share bought was sold by someone. The price moves with the side that is in a hurry to trade.
+  - id: split
+    q: A member of a value-weighted index splits its shares 10 for 1. What must the index provider do to the divisor?
+    options: ['Multiply it by 10', 'Divide it by 10', 'Nothing', 'Remove the company']
+    correct: 3
+    why: Price falls to a tenth and the number of shares grows ten times. The value is the same, so the index does not jump.
+quiz:
+  - id: q1
+    q: The index stands at 50,000. A company with a weight of 12% falls 5%. How many points did it take away?
+    options: ['60', '300', '600', '2,500']
+    correct: 2
+    why: 50,000 × 0.12 × 0.05 = 300 points.
+  - id: q2
+    q: The value of the members is 200 bn and the divisor is 4 m. Tonight a company worth 50 bn joins. What is the new divisor?
+    options: ['4 m', '5 m', '3.2 m', '16 m']
+    correct: 2
+    why: 'It grows with the value: 4 × 250 ÷ 200 = 5 million. The index stays at 50,000.'
+  - id: q3
+    q: The EGX30 is up 1% and the EGX70 EWI is down 1.5%. What is the most likely picture?
+    options:
+      - A few large companies rose while most smaller ones fell
+      - The two indices use different currencies
+      - One of them must contain an error
+      - Volume was low
+    correct: 1
+    why: The EGX30 follows the money in large companies, and the equal-weighted EGX70 follows the typical smaller one.
+  - id: q4
+    q: Which of these two shares is more liquid by Amihud’s measure? Both move 2% on average. A trades EGP 40 m a day, B trades EGP 4 m.
+    options: ['A', 'B', 'They are equal', 'It depends on the price per share']
+    correct: 1
+    why: The same move needed ten times more money in A, so each pound moves its price less.
+  - id: q5
+    q: A price index and its total return version start together. After ten years with a dividend yield of about 4%, what do you expect?
+    options:
+      - They are equal, since both use the same prices
+      - The total return version is higher by roughly half
+      - The price index is higher, since dividends reduce the other
+      - The gap is exactly 40 points
+    correct: 2
+    why: About 4% a year compounds to 1.04¹⁰ = 1.48. The gap grows by multiplication and not by adding.
+  - id: q6
+    q: You own ten small Egyptian companies in similar amounts. Which benchmark is the fairest?
+    options: ['EGX30', 'EGX70 EWI', 'The MSCI Egypt index', 'The dollar']
+    correct: 2
+    why: Your account holds small companies in equal parts. The other two indices are dominated by a few large ones.

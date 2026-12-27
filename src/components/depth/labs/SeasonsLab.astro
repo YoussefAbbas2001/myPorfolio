@@ -1,0 +1,98 @@
+---
+/** Growth and inflation against expectations, and what that tends to do to four assets. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="seasons" title="The four seasons of a market" ratio={1.9}
+  hint="Put the economy on the map with the sliders, or drag on it. The bars show the direction that theory suggests and not a size."
+  alt="A map of growth and inflation surprises with four regions, and bars for shares, bonds, gold and the dollar."
+  data="Directions follow from the discount and profit channels. They are tendencies, and Egypt has broken each of them at least once.">
+  <Slider k="g" label="Growth, against expectations" min={-3} max={3} step={0.1} digits={1} value={-1} unit=" pts" />
+  <Slider k="pi" label="Inflation, against expectations" min={-6} max={6} step={0.2} digits={1} value={3} unit=" pts" />
+  <Fragment slot="outs">
+    <Out k="name" label="Season" />
+    <Out k="shares" label="Shares" />
+    <Out k="bonds" label="Bonds in pounds" />
+    <Out k="gold" label="Gold, in pounds" />
+    <Out k="dollar" label="Dollar" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+
+  const seasons = [['Heating up', 'Stagflation'], ['Recovery', 'Slump']] as const;
+  figure(
+    'seasons',
+    (f) => {
+      const { ctx, c, w, h, text, small } = f;
+      const [g, pi] = [f.n.g! / 3, f.n.pi! / 6];
+      const map = small ? { x: 12, y: 24, w: w - 24, h: h * 0.52 } : { x: 14, y: 26, w: w * 0.56, h: h - 56 };
+      const X = (v: number) => map.x + ((v + 1) / 2) * map.w;
+      const Y = (v: number) => map.y + ((1 - v) / 2) * map.h;
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sy]) => {
+        const here = g >= 0 === sx! > 0 && pi >= 0 === sy! > 0;
+        ctx.fillStyle = sx! > 0 && sy! < 0 ? c.good : sx! < 0 && sy! > 0 ? c.bad : c.mark;
+        ctx.globalAlpha = here ? 0.3 : 0.1;
+        ctx.fillRect(sx! > 0 ? X(0) + 1 : map.x, sy! > 0 ? map.y : Y(0) + 1, map.w / 2 - 1, map.h / 2 - 1);
+        ctx.globalAlpha = 1;
+        const name = seasons[sy! > 0 ? 0 : 1]![sx! > 0 ? 0 : 1]!;
+        text(name, X(sx! * 0.5), Y(sy! * 0.86) + 5, { align: 'center', size: small ? 15 : 19, weight: 700, display: true, color: here ? c.ink : c.ink3 });
+      });
+      text('Inflation higher than expected', X(0), map.y - 8, { align: 'center', size: 13 });
+      text('Lower', X(0), map.y + map.h + 18, { align: 'center', size: 13 });
+      text('Growth weaker', map.x + 6, Y(0) - 7, { size: 13 });
+      text('stronger', map.x + map.w - 6, Y(0) - 7, { size: 13, align: 'right' });
+      ctx.beginPath();
+      ctx.arc(X(g), Y(pi), 9, 0, Math.PI * 2);
+      ctx.fillStyle = c.ink;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = c.surface;
+      ctx.stroke();
+      const lean = { shares: 0.62 * g - 0.38 * pi, bonds: -0.2 * g - 0.8 * pi, gold: -0.2 * g + 0.75 * pi, dollar: -0.35 * g + 0.6 * pi };
+      const names = { shares: 'Shares', bonds: 'Bonds', gold: 'Gold', dollar: 'Dollar' };
+      const right = small ? { x: 12, y: map.y + map.h + 40, w: w - 24, h: h - map.y - map.h - 46 } : { x: map.x + map.w + 34, y: map.y, w: w - map.w - 64, h: map.h };
+      const middle = right.x + right.w / 2 + 28;
+      const reach = right.w / 2 - 34;
+      (Object.keys(lean) as (keyof typeof lean)[]).forEach((k, i) => {
+        const y = right.y + ((i + 0.5) * right.h) / 4;
+        const high = Math.min(34, right.h / 6);
+        const v = Math.max(-1, Math.min(1, lean[k]));
+        ctx.fillStyle = v >= 0 ? c.good : c.bad;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(Math.min(middle, middle + v * reach), y - high / 2, Math.max(1, Math.abs(v * reach)), high);
+        ctx.globalAlpha = 1;
+        text(names[k], right.x, y + 5, { size: 15, weight: 650, color: c.ink });
+        const word = Math.abs(v) < 0.12 ? 'Little' : `${Math.abs(v) > 0.45 ? 'Strong' : 'Mild'} ${v > 0 ? 'help' : 'harm'}`;
+        f.out(k, word, Math.abs(v) < 0.12 ? '' : v > 0 ? 'good' : 'bad');
+      });
+      ctx.strokeStyle = c.ink3;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(middle, right.y);
+      ctx.lineTo(middle, right.y + right.h);
+      ctx.stroke();
+      f.out('name', seasons[pi >= 0 ? 0 : 1]![g >= 0 ? 0 : 1]!, 'mark');
+    },
+    {
+      setup: ({ canvas, set, redraw }) => {
+        const drag = (e: PointerEvent) => {
+          if (!e.buttons) return;
+          const box = canvas.getBoundingClientRect();
+          const small = box.width < 520;
+          const [mw, mh] = small ? [box.width - 24, box.height * 0.52] : [box.width * 0.56, box.height - 56];
+          const [x, y] = [(e.clientX - box.left - 13) / mw, (e.clientY - box.top - 25) / mh];
+          if (x < 0 || x > 1 || y < 0 || y > 1) return;
+          set('g', Math.round((x * 2 - 1) * 30) / 10);
+          set('pi', Math.round((1 - y * 2) * 30) / 5);
+          redraw();
+        };
+        canvas.addEventListener('pointerdown', drag);
+        canvas.addEventListener('pointermove', drag);
+      },
+    },
+  );
+</script>

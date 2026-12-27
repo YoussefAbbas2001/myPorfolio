@@ -1,0 +1,61 @@
+---
+/** With the real sizes of listed companies: a few names can carry the market while nearly all shares fall. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="breadth" title="Can the market rise while almost everything falls?" ratio={2.4}
+  hint="Choose how many of the largest companies rise. Find the fewest that keep the total above zero."
+  alt="All listed companies as one bar, cut by size, with the largest ones marked as rising and the rest as falling."
+  data="Real shares of total market value, EGX, 9 December 2026: 243 companies, full value and not free float.">
+  <Slider k="n" label="Largest companies that rise" min={0} max={10} value={3} />
+  <Slider k="up" label="They rise by" min={0} max={8} step={0.25} digits={2} value={4} unit="%" />
+  <Slider k="down" label="All the others fall by" min={0} max={4} step={0.25} digits={2} value={1} unit="%" />
+  <Fragment slot="outs">
+    <Out k="market" label="Whole market" />
+    <Out k="equal" label="The average company" />
+    <Out k="rose" label="Companies that rose" />
+    <Out k="part" label="Their part of the value" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { pct, signed } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+
+  figure('breadth', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const top = market.market.top as [string, number][];
+    const all = market.market.companies;
+    const n = f.n.n!;
+    const part = top.slice(0, n).reduce((s, t) => s + t[1], 0) / 100;
+    const [up, down] = [f.n.up! / 100, f.n.down! / 100];
+    const move = part * up - (1 - part) * down;
+    const equal = (n * up - (all - n) * down) / all;
+    const width = w - 28;
+    const draw = (y: number, high: number, sizes: number[], name: string, result: number, labels?: string[]) => {
+      let x = 14;
+      sizes.forEach((s, i) => {
+        const wide = s * width;
+        ctx.fillStyle = i < n ? c.egp : c.bad;
+        ctx.globalAlpha = i < n ? 0.88 : 0.34;
+        ctx.fillRect(x, y, Math.max(0.4, wide - (wide > 3 ? 1 : 0.2)), high);
+        ctx.globalAlpha = 1;
+        if (labels?.[i] && wide > labels[i]!.length * (small ? 9 : 10) + 4) text(labels[i]!, x + wide / 2, y + high / 2 + 5, { align: 'center', weight: 700, size: small ? 12.5 : 14, color: i < n ? c.surface : c.ink });
+        x += wide;
+      });
+      text(name, 14, y - 12, { size: 15, weight: 650, color: c.ink });
+      text(signed(result, 2), w - 14, y - 12, { size: 17, weight: 700, align: 'right', color: result >= 0 ? c.good : c.bad });
+    };
+    const rest = 1 - top.reduce((s, t) => s + t[1], 0) / 100;
+    // The rest is drawn as one block, since only the ten largest are shown by name.
+    draw(h * 0.17, h * 0.26, [...top.map((t) => t[1] / 100), rest], small ? 'By size' : 'Each company as wide as its value', move, [...top.map((t) => t[0]), `${all - 10} other companies`]);
+    draw(h * 0.65, h * 0.26, Array.from({ length: all }, () => 1 / all), small ? 'All equal' : 'Each company equally wide', equal);
+    f.out('market', signed(move, 2), move >= 0 ? 'good' : 'bad');
+    f.out('equal', signed(equal, 2), equal >= 0 ? 'good' : 'bad');
+    f.out('rose', `${n} of ${all}`);
+    f.out('part', pct(part));
+  });
+</script>

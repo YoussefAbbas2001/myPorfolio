@@ -1,0 +1,204 @@
+---
+title: How much can data tell you?
+question: A share returned 40% a year for five years. What do you know about its future average?
+summary: Samples, standard errors, confidence intervals and p-values, and the four ways in which honest numbers about markets mislead honest people.
+module: C
+number: 8
+level: E
+minutes: 60
+goals:
+  - Separate what you measured from what is true, and put a number on the gap
+  - Compute the error of an average return, and explain why daily data does not shrink it
+  - Read a confidence interval and a p-value without the usual mistakes
+  - Distinguish a result that is statistically solid from one that is worth trading
+  - Spot selection, survivorship and false correlation in a claim about markets
+needs: [shape-of-returns]
+maths: [averages, spread, probability]
+words:
+  - { key: population, term: Population, ar: المجتمع الإحصائي, def: 'The complete process that produces the returns, including all that could have happened. Nobody ever sees it.' }
+  - { key: sample, term: Sample, ar: العينة, def: 'The returns that did happen in the years you have. One draw from the population.' }
+  - { key: standard-error, term: Standard error, ar: الخطأ المعياري, symbol: SE, def: 'How far an estimate typically lands from the truth, only by luck of the sample.' }
+  - { key: confidence-interval, term: Confidence interval, ar: فترة الثقة, symbol: CI, def: 'A range built by a recipe that catches the truth in, say, 95 of 100 samples.' }
+  - { key: null-hypothesis, term: Null hypothesis, ar: الفرضية الصفرية, symbol: H₀, def: 'The boring explanation that a test tries to reject, usually “there is no effect”.' }
+  - { key: t-stat, term: t-statistic, ar: إحصائية t, symbol: t, def: 'An estimate divided by its standard error. How many errors away from zero it is.' }
+  - { key: p-value, term: p-value, ar: القيمة الاحتمالية, symbol: p, def: 'The chance of a result at least this extreme if the null hypothesis were true. It is not the chance that the null is true.' }
+  - { key: survivorship, term: Survivorship bias, ar: انحياز البقاء, def: 'Studying only the companies or funds that still exist.' }
+  - { key: selection, term: Selection bias, ar: انحياز الاختيار, def: 'Showing the cases that were chosen because of their result.' }
+  - { key: snooping, term: Data snooping, ar: التنقيب المتحيز في البيانات, def: 'Trying many ideas on the same data and reporting the best one as if it were the only one.' }
+sources:
+  - { ref: merton1980, primary: true, why: 'Shows why the expected return is so hard to estimate, while the variance is much easier.' }
+  - { ref: bodie, where: Chapter 5, primary: true, why: 'Learning from historical returns: time series, expected returns and their precision.' }
+  - { ref: tsay, where: Chapter 1, why: 'Tests on the mean, skewness and kurtosis of asset returns.' }
+  - { ref: aronson, where: Chapters 4 and 5, why: 'Statistical reasoning, hypothesis tests and confidence intervals, applied to trading rules.' }
+updated: 2026-12-27
+---
+
+## One history out of many
+
+The market handed us one history. Before the float of 2024 went well, it could have gone badly. A war could have started or not. The process that produced the returns, with everything that could have happened, is the <T k="population">population</T>. The returns on your screen are a <T k="sample">sample</T>.
+
+Every number computed from a sample has two parts: something true, and something that belongs only to this sample. Statistics cannot separate the two. It can say how large the second part usually is.
+
+Take the share from the question. It earned 40% a year for five years, with a volatility of 45%, which is normal for a single Egyptian share. What is its true average? Let us measure the size of the luck.
+
+<Derive title="How wrong is an average?" assume="yearly log returns are independent, with true mean μ and volatility σ, observed for T years.">
+<Step x="\hat\mu = \frac{1}{T}\sum_{t=1}^{T} r_t">The estimate, marked with a hat. It is a random number, since another history gives another average.</Step>
+<Step x="\Var(\hat\mu) = \frac{1}{T^2}\sum_{t=1}^{T}\Var(r_t) = \frac{T\sigma^2}{T^2} = \frac{\sigma^2}{T}">Variances of independent years add up, and the factor 1/T comes out squared.</Step>
+<Step x="\boxed{\,\text{SE}(\hat\mu) = \frac{\sigma}{\sqrt{T}}\,}">Take the root. To halve the error you need four times the years.</Step>
+</Derive>
+
+For our share, <M x="\text{SE} = 45\%/\sqrt{5} = 20\%" />. Its average log return was <M x="\ln 1.40 = 33.6\%" />. The truth lies plausibly between −6% and +73% a year.
+
+So the answer to the question is uncomfortable. After five excellent years, you cannot even be sure that the true average is above zero.
+
+## More data that is not more information
+
+The natural reply is to use daily data. Five years hold 1,225 days, and dividing by the root of 1,225 must be better than by the root of five.
+
+<Derive title="Looking more often does not help" assume="n periods a year, so each has mean μ/n and variance σ²/n.">
+<Step x="\text{SE per period} = \frac{\sigma/\sqrt{n}}{\sqrt{nT}} = \frac{\sigma}{n\sqrt{T}}">There are nT observations, each with a smaller spread.</Step>
+<Step x="\text{SE per year} = n \times \frac{\sigma}{n\sqrt{T}} = \boxed{\,\frac{\sigma}{\sqrt{T}}\,}">Turn it into a yearly number by multiplying with n. The n disappears.</Step>
+</Derive>
+
+There is a simple way to see why. The average log return is <M x="\frac{1}{T}\left(\ln P_{\text{end}} - \ln P_{\text{start}}\right)" />. All prices in between cancel. Whether you look every year or every second, the average depends on two prices only.
+
+The spread is different. Each wiggle in between tells you about volatility, so daily data measures it very well. This is the result that Robert Merton published in 1980, and it is <Evidence k="derived" />: from the same data, **risk is easy to measure and reward is not**.
+
+<FogLab />
+
+<Box kind="egypt" title="does the EGX30 beat a Treasury bill?">
+From September 2021 to November 2026 the EGX30 had an average log return of 30.6% a year with a volatility of 20.6%. Over 5.17 years the error is 9.1 points, and the 95% interval runs from 12.8% to 48.4%.
+
+A one-year bill gives 21.2% after tax today, which is 19.2% as a log return. The gap of 11.4 points is only 1.25 <T k="standard-error">standard errors</T> wide.
+
+In words: **five years in which the index almost quintupled do not prove, by the usual standard, that shares beat bills.** They may well do so. The data alone cannot say it. That is why chapter 1.10 looks for reasons, and not only for averages.
+</Box>
+
+<Check id="daily" />
+
+## Intervals and what they promise
+
+If errors follow a bell curve, 95% of them are smaller than 1.96 standard errors. This gives the <T k="confidence-interval">confidence interval</T>.
+
+<Eq name="95% confidence interval" x="\hat\mu \pm 1.96 \times \frac{\sigma}{\sqrt{T}}" evidence="derived" />
+
+What does the 95% belong to? Not to your interval. Yours either contains the truth or it does not. It belongs to the **recipe**: used in many samples, it catches the truth in 95% of them.
+
+<IntervalLab />
+
+Set the years to five and look at how different the hundred researchers' answers are. All of them did correct work on the same market. A newspaper would interview the one with the highest dot.
+
+## Testing an idea
+
+A test asks one question: could plain luck have produced this? The boring explanation is called the <T k="null-hypothesis">null hypothesis</T>. Divide the estimate by its error to get the <T k="t-stat">t-statistic</T>, and ask how often luck alone goes that far.
+
+<Eq name="A test of an average" x="t = \frac{\hat\mu - \mu_0}{\text{SE}} \qquad p = P\big(|Z| \ge |t|\big)" where={{ '\\mu_0': 'the value under the null, often zero', Z: 'a draw from the bell curve' }} />
+
+| Question about the EGX30 | t | p | Reading |
+| --- | ---: | ---: | --- |
+| Is its average above zero? | 3.37 | 0.0007 | Luck alone would hardly do this |
+| Is its average above the bill's 21.2%? | 1.25 | 0.21 | Luck does this one time in five |
+
+A <T k="p-value">p-value</T> is the most misread number in science. Four translations are wrong:
+
+- “p = 0.21 means that the idea has a 21% chance of being false.” No. It is computed **assuming** the null is true, so it cannot be the chance of the null.
+- “p > 0.05 proves that there is no effect.” No. It says that the data could not tell. Five years rarely can.
+- “p < 0.05 means the effect is large.” No. With enough data, a tiny effect gets a tiny p.
+- “p < 0.05 means it will work next year.” No. That needs the world to stay the same.
+
+<Check id="pvalue" />
+
+## Solid is not the same as useful
+
+A rule has an average advantage of 0.05% per trade, measured over 40,000 trades with a standard error of 0.01%. Its t is 5. Statistically this is beyond doubt.
+
+A round trip on the EGX costs a stamp duty of 0.10% in total, plus commissions and the spread. The rule loses money with certainty.
+
+| | Large enough to matter | Too small to matter |
+| --- | --- | --- |
+| **Statistically solid** | Rare, and worth your time | Interesting for researchers |
+| **Not solid** | A hope. Get more data, or bet small | Nothing |
+
+**Economic significance** asks about pounds after costs, and **statistical significance** asks about luck. You need both, in this order: first compute whether the effect would pay for its costs, and then whether it is real.
+
+## Four ways to be fooled by true numbers
+
+### 1. You tried many things
+
+At a threshold of 5%, one useless rule in twenty passes by luck. Test a hundred and about five will look like discoveries. Keep the best and throw the others away, and you hold something that looks brilliant and is worth nothing. This is <T k="snooping">data snooping</T>.
+
+<LuckLab />
+
+The chance of at least one false alarm in n honest tests is <M x="1 - 0.95^n" />: 23% for five tests, 64% for twenty, 99.4% for a hundred. The cure is to count. Write down how many ideas you tried **before** you report the winner, and raise the bar to fit. Part 3 returns to this, since every backtest has the problem.
+
+### 2. You see only the survivors
+
+Take today's members of the EGX30 and compute how they did over the past ten years. The result is excellent, and useless. They are in the index today **because** they did well. Those that failed were removed or delisted, and they are missing from your list.
+
+<SurvivorLab />
+
+This <T k="survivorship">survivorship bias</T> adds return that nobody earned. The same happens with funds, where bad ones are closed, and with successful traders on social media, where the unsuccessful ones stop posting. A fair test uses the list **as it was on that day**.
+
+### 3. The sample chose itself
+
+“Shares that doubled had rising volume before” is a study of shares that doubled. How many had rising volume and did not double? <T k="selection">Selection bias</T> is every comparison in which the result decided who gets into the sample.
+
+### 4. Two things that grow are not related
+
+<SpuriousLab />
+
+The level of the EGX30 and the level of consumer prices have a correlation of 0.97. Any two series that grow over time do this: the number of phones, the price of gold, your age. Their monthly **changes** have a correlation of 0.11, which cannot be told from zero.
+
+Always correlate changes and never levels. And even a real correlation leaves three stories open: A causes B, B causes A, or something else moves both. An interest rate rise and a falling market on the same day may both be answers to a bad inflation number.
+
+<Box kind="decision" title="someone shows you a strategy">
+“Our system returned 45% a year since 2022, with a win rate of 70%.” Ask, in this order:
+
+1. **Compared with what?** The EGX30 without any system made about 36% a year in these years.
+2. **How long, how wild?** Compute <M x="\sigma/\sqrt{T}" />. If the advantage is smaller than two errors, luck is a sufficient explanation.
+3. **How many versions were tried?** No answer is also an answer.
+4. **On which list of companies?** If it is today's list, the past is decorated.
+5. **After which costs?**
+
+Most claims do not reach question three.
+</Box>
+
+<Extra title="the bootstrap, a way without formulas">
+The formula for the error assumed independent returns with one volatility. The **bootstrap** needs less. Draw returns from your own sample at random, with repetition, until you have a new sample of the same length. Compute the average. Repeat a few thousand times. The spread of these averages estimates the standard error.
+
+It works for numbers that have no simple formula, such as a median, a kurtosis or a maximum loss. Simple drawing destroys the order of days, and with it the clusters of chapter 1.7. If order matters, draw blocks of days instead of single ones.
+
+It cannot create what the sample lacks. If your five years contain no crisis, no resampling will invent one.
+</Extra>
+
+<Box kind="breaks" title="what no statistic can repair">
+- **A world that changed.** All formulas assume that the past and the future come from the same process. A float, a new law or a new tax starts another process. More years are then not more information.
+- **Fat tails.** With them, averages settle more slowly than the formula says, and the true interval is wider.
+- **Prices that were not real.** A share without trades has returns of zero that nobody could have earned.
+- **Your own memory.** You read about 2024 before you “tested” an idea about devaluations. That test was not blind.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="measure the fog yourself">
+```python
+import numpy as np
+
+rng = np.random.default_rng(3)
+true_mean, vol, months = 0.20, 0.25, 60
+r = rng.normal(true_mean / 12, vol / 12**0.5, months)     # five years of one market
+
+estimate = r.mean() * 12
+formula = r.std(ddof=1) * 12**0.5 / (months / 12) ** 0.5
+draws = [rng.choice(r, months).mean() * 12 for _ in range(5000)]
+
+print(f"estimate {estimate:.1%}   truth {true_mean:.0%}")
+print(f"error by formula {formula:.1%}   by bootstrap {np.std(draws):.1%}")
+low, high = np.percentile(draws, [2.5, 97.5])
+print(f"95% interval: {low:.1%} to {high:.1%}")
+```
+
+The two errors agree. Now change the seed ten times, and write down the estimate each time. The truth never changes, and your answer does.
+
+**With real data:** put in sixty monthly returns of a share that you own. Does its interval contain the after-tax yield of a bill?
+</Box>

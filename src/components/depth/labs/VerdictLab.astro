@@ -1,0 +1,114 @@
+---
+/** The final puzzle: the growth of profit that today's price needs, against the growth the reader believes in, and the number that matters most. */
+import course from '@/data/egx-advanced.json';
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Slider from '../Slider.astro';
+
+const { tbill, inflation, dividendYield } = course.facts;
+const percent = (v: number) => Number((v * 100).toFixed(2));
+---
+
+<Lab id="verdict" title="What must be true?" ratio={1.9} tall
+  hint="Set the four market numbers, then the range you believe in. The line of what the price needs has to meet the band of what you expect."
+  alt="A scale of yearly real growth with the growth that the price needs and the range the reader believes in, and bars for how much each assumption moves the need."
+  data={`Opens with the one-year bill (${tbill.asOf}), inflation (${inflation.asOf}) and the EGX30's dividend yield (${dividendYield.asOf.replace('End', 'end')}). A share whose dividend grows for ever.`}>
+  <Slider k="bill" label="Bill yield, average of the years ahead" min={6} max={32} step={0.1} digits={1} value={percent(tbill.value)} unit="%" />
+  <Slider k="erp" label="Extra return for the risk of shares" min={0} max={15} step={0.5} digits={1} value={6} unit=" pts" />
+  <Slider k="pi" label="Inflation, average of the years ahead" min={3} max={25} step={0.1} digits={1} value={percent(inflation.value)} unit="%" />
+  <Slider k="dy" label="Dividend yield" min={1} max={12} step={0.01} digits={2} value={percent(dividendYield.value)} unit="%" />
+  <Slider k="low" label="Real growth you expect, at worst" min={-6} max={14} step={0.5} digits={1} value={1} unit="%" />
+  <Slider k="high" label="Real growth you expect, at best" min={-6} max={14} step={0.5} digits={1} value={5} unit="%" />
+  <Fragment slot="outs">
+    <Out k="k" label="Shares must return" />
+    <Out k="g" label="Profits must grow" />
+    <Out k="real" label="Above inflation" />
+    <Out k="key" label="The number to doubt first" />
+    <Out k="verdict" label="With your range" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct, signed } from '@/lib/depth/chart';
+  import { impliedGrowthTrailing, realReturn } from '@/lib/depth/money';
+
+  figure('verdict', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const market = { bill: f.n.bill! / 100, erp: f.n.erp! / 100, pi: f.n.pi! / 100, dy: f.n.dy! / 100 };
+    const need = (m: typeof market) => realReturn(impliedGrowthTrailing(m.bill + m.erp, m.dy), m.pi);
+    const now = need(market);
+    const [low, high] = [Math.min(f.n.low!, f.n.high!) / 100, Math.max(f.n.low!, f.n.high!) / 100];
+
+    // The scale of real growth, the need and the belief.
+    const [x0, x1] = [small ? 14 : 24, w - (small ? 14 : 24)];
+    const [from, to] = [-0.1, 0.22];
+    const X = (v: number) => x0 + ((Math.min(to, Math.max(from, v)) - from) / (to - from)) * (x1 - x0);
+    const y = h * 0.24;
+    ctx.fillStyle = c.egp;
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(X(low), y - 34, Math.max(3, X(high) - X(low)), 34);
+    ctx.globalAlpha = 1;
+    text(small ? 'You expect' : 'The growth you expect', (X(low) + X(high)) / 2, y - 44, { align: 'center', weight: 650, color: c.egp });
+    ctx.strokeStyle = c.ink3;
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.stroke();
+    for (let v = from; v <= to + 1e-9; v += small ? 0.08 : 0.04) {
+      ctx.beginPath();
+      ctx.moveTo(X(v), y);
+      ctx.lineTo(X(v), y + 6);
+      ctx.stroke();
+      text(pct(v, 0), Math.min(x1 - 12, Math.max(x0 + 12, X(v))), y + 22, { align: 'center', size: 12.5, color: c.ink3 });
+    }
+    ctx.strokeStyle = c.mark;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(X(now), y - 62);
+    ctx.lineTo(X(now), y + 5);
+    ctx.stroke();
+    const side = X(now) > w * 0.62;
+    text(`The price needs ${pct(now)}`, X(now) + (side ? -9 : 9), y - 66, { align: side ? 'right' : 'left', size: 15, weight: 700, color: c.mark, halo: true });
+
+    // How far one plausible mistake in each number moves the need.
+    const errors = [
+      { name: 'Bill yield', short: 'Bill yield', step: '± 3 pts', d: (s: number) => need({ ...market, bill: market.bill + s * 0.03 }) },
+      { name: 'Reward for risk', short: 'Risk reward', step: '± 2 pts', d: (s: number) => need({ ...market, erp: market.erp + s * 0.02 }) },
+      { name: 'Inflation', short: 'Inflation', step: '± 3 pts', d: (s: number) => need({ ...market, pi: market.pi + s * 0.03 }) },
+      { name: 'Dividend yield', short: 'Dividends', step: '± 1 pt', d: (s: number) => need({ ...market, dy: Math.max(0.001, market.dy + s * 0.01) }) },
+    ].map((e) => ({ ...e, ends: [e.d(-1), e.d(1)].sort((a, b) => a - b) as [number, number] }));
+    const widest = Math.max(...errors.map((e) => e.ends[1] - e.ends[0]));
+    const [bx0, bx1] = [small ? 106 : 230, w - (small ? 14 : 24)];
+    const mid = (bx0 + bx1) / 2;
+    const scale = (bx1 - bx0 - (small ? 96 : 140)) / Math.max(widest * 1.15, 0.02);
+    const top = h * 0.44;
+    const row = (h - top - 14) / errors.length;
+    text('If one number is wrong, the price needs', small ? w / 2 : mid, top - 10, { align: 'center', weight: 600 });
+    errors.forEach((e, i) => {
+      const ry = top + row * i + row / 2;
+      const [a, b] = e.ends.map((v) => mid + (v - now) * scale) as [number, number];
+      ctx.fillStyle = e.ends[1] - e.ends[0] === widest ? c.bad : c.mark;
+      ctx.globalAlpha = e.ends[1] - e.ends[0] === widest ? 0.85 : 0.5;
+      ctx.fillRect(a, ry - row * 0.27, b - a, row * 0.54);
+      ctx.globalAlpha = 1;
+      text(small ? e.short : `${e.name} ${e.step}`, x0, ry + 5, { weight: 600, color: c.ink, size: small ? 13 : 14.5 });
+      text(pct(e.ends[0]), a - 7, ry + 5, { align: 'right', size: 13 });
+      text(pct(e.ends[1]), b + 7, ry + 5, { size: 13 });
+    });
+    ctx.strokeStyle = c.ink3;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(mid, top);
+    ctx.lineTo(mid, h - 10);
+    ctx.stroke();
+
+    f.out('k', `${pct(market.bill + market.erp)} a year`);
+    f.out('g', `${pct(impliedGrowthTrailing(market.bill + market.erp, market.dy))} a year`, 'egp');
+    f.out('real', signed(now), 'mark');
+    f.out('key', errors.find((e) => e.ends[1] - e.ends[0] === widest)!.name, 'bad');
+    const [text1, tone] = now <= low ? (['Worth it, even at worst', 'good'] as const) : now >= high ? (['Not at this price', 'bad'] as const) : ([`Only in the best ${num(((high - now) / (high - low)) * 100)}% of it`, 'real'] as const);
+    f.out('verdict', text1, tone);
+  });
+</script>

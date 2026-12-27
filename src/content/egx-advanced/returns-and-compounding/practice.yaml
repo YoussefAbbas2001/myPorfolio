@@ -1,0 +1,64 @@
+checks:
+  - id: recover
+    q: A share falls 60%. What must it gain to return to the old price?
+    options: ['60%', '120%', '150%', '40%']
+    correct: 3
+    why: The factor after the fall is 0.4, and 1 ÷ 0.4 = 2.5. That is a gain of 150%.
+  - id: which-return
+    q: You want the return of a portfolio that is half in one share and half in another, over one day. What do you average?
+    options: ['The two simple returns', 'The two log returns', 'Either, they always agree', 'The two prices']
+    correct: 1
+    why: Pounds add across shares, so simple returns combine by weight. Log returns add along time, not across shares.
+  - id: drag-double
+    q: The volatility of a share doubles and its average return stays the same. What happens to the drag?
+    options: ['It stays the same', 'It doubles', 'It becomes four times larger', 'It disappears over long periods']
+    correct: 3
+    why: The drag is half the variance, and variance is the square of volatility. Twice the volatility gives four times the drag.
+  - id: ex-day
+    q: A share closes at EGP 40 and goes ex-dividend tomorrow for EGP 3. Nothing else happens overnight. What did an owner lose if it opens at EGP 37?
+    options: ['EGP 3, because the price fell', '7.5% of the investment', 'Nothing, apart from any tax on the dividend', 'It depends on when the owner bought']
+    correct: 3
+    why: The owner holds a share worth 37 and a right to 3 in cash. Together they are worth 40, as before. Only the tax on the dividend is lost.
+quiz:
+  - id: q1
+    q: Yearly returns are +100% and −50%. What are the arithmetic average and the growth rate?
+    options: ['25% and 0%', '50% and 25%', '25% and 25%', '0% and 0%']
+    correct: 1
+    why: The average is (100 − 50) ÷ 2 = 25%. The factors 2 and 0.5 multiply to 1, so nothing grew.
+  - id: q2
+    q: Two funds each average 18% a year. Fund A has a volatility of 10% and fund B of 40%. Roughly what growth do you expect from each?
+    options: ['18% and 18%', '17.5% and 10%', '8% and −22%', '17% and 14%']
+    correct: 2
+    why: 'Subtract half the variance. A: 18 − 0.5 = 17.5. B: 18 − 8 = 10.'
+  - id: q3
+    q: Why can you add log returns over time but not simple returns?
+    options:
+      - Log returns are smaller, so the error is smaller
+      - The logarithm turns the product of growth factors into a sum
+      - Log returns ignore dividends
+      - Simple returns are only defined for one day
+    correct: 2
+    why: Wealth is a product of factors. The logarithm of a product is a sum of logarithms, exactly, not approximately.
+  - id: q4
+    q: The EGX30 rose 25% in a year while a savings certificate paid 17%. What is missing for a fair comparison?
+    options:
+      - Nothing, both are yearly returns
+      - The dividends of the index members, the taxes on both and the difference in risk
+      - Only the inflation rate
+      - The number of shares in the index
+    correct: 2
+    why: The EGX30 is a price index, so its owners also received dividends. Interest and dividends are taxed differently, and the certificate had no risk of falling.
+  - id: q5
+    q: You plan for a goal 15 years away. Which number should you compound?
+    options: ['The arithmetic average', 'The best calendar year', 'The growth rate, with a range around it', 'The average of the last three months']
+    correct: 3
+    why: The arithmetic average compounds to the mean of a crowd, and most of the crowd ends below it. The growth rate is close to the middle outcome, and the range matters more with every year.
+  - id: q6
+    q: A share drops 8% on the morning it goes ex-dividend. The dividend was 6% of the price. What is the best reading?
+    options:
+      - All of it is bad news
+      - None of it is news
+      - About 2% is news or market movement, the rest is the dividend leaving the price
+      - The company is hiding a loss
+    correct: 3
+    why: Without other news the price should fall by about the dividend. Only the rest needs an explanation, and the market's own move that morning is the first candidate.

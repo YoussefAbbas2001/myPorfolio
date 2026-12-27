@@ -1,0 +1,55 @@
+---
+/** Endless payments, each a fixed share of the one before, laid end to end: the total stops at a wall. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Slider from '../Slider.astro';
+---
+
+<Lab id="series" title="Endless, and still finite" ratio={2.7}
+  hint="Every block is q times the one before. Add blocks and watch them approach the wall without touching it. Then move q close to 1."
+  alt="Blocks of shrinking width laid end to end, approaching a wall at a divided by one minus q.">
+  <Slider k="q" label="Against the one before" min={0.3} max={0.97} step={0.01} digits={2} value={0.75} before="× " />
+  <Slider k="n" label="Payments added" min={1} max={40} value={6} />
+  <Fragment slot="outs">
+    <Out k="sum" label="The sum so far" />
+    <Out k="all" label="All of them, for ever" />
+    <Out k="part" label="Already there" />
+    <Out k="half" label="Half of it needs" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct } from '@/lib/depth/chart';
+
+  figure('series', (f) => {
+    const { ctx, c, w, h, text } = f;
+    const [q, n] = [f.n.q!, Math.round(f.n.n!)];
+    const all = 1 / (1 - q);
+    const sum = (1 - q ** n) / (1 - q);
+    const [x, wide, top, high] = [20, w - 40, h * 0.3, h * 0.4];
+    ctx.fillStyle = c.raised;
+    ctx.fillRect(x, top, wide, high);
+    for (let i = 0; i < n; i++) {
+      const [from, to] = [(1 - q ** i) * wide, (1 - q ** (i + 1)) * wide];
+      ctx.fillStyle = c.mark;
+      ctx.globalAlpha = i % 2 ? 0.6 : 0.85;
+      ctx.fillRect(x + from, top, Math.max(0.6, to - from - 1.5), high);
+      ctx.globalAlpha = 1;
+      if (to - from > 40) text(i ? num(q ** i, 2) : '1', x + (from + to) / 2, top + high / 2 + 5, { align: 'center', size: 15, weight: 700, color: c.surface });
+    }
+    ctx.strokeStyle = c.bad;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x + wide, top - 26);
+    ctx.lineTo(x + wide, top + high + 26);
+    ctx.stroke();
+    text(`The wall: 1 ÷ (1 − ${num(q, 2)}) = ${num(all, 2)}`, x + wide - 10, top - 14, { align: 'right', weight: 650, color: c.bad });
+    text(`${n} ${n === 1 ? 'payment' : 'payments'}: ${num(sum, 2)}`, Math.max(x, Math.min(x + wide - 190, x + (sum / all) * wide - 80)), top + high + 28, { weight: 650, color: c.mark });
+    f.out('sum', num(sum, 2), 'mark');
+    f.out('all', num(all, 2), 'bad');
+    f.out('part', pct(sum / all));
+    const half = Math.ceil(Math.log(0.5) / Math.log(q) - 1e-9);
+    f.out('half', `${half} ${half === 1 ? 'payment' : 'payments'}`);
+  });
+</script>

@@ -1,0 +1,58 @@
+---
+/** The carry trade: years of steady income and one jump. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="carry" title="Picking up coins in front of a bulldozer" ratio={2.1}
+  hint="Each line is one foreign investor who keeps renewing Egyptian bills. Red lives end behind plain dollar bills."
+  alt="Forty simulated dollar wealth paths of a carry trade with occasional jumps of the exchange rate."
+  data="Simulated. It opens with the bill yields of December 2026 after tax. The chance and the size of a jump are assumptions.">
+  <Slider k="pound" label="Pound bill, after tax" min={5} max={35} step={0.1} digits={1} value={21.2} unit="%" />
+  <Slider k="usd" label="Dollar bill" min={0} max={10} step={0.1} digits={1} value={4.6} unit="%" />
+  <Slider k="drift" label="Dollar in a quiet year" min={-5} max={20} step={0.5} digits={1} value={4} unit="%" />
+  <Slider k="chance" label="Chance of a jump, a year" min={0} max={60} step={1} value={20} unit="%" />
+  <Slider k="size" label="In a jump the dollar rises by" min={5} max={120} step={5} value={50} unit="%" />
+  <Btn k="again" icon="play">Other lives</Btn>
+  <Fragment slot="outs">
+    <Out k="quiet" label="A quiet year, in dollars" />
+    <Out k="jump" label="A year with a jump" />
+    <Out k="mean" label="Average year" />
+    <Out k="even" label="Break-even rise of the dollar" />
+    <Out k="lose" label="Behind after six years" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct, signed } from '@/lib/depth/chart';
+  import { inDollars } from '@/lib/depth/money';
+  import { seeded, times } from '@/lib/depth/random';
+
+  figure('carry', (f) => {
+    const [i, u, drift, chance, size] = ['pound', 'usd', 'drift', 'chance', 'size'].map((k) => f.n[k]! / 100) as [number, number, number, number, number];
+    const quiet = inDollars(i, 1, 1 + drift);
+    const jump = inDollars(i, 1, (1 + drift) * (1 + size));
+    const life = (rnd: () => number) => {
+      const path = [100];
+      for (let m = 0; m < 72; m++) path.push(path.at(-1)! * ((1 + quiet) / (1 + u)) ** (1 / 12) * (rnd() < 1 - (1 - chance) ** (1 / 12) ? 1 / (1 + size) : 1));
+      return path;
+    };
+    const rnd = seeded(14 + f.b.again! * 41);
+    const lives = times(40, () => life(rnd));
+    const many = seeded(99);
+    const lose = times(3000, () => life(many).at(-1)!).filter((v) => v < 100).length / 3000;
+    const seen = lives.flat();
+    const g = chart(f, { x: [0, 72], y: [Math.max(8, Math.min(...seen) * 0.9), Math.max(...seen, 160) * 1.05], yLog: true, yTicks: [10, 25, 50, 100, 200, 400].filter((v) => v >= Math.min(...seen) * 0.9 && v < Math.max(...seen, 160) * 1.05), xTicks: [0, 12, 24, 36, 48, 60, 72], xFmt: (v) => String(v / 12), xName: 'Years', yName: 'Wealth, dollar bills = 100', yFmt: (v) => num(v) });
+    for (const v of lives) g.line(v.map((q, m) => [m, q]), { color: v.at(-1)! < 100 ? f.c.bad : f.c.usd, width: 1.7, alpha: 0.5 });
+    g.level(100, 'Stayed in dollars', f.c.ink, 'left');
+    f.out('quiet', signed(quiet), 'usd');
+    f.out('jump', signed(jump), jump < 0 ? 'bad' : 'good');
+    const mean = (1 - chance) * quiet + chance * jump;
+    f.out('mean', signed(mean), mean > u ? 'good' : 'bad');
+    f.out('even', signed((1 + i) / (1 + u) - 1));
+    f.out('lose', pct(lose, 0), 'bad');
+  });
+</script>

@@ -1,0 +1,13 @@
+---
+/** A new word with its Arabic name and meaning: <T k="beta">beta</T>. The words are in the frontmatter of the chapters. */
+import { getDepth } from '@/utils/depth';
+import Tip from './Tip.astro';
+interface Props {
+  k: string;
+}
+const { k } = Astro.props;
+const word = (await getDepth()).flatMap((c) => c.data.words).find((w) => w.key === k);
+if (!word) throw new Error(`EGX, in depth: <T k="${k}"> is in no chapter's "words" (${Astro.url.pathname})`);
+---
+
+<Tip><slot /><Fragment slot="tip"><b>{word.term} <span lang="ar" dir="rtl">{word.ar}</span></b> {word.def}</Fragment></Tip>

@@ -1,0 +1,265 @@
+---
+title: What a financial market is for
+question: When a share, a bond or a fund changes hands, what exactly did you buy, and who pays your return?
+summary: Claims on future cash, what owning a share really means, how companies raise money, and what splits, rights and ex-dates do to a price.
+module: A
+number: 1
+level: E
+minutes: 55
+goals:
+  - Say what any product promises, who pays its return and who carries its risk
+  - Derive what an owner is left with after the lenders are paid
+  - Tell apart the price of a share and an estimate of its value
+  - Compute the price after a rights issue, a split or a dividend, and see that none of them is a loss by itself
+  - Separate investing, trading and speculation by where the return comes from
+maths: [averages]
+words:
+  - { key: security, term: Security, ar: ورقة مالية, def: 'A tradable claim on future cash, with rights written down by law or contract.' }
+  - { key: residual, term: Residual claim, ar: حق المتبقي, def: 'The right to what is left after everyone else is paid. It is what a shareholder owns.' }
+  - { key: limited-liability, term: Limited liability, ar: المسؤولية المحدودة, def: 'Owners can lose what they paid for the shares and nothing more.' }
+  - { key: dilution, term: Dilution, ar: تخفيف الملكية, def: 'The fall in your share of a company when new shares go to other people.' }
+  - { key: intrinsic, term: Intrinsic value, ar: القيمة الحقيقية, symbol: V, def: 'What the future cash of a company is worth today. Always an estimate, never observed.' }
+  - { key: primary-market, term: Primary market, ar: السوق الأولي, def: 'Where new securities are sold for the first time and the issuer receives the money.' }
+  - { key: secondary-market, term: Secondary market, ar: السوق الثانوي, def: 'Where investors sell securities to each other. The company receives nothing.' }
+  - { key: ipo, term: Initial public offering (IPO), ar: الطرح العام الأولي, def: 'The first sale of shares to the public. It may sell new shares, existing shares or both.' }
+  - { key: rights-issue, term: Rights issue, ar: زيادة رأس المال لقدامى المساهمين, def: 'New shares offered to present owners in proportion to what they hold, usually below the market price.' }
+  - { key: terp, term: Theoretical ex-rights price, ar: السعر النظري بعد الحق, def: 'The price that leaves total value unchanged once the new shares and their money have arrived.' }
+  - { key: zero-sum, term: Zero-sum, ar: لعبة محصلتها صفر, def: 'A game in which one side gains exactly what the other loses. Futures are zero-sum before costs. Shares are not.' }
+sources:
+  - { ref: bodie, where: Chapters 1 to 4, primary: true, why: 'The full tour of asset classes, how securities are issued and traded, and funds. Read chapter 3 beside the section on offerings.' }
+  - { ref: harris, primary: true, why: 'Explains markets by asking who trades and what each trader needs. It is the source of the idea that motives decide who profits.' }
+  - { ref: mishkin, where: Chapter 2, why: 'A short overview of how money travels from savers to users of capital, through markets and through banks.' }
+  - { ref: graham, where: Chapter 1, why: 'His definition of an investment operation against a speculative one. Read it as a principle to argue with, not as evidence.' }
+updated: 2026-12-27
+---
+
+## Everything traded is a claim on future cash
+
+A trading screen shows hundreds of names, and underneath there is only one kind of object. Each line is a **claim**: somebody promises, or hopes, to hand you money later. A <T k="security">security</T> is a claim that can be passed to another person without asking the one who pays.
+
+So there are three questions to ask about any product, and they work on instruments that have not been invented yet.
+
+1. **Who pays me?** A company, a government, or the person on the other side of the trade.
+2. **What decides the amount?** A fixed promise, whatever is left over, or the price of something else.
+3. **What happens if it goes badly?** Who is paid before me, and can I lose more than I put in?
+
+| Instrument | Who pays you | What you receive | What can go wrong |
+| --- | --- | --- | --- |
+| Treasury bill | The government | One fixed amount on one date | Inflation, a weaker pound, and in rare cases default |
+| Bond | A government or company | Coupons, then the face value | The same, plus a fall in price when rates rise |
+| Share | The business itself | Dividends if declared, and what is left | Everyone else is paid first |
+| Fund or ETF | Whatever the fund holds | Its value less fees | The same as its holdings, plus the manager |
+| Gold | The next buyer | Only the resale price | No cash ever arrives while you hold it |
+| Index future | The person on the other side | The change of the index since you entered | Losses are paid in cash every day |
+
+The table hides a useful line. In the first four rows, money comes from an activity: taxes, sales, rent, harvests. In the last two, it comes from another person's pocket. We will use that line at the end of the chapter to define investing and speculation without insulting anyone.
+
+## What owning a share means
+
+A share is often described as “a small part of a company”. That is close, and it hides the part that matters. If you own one share of a cement maker you cannot walk in and take a bag. What you hold is a <T k="residual">residual claim</T>: after suppliers, workers, banks and the tax authority are paid, the rest belongs to the owners, in equal parts per share.
+
+<Derive title="What is left for the owners?" assume="one date on which the company is worth V, a debt D that must be repaid on that date, and owners who are not responsible for more than their shares.">
+<Step x="\text{lenders} = \min(V, D)">Lenders have a contract. They receive their debt if the company is worth enough, and everything there is if it is not.</Step>
+<Step x="\text{owners} = V - \min(V, D)">Whatever the company is worth goes to one group or the other. Nothing disappears, so the owners get the rest.</Step>
+<Step x="V - \min(V, D) = \begin{cases} V - D & V > D \\ 0 & V \le D \end{cases}">Look at the two cases. Below the debt, the owners get nothing, and the law does not ask them to pay the difference.</Step>
+<Step x="\boxed{\,E = \max(V - D,\ 0)\,}">That is the whole idea of equity in one line.</Step>
+</Derive>
+
+<Eq name="Equity as what is left" x="\mark{\text{Lenders}} = \min(V, D) \qquad \egp{\text{Owners}} = \max(V - D,\, 0)" where={{ V: 'value of the company', D: 'debt that must be repaid' }} evidence="derived" />
+
+<ClaimLab />
+
+Three facts follow from the shape of the green line.
+
+- **Owners carry the first loss and take all of the upside.** With no upper limit, a share can multiply many times. A bond never does.
+- **The floor is zero.** This is <T k="limited-liability">limited liability</T>. It is what lets strangers own a company together without checking one another's bank accounts.
+- **Debt magnifies.** Switch the figure to returns. The same company gives a wilder ride to its owners when more of it is borrowed, because a small pile of equity absorbs every change.
+
+<Check id="leverage" />
+
+### The rights that come with it
+
+The cash claim is only half of ownership. A shareholder also has a say, and rules that protect the claim from the people who control the company.
+
+- **Voting.** Owners elect the board and approve major steps at the general assembly, usually one vote per share. Control can sit with far less than half of the shares when the rest are scattered.
+- **Dividends, once declared.** Nobody owes you a dividend until the assembly approves it. After that it is a debt of the company, paid to whoever holds the share on the record date.
+- **Information.** Listed companies must publish statements and material events, so that everyone can judge the claim with the same facts.
+- **First refusal on new shares.** Existing owners are normally offered new shares before outsiders. A section below shows how much money that right protects.
+
+A small owner in a company with one dominant shareholder has the first claim on paper and the last word on nothing. That is why Part 2 spends a chapter on governance. For now, keep one habit: find out who owns the largest stake, and ask whether what is good for them is also good for you.
+
+## Price is a fact, value is an estimate
+
+The **market price** is the last amount at which two people agreed to trade. It is observed, exact, and true for the size that was traded. The <T k="intrinsic">intrinsic value</T> is what the future cash of the business is worth today. Nobody observes it. Two careful analysts reach two numbers, and both depend on forecasts and on a discount rate.
+
+| | Market price | Intrinsic value |
+| --- | --- | --- |
+| Where it comes from | The last trade | A model with assumptions |
+| Precision | To the piastre | A range, often wide |
+| Changes when | Someone is in a hurry | The future of the business changes |
+| Can it be wrong? | It cannot, it happened | Yes, and you may never find out |
+
+The two are connected by people. When enough buyers believe that the value is higher than the price, their orders push the price up. That pull can take a day or many years, and it can fail for longer than your patience. So “the share is cheap” is a claim about two things: your estimate of value, and the reason why others will come to agree with it.
+
+This part of the course teaches how to discount cash and measure risk. Part 2 uses both to build estimates of value.
+
+## Two markets, and only one of them funds companies
+
+When a company sells a **new** share, it receives cash and can build a factory. That is the <T k="primary-market">primary market</T>. When you buy a share on the screen, your money goes to a stranger who wanted to leave. That is the <T k="secondary-market">secondary market</T>, and it is where almost all daily volume happens.
+
+So is the daily market useless to the economy? No, and the reason explains why exchanges exist at all. People pay more for a claim that they can sell next week than for one that locks them in for thirty years. The secondary market gives them the exit, which raises the price at which companies can sell new shares. Liquidity is what the second market lends to the first.
+
+An <T k="ipo">initial public offering</T> can belong to either market, and headlines rarely say which. The company may issue new shares, the present owners may sell theirs, or both at once.
+
+<OfferingLab />
+
+<Box kind="egypt" title="a large offering that brought the bank no money">
+The offering of [Banque du Caire](https://www.bdc.com.eg/) was priced at <F k="bdcPrice" /> a share and raised <F k="bdcRaised" />, by selling <F k="bdcShares" /> shares, 45% of the bank.
+
+All of those shares belonged to [Banque Misr](https://www.banquemisr.com/). The buyers paid, the parent received, and the bank itself had the same capital the day after as the day before. An investor who expected “36 billion for growth” misread the document.
+
+Check the numbers with one line. If 45% sold for 36.37 billion, the whole bank was priced at <M x="36.37/0.45 = \EGP 80.8" /> billion.
+</Box>
+
+Neither kind is better. New shares fund growth and also <T k="dilution">dilute</T> the present owners. Old shares let founders and governments leave, which is sometimes healthy and sometimes a hint. The useful question to bring to any offering document is short: *how much of this money stays in the company, and what will it do with it?*
+
+<Check id="ipo" />
+
+## Capital increases and rights issues
+
+A listed company that needs cash later can issue more shares. If it sold them cheaply to outsiders, the present owners would lose. To prevent that, a <T k="rights-issue">rights issue</T> offers the new shares to the present owners first, in proportion to what they hold.
+
+The offer price is usually below the market price, which guarantees that people subscribe. It also guarantees that the price on the screen will fall when the right separates from the share. How far it should fall is a matter of arithmetic and not of opinion.
+
+<Derive title="The price after a rights issue" assume="the new money is worth exactly what was paid in, and no other news arrives.">
+<Step x="\text{value before} = N \cdot P">Suppose that N old shares trade at P.</Step>
+<Step x="\text{new money} = qN \cdot S">Each old share carries the right to buy q new ones at the subscription price S.</Step>
+<Step x="\text{value after} = NP + qNS, \qquad \text{shares after} = N(1+q)">The company is worth what it was, plus the cash that came in, and more shares divide it.</Step>
+<Step x="\boxed{\,P_{\text{ex}} = \frac{P + qS}{1 + q}\,}">Divide one by the other, and N cancels. It is the weighted average of the old price and the offer price.</Step>
+<Step x="P_{\text{ex}} - S = \frac{P - S}{1+q}">A right lets you buy at S something worth the new price. The difference is what a right should sell for.</Step>
+</Derive>
+
+<Eq name="Theoretical ex-rights price" x="P_{\text{ex}} = \frac{P + qS}{1+q} \qquad \text{worth of one right} = P_{\text{ex}} - S" where={{ P: 'last price with the right attached', S: 'subscription price', q: 'new shares offered for each old one' }} evidence="derived" />
+
+<RightsLab />
+
+This is the <T k="terp">theoretical ex-rights price</T>. The figure opens with a real case, and it is an extreme one.
+
+<Box kind="egypt" title="a share that should fall by more than 40% and cost its owners nothing">
+[Egyptian Electrical Cables](https://www.egx.com.eg/) announced in December 2026 that each owner may buy <F k="elecRatio" /> new shares for each one held, at <F k="elecOffer" />. The share had closed at <F k="elecPrice" />.
+
+<Eq x="P_{\text{ex}} = \frac{1.51 + 0.98 \times 0.20}{1.98} = 0.862 \qquad \text{one right} = 0.862 - 0.20 = 0.662" />
+
+The screen should show a fall of about 43% on the first day without the right. For 1,000 shares worth EGP 1,510:
+
+| What the owner does | Holds afterwards | Total, including the EGP 196 not spent |
+| --- | --- | --- |
+| Subscribes | 1,980 shares at 0.862 | 1,706 |
+| Sells the rights | 1,000 shares and 648 for the rights | 1,706 |
+| Does nothing | 1,000 shares | **1,058** |
+
+The first two are where they started. The third gave EGP 648 away, by not reading a notice. The numbers use the last price before the split of the right, so the real ones will differ a little.
+</Box>
+
+If you own Egyptian shares, this is the most expensive ordinary mistake available to you. Rights trade for a few weeks and then expire. Your broker's message about them is worth opening.
+
+<Check id="rights" />
+
+## Splits, bonus shares and other changes of units
+
+A **split** cuts each share into several. A **bonus issue** gives owners extra shares for free by moving reserves into capital. A **reverse split** does the opposite and glues several shares into one. In all three cases no money enters or leaves, so the value of the company cannot change because of it.
+
+<Eq x="P_{\text{after}} = \frac{P_{\text{before}}}{k}" where={{ k: 'shares held afterwards for each share held before' }} />
+
+| Event | You had | You have | Price in theory |
+| --- | --- | --- | --- |
+| Split, 5 for 1 | 100 at EGP 60 | 500 | EGP 12 |
+| Bonus, 1 free for every 4 | 100 at EGP 60 | 125 | EGP 48 |
+| Reverse split, 1 for 10 | 1,000 at EGP 0.40 | 100 | EGP 4 |
+
+Why bother, then? A lower price per share helps small investors to buy, and boards like to signal confidence. A reverse split often repairs the look of a share that has fallen a long way, so treat it as a reason to read the accounts. The arithmetic is <Evidence k="derived" />. The idea that a split creates value is <Evidence k="weak" />, although prices sometimes move around the announcement because people read it as a signal.
+
+These events have one more consequence that ruins home-made analysis. A chart that is not adjusted shows a crash on the day of a 5 for 1 split. Data providers fix it by multiplying all earlier prices by an **adjustment factor**.
+
+| Event | Factor for all earlier prices |
+| --- | --- |
+| Split or bonus | <M x="1/k" /> |
+| Rights issue | <M x="P_{\text{ex}}/P" /> |
+| Cash dividend, for total return | <M x="1 - D/P" /> |
+
+Before you compute a single return, ask whether the series is adjusted, and for what. Chapter 1.4 returns to the last row, since it separates a price chart from what owners really earned.
+
+## Investing, trading and speculation
+
+These words are usually thrown at people. They work better as a description of **where a return comes from**.
+
+- **Investing** expects to be paid by the asset: by profits, coupons or rent. The investor would still earn something if the exchange closed for five years.
+- **Trading** expects to be paid by other participants, for a service or for being faster and better informed. The trader needs the market open tomorrow.
+- **Speculation** accepts a risk mainly because the price may move, without a cash flow behind the trade or an advantage over the other side.
+
+One person can do all three before lunch. The test is not character but the answer to a single question: *if this goes well, whose money do I receive?*
+
+For a future the answer is exact. Someone who buys an index future at level <M x="F_0" /> and closes at <M x="F_T" /> gains <M x="F_T - F_0" /> per point, and the seller gains <M x="F_0 - F_T" />. Add them and you get zero, whatever happened. That is a <T k="zero-sum">zero-sum</T> game before costs, and a slightly negative one after fees.
+
+<SourceLab />
+
+Shares differ because the pie itself grows. If a company earns profits and pays or reinvests them, all of its owners can gain together, and nobody has to lose. Trading shares **against** each other is still zero-sum around that growth: for every buyer who beats the market there is a seller who did not.
+
+This does not make futures a bad idea. A fund that holds shares and sells index futures before a risky event is buying insurance from someone who is paid to carry the risk. Zero-sum in money can be positive in usefulness.
+
+<Extra title="what an exchange really sells">
+An exchange produces three things that no single trader could make alone.
+
+**Price discovery.** A public price gathers what thousands of people know. Everyone who signs a contract linked to that price, from a bank taking shares as security to a family dividing an inheritance, uses that information without paying for it.
+
+**Liquidity.** The chance to change your mind cheaply. Chapter 1.2 measures its cost in piastres.
+
+**Settlement you can trust.** In Egypt the shares that you buy are recorded at [MCDR](https://www.mcsd.com.eg/en), two business days after the trade. The buyer and seller never have to trust each other, only the system.
+
+When any of the three weakens, the other two follow. If settlement is doubtful, people trade less. If they trade less, the price means less.
+</Extra>
+
+<Box kind="egypt" title="where the Egyptian market sits on this map">
+All companies listed on the EGX together were worth <F k="marketCap" />. Foreign investors made <F k="foreignShare" /> of trading by value.
+
+The menu has grown quickly. Index futures opened in March 2026, where one point of the EGX30 is worth <F k="futurePoint" />, and short selling went live in December 2026. Both add ways of being paid by other participants. The number of ways of being paid by a **business** did not change: buy it at a sensible price, and wait.
+</Box>
+
+<Box kind="decision" title="five questions before you buy anything">
+1. Who pays my return, and from what activity?
+2. Who is paid before me?
+3. If the exchange closed for a year, what would I own?
+4. How many shares can appear while I hold this, and do I have the first refusal?
+5. Which price adjustments are waiting: a dividend, a right, a split?
+
+A product that cannot pass the first question is not automatically bad. But you should know that the winner's money is the loser's, and have a reason to think that you are not the second.
+</Box>
+
+<Box kind="breaks" title="the limits of these simple pictures">
+- **Equity is worth more than zero before the due date.** A company whose value is just below its debt today may recover, so its shares keep a price. The formula describes the final day.
+- **A rights issue is not always neutral.** The derivation assumes that the new money is worth what was paid. If the market thinks the board will waste it, the price falls further than the formula says. The extra fall is the opinion.
+- **One share, one vote is a rule and not a guarantee of influence.** With a dominant owner, the vote of the rest may never decide anything.
+- **“Investor” and “speculator” describe an action.** The same purchase can be either, depending on what the buyer expects to be paid by.
+- **Zero-sum is about money, not about usefulness.** Insurance is also zero-sum before costs, and people are right to buy it.
+</Box>
+
+## Your turn
+
+<Box kind="try" title="a corporate actions calculator">
+Run it, then find the next capital increase or split announced on the EGX and check the price on the first morning.
+
+```python
+def ex_rights(price, offer, new_per_old):
+    ex = (price + new_per_old * offer) / (1 + new_per_old)
+    return ex, ex - offer
+
+def split(price, shares_after_per_share):
+    return price / shares_after_per_share
+
+ex, right = ex_rights(1.51, 0.20, 0.98)
+print(f"after the right: {ex:.3f}, one right: {right:.3f}, fall: {ex / 1.51 - 1:.1%}")
+print("5 for 1 split of 60:", split(60, 5))
+```
+
+Then take ten products that you have seen advertised: a savings certificate, a gold coin, a Treasury bill, an equity fund, a future, an apartment to let, a cryptocurrency, a corporate bond, a share and a life policy with a savings part. For each, write in one line who pays the return. Two of them will be harder than you expect.
+</Box>

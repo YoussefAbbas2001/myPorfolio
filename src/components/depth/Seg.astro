@@ -1,0 +1,60 @@
+---
+/** One choice from a few, inside a <Lab>. The figure reads it as s.<k>. */
+interface Props {
+  k: string;
+  label: string;
+  /** Pairs of value and label. */
+  options: [string, string][];
+  value: string;
+  /** Takes a whole row of the controls. */
+  wide?: boolean;
+}
+const { k, label, options, value, wide } = Astro.props;
+---
+
+<div class:list={['sgw', wide && 'wide']}>
+  <span class="sg__label" aria-hidden="true">{label}</span>
+  <div class="sg" data-seg={k} role="group" aria-label={label}>
+    {options.map(([v, text]) => <button type="button" value={v} aria-pressed={v === value ? 'true' : 'false'}>{text}</button>)}
+  </div>
+</div>
+
+<style>
+  .sgw {
+    text-align: center;
+  }
+  .sg {
+    justify-content: center;
+  }
+  .wide {
+    flex: 1 0 100%;
+  }
+  .sg__label {
+    display: block;
+    margin-bottom: 0.35rem;
+    color: var(--d-ink-2);
+  }
+  .sg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  button {
+    min-height: 2.35rem;
+    padding: 0.25rem 0.8rem;
+    border: 1.5px solid var(--d-line);
+    border-radius: 0.35rem;
+    background: transparent;
+    color: var(--d-ink-2);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--d-mark);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--d-mark);
+    background: color-mix(in oklab, var(--d-mark) 15%, transparent);
+    color: var(--d-ink);
+  }
+</style>

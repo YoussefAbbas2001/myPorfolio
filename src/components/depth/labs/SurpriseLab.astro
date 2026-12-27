@@ -1,0 +1,58 @@
+---
+/** A price change split into news about cash and news about the discount rate, each against what was expected. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="surprise" title="Only the difference moves the price" ratio={2.3}
+  hint="It opens with the riddle: inflation fell, rates will fall, and the share drops. Find out which slider is to blame."
+  alt="Bars of the price change from cash news, from discount rate news and in total."
+  data="A growing perpetuity with a required return of 32% and growth of 18% before the news.">
+  <Slider k="ge" label="Growth that people expected" min={8} max={26} step={0.5} digits={1} value={18} unit="%" />
+  <Slider k="ga" label="Growth after the news" min={8} max={26} step={0.5} digits={1} value={16.5} unit="%" />
+  <Slider k="ke" label="Fall of the required return, expected" min={-4} max={6} step={0.25} digits={2} value={2} unit=" pts" />
+  <Slider k="ka" label="Fall that arrived" min={-4} max={6} step={0.25} digits={2} value={2.5} unit=" pts" />
+  <Fragment slot="outs">
+    <Out k="cash" label="News about profits" />
+    <Out k="rate" label="News about the discount rate" />
+    <Out k="total" label="The price moves" />
+    <Out k="head" label="The headline would say" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, pct, signed } from '@/lib/depth/chart';
+
+  figure('surprise', (f) => {
+    const [ge, ga, ke, ka] = [f.n.ge! / 100, f.n.ga! / 100, 0.32 - f.n.ke! / 100, 0.32 - f.n.ka! / 100];
+    const price = (k: number, g: number) => 1 / Math.max(0.012, k - g);
+    const before = price(ke, ge);
+    const cash = price(ke, ga) / before - 1;
+    const total = price(ka, ga) / before - 1;
+    const rate = (1 + total) / (1 + cash) - 1;
+    const bars = [
+      [f.small ? 'Profits' : 'Profits, against hope', cash, f.c.egp],
+      [f.small ? 'Rates' : 'Rates, against hope', rate, f.c.usd],
+      ['The price', total, f.c.mark],
+    ] as const;
+    const top = Math.max(0.12, ...bars.map((b) => Math.abs(b[1]))) * 1.35;
+    const g = chart(f, { x: [-0.6, 2.6], y: [-top, top], xTicks: [], yFmt: (v) => pct(v, 0), left: 56 });
+    bars.forEach(([name, v, color], i) => {
+      const [y0, y1] = [g.Y(0), g.Y(v)];
+      f.ctx.fillStyle = color;
+      f.ctx.globalAlpha = i < 2 ? 0.75 : 1;
+      f.ctx.fillRect(g.X(i - 0.28), Math.min(y0, y1), g.X(0.56) - g.X(0), Math.max(2, Math.abs(y1 - y0)));
+      f.ctx.globalAlpha = 1;
+      f.text(signed(v), g.X(i), v >= 0 ? y1 - 9 : y1 + 21, { align: 'center', size: 17, weight: 700, color: f.c.ink });
+      f.text(name, g.X(i), g.inner.y + g.inner.h + 20, { align: 'center', weight: 650, color: f.c.ink });
+    });
+    const tone = (v: number) => (Math.abs(v) < 0.001 ? '' : v > 0 ? 'good' : 'bad');
+    f.out('cash', signed(cash), tone(cash));
+    f.out('rate', signed(rate), tone(rate));
+    f.out('total', signed(total), tone(total));
+    const good = f.n.ka! > 0;
+    f.out('head', total < -0.005 ? (good ? 'Shares fall on good news' : 'Shares fall as rates rise') : total > 0.005 ? (good ? 'Shares rise on rate hopes' : 'Shares shrug off higher rates') : 'Nothing happened');
+  });
+</script>

@@ -1,0 +1,66 @@
+## The question
+
+On <F k="tbill" /> a year, a bill of the state doubles your pounds in three years. The EGX30 costs <F k="pe" /> times its yearly profit and pays <F k="dividendYield" /> in dividends. Inflation is <F k="inflation" />.
+
+**What must be true for shares to be worth buying at this price?** You are not asked for a yes or a no. You are asked for conditions, with numbers.
+
+Try it on paper first. You have everything you need.
+
+1. Which return do you demand from shares, and what is it made of? (Chapter 1.10)
+2. The share pays a dividend now. How fast must it grow to deliver the rest? (Chapters 1.4 and 1.6)
+3. How much of that growth is only inflation? (Chapter 1.5)
+4. Does today's bill yield describe the next ten years? What do the longer yields say? (Chapters 1.11 and 1.12)
+5. Which of your numbers would change the answer if you had it wrong? (Chapter 1.8)
+
+<VerdictLab />
+
+<Derive title="The answer in four lines" assume="a dividend that grows at a steady rate for ever, and a required return that stays the same.">
+<Step x="k = \underbrace{26.5\%}_{\text{bill}} + \underbrace{6\%}_{\text{reward for risk}} = 32.5\%">The return you demand. The 6% is a judgement, and not a measurement.</Step>
+<Step x="g = \frac{k - y}{1 + y} = \frac{0.325 - 0.0427}{1.0427} = 27.1\%">The dividend already paid is a yield of y. Growth has to deliver the rest.</Step>
+<Step x="g_{\text{real}} = \frac{1.271}{1.143} - 1 = 11.2\%">Take inflation out.</Step>
+<Step x="\boxed{\text{Profits must grow 11.2\% a year faster than prices, for ever}}">Nothing grows faster than its economy for ever. So the assumptions, taken together, cannot be what buyers believe.</Step>
+</Derive>
+
+## What the buyers must believe
+
+A price is a fact. If it looks impossible under your assumptions, the buyers hold different ones. Move the sliders until the need falls to about 3% above inflation, which a healthy economy can deliver for a long time. You will find a few roads that lead there.
+
+- **Yields fall.** With inflation near the target of the [CBE](https://www.cbe.org.eg/), <F k="target" />, bills might pay 11% for most of the years ahead. Set the bill to 11%, inflation to 7% and keep the 6 points. The need drops to about 5%. Chapter 1.11 showed that the longer yields carry the same belief.
+- **Tax counts.** Interest is taxed at <F k="tbillTax" />, so the bill leaves you 21.2%. Set the bill to that, and the need drops from 11.2% to 6.7%.
+- **A smaller reward is enough.** Someone who fears another devaluation may not see the bill as safe at all. For them shares deserve a small extra, or none.
+- **Profits are too low today.** The dividend grows faster at first, from a weak year, and more slowly later.
+
+Which one do you believe? That is the assumption you are buying, together with the share.
+
+<Box kind="decision" title="write your answer in five lines">
+1. **Shares are worth buying at this price if** … (one condition, with a number and a date).
+2. **I think it will be between** … **and** … (a range, never one number).
+3. **I read the market's own belief from** … (a yield, a survey, a price).
+4. **The number I trust least is** … **because** …
+5. **I will change my mind if** … (something you can see happen).
+
+Keep it. Read it again in a year. It will teach you more about your thinking than any chapter.
+</Box>
+
+<Box kind="try" title="ask it a hundred thousand times">
+One answer hides how unsure you are. Let every number vary inside your own range, and look at the spread.
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(7)
+n = 100_000
+bill = rng.uniform(0.10, 0.20, n)          # average of the years ahead
+reward = rng.uniform(0.02, 0.08, n)
+inflation = bill - rng.uniform(0.02, 0.06, n)   # bills pay 2 to 6 points above prices
+dividend = 0.0427
+
+growth = (bill + reward - dividend) / (1 + dividend)
+real = (1 + growth) / (1 + inflation) - 1
+print("growth above inflation that the price needs")
+print("middle", f"{np.median(real):.1%}", " nine times in ten between", *(f"{q:.1%}" for q in np.quantile(real, [0.05, 0.95])))
+print("needs less than 3%:", f"{(real < 0.03).mean():.0%} of cases")
+```
+
+Replace the ranges by yours. Then ask which single range you would narrow first, if you had one month to study.
+</Box>

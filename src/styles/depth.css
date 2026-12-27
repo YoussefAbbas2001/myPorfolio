@@ -1,0 +1,343 @@
+/*
+ * The look of "EGX, in depth" (/learn/egx/advanced): the paper, inks and engraved lines of a banknote.
+ * Each module has its own ink. Three colours always mean the same money in every chart: pounds, dollars and purchasing power.
+ */
+[data-depth] {
+  --d-bg: #f2f4ee;
+  --d-surface: #fbfcf8;
+  --d-raised: #e3e8dd;
+  --d-line: #cbd3c5;
+  --d-ink: #17261f;
+  --d-ink-2: #465549;
+  --d-ink-3: #617064;
+  --d-egp: #157a64;
+  --d-usd: #2f62b5;
+  --d-real: #a86300;
+  --d-good: #1d7a45;
+  --d-bad: #b5303c;
+  --d-mark: #1d6b78;
+  --d-on-mark: #ffffff;
+  --d-display: 'Besley Variable', Rockwell, Georgia, serif;
+  --d-code: 'Atkinson Hyperlegible Mono Variable', monospace;
+  font-family: 'Commissioner Variable', system-ui, sans-serif;
+  scroll-padding-top: 5.5rem;
+}
+[data-depth].dark {
+  --d-bg: #0f1c1a;
+  --d-surface: #162725;
+  --d-raised: #1f3431;
+  --d-line: #31504a;
+  --d-ink: #e6efe9;
+  --d-ink-2: #afc2b9;
+  --d-ink-3: #8a9d93;
+  --d-egp: #4cc3a3;
+  --d-usd: #84aef5;
+  --d-real: #e7a94c;
+  --d-good: #63c78b;
+  --d-bad: #f58b91;
+  --d-mark: #6fc3cf;
+  --d-on-mark: #0b1a1b;
+}
+[data-depth][data-module='A'],
+[data-depth] [data-module='A'] {
+  --d-mark: #1d6b78;
+}
+[data-depth][data-module='B'],
+[data-depth] [data-module='B'] {
+  --d-mark: #6c3f85;
+}
+[data-depth][data-module='C'],
+[data-depth] [data-module='C'] {
+  --d-mark: #98394a;
+}
+[data-depth][data-module='D'],
+[data-depth] [data-module='D'] {
+  --d-mark: #75600f;
+}
+[data-depth].dark[data-module='A'],
+[data-depth].dark [data-module='A'] {
+  --d-mark: #6fc3cf;
+}
+[data-depth].dark[data-module='B'],
+[data-depth].dark [data-module='B'] {
+  --d-mark: #c9a0e0;
+}
+[data-depth].dark[data-module='C'],
+[data-depth].dark [data-module='C'] {
+  --d-mark: #f0a0ab;
+}
+[data-depth].dark[data-module='D'],
+[data-depth].dark [data-module='D'] {
+  --d-mark: #d9c069;
+}
+[data-depth] body {
+  background: var(--d-bg);
+  color: var(--d-ink);
+  font-family: inherit;
+}
+[data-depth] :is(h1, h2, h3, h4) {
+  color: var(--d-ink);
+}
+[data-depth] :focus-visible {
+  outline: 3px solid var(--d-mark);
+  outline-offset: 3px;
+}
+[data-depth] ::selection {
+  background: color-mix(in oklab, var(--d-mark) 28%, transparent);
+}
+.d-wrap {
+  width: 100%;
+  max-width: 104rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.1rem, 4vw, 4rem);
+}
+.d-title {
+  margin: 0;
+  font-family: var(--d-display);
+  font-weight: 620;
+  letter-spacing: -0.018em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.d-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.15rem;
+  border: 1.5px solid var(--d-line);
+  border-radius: 0.35rem;
+  background: var(--d-surface);
+  color: var(--d-ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.d-btn:hover:not(:disabled) {
+  border-color: var(--d-mark);
+}
+.d-btn--main {
+  border-color: transparent;
+  background: var(--d-mark);
+  color: var(--d-on-mark);
+}
+.d-btn--main:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+/* ---------------------------------------------------------------- answers of the checks, the quiz and the self-tests */
+.d-options {
+  display: grid;
+  gap: 0.55rem;
+}
+.d-options--short {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 34%)), 1fr));
+}
+.d-option {
+  padding: 0.7rem 1rem;
+  border: 1.5px solid var(--d-line);
+  border-radius: 0.35rem;
+  background: var(--d-bg);
+  color: var(--d-ink);
+  text-align: start;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.d-option:hover:not(:disabled) {
+  border-color: var(--d-mark);
+}
+.d-option:disabled {
+  cursor: default;
+  color: var(--d-ink-2);
+}
+.d-option.is-right {
+  border-color: var(--d-good);
+  background: color-mix(in oklab, var(--d-good) 13%, var(--d-bg));
+  color: var(--d-ink);
+}
+.d-option.is-wrong {
+  border-color: var(--d-bad);
+  border-style: dashed;
+  background: color-mix(in oklab, var(--d-bad) 10%, var(--d-bg));
+  color: var(--d-ink);
+}
+.d-verdict[data-right='true'] {
+  color: var(--d-good);
+}
+.d-verdict[data-right='false'] {
+  color: var(--d-bad);
+}
+
+/* ---------------------------------------------------------------- mathematics (KaTeX), with inks for the terms that matter */
+[data-depth] .katex {
+  font-size: 1.08em;
+}
+@media (min-width: 700px) {
+  [data-depth] :is(p, li, dd) > .katex {
+    white-space: nowrap;
+  }
+}
+[data-depth] .katex-display {
+  margin: 0;
+}
+.d-formulas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem 2.2em;
+}
+.k-egp {
+  color: var(--d-egp);
+}
+.k-usd {
+  color: var(--d-usd);
+}
+.k-real {
+  color: var(--d-real);
+}
+.k-mark {
+  color: var(--d-mark);
+}
+.k-bad {
+  color: var(--d-bad);
+}
+.k-good {
+  color: var(--d-good);
+}
+
+/* ---------------------------------------------------------------- the text of a chapter */
+.d-prose {
+  font-size: 1.125rem;
+  line-height: 1.68;
+}
+@media (min-width: 1300px) {
+  .d-prose {
+    font-size: 1.1875rem;
+  }
+}
+.d-prose > * {
+  min-width: 0;
+}
+.d-prose :is(p, ul, ol) {
+  margin: 0 0 1.05em;
+}
+.d-prose > h2 {
+  margin: 2.6em 0 0.65em;
+  font-family: var(--d-display);
+  font-size: clamp(1.6rem, 1.25rem + 1vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.18;
+}
+.d-prose > h2:first-child {
+  margin-top: 0;
+}
+.d-prose > h3 {
+  margin: 1.9em 0 0.45em;
+  font-size: 1.24em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.d-prose :is(ul, ol) {
+  padding-inline-start: 1.35em;
+}
+.d-prose ul {
+  list-style: disc;
+}
+.d-prose ol {
+  list-style: decimal;
+}
+.d-prose li {
+  margin: 0.3em 0;
+  padding-inline-start: 0.2em;
+}
+.d-prose li::marker {
+  color: var(--d-mark);
+  font-weight: 700;
+}
+.d-prose strong {
+  font-weight: 700;
+}
+.d-prose :is(p, li, td) a {
+  color: var(--d-mark);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+.d-prose .d-anchor {
+  margin-inline-start: 0.4em;
+  color: var(--d-ink-3);
+  font-weight: 400;
+  text-decoration: none;
+  opacity: 0;
+}
+.d-prose :is(h2, h3):hover .d-anchor,
+.d-prose .d-anchor:focus-visible {
+  opacity: 1;
+}
+.d-prose :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.25em;
+  background: var(--d-raised);
+  font-family: var(--d-code);
+  font-size: 0.88em;
+}
+.d-code {
+  position: relative;
+  margin: 0.4em 0 1.3em;
+}
+.d-code pre {
+  margin: 0;
+  max-width: 100%;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--d-line);
+  border-radius: 0.35rem;
+  background: var(--d-surface) !important;
+  font-family: var(--d-code);
+  font-size: 0.93rem;
+  line-height: 1.6;
+  /* Python means something with its line breaks, so a long line scrolls and does not wrap. */
+  white-space: pre !important;
+  overflow-x: auto;
+}
+@media (max-width: 700px) {
+  .d-code pre {
+    padding: 3rem 1rem 1rem;
+    font-size: 0.85rem;
+  }
+}
+.d-code pre code {
+  font-family: inherit;
+}
+.d-code button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.9rem;
+}
+.dark .d-code pre,
+.dark .d-code pre span {
+  color: var(--shiki-dark) !important;
+}
+
+/* ---------------------------------------------------------------- the top of the pages that are not chapters */
+.d-head {
+  padding-top: clamp(2.6rem, 6vw, 5rem);
+  text-align: center;
+}
+.d-head h1 {
+  font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.4rem);
+}
+.d-head > p {
+  margin: 1.1rem auto 1.5rem;
+  max-width: 42rem;
+  color: var(--d-ink-2);
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}

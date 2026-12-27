@@ -242,6 +242,41 @@ which chapter and what is different, and the live site stays as it was.
 - The trading hours are in `src/lib/egx/market-hours.ts` and in the `TradingDay` figure.
 - The course explains and never recommends a share. Keep example companies and prices made up.
 
+## EGX, in depth
+
+`/learn/egx/advanced` is the advanced course. It is in English, and Part 1 has 14 chapters.
+
+| I want to change… | In code |
+| --- | --- |
+| The text of a chapter, its goals, new words and sources | `src/content/egx-advanced/<slug>/index.mdx` |
+| Its questions | `practice.yaml` in the same folder |
+| The maths toolkit and its self-test | `src/content/egx-advanced/toolkit.mdx` and `toolkit.yaml` |
+| The final checkpoint | `src/content/egx-advanced/checkpoint.mdx` |
+| Numbers that age (yields, inflation, P/E), the library and the modules | `src/data/egx-advanced.json` |
+| An interactive figure | `src/components/depth/labs/<Name>Lab.astro` |
+
+`npm run new:depth "Chapter title"` starts a chapter as a draft. The site shows it once you remove `draft: true`.
+
+### Blocks you can use in a chapter
+
+| Block | What it shows |
+| --- | --- |
+| `<T k="beta">beta</T>` | A word with its meaning, from the `words` of any chapter |
+| `<F k="tbill" />` | A dated number from `egx-advanced.json`, with its source |
+| `<Eq x="…" where={{ r: 'the return' }} name="…" evidence="derived" />`, `<M x="…" />` | A formula on its own line, or inside a sentence |
+| `<Derive title="…" assume="…"><Step x="…">why</Step></Derive>` | A derivation that opens on click |
+| `<Box kind="example" title="…">` | Also `egypt`, `decision`, `breaks`, `try` and `rule` |
+| `<Extra title="…">` | Harder material that nothing else depends on |
+| `<Evidence k="supported" />` | How far to trust a claim: `derived`, `supported`, `useful`, `weak` |
+| `<Check id="…" />` | One question from `practice.yaml` |
+| `<BetaLab />`, `<BondLab />`, … | The interactive figures, by file name |
+
+### Keep it true
+
+- Update the facts in `egx-advanced.json` with their date. The text shows the new value by itself, but sentences that calculate with it have to be read again.
+- Cite a chapter of a book only after opening it. Mark practitioner views as such.
+- Run every Python example before you publish it.
+
 ## Robotics reference
 
 `/learn/robotics` is a reference, not a course: each topic makes sense alone, so you can send one link to a friend.

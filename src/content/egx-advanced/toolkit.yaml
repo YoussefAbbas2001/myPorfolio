@@ -1,0 +1,12 @@
+checks: []
+quiz:
+  - { id: averages, q: 'A portfolio holds 80% in bills at 26% and 20% in a share that returned −14%. What did it return?', options: ['6%', '12%', '18%', '26%'], correct: 3, why: '0.8 × 26% + 0.2 × (−14%) = 20.8% − 2.8% = 18%.' }
+  - { id: ratios, q: 'A share falls 40%. What rise brings it back?', options: ['40%', '50%', '66.7%', '80%'], correct: 3, why: '1 ÷ 0.6 = 1.667. The way back starts from a smaller number.' }
+  - { id: points, q: 'The central bank cuts its rate from 25% to 24%. By how much did the rate fall?', options: ['1%', 'One percentage point, or 4%', '25 basis points', '0.24%'], correct: 2, why: 'The difference is one point. Compared with 25, it is 4%.' }
+  - { id: powers, q: 'Which formula gives the years until money triples at rate r?', options: ['3 ÷ r', 'ln 3 ÷ ln(1 + r)', 'ln(3r)', '(1 + r)³'], correct: 2, why: 'Take logs of (1 + r)ⁿ = 3 and solve for n.' }
+  - { id: logs, q: 'What is ln(1.10) + ln(1.20)?', options: ['ln(2.30)', 'ln(1.32)', '1.32', '0.30'], correct: 2, why: 'The sum of logs is the log of the product: 1.10 × 1.20 = 1.32.' }
+  - { id: series, q: 'A payment of 10 comes every year, and each is worth 0.8 of the one before. The first counts as 10. What are all of them worth?', options: ['Infinitely much', '18', '50', '80'], correct: 3, why: '10 ÷ (1 − 0.8) = 50.' }
+  - { id: spread, q: 'Independent daily moves have a standard deviation of 1.5%. What is it for 4 days?', options: ['1.5%', '3%', '6%', '2.25%'], correct: 2, why: '1.5% × √4 = 3%. Variances add, so the spread grows with the root of time.' }
+  - { id: probability, q: 'A bet wins 300 with a chance of 30% and loses 100 otherwise. What is its expected value?', options: ['+20', '−20', '+90', '0'], correct: 1, why: '0.3 × 300 − 0.7 × 100 = 90 − 70 = 20.' }
+  - { id: derivatives, q: 'A price is 50 and its slope is −200 for each unit of yield. About what is the price if the yield rises from 0.20 to 0.21?', options: ['30', '48', '49.8', '52'], correct: 2, why: '50 − 200 × 0.01 = 48.' }
+  - { id: matrices, q: 'Two shares have a covariance of zero, a risk of 20% each and weights of one half. What is the risk of the mix?', options: ['20%', '14.1%', '10%', '0%'], correct: 2, why: '√(0.25 × 0.04 + 0.25 × 0.04) = √0.02 = 14.1%.' }

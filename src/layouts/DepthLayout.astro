@@ -1,0 +1,172 @@
+---
+/** Layout of "EGX, in depth" (/learn/egx/advanced): its own type, inks and top bar. */
+import '@fontsource-variable/besley/wght.css';
+import '@fontsource-variable/commissioner/wght.css';
+import '@fontsource-variable/atkinson-hyperlegible-mono';
+import 'katex/dist/katex.min.css';
+import '@/styles/global.css';
+import '@/styles/depth.css';
+import BaseHead from '@/components/BaseHead.astro';
+import Icon from '@/components/Icon.astro';
+import Signature from '@/components/Signature.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
+import AdminBar from '@/components/AdminBar.astro';
+import course from '@/data/egx-advanced.json';
+import { url } from '@/utils';
+import { depthPath, type ModuleKey } from '@/utils/depth';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Which module and chapter this page is about. The colours, the figures and the statistics read them from <html>. */
+  module?: ModuleKey;
+  chapter?: string;
+  modifiedTime?: Date;
+}
+const { title, description, module, chapter, modifiedTime } = Astro.props;
+const links = [
+  { href: `${url(depthPath())}#chapters`, icon: 'list', label: 'Chapters' },
+  { href: url(depthPath('glossary')), icon: 'bookMarked', label: 'Words' },
+  { href: url(depthPath('toolkit')), icon: 'sigma', label: 'Maths toolkit' },
+  { href: url(depthPath('checkpoint')), icon: 'target', label: 'Checkpoint' },
+] as const;
+---
+
+<!doctype html>
+<html lang="en" data-depth data-course="egx-advanced" data-module={module} data-topic={chapter}>
+  <head>
+    <BaseHead title={title} fullTitle={title === course.title ? `${title}: ${course.part}` : `${title} | ${course.title}`} description={description} type={chapter ? 'article' : 'website'} modifiedTime={modifiedTime} />
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="bar">
+      <div class="bar__in d-wrap">
+        <a class="bar__home" href={url(depthPath())}><Icon name="candles" size={22} /> {course.title}</a>
+        <nav aria-label="Course">
+          {links.map((l) => <a href={l.href}><Icon name={l.icon} size={18} /> <span>{l.label}</span></a>)}
+          <ThemeToggle />
+        </nav>
+      </div>
+      {chapter && <span class="bar__progress" data-progress aria-hidden="true"></span>}
+    </header>
+    <main id="main" data-orgs="once"><slot /></main>
+    <footer class="foot d-wrap">
+      <p>This course teaches how to analyse. It is not advice to buy or sell anything. Numbers carry their date, and they age.</p>
+      <p>New to the market? Start with <a href={url('/learn/egx/en/')}>EGX, simply</a>.</p>
+      <div class="foot__sign"><Signature lead="Created by" /></div>
+    </footer>
+    <AdminBar />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: fixed;
+    top: -5rem;
+    left: 1rem;
+    z-index: 60;
+    padding: 0.6rem 1rem;
+    background: var(--d-mark);
+    color: var(--d-on-mark);
+  }
+  .skip:focus {
+    top: 0.7rem;
+  }
+  /* The closed boxes of words near the edge would otherwise widen the page. */
+  main {
+    overflow-x: clip;
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--d-bg);
+  }
+  .bar__in {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    height: 3.9rem;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .bar__home,
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    white-space: nowrap;
+  }
+  .bar__home {
+    font-family: var(--d-display);
+    font-size: 1.12rem;
+    font-weight: 640;
+  }
+  .bar__home :global(svg) {
+    color: var(--d-mark);
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.9rem, 1.8vw, 1.7rem);
+    color: var(--d-ink-2);
+  }
+  nav a:hover,
+  .foot p a {
+    color: var(--d-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  @media (max-width: 900px) {
+    nav a span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    nav a {
+      min-width: 1.8rem;
+      min-height: 2.4rem;
+      justify-content: center;
+    }
+  }
+  @media (max-width: 420px) {
+    nav {
+      gap: 0.2rem;
+    }
+    .bar__home {
+      font-size: 1rem;
+    }
+  }
+  .bar__progress {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    transform: scaleX(var(--read, 0));
+    transform-origin: left;
+    background: var(--d-mark);
+  }
+  .foot {
+    padding-block: 4rem 5rem;
+    color: var(--d-ink-2);
+    line-height: 1.55;
+    text-align: center;
+  }
+  .foot p {
+    margin: 0.6rem auto 0;
+    max-width: 44rem;
+    text-wrap: balance;
+  }
+  .foot__sign {
+    --sign-ink: var(--d-ink);
+    --sign-soft: var(--d-ink-2);
+    --sign-accent: var(--d-mark);
+    margin-top: 3rem;
+  }
+</style>

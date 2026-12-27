@@ -1,0 +1,49 @@
+---
+/** The dollar rate next to a rate that only repairs the difference of inflation. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="parity" title="The rate that waited, and the rate that jumped" ratio={2.2}
+  hint="The amber line moves with prices at home against prices abroad. Choose another start and see how much of the story depends on it."
+  alt="Pounds for one dollar since 2021 and the rate that would have kept relative prices unchanged."
+  data="CBE exchange rate and urban consumer prices, month ends. Inflation abroad is your assumption.">
+  <Slider k="start" label="Prices are in balance at month" min={1} max={50} value={1} />
+  <Slider k="abroad" label="Inflation abroad, a year" min={0} max={8} step={0.5} digits={1} value={3.5} unit="%" />
+  <Fragment slot="outs">
+    <Out k="since" label="Balanced in" />
+    <Out k="fair" label="Rate from prices alone" />
+    <Out k="real" label="Rate in November 2026" />
+    <Out k="gap" label="The dollar is above it by" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, signed } from '@/lib/depth/chart';
+  import { januaries, market, monthName, months, yearAt } from '@/lib/depth/market';
+
+  figure('parity', (f) => {
+    const { usd, cpi } = market.monthly;
+    const s = f.n.start! - 1;
+    const abroad = 1 + f.n.abroad! / 100;
+    const fair = usd.map((_, i) => (usd[s]! * (cpi[i]! / cpi[s]!)) / abroad ** ((i - s) / 12));
+    const last = usd.length - 1;
+    const top = legend(f, [['Pounds for a dollar', f.c.usd], ['From prices alone', f.c.real, 'dash']], 50);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, last], y: [0, Math.max(60, ...fair) * 1.05], xTicks: januaries, xFmt: yearAt, yFmt: (v) => num(v), left: 46 });
+    g.area(usd.map((v, i) => [i, v]), fair.map((v, i) => [i, v]), f.c.ink3, 0.14);
+    g.line(fair.map((v, i) => [i, v]), { color: f.c.real, width: 2.8, dash: [7, 5] });
+    g.line(usd.map((v, i) => [i, v]), { color: f.c.usd, width: 3.2 });
+    g.pin(s, usd[s]!, f.c.ink, 'Balance', { dy: -14 });
+    const p = g.pointer();
+    if (p) {
+      const i = Math.round(p.x);
+      g.reader(i, monthName(months[i]!), [['Rate', num(usd[i]!, 2), f.c.usd], ['From prices', num(fair[i]!, 2), f.c.real]]);
+    }
+    f.out('since', monthName(months[s]!));
+    f.out('fair', num(fair[last]!, 1), 'real');
+    f.out('real', num(usd[last]!, 1), 'usd');
+    f.out('gap', signed(usd[last]! / fair[last]! - 1, 0));
+  });
+</script>

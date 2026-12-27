@@ -1,0 +1,46 @@
+---
+/** Risk against the number of shares: the own part melts, the shared part stays. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="diversify" title="What disappears, and what stays" ratio={2.3}
+  hint="Add shares one by one. Then lower the correlation, which moves the floor itself."
+  alt="Portfolio risk falling with the number of shares towards a floor set by their correlation.">
+  <Slider k="n" label="Shares, in equal parts" min={1} max={60} value={5} />
+  <Slider k="vol" label="Volatility of each" min={15} max={80} value={45} unit="%" />
+  <Slider k="rho" label="Correlation between them" min={0} max={0.95} step={0.05} digits={2} value={0.35} />
+  <Fragment slot="outs">
+    <Out k="risk" label="Risk of the portfolio" />
+    <Out k="floor" label="Floor, with endless shares" />
+    <Out k="gone" label="Of the removable risk, gone" />
+    <Out k="next" label="One more share removes" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, pct } from '@/lib/depth/chart';
+  import { equalRisk } from '@/lib/depth/portfolio';
+
+  figure('diversify', (f) => {
+    const [n, vol, rho] = [f.n.n!, f.n.vol! / 100, f.n.rho!];
+    const all = Array.from({ length: 60 }, (_, i) => i + 1);
+    const curve = all.map((k) => [k, equalRisk(k, vol, rho)] as const);
+    const floor = vol * Math.sqrt(rho);
+    const g = chart(f, { x: [1, 60], y: [0, vol * 1.12], xTicks: [1, 5, 10, 20, 30, 40, 50, 60], xName: 'Shares held', yName: 'Volatility a year', yFmt: (v) => pct(v, 0), left: 52 });
+    g.area(curve, all.map((k) => [k, floor]), f.c.mark, 0.24);
+    g.area([[1, floor], [60, floor]], 0, f.c.ink3, 0.24);
+    g.line(curve, { color: f.c.mark, width: 3.2 });
+    g.line([[1, floor], [60, floor]], { color: f.c.ink2, width: 2, dash: [6, 5] });
+    if (floor > vol * 0.16) f.text('Shared by all: the market', g.X(30), g.Y(floor / 2) + 5, { align: 'center', size: 15, weight: 650, color: f.c.ink });
+    if (!f.small) f.text('Their own news, spread away', g.X(15), g.Y(floor + (vol - floor) * 0.42), { size: 14, weight: 650, color: f.c.mark });
+    const now = equalRisk(n, vol, rho);
+    g.pin(n, now, f.c.ink, pct(now), { dy: -12 });
+    f.out('risk', pct(now), 'mark');
+    f.out('floor', pct(floor));
+    f.out('gone', pct(vol - floor < 1e-9 ? 1 : (vol - now) / (vol - floor), 0), 'good');
+    f.out('next', `${((now - equalRisk(n + 1, vol, rho)) * 100).toFixed(2)} points`);
+  });
+</script>

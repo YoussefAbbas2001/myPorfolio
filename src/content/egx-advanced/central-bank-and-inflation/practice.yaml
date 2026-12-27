@@ -1,0 +1,55 @@
+checks:
+  - id: corridor
+    q: The central bank pays 20% on overnight deposits and lends at 21%. A bank offers to lend to another at 19%. What is wrong?
+    options:
+      - Nothing, banks can choose any rate
+      - It could earn 20% at the central bank without any risk
+      - It must ask for 21%
+      - Banks may not lend to each other
+    correct: 2
+    why: The deposit rate is a floor. Nobody accepts less from another bank than the central bank pays.
+  - id: lag
+    q: A central bank raises its rate today. In which order do things react?
+    options:
+      - Inflation, output, share prices
+      - Share prices, output, inflation
+      - Output, inflation, share prices
+      - All at the same time
+    correct: 2
+    why: Markets discount at once, spending changes over quarters, and prices follow last.
+quiz:
+  - id: q1
+    q: Money grows 22%, real output 4% and the speed of money is constant. What inflation does the quantity equation suggest?
+    options: ['About 26%', 'About 18%', 'About 5.5%', 'About 22%']
+    correct: 2
+    why: 22 + 0 − 4 = 18%.
+  - id: q2
+    q: The policy rate is 24% and inflation over the past year was 30%. What is the real rate, looking back?
+    options: ['+6%', '−4.6%', '−6%', '−20%']
+    correct: 2
+    why: 1.24 ÷ 1.30 − 1 = −4.6%. Money is cheap although the rate looks high.
+  - id: q3
+    q: Inflation rises by 5 points and the bank raises its rate by 3 points. What happened to policy?
+    options: ['It became tighter', 'It became looser in real terms', 'It did not change', 'It cannot be said without the target']
+    correct: 2
+    why: The real rate fell by about two points. The Taylor principle asks for more than one for one.
+  - id: q4
+    q: Why does belief in the target make lower inflation cheaper?
+    options:
+      - Because believers pay more tax
+      - Because wages and prices are then set for lower inflation, and less output must be lost
+      - Because banks lend more
+      - Because the target rises
+    correct: 2
+    why: Expectations do part of the work that otherwise only a weaker economy can do.
+  - id: q5
+    q: The reserve requirement is cut from 18% to 16%, but companies do not want to borrow. What happens to money in the economy?
+    options: ['It jumps at once', 'Little', 'It shrinks', 'It doubles']
+    correct: 2
+    why: Banks could lend more. Without borrowers the chain of deposits does not start.
+  - id: q6
+    from: bonds-and-yields
+    q: The committee cuts rates by one point, exactly as the bill market expected. What should happen to bond prices that day?
+    options: ['They rise strongly', 'They fall strongly', 'Little', 'They double']
+    correct: 3
+    why: The expected part was already in the yields. Prices react to surprises.

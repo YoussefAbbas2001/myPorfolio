@@ -1,0 +1,74 @@
+---
+/** Building a required return in pounds, layer by layer. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="premium" title="Building a required return" ratio={2.5}
+  hint="Each layer is a payment for something. Move one and see what it costs in the price of a share."
+  alt="A bar made of the safe rate, a mature market premium and a country premium, both multiplied by beta."
+  data="It opens with the bill yield of December 2026 and Aswath Damodaran's premiums of January 2026. The default part of the bill is an assumption.">
+  <Slider k="bill" label="One-year bill, before tax" min={3} max={35} step={0.1} digits={1} value={26.5} unit="%" />
+  <Slider k="default" label="Of it, for the risk of default" min={0} max={12} step={0.5} digits={1} value={6} unit="%" />
+  <Slider k="erp" label="Premium of a mature market" min={0} max={10} step={0.01} digits={2} value={4.23} unit="%" />
+  <Slider k="crp" label="Extra for the country" min={0} max={15} step={0.01} digits={2} value={9.71} unit="%" />
+  <Slider k="beta" label="Beta of the share" min={0} max={2} step={0.05} digits={2} value={1} />
+  <Fragment slot="outs">
+    <Out k="k" label="Required return" />
+    <Out k="prem" label="Premium over the safe rate" />
+    <Out k="price" label="Price of a dividend of 1, growing 18%" />
+    <Out k="move" label="If premiums rise by 2 points" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct, signed } from '@/lib/depth/chart';
+  import { perpetuity } from '@/lib/depth/money';
+
+  figure('premium', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const [safe, erp, crp, beta] = [Math.max(0, f.n.bill! - f.n.default!) / 100, f.n.erp! / 100, f.n.crp! / 100, f.n.beta!];
+    const parts = [
+      [safe, c.ink2, 'Waiting and inflation', 'Safe rate in pounds', 'Safe rate'],
+      [erp * beta, c.usd, 'Risk of shares', 'Mature premium × beta', 'Shares'],
+      [crp * beta, c.bad, 'Risk of the country', 'Country premium × beta', 'Country'],
+    ] as const;
+    const k = parts.reduce((s, p) => s + p[0], 0);
+    const scale = (w - 28) / Math.max(0.5, k * 1.02);
+    const [y, high] = [h * 0.36, h * 0.24];
+    let x = 14;
+    parts.forEach(([v, color, why, name, short], i) => {
+      const wide = v * scale;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.88;
+      ctx.fillRect(x, y, Math.max(0, wide - 2), high);
+      ctx.globalAlpha = 1;
+      if (wide > 42) text(pct(v), x + wide / 2, y + high / 2 + 6, { align: 'center', size: 17, weight: 700, color: c.surface });
+      // The names alternate above and below, so that thin layers stay readable.
+      const above = i !== 1;
+      if (wide > 8) {
+        const at = Math.max(14, Math.min(w - 14, x + wide / 2));
+        const align = at < 90 ? 'left' : at > w - 90 ? 'right' : 'center';
+        const base = above ? y - 32 : y + high + 24;
+        text(small ? short : why, at, base, { align, size: small ? 13 : 15, weight: 650, color });
+        if (!small) text(name, at, base + 18, { align, size: 13 });
+      }
+      x += wide;
+    });
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 6);
+    ctx.lineTo(x, y + high + 6);
+    ctx.stroke();
+    text(`Required: ${pct(k)}`, Math.min(w - 14, x), h * 0.93, { align: x > 160 ? 'right' : 'left', size: 18, weight: 700, color: c.ink });
+    const price = perpetuity(1, k, 0.18);
+    const after = perpetuity(1, k + 0.02 * beta, 0.18);
+    f.out('k', pct(k), 'mark');
+    f.out('prem', pct(k - safe));
+    f.out('price', Number.isFinite(price) ? `EGP ${num(price, 1)}` : 'No finite price', 'egp');
+    f.out('move', Number.isFinite(price) ? signed(after / price - 1) : 'Unknown', 'bad');
+  });
+</script>

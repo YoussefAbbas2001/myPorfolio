@@ -1,0 +1,57 @@
+---
+/** The price falls by the dividend on the ex-dividend day. Total return puts it back. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="dividend" title="Where the dividend goes" ratio={2.1}
+  hint="Watch the teeth: each one is a dividend leaving the price. Then stretch the years and compare the two totals."
+  alt="A share price that grows and drops once a year when it pays its dividend, below a smooth line where every dividend buys more shares."
+  data="A share whose value grows evenly, so that only the dividend moves the gap.">
+  <Slider k="total" label="Total return a year" min={5} max={40} value={25} unit="%" />
+  <Slider k="yield" label="Dividend, part of the price" min={0} max={12} step={0.5} digits={1} value={6} unit="%" />
+  <Slider k="tax" label="Tax on the dividend" min={0} max={20} value={5} unit="%" />
+  <Slider k="years" label="Years" min={2} max={20} value={6} />
+  <Fragment slot="outs">
+    <Out k="price" label="Price alone" />
+    <Out k="all" label="With dividends reinvested" />
+    <Out k="missing" label="Missed by the price chart" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, signed } from '@/lib/depth/chart';
+
+  figure('dividend', (f) => {
+    const [total, yieldRate, tax, years] = [f.n.total! / 100, f.n.yield! / 100, f.n.tax! / 100, Math.round(f.n.years!)];
+    const steps = 48;
+    const price: [number, number][] = [];
+    const held: [number, number][] = [];
+    let [p, shares] = [100, 1];
+    for (let y = 0; y < years; y++) {
+      for (let i = 0; i <= steps; i++) {
+        const v = p * (1 + total) ** (i / steps);
+        price.push([y + i / steps, v]);
+        held.push([y + i / steps, v * shares]);
+      }
+      const before = p * (1 + total);
+      const dividend = before * yieldRate;
+      p = before - dividend;
+      shares += (dividend * (1 - tax)) / p;
+      price.push([y + 1, p]);
+      held.push([y + 1, p * shares]);
+    }
+    const end = held.at(-1)![1];
+    const h = legend(f, [['Dividends reinvested', f.c.real], ['Price on the screen', f.c.egp]], 50);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [0, years], y: [0, end * 1.1], xName: 'Years', yFmt: (v) => num(v) });
+    g.area(held, price, f.c.real, 0.14);
+    g.line(held, { color: f.c.real, width: 2.6 });
+    g.line(price, { color: f.c.egp, width: 2.6 });
+    g.level(100, 'Start');
+    f.out('price', signed(price.at(-1)![1] / 100 - 1, 0), 'egp');
+    f.out('all', signed(end / 100 - 1, 0), 'real');
+    f.out('missing', `EGP ${num(end - price.at(-1)![1])} per 100`);
+  });
+</script>

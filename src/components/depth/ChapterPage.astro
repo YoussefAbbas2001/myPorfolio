@@ -1,0 +1,214 @@
+---
+/** A chapter: its banknote, what it gives and needs, a slim index of the sections, and the lesson. */
+import { render } from 'astro:content';
+import DepthLayout from '@/layouts/DepthLayout.astro';
+import Icon from '@/components/Icon.astro';
+import course from '@/data/egx-advanced.json';
+import { levels } from '@/lib/depth/outline';
+import { formatDate, url } from '@/utils';
+import { depthPath, getDepth, type Chapter } from '@/utils/depth';
+import { chapterComponents } from './mdx';
+import Note from './Note.astro';
+import Quiz from './Quiz.astro';
+import Reading from './Reading.astro';
+
+interface Props {
+  chapter: Chapter;
+}
+const { chapter } = Astro.props;
+const { data, slug } = chapter;
+const all = await getDepth();
+const at = all.findIndex((c) => c.slug === slug);
+const [previous, next] = [all[at - 1], all[at + 1]];
+const quiz = chapter.practice.quiz.map(({ from, ...q }) => {
+  const source = all.find((c) => c.slug === from);
+  return { ...q, from: source && { label: `chapter ${source.label}`, href: url(depthPath(source.slug)) } };
+});
+const needs = all.filter((c) => data.needs.includes(c.slug));
+const module = course.modules[data.module];
+const { Content, headings } = await render(chapter.entry);
+type Source = { title: string; by: string; edition: string; url?: string; kind?: string };
+const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as Source) })).sort((a, b) => Number(b.primary) - Number(a.primary));
+---
+
+<DepthLayout title={data.title} description={data.summary} module={data.module} chapter={slug} modifiedTime={data.updated}>
+  <article>
+    <div class="d-wrap">
+      <Note number={data.number} value={chapter.label}>
+        <p class="hd__module"><a href={`${url(depthPath())}#module-${data.module}`}>{module.title}</a></p>
+        <h1 class="d-title">{data.title}</h1>
+        <p class="hd__question">{data.question}</p>
+      </Note>
+      <div class="hd__facts">
+        <span><Icon name="bars" /> {levels[data.level]}</span>
+        <span><Icon name="clock" /> About {data.minutes} minutes</span>
+        <span><Icon name="calendar" /> Updated {formatDate(data.updated, 'short')}</span>
+        {needs.length > 0 && <span><Icon name="layers" /> <span>Builds on {needs.map((n, i) => <><a href={url(depthPath(n.slug))} title={n.data.title}>{n.label}</a>{i < needs.length - 1 ? ', ' : ''}</>)}</span></span>}
+        {data.maths.length > 0 && <span><Icon name="sigma" /> <span>Uses {data.maths.map((m, i) => <><a href={`${url(depthPath('toolkit'))}#${m}`}>{course.maths[m]}</a>{i < data.maths.length - 1 ? ', ' : ''}</>)}</span></span>}
+      </div>
+      <section class="hd__goals" aria-labelledby="goals">
+        <h2 id="goals">After this chapter you can</h2>
+        <ul>{data.goals.map((g) => <li>{g}</li>)}</ul>
+      </section>
+    </div>
+
+    <Reading sections={[...headings.filter((h) => h.depth === 2), { slug: 'quiz-title', text: 'Test yourself' }, { slug: 'sources', text: 'Sources' }]}>
+      <Content components={chapterComponents} />
+      <Fragment slot="end">
+          <Quiz questions={quiz} />
+        <section aria-labelledby="sources">
+          <h2 class="d-title" id="sources">Sources, and why to open each one</h2>
+          <ul class="src">
+            {
+              sources.map((s) => (
+                <li>
+                  <p class="src__title">
+                    <Icon name={s.kind === 'paper' ? 'paper' : s.kind === 'data' ? 'database' : 'book'} size={20} />
+                    <span>
+                      {s.url ? <a href={s.url} target="_blank" rel="noopener">{s.title}</a> : <b>{s.title}</b>}, {s.by}. {s.edition}.{s.where && <> <b>{s.where}</b>.</>}
+                    </span>
+                  </p>
+                  <p>{s.primary ? 'Main source. ' : ''}{s.why}</p>
+                </li>
+              ))
+            }
+          </ul>
+        </section>
+        <div class="end__nav">
+          <button type="button" class="d-btn" data-done><Icon name="check" /> <span>Mark as studied</span></button>
+          {previous && <a class="d-btn" href={url(depthPath(previous.slug))}><Icon name="arrowLeft" /> {previous.label} {previous.data.title}</a>}
+          {next ? <a class="d-btn d-btn--main" href={url(depthPath(next.slug))}>Continue with {next.label} {next.data.title}</a> : <a class="d-btn d-btn--main" href={url(depthPath('checkpoint'))}>Take the final checkpoint</a>}
+        </div>
+      </Fragment>
+    </Reading>
+  </article>
+</DepthLayout>
+
+<style>
+  h1 {
+    font-size: clamp(2.1rem, 1.3rem + 3vw, 3.9rem);
+  }
+  .hd__module {
+    margin: 0 0 0.7rem;
+    color: var(--d-mark);
+    font-weight: 650;
+  }
+  .hd__module a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  .hd__question {
+    margin: 1.2rem auto 0;
+    max-width: 40rem;
+    font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .hd__facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 1.7rem;
+    margin: 1.5rem 0 0;
+    color: var(--d-ink-2);
+  }
+  .hd__facts > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .hd__facts > span > :global(svg) {
+    color: var(--d-mark);
+  }
+  .hd__facts a {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .hd__goals {
+    margin: 2.6rem auto 0;
+    max-width: 66rem;
+  }
+  .hd__goals h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .hd__goals ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.9rem 2.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.06rem;
+    line-height: 1.5;
+  }
+  .hd__goals li {
+    flex: 0 1 19.5rem;
+    padding-top: 0.7rem;
+    border-top: 1.5px solid var(--d-mark);
+    color: var(--d-ink-2);
+    text-align: center;
+    text-wrap: balance;
+  }
+  h2.d-title {
+    font-size: 1.8rem;
+    text-align: center;
+  }
+  .src {
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.55;
+  }
+  .src li {
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--d-line);
+  }
+  .src p {
+    margin: 0;
+    color: var(--d-ink-2);
+  }
+  .src p + p {
+    padding-inline-start: 1.9rem;
+  }
+  .src .src__title {
+    display: flex;
+    gap: 0.6rem;
+    color: var(--d-ink);
+  }
+  .src__title :global(svg) {
+    margin-top: 0.15em;
+    color: var(--d-mark);
+  }
+  .src a {
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .end__nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
+  }
+</style>
+
+<script>
+  import { doneChapters, markDone, onPageLoad } from '@/lib/depth/browser';
+
+  onPageLoad(() => {
+    const done = document.querySelector<HTMLButtonElement>('[data-depth] [data-done]');
+    if (!done) return;
+    const chapter = document.documentElement.dataset.topic!;
+    const sync = () => {
+      const studied = doneChapters().includes(chapter);
+      done.disabled = studied;
+      done.querySelector('span')!.textContent = studied ? 'Studied' : 'Mark as studied';
+    };
+    done.addEventListener('click', () => (markDone(chapter), sync()));
+    sync();
+  });
+</script>

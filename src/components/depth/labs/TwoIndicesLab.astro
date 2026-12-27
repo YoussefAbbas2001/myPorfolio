@@ -1,0 +1,54 @@
+---
+/** The EGX30 and the equal-weighted EGX70 from any starting month. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="two-indices" title="Two indices of one exchange" ratio={2.2}
+  hint="Move the start. The winner changes with the window, so ask who chose it. Hover the lines to read a month."
+  alt="The EGX30 and the EGX70 EWI from a chosen month, both starting at 100."
+  data="Month ends, September 2021 to November 2026, prices only.">
+  <Slider k="from" label="Start at month" min={1} max={58} value={1} />
+  <Seg k="scale" label="Scale" options={[['log', 'Equal steps multiply'], ['lin', 'Equal steps add']]} value="log" />
+  <Fragment slot="outs">
+    <Out k="since" label="Since" />
+    <Out k="big" label="EGX30" />
+    <Out k="small" label="EGX70 EWI" />
+    <Out k="corr" label="Correlation of months" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, signed } from '@/lib/depth/chart';
+  import { januaries, market, monthName, months, yearAt } from '@/lib/depth/market';
+  import { correlation } from '@/lib/depth/stats';
+
+  figure('two-indices', (f) => {
+    const from = f.n.from! - 1;
+    const last = months.length - 1;
+    const rebase = (v: number[]) => v.map((x) => (x / v[from]!) * 100);
+    const [a, b] = [rebase(market.monthly.egx30), rebase(market.monthly.egx70)];
+    const seen = [...a.slice(from), ...b.slice(from)];
+    const log = f.s.scale === 'log';
+    const [low, high] = [Math.min(...seen), Math.max(...seen)];
+    const h = legend(f, [['EGX30, weighted by free float', f.c.mark], ['EGX70, equal weights', f.c.real]], 56);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [from, last], y: log ? [low * 0.94, high * 1.08] : [0, high * 1.08], yLog: log, yTicks: log ? [50, 70, 100, 150, 200, 300, 400, 600].filter((v) => v > low * 0.94 && v < high * 1.08) : undefined, xTicks: januaries.filter((j) => j >= from), xFmt: yearAt, yFmt: (v) => num(v), left: 56 });
+    g.level(100, '');
+    const pts = (v: number[]) => v.slice(from).map((y, i) => [from + i, y] as const);
+    g.line(pts(b), { color: f.c.real, width: 2.8 });
+    g.line(pts(a), { color: f.c.mark, width: 2.8 });
+    const p = g.pointer();
+    if (p) {
+      const i = Math.round(p.x);
+      g.reader(i, monthName(months[i]!), [['EGX30', num(a[i]!), f.c.mark], ['EGX70', num(b[i]!), f.c.real]]);
+    }
+    const r = (v: number[]) => v.slice(from + 1).map((x, i) => x / v[from + i]! - 1);
+    f.out('since', monthName(months[from]!));
+    f.out('big', signed(a[last]! / 100 - 1, 0), 'mark');
+    f.out('small', signed(b[last]! / 100 - 1, 0), 'real');
+    f.out('corr', num(correlation(r(a), r(b)), 2));
+  });
+</script>

@@ -5,9 +5,12 @@
  * To add a course: write a function that returns a CatalogCourse and add it to getLearningCatalog().
  * The course's pages must emit the events in src/lib/learning/contract.ts with the same course id.
  */
+import { getEntry } from "astro:content";
 import { url } from "@/utils";
 import { getChapters } from "@/utils/egx";
 import { guidePath, langs } from "@/i18n/egx";
+import depth from "@/data/egx-advanced.json";
+import { depthPath, getDepth } from "@/utils/depth";
 import { getRoboticsCatalog, roboticsPath } from "@/utils/robotics";
 import type { CatalogCourse, CatalogUnit } from "@/lib/learning/report";
 
@@ -105,7 +108,43 @@ export async function roboticsCatalog(): Promise<CatalogCourse> {
   };
 }
 
+/** "EGX, in depth": one unit per chapter, then the maths toolkit and the final checkpoint, which repeats the chapters' questions. */
+export async function depthCatalog(): Promise<CatalogCourse> {
+  const chapters = await getDepth();
+  const toolkit = (await getEntry("egxAdvancedPractice", "toolkit"))!.data.quiz;
+  const units: CatalogUnit[] = chapters.map((c) => ({
+    id: c.slug,
+    number: c.data.number,
+    title: c.data.title,
+    paths: [url(depthPath(c.slug))],
+    questions: [
+      ...c.practice.quiz.map((q) => ({ id: q.id, text: q.q, kind: "quiz" as const })),
+      ...c.practice.checks.map((q) => ({ id: q.id, text: q.q, kind: "check" as const })),
+    ],
+  }));
+  return {
+    id: "egx-advanced",
+    title: depth.title,
+    home: [url(depthPath()), url(depthPath("glossary"))],
+    units,
+    extras: [
+      {
+        id: "toolkit",
+        title: "Maths toolkit",
+        paths: [url(depthPath("toolkit"))],
+        questions: toolkit.map((q) => ({ id: q.id, text: q.q, kind: "quiz" as const })),
+      },
+      {
+        id: "checkpoint",
+        title: "Final checkpoint",
+        paths: [url(depthPath("checkpoint"))],
+        questions: chapters.flatMap((c) => c.practice.quiz.map((q) => ({ id: `${c.slug}.${q.id}`, text: `Ch. ${c.label}: ${q.q}`, kind: "quiz" as const }))),
+      },
+    ],
+  };
+}
+
 /** Every course the dashboard can show, in menu order. */
 export async function getLearningCatalog(): Promise<CatalogCourse[]> {
-  return [await egxCatalog(), await roboticsCatalog()];
+  return [await egxCatalog(), await depthCatalog(), await roboticsCatalog()];
 }

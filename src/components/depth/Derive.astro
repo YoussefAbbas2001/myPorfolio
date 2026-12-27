@@ -1,0 +1,74 @@
+---
+/** A derivation that opens in place. Inside it: <Step x="…">why this step is allowed</Step>, in order. */
+import Icon from '@/components/Icon.astro';
+interface Props {
+  title: string;
+  /** What must be true for the result. */
+  assume?: string;
+  open?: boolean;
+}
+const { title, assume, open } = Astro.props;
+---
+
+<details class="dv" open={open}>
+  <summary><Icon name="sigma" size={21} /> <span>{title}</span></summary>
+  <div class="dv__in">
+    {assume && <p class="dv__assume"><strong>Assumes</strong> {assume}</p>}
+    <slot />
+  </div>
+</details>
+
+<style>
+  .dv {
+    margin: 0.4em 0 1.8em;
+    border-block: 1.5px solid var(--d-line);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.85rem 2rem;
+    position: relative;
+    font-weight: 650;
+    text-align: center;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary > :global(svg) {
+    color: var(--d-mark);
+  }
+  summary:hover {
+    color: var(--d-mark);
+  }
+  summary::after {
+    position: absolute;
+    right: 0.6rem;
+    width: 0.55rem;
+    height: 0.55rem;
+    border: solid var(--d-mark);
+    border-width: 0 2px 2px 0;
+    content: '';
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform 0.2s;
+  }
+  .dv[open] summary::after {
+    transform: translateY(25%) rotate(225deg);
+  }
+  .dv__in {
+    counter-reset: step;
+    padding: 0.3rem 0 0.9rem;
+  }
+  .dv__assume {
+    max-width: 48rem;
+    margin: 0 auto 1.2rem !important;
+    color: var(--d-ink-2);
+    text-align: center;
+  }
+  .dv__assume strong {
+    color: var(--d-ink);
+  }
+</style>

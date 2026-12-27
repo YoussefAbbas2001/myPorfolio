@@ -1,0 +1,56 @@
+---
+/** The policy rate and inflation in Egypt, and the real rate between them. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="real-rate" title="Was 19.25% tight or loose?" ratio={2.2}
+  hint="Move through the months. Amber means that prices rose faster than the rate, so savers paid borrowers."
+  alt="The overnight deposit rate of the central bank and yearly inflation since 2021, with the gap between them shaded."
+  data="CBE overnight deposit rate and yearly urban inflation, month ends, September 2021 to November 2026.">
+  <Slider k="m" label="Month" min={1} max={63} value={25} />
+  <Seg k="view" label="Show" options={[['both', 'Rate and inflation'], ['real', 'The real rate']]} value="both" />
+  <Fragment slot="outs">
+    <Out k="when" label="Month" />
+    <Out k="rate" label="Deposit rate" />
+    <Out k="infl" label="Inflation" />
+    <Out k="real" label="Real rate, looking back" />
+    <Out k="ahead" label="Real rate, as it turned out" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct, signed } from '@/lib/depth/chart';
+  import { januaries, market, monthName, months, yearAt } from '@/lib/depth/market';
+  import { realReturn } from '@/lib/depth/money';
+
+  const { policy, inflation, cpi } = market.monthly;
+  const real = policy.map((p, i) => realReturn(p / 100, inflation[i]! / 100) * 100);
+  figure('real-rate', (f) => {
+    const last = months.length - 1;
+    const show = f.s.view === 'both';
+    const top = legend(f, show ? [['Deposit rate', f.c.mark], ['Inflation over the past year', f.c.real]] : [['Real rate, looking back', f.c.mark]], 52);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, last], y: show ? [0, 42] : [-18, 18], xTicks: januaries, xFmt: yearAt, yFmt: (v) => `${num(v)}%`, left: 54 });
+    const p = g.pointer();
+    const i = p ? Math.round(p.x) : f.n.m! - 1;
+    if (show) {
+      for (let j = 0; j < last; j++) g.area([[j, policy[j]!], [j + 1, policy[j + 1]!]], [[j, inflation[j]!], [j + 1, inflation[j + 1]!]], real[j]! < 0 ? f.c.real : f.c.good, 0.2);
+      g.line(inflation.map((v, j) => [j, v]), { color: f.c.real, width: 3 });
+      g.line(policy.map((v, j) => [j, v]), { color: f.c.mark, width: 3, steps: true });
+    } else {
+      g.area(real.map((v, j) => [j, Math.max(0, v)]), 0, f.c.good, 0.25);
+      g.area(real.map((v, j) => [j, Math.min(0, v)]), 0, f.c.bad, 0.25);
+      g.line(real.map((v, j) => [j, v]), { color: f.c.mark, width: 3 });
+    }
+    g.mark(i, monthName(months[i]!), f.c.ink);
+    f.out('when', monthName(months[i]!));
+    f.out('rate', pct(policy[i]! / 100, 2), 'mark');
+    f.out('infl', pct(inflation[i]! / 100), 'real');
+    f.out('real', signed(real[i]! / 100), real[i]! < 0 ? 'bad' : 'good');
+    const later = cpi[i + 12];
+    f.out('ahead', later ? signed(realReturn(policy[i]! / 100, later / cpi[i]! - 1)) : 'Not known yet', later ? (realReturn(policy[i]! / 100, later / cpi[i]! - 1) < 0 ? 'bad' : 'good') : '');
+  });
+</script>

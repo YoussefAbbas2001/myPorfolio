@@ -1,0 +1,57 @@
+---
+/** Four yearly returns that the reader sets: simple returns multiply, log returns add, and the order never matters. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+const years = [50, -50, 20, -10];
+---
+
+<Lab id="returns" title="Four years, two ways to add them up" ratio={2.3}
+  hint="Set the four returns. Then swap their order and look at the last bar."
+  alt="Bars of the value of 100 pounds after each of four years, with the return of each year between them.">
+  {years.map((v, i) => <Slider k={`r${i}`} label={`Return ${i + 1}`} min={-80} max={100} step={5} value={v} unit="%" />)}
+  <Btn k="swap">Swap the order</Btn>
+  <Fragment slot="outs">
+    <Out k="sum" label="Sum of the returns" />
+    <Out k="logs" label="Sum of the log returns" />
+    <Out k="end" label="What you really made" />
+    <Out k="cagr" label="Same growth every year" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, pct, signed } from '@/lib/depth/chart';
+  import { wealth } from '@/lib/depth/money';
+
+  figure(
+    'returns',
+    (f) => {
+      const r = [0, 1, 2, 3].map((i) => f.n[`r${i}`]! / 100);
+      const w = wealth(r, 100);
+      const g = chart(f, { x: [-0.6, 4.6], y: [0, Math.max(200, ...w) * 1.18], xTicks: [0, 1, 2, 3, 4], xFmt: (v) => (v ? `Year ${v}` : 'Start'), yFmt: (v) => String(v), yName: 'Value of EGP 100' });
+      g.level(100, f.small ? '' : 'What you started with');
+      w.forEach((v, i) => {
+        const color = v >= 100 ? f.c.egp : f.c.bad;
+        g.bars([v], i - 0.27, 0.54, i ? color : f.c.ink3, 0.9);
+        f.text(v.toFixed(v < 10 ? 1 : 0), g.X(i), g.Y(v) - 9, { align: 'center', weight: 700, size: 15, color: f.c.ink, halo: true });
+        if (i) f.text(signed(r[i - 1]!, 0), g.X(i - 0.5), g.inner.y + 12, { align: 'center', size: 14, weight: 650, color: r[i - 1]! < 0 ? f.c.bad : f.c.egp });
+      });
+      const logs = r.reduce((s, x) => s + Math.log(1 + x), 0);
+      const end = w[4]! / 100 - 1;
+      f.out('sum', signed(r.reduce((s, x) => s + x, 0), 0));
+      f.out('logs', logs.toFixed(3).replace('-', '−'));
+      f.out('end', signed(end), end >= 0 ? 'good' : 'bad');
+      f.out('cagr', `${pct((1 + end) ** 0.25 - 1)} a year`);
+    },
+    {
+      setup: ({ root, set }) =>
+        root.addEventListener('press', () => {
+          const read = (i: number) => Number(root.querySelector<HTMLInputElement>(`[data-k="r${i}"]`)!.value);
+          const old = [0, 1, 2, 3].map(read);
+          old.forEach((v, i) => set(`r${(i + 1) % 4}`, v));
+        }),
+    },
+  );
+</script>

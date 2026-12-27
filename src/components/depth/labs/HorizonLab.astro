@@ -1,0 +1,52 @@
+---
+/** How spread grows with the holding period, with and without memory between days. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="horizon" title="Does risk grow with time, or with its root?" ratio={2.3}
+  hint="The dots are the real index. Give the days a little memory and see which curve passes through them."
+  alt="Standard deviation of returns against the holding period, for independent days, for days with memory and for the real EGX30."
+  data="Dots: overlapping periods of the EGX30, August 2021 to December 2026.">
+  <Slider k="rho" label="Memory: correlation of one day with the next" min={-0.3} max={0.3} step={0.01} digits={2} value={0} />
+  <Slider k="h" label="Holding period" min={1} max={63} value={21} unit=" days" />
+  <Fragment slot="outs">
+    <Out k="one" label="One day" />
+    <Out k="root" label="By the root rule" />
+    <Out k="mem" label="With this memory" />
+    <Out k="real" label="Really measured" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, pct } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { sd } from '@/lib/depth/stats';
+
+  const total = market.daily.returns.reduce<number[]>((a, v) => [...a, a.at(-1)! + v / 100], [0]);
+  const measured = (days: number) => sd(total.slice(days).map((v, i) => v - total[i]!));
+  const dots = [1, 3, 5, 10, 15, 21, 30, 42, 52, 63].map((d) => [d, measured(d)] as const);
+  const one = dots[0]![1];
+  figure('horizon', (f) => {
+    const rho = f.n.rho!;
+    const days = f.n.h!;
+    const spread = (n: number) => {
+      let v = n;
+      for (let k = 1; k < n; k++) v += 2 * (n - k) * rho ** k;
+      return one * Math.sqrt(v);
+    };
+    const all = Array.from({ length: 63 }, (_, i) => i + 1);
+    const top = legend(f, [['Root of time', f.c.ink3, 'dash'], ['With memory', f.c.mark], ['EGX30', f.c.egp, 'dot']], 50);
+    const g = chart(f, { box: { x: 0, y: top, w: f.w, h: f.h - top }, x: [0, 64], y: [0, 0.165], xTicks: [1, 5, 10, 21, 42, 63], xName: 'Trading days', yFmt: (v) => pct(v, 0) });
+    g.mark(days, '');
+    g.line(all.map((d) => [d, one * Math.sqrt(d)]), { color: f.c.ink3, dash: [6, 5], width: 2.4 });
+    g.line(all.map((d) => [d, spread(d)]), { color: f.c.mark, width: 3 });
+    g.dots(dots, f.c.egp, 5.5, 1);
+    f.out('one', pct(one, 2));
+    f.out('root', pct(one * Math.sqrt(days)));
+    f.out('mem', pct(spread(days)), 'mark');
+    f.out('real', pct(measured(days)), 'egp');
+  });
+</script>

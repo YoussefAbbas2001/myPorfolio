@@ -1,0 +1,53 @@
+---
+/** How slowly the uncertainty of an average return shrinks, and why more frequent data does not help. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="fog" title="The fog around the mean" ratio={2.3}
+  hint="Change how often you look and nothing happens to the band. Then add years, and see how few you will ever have."
+  alt="A band of plausible yearly average returns that narrows slowly with the number of years."
+  data="Yearly log returns. The band is the estimate plus and minus 1.96 standard errors.">
+  <Slider k="mean" label="Average seen in the data" min={-10} max={60} value={31} unit="%" />
+  <Slider k="vol" label="Volatility a year" min={8} max={70} value={21} unit="%" />
+  <Slider k="years" label="Years of data" min={1} max={60} step={0.1} digits={1} log value={5.2} />
+  <Seg k="freq" label="You look every" options={[['245', 'Day'], ['52', 'Week'], ['12', 'Month'], ['1', 'Year']]} value="12" />
+  <Fragment slot="outs">
+    <Out k="se" label="Error of the average" />
+    <Out k="ci" label="95% interval" />
+    <Out k="vse" label="Error of the volatility" />
+    <Out k="need" label="Years to beat a 21.2% bill" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+
+  const bill = Math.log(1.212);
+  figure('fog', (f) => {
+    const [m, v, years] = [f.n.mean! / 100, f.n.vol! / 100, f.n.years!];
+    const se = v / Math.sqrt(years);
+    const all = Array.from({ length: 121 }, (_, i) => 60 ** (i / 120));
+    const reach = Math.min(1.2, 1.96 * v);
+    const g = chart(f, { x: [1, 60], xLog: true, y: [Math.min(m - reach * 0.85, bill - 0.1), Math.max(m + reach * 0.85, bill + 0.1)], xTicks: [1, 2, 5, 10, 20, 40, 60], xName: 'Years of data', yFmt: (x) => pct(x, 0), left: 54 });
+    const band = (side: number) => all.map((y) => [y, m + (side * 1.96 * v) / Math.sqrt(y)] as const);
+    g.area(band(1), band(-1), f.c.mark, 0.2);
+    g.line(band(1), { color: f.c.mark, width: 2 });
+    g.line(band(-1), { color: f.c.mark, width: 2 });
+    g.line([[1, m], [60, m]], { color: f.c.mark, width: 3 });
+    g.level(0, 'Zero', f.c.ink2);
+    g.level(bill, 'One-year bill after tax', f.c.real);
+    g.mark(years, `${num(years, 1)} years`, f.c.ink);
+    // One estimate, drawn as a bracket at the chosen number of years.
+    g.line([[years, m - 1.96 * se], [years, m + 1.96 * se]], { color: f.c.ink, width: 4 });
+    g.pin(years, m, f.c.ink);
+    const n = years * Number(f.s.freq);
+    f.out('se', `± ${pct(se)}`, 'mark');
+    f.out('ci', `${pct(m - 1.96 * se, 0)} to ${pct(m + 1.96 * se, 0)}`);
+    f.out('vse', n < 2 ? 'Unknown' : `± ${pct(v / Math.sqrt(2 * n), n > 500 ? 2 : 1)}`);
+    f.out('need', m <= bill ? 'Never' : num(((1.96 * v) / (m - bill)) ** 2, 0));
+  });
+</script>

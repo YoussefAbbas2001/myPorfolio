@@ -1,0 +1,72 @@
+---
+/** Egypt's balance of payments as a staircase, and what a shock does to the reserves. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="bop" title="Dollars in, dollars out" ratio={2}
+  hint="The steps are Egypt's real year to June 2026. Then repeat the spring of 2026: let foreign investors take out 17 billion."
+  alt="A staircase of the dollar flows of Egypt in one year, from the trade gap to the change of reserves."
+  data="CBE figures for the fiscal year 2025/26, in billion dollars, via Ahram Online. Other items are what is left over.">
+  <Slider k="remit" label="Remittances from abroad" min={-50} max={50} step={5} value={0} unit="%" />
+  <Slider k="visit" label="Tourism and the canal" min={-80} max={50} step={5} value={0} unit="%" />
+  <Slider k="oil" label="Cost of imported fuel" min={-50} max={100} step={5} value={0} unit="%" />
+  <Slider k="hot" label="Foreign money leaves the bills" min={0} max={30} step={1} value={0} before="$" unit=" bn" />
+  <Btn k="reset">The real year</Btn>
+  <Fragment slot="outs">
+    <Out k="current" label="Current account" />
+    <Out k="all" label="Left at the end" />
+    <Out k="reserves" label="Reserves after a year" />
+    <Out k="months" label="Of goods imports, covered" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num } from '@/lib/depth/chart';
+
+  figure(
+    'bop',
+    (f) => {
+      const [remit, visit, oil] = [f.n.remit! / 100, f.n.visit! / 100, f.n.oil! / 100];
+      const steps: [string, string, number][] = [
+        ['Trade in goods', 'Trade', -64.8 - 24.9 * oil],
+        ['Remittances', 'Remit.', 47.3 * (1 + remit)],
+        ['Tourism, canal', 'Tour.', 22.8 * (1 + visit)],
+        ['Interest etc.', 'Other', -27.8],
+        ['Investment', 'Direct', 18],
+        ['Bills, shares', 'Bills', 4.2 - f.n.hot!],
+        ['Loans, other', 'Loans', 3.1],
+      ];
+      const { ctx, c } = f;
+      let run = 0;
+      const levels = steps.map(([, , v]) => [run, (run += v)] as const);
+      const low = Math.min(...levels.flat(), 0) * 1.12;
+      const high = Math.max(...levels.flat(), 8) + 8;
+      const g = chart(f, { x: [-0.55, 7.55], y: [low, high], xTicks: [], yName: 'Billion dollars', yFmt: (v) => num(v), left: 48 });
+      const bar = (i: number, a: number, b: number, color: string, value: number, label: string) => {
+        const [y0, y1] = [g.Y(a), g.Y(b)];
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.9;
+        ctx.fillRect(g.X(i - 0.36), Math.min(y0, y1), g.X(0.72) - g.X(0), Math.max(2, Math.abs(y1 - y0)));
+        ctx.globalAlpha = 1;
+        const above = Math.min(y0, y1) - 8;
+        f.text(`${value > 0 ? '+' : ''}${num(value, 1)}`, g.X(i), above < g.inner.y + 4 ? Math.max(y0, y1) + 18 : above, { align: 'center', weight: 700, size: f.small ? 11.5 : 14.5, color: c.ink });
+        f.text(label, g.X(i), g.inner.y + g.inner.h + 20, { align: 'center', size: f.small ? 11 : 13, weight: 600, color: c.ink });
+      };
+      steps.forEach(([name, short, v], i) => {
+        bar(i, levels[i]![0], levels[i]![1], v < 0 ? c.bad : c.usd, v, f.small || f.w < 760 ? short : name);
+        if (i < 6) g.line([[i + 0.36, levels[i]![1]], [i + 0.64, levels[i]![1]]], { color: c.ink3, width: 1.4 });
+      });
+      bar(7, 0, run, run < 0 ? c.bad : c.egp, run, 'Left');
+      f.out('current', `$${num(levels[3]![1], 1)} bn`.replace('$−', '−$'), 'bad');
+      f.out('all', `$${num(run, 1)} bn`.replace('$−', '−$'), run < 0 ? 'bad' : 'good');
+      const reserves = 57.57 + run;
+      f.out('reserves', `$${num(reserves, 1)} bn`.replace('$−', '−$'), reserves < 45 ? 'bad' : '');
+      f.out('months', `${num(Math.max(0, reserves) / ((83.9 + 24.9 * (1 + oil)) / 12), 1)} months`);
+    },
+    { setup: ({ root, set }) => root.addEventListener('press', () => ['remit', 'visit', 'oil', 'hot'].forEach((k) => set(k, 0))) },
+  );
+</script>

@@ -1,0 +1,47 @@
+checks:
+  - id: shortcut
+    q: A deposit pays 30% and prices rise 25%. What is the real return?
+    options: ['5%', '4%', '55%', '−4%']
+    correct: 2
+    why: 1.30 ÷ 1.25 − 1 = 4%. The shortcut gives 5%, a quarter too much.
+  - id: falling
+    q: Inflation falls from 30% to 14%. What happened to prices?
+    options: ['They fell by 16%', 'They fell a little', 'They kept rising, more slowly', 'They stayed the same']
+    correct: 3
+    why: Inflation is the speed of prices. At 14%, a basket of EGP 1,000 still costs EGP 1,140 a year later.
+quiz:
+  - id: q1
+    q: A share rises 40% in pounds while the dollar goes from 40 to 50 pounds. What is the return in dollars?
+    options: ['15%', '12%', '20%', '75%']
+    correct: 2
+    why: 1.40 × 40 ÷ 50 − 1 = 12%.
+  - id: q2
+    q: The dollar rises from 30 to 48 pounds. How much of its dollar value did a pound lose?
+    options: ['60%', '37.5%', '18%', '62.5%']
+    correct: 2
+    why: A pound was worth 1/30 of a dollar and is now worth 1/48. The loss is 1 − 30/48 = 37.5%.
+  - id: q3
+    q: Interest is 20%, the tax on it is 20% and inflation is 16%. What is the real return after tax?
+    options: ['About 4%', 'About 3.4%', 'Zero', 'About −1%']
+    correct: 3
+    why: After tax you keep 16%, and 1.16 ÷ 1.16 − 1 = 0. The tax took the whole real gain.
+  - id: q4
+    q: Why does a tax of 20% on interest take more than 20% of the real gain?
+    options:
+      - Because the tax is charged twice
+      - Because part of the interest only repairs what inflation took, and it is taxed too
+      - Because banks add a fee
+      - Because inflation lowers the tax rate
+    correct: 2
+    why: The tax applies to nominal interest. The higher the inflation, the larger the taxed part that was never a gain.
+  - id: q5
+    from: returns-and-compounding
+    q: Real wealth falls 20% in one year. Which real gain brings it back?
+    options: ['20%', '25%', '40%', '16.7%']
+    correct: 2
+    why: 1 ÷ 0.8 − 1 = 25%. The rule for losses holds in every unit.
+  - id: q6
+    q: Someone saves in pounds for a master’s degree that is paid in euros. Which return should they follow first?
+    options: ['Nominal, in pounds', 'Real, with the Egyptian price index', 'The return in euros', 'The EGX30']
+    correct: 3
+    why: The bill is written in euros, so the euro is the ruler for this goal.

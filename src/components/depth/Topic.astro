@@ -1,0 +1,23 @@
+---
+/** The heading of a topic in the maths toolkit, with the chapters that use it. The keys are "maths" in egx-advanced.json. */
+import type course from '@/data/egx-advanced.json';
+import { url } from '@/utils';
+import { depthPath, getDepth } from '@/utils/depth';
+interface Props {
+  k: keyof typeof course.maths;
+  title: string;
+}
+const { k, title } = Astro.props;
+const used = (await getDepth()).filter((c) => c.data.maths.includes(k));
+---
+
+<h2 id={k}>{title}</h2>
+<p class="d-used">Used in {used.map((c, i) => <><a href={url(depthPath(c.slug))}>{c.label} {c.data.title}</a>{i < used.length - 1 ? ', ' : '.'}</>)}</p>
+
+<style>
+  .d-used {
+    margin-top: -0.4em;
+    color: var(--d-ink-2);
+    font-size: 0.94em;
+  }
+</style>

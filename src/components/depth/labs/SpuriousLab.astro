@@ -1,0 +1,54 @@
+---
+/** Two series that both grow look related. Their changes tell another story. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="spurious" title="A correlation of 0.97 that means nothing" ratio={2.2}
+  hint="Start with the levels. Then switch to monthly changes of the same two series."
+  alt="Scatter of the EGX30 against another Egyptian series, in levels or in monthly changes."
+  data="Month ends, September 2021 to November 2026. EGX30, urban consumer prices and the CBE dollar rate.">
+  <Seg k="with" label="EGX30 against" options={[['cpi', 'Consumer prices'], ['usd', 'The dollar'], ['egx70', 'The EGX70']]} value="cpi" />
+  <Seg k="how" label="Compare" options={[['levels', 'Levels'], ['changes', 'Monthly changes']]} value="levels" />
+  <Fragment slot="outs">
+    <Out k="r" label="Correlation" />
+    <Out k="r2" label="Shared movement, R²" />
+    <Out k="p" label="p-value" />
+    <Out k="read" label="Verdict" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { market } from '@/lib/depth/market';
+  import { correlation, pValue, regress } from '@/lib/depth/stats';
+
+  const changes = (v: number[]) => v.slice(1).map((x, i) => x / v[i]! - 1);
+  figure('spurious', (f) => {
+    const levels = f.s.how === 'levels';
+    const key = f.s.with as 'cpi' | 'usd' | 'egx70';
+    const [x0, y0] = [market.monthly[key], market.monthly.egx30];
+    const base = (v: number[]) => v.map((q) => (q / v[0]!) * 100);
+    const [x, y] = levels ? [base(x0), base(y0)] : [changes(x0), changes(y0)];
+    const room = (v: number[]): [number, number] => {
+      const [a, b] = [Math.min(...v), Math.max(...v)];
+      return [a - (b - a) * 0.06, b + (b - a) * 0.08];
+    };
+    const name = { cpi: 'Consumer prices', usd: 'Pounds for a dollar', egx70: 'EGX70' }[key];
+    const fmt = levels ? (v: number) => num(v) : (v: number) => pct(v, 0);
+    const g = chart(f, { x: room(x), y: room(y), xName: levels ? `${name}, start = 100` : `${name}, change in a month`, yName: levels ? 'EGX30, start = 100' : 'EGX30, change in a month', xFmt: fmt, yFmt: fmt, left: 52 });
+    const fit = regress(y, x);
+    const [a, b] = room(x);
+    g.line([[a, fit.alpha + fit.beta * a], [b, fit.alpha + fit.beta * b]], { color: f.c.mark, width: 2.6 });
+    if (levels) g.line(x.map((v, i) => [v, y[i]!]), { color: f.c.ink3, width: 1.2, alpha: 0.6 });
+    g.dots(x.map((v, i) => [v, y[i]!]), f.c.egp, 4.5, 0.75);
+    const r = correlation(x, y);
+    const p = pValue(r * Math.sqrt((x.length - 2) / (1 - r * r)));
+    f.out('r', num(r, 2), 'mark');
+    f.out('r2', pct(r * r, 0));
+    f.out('p', levels ? 'Not valid here' : p < 0.001 ? '< 0.001' : num(p, 2), levels ? 'bad' : '');
+    f.out('read', levels ? 'Two things that grew' : p < 0.05 ? 'A real link' : 'No link found', levels ? 'bad' : p < 0.05 ? 'good' : '');
+  });
+</script>

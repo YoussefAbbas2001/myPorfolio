@@ -1,0 +1,56 @@
+---
+/** The same rise in rates, applied to a bill, a bond and a growing share. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="long-share" title="Which one feels a rate rise most?" ratio={2.4}
+  hint="Raise the growth of the share and watch it become longer than any bond."
+  alt="Bars of the price change of a bill, two bonds and a share after a change of rates."
+  data="Bonds pay 22% and are bought at 100. The share pays a growing dividend, and its growth does not change.">
+  <Slider k="dy" label="Change of all required returns" min={-6} max={6} step={0.25} digits={2} value={2} unit=" pts" />
+  <Slider k="k" label="Required return of the share" min={15} max={40} step={0.5} digits={1} value={27} unit="%" />
+  <Slider k="g" label="Growth of its dividend" min={0} max={24} step={0.5} digits={1} value={15} unit="%" />
+  <Fragment slot="outs">
+    <Out k="dur" label="Duration of the share" />
+    <Out k="bond" label="Duration of the long bond" />
+    <Out k="share" label="Share price" />
+    <Out k="need" label="Extra growth that would cancel it" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct, signed } from '@/lib/depth/chart';
+  import { bondPrice, sensitivity, shareChange } from '@/lib/depth/bonds';
+
+  figure('long-share', (f) => {
+    const dy = f.n.dy! / 100;
+    const k = f.n.k! / 100;
+    const g = Math.min(f.n.g! / 100, k - 0.02);
+    const safe = Math.max(dy, -(k - g) + 0.01);
+    const bars = [
+      [f.small ? 'Bill' : 'One-year bill', 1.22 / (1.22 + dy) - 1, f.c.ink3],
+      [f.small ? '3 years' : 'Three-year bond', bondPrice(0.22, 0.22 + dy, 3) / 100 - 1, f.c.usd],
+      [f.small ? '10 years' : 'Ten-year bond', bondPrice(0.22, 0.22 + dy, 10) / 100 - 1, f.c.usd],
+      ['Share', shareChange(k, g, safe), f.c.mark],
+    ] as const;
+    const top = Math.max(0.12, ...bars.map((b) => Math.abs(b[1]))) * 1.28;
+    const c = chart(f, { x: [-0.55, 3.55], y: dy > 0 ? [-top, top * 0.16] : dy < 0 ? [-top * 0.16, top] : [-0.1, 0.1], xTicks: [], yFmt: (v) => pct(v, 0), yName: 'Change of price', left: 56 });
+    bars.forEach(([name, v, color], i) => {
+      const [y0, y1] = [c.Y(0), c.Y(v)];
+      f.ctx.fillStyle = color;
+      f.ctx.globalAlpha = 0.9;
+      f.ctx.fillRect(c.X(i - 0.28), Math.min(y0, y1), c.X(0.56) - c.X(0), Math.max(2, Math.abs(y1 - y0)));
+      f.ctx.globalAlpha = 1;
+      f.text(signed(v), c.X(i), v < 0 ? y1 + 21 : y1 - 9, { align: 'center', size: f.small ? 14 : 17, weight: 700, color: f.c.ink });
+      f.text(name, c.X(i), c.inner.y + c.inner.h + 20, { align: 'center', weight: 650, color: f.c.ink });
+    });
+    f.out('dur', num(1 / (k - g), 1), 'mark');
+    f.out('bond', num(sensitivity(0.22, 0.22, 10).modified, 1));
+    f.out('share', signed(bars[3][1]), dy > 0 ? 'bad' : 'good');
+    // (k + dy) − (g + x)(…) = k − g  →  the same spread needs growth to rise as much as the required return.
+    f.out('need', `${dy > 0 ? '+' : ''}${num(dy * 100, 2)} points, for ever`);
+  });
+</script>

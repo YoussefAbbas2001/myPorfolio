@@ -3,6 +3,7 @@ import GuideLayout from '@/layouts/GuideLayout.astro';
 import GIcon from '@/components/egx/GIcon.astro';
 import TickerTape from '@/components/egx/widgets/TickerTape.astro';
 import JourneyChart from '@/components/egx/JourneyChart.astro';
+import { depthPath } from '@/utils/depth';
 import { url } from '@/utils';
 import { getChapters } from '@/utils/egx';
 import { formatNumber, guidePath, langs, type Lang } from '@/i18n/egx';
@@ -136,6 +137,12 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     </ol>
   </section>
 
+  <section class="g-wrap hub-deeper" aria-labelledby="deeper-title">
+    <h2 id="deeper-title" class="g-display">{t.deeperTitle}</h2>
+    <p>{t.deeperText}</p>
+    <a class="m-btn m-btn--outline" href={url(depthPath())}><GIcon name="chart" size={18} /> {t.deeperGo}</a>
+  </section>
+
   <section class="g-wrap hub-about">
     <div class="hub-about__card">
       <GIcon name="users" size={26} />
@@ -217,6 +224,21 @@ const howIcons = ['book', 'bulb', 'sliders', 'listChecks'] as const;
     border-radius: 15px;
     background: var(--g-primary-container);
     color: var(--g-on-primary-container);
+  }
+  .hub-deeper {
+    margin-top: 5rem;
+    text-align: center;
+  }
+  .hub-deeper h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem);
+  }
+  .hub-deeper p {
+    margin: 0.9rem auto 1.4rem;
+    max-width: 56ch;
+    color: var(--g-text-2);
+    line-height: 1.6;
+    text-wrap: balance;
   }
   .hub-path {
     display: grid;

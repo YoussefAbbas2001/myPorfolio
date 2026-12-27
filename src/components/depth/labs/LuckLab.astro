@@ -1,0 +1,51 @@
+---
+/** Test enough useless rules and one of them will look brilliant. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Btn from '../Btn.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="luck" title="A factory of false discoveries" ratio={2.3}
+  hint="None of these rules works. Raise the number that you try and look only at the best one, as advertisements do."
+  alt="Histogram of the t-statistics of useless trading rules with the best one marked."
+  data="Simulated: each rule is five years of returns with a true advantage of exactly zero.">
+  <Slider k="n" label="Useless rules tested" min={1} max={2000} log value={100} />
+  <Btn k="again" icon="play">Test another set</Btn>
+  <Fragment slot="outs">
+    <Out k="found" label="“Significant” at 5%" />
+    <Out k="best" label="Best t-statistic" />
+    <Out k="p" label="Its own p-value" />
+    <Out k="fair" label="After counting all tests" />
+    <Out k="bar" label="t needed for a fair 5%" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num, pct } from '@/lib/depth/chart';
+  import { normal, seeded, times } from '@/lib/depth/random';
+  import { histogram, normalPdf, pValue } from '@/lib/depth/stats';
+
+  figure('luck', (f) => {
+    const n = Math.round(f.n.n!);
+    const rnd = seeded(12 + f.b.again! * 31);
+    const t = times(n, () => normal(rnd));
+    const best = Math.max(...t);
+    const bins = histogram(t, -4.5, 4.5, 45);
+    const peak = Math.max(...bins.counts, n * bins.width * 0.42);
+    const g = chart(f, { x: [-4.5, 4.5], y: [0, peak * 1.18], xTicks: [-4, -3, -2, -1, 0, 1, 2, 3, 4], xName: 't-statistic of the rule', yName: 'Rules', yTicks: peak < 5 ? [0, 1, 2, 3, 4] : undefined });
+    g.bars(bins.counts, -4.5, bins.width, (i) => (Math.abs(-4.5 + (i + 0.5) * bins.width) > 1.96 ? f.c.bad : f.c.ink3), 0.85, 2);
+    g.line(Array.from({ length: 181 }, (_, i) => -4.5 + i / 20).map((v) => [v, normalPdf(v) * n * bins.width]), { color: f.c.usd, width: 2, dash: [6, 5] });
+    g.mark(best, 'The one you are shown', f.c.mark);
+    const p = pValue(best);
+    // The bar that all n tests together pass by luck only 5% of the time.
+    let [lo, hi] = [0, 7];
+    for (let i = 0; i < 50; i++) 1 - (1 - pValue((lo + hi) / 2)) ** n > 0.05 ? (lo = (lo + hi) / 2) : (hi = (lo + hi) / 2);
+    f.out('found', `${t.filter((v) => Math.abs(v) > 1.96).length} of ${num(n)}`, 'bad');
+    f.out('best', num(best, 2), 'mark');
+    f.out('p', p < 0.001 ? '< 0.001' : num(p, 3));
+    f.out('fair', pct(1 - (1 - p) ** n, 0));
+    f.out('bar', num(lo, 2));
+  });
+</script>

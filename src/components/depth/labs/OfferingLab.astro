@@ -1,0 +1,64 @@
+---
+/** An offering can sell new shares, old shares or both. Only the new ones bring money into the company. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="offering" title="Where does the money of an offering go?" ratio={2.9}
+  hint="Move the mix from old shares to new ones. The buyers pay the same. What they own does not stay the same."
+  alt="Two bars of ownership, before and after an offering, and the money that reaches the company and the selling owner.">
+  <Slider k="sold" label="Shares offered, of 100 m existing" min={5} max={90} value={45} unit=" m" />
+  <Slider k="fresh" label="Part of them that is new" min={0} max={100} step={5} value={0} unit="%" />
+  <Slider k="price" label="Offer price" min={2} max={20} step={0.5} digits={2} value={5} before="EGP " />
+  <Fragment slot="outs">
+    <Out k="company" label="Cash into the company" />
+    <Out k="seller" label="Cash to the selling owner" />
+    <Out k="own" label="The buyers own" />
+    <Out k="worth" label="Company worth after" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, pct } from '@/lib/depth/chart';
+
+  figure('offering', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const [sold, price] = [f.n.sold!, f.n.price!];
+    const fresh = (sold * f.n.fresh!) / 100;
+    const old = sold - fresh;
+    const total = 100 + fresh;
+    const left = small ? 14 : 110;
+    const width = w - left - 24;
+    const bar = Math.min(58, h * 0.15);
+    const rows = [
+      { name: 'Before', y: h * 0.13, parts: [[100, c.ink3, 'First owner 100%']] },
+      { name: 'After', y: h * 0.5, parts: [[100 - old, c.ink3, `First owner ${pct((100 - old) / total, 0)}`], [old, c.mark, 'Old shares'], [fresh, c.egp, 'New shares']] },
+    ] as { name: string; y: number; parts: [number, string, string][] }[];
+    for (const row of rows) {
+      const total2 = row.parts.reduce((s, p) => s + p[0], 0);
+      text(row.name, small ? left : left - 14, small ? row.y - 8 : row.y + bar / 2 + 5, { align: small ? 'left' : 'right', size: 15, weight: 650, color: c.ink });
+      // Bars are as long as the number of shares, so issuing new ones makes the company's bar grow.
+      let x = left;
+      for (const [n, color, name] of row.parts) {
+        const wide = (n / 190) * width;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.88;
+        ctx.fillRect(x, row.y, Math.max(0, wide - 1), bar);
+        ctx.globalAlpha = 1;
+        if (wide > name.length * 7.4 + 12) text(name, x + wide / 2, row.y + bar / 2 + 5, { align: 'center', color: c.surface, weight: 650, size: 14 });
+        x += wide;
+      }
+      text(`${num(total2)} million shares`, x + 10, row.y + bar / 2 + 5, { size: 14, color: c.ink2, ...(x + 130 > w ? { align: 'right' as const } : {}) });
+    }
+    const y = h * 0.82;
+    text('The buyers pay', left, y, { size: 15 });
+    text(`EGP ${num(sold * price)} m`, left + 112, y, { size: 16, weight: 700, color: c.ink });
+    text(fresh ? `${pct(fresh / sold, 0)} of it goes to the company` : 'None of it reaches the company', left, y + 24, { size: 15, weight: 600, color: fresh ? c.egp : c.bad });
+    f.out('company', `EGP ${num(fresh * price)} m`, 'egp');
+    f.out('seller', `EGP ${num(old * price)} m`, 'mark');
+    f.out('own', pct(sold / total));
+    f.out('worth', `EGP ${num(total * price)} m`);
+  });
+</script>

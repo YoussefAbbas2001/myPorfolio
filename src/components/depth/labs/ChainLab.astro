@@ -1,0 +1,92 @@
+---
+/** A rate decision travelling through the economy, stage by stage. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="chain" title="A decision travels" ratio={1.75}
+  hint="Pull time forward. Markets react in minutes, spending in quarters, and prices last of all."
+  alt="Four rows of boxes from the decision to prices and profits, filling up as months pass."
+  data="Speeds and sizes are typical orders of magnitude, chosen for illustration. Estimates for any country vary widely.">
+  <Slider k="t" label="Months since the decision" min={0} max={30} step={0.5} digits={1} value={3} />
+  <Slider k="d" label="The decision" min={-6} max={6} step={0.25} digits={2} value={2} unit=" pts" />
+  <Fragment slot="outs">
+    <Out k="loan" label="New bank loans" />
+    <Out k="share" label="Shares, by discounting" />
+    <Out k="demand" label="Output" />
+    <Out k="price" label="Inflation" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num } from '@/lib/depth/chart';
+
+  /** Name, short name, months before it starts, speed, and the boxes above that feed it. */
+  type Node = [string, string, number, number, number[]];
+  const rows: Node[][] = [
+    [['Central bank rate', 'CBE rate', 0, 0.01, []]],
+    [['Treasury bills', 'Bills', 0, 0.3, [0]], ['Bank loans', 'Loans', 0.5, 2, [0]], ['The pound', 'Pound', 0, 0.8, [0]], ['Expectations', 'Beliefs', 0, 5, [0]]],
+    [['Discount rates', 'Discount', 0, 0.4, [0, 3]], ['Spending and building', 'Spending', 3, 6, [1, 3]], ['Import prices', 'Imports', 1, 4, [2]]],
+    [['Share prices', 'Shares', 0, 0.5, [0, 1]], ['Profits', 'Profits', 4, 6, [1]], ['Inflation', 'Inflation', 5, 9, [1, 2]]],
+  ];
+  const done = (t: number, lag: number, speed: number) => (t <= lag ? 0 : 1 - Math.exp(-(t - lag) / speed));
+  figure('chain', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const [t, d] = [f.n.t!, f.n.d!];
+    const tone = d >= 0 ? c.bad : c.good;
+    const high = Math.min(62, h * 0.15);
+    const Y = (r: number) => 10 + (r * (h - high - 20)) / 3;
+    const box = (r: number, i: number) => {
+      const n = rows[r]!.length;
+      const wide = Math.min(small ? 200 : 250, (w - 20) / n - (small ? 6 : 16));
+      return { x: ((i + 0.5) * (w - 20)) / n + 10 - wide / 2, y: Y(r), wide };
+    };
+    rows.forEach((row, r) =>
+      row.forEach(([, , lag, speed, from], i) => {
+        const b = box(r, i);
+        for (const j of from) {
+          const a = box(r - 1, j);
+          ctx.strokeStyle = tone;
+          const [, , lag0, speed0] = rows[r - 1]![j]!;
+          const part = Math.min(done(t, lag, speed), r > 1 ? done(t, lag0, speed0) : 1);
+          ctx.globalAlpha = 0.16 + 0.7 * part;
+          ctx.lineWidth = 1.5 + 2.5 * part;
+          const [x0, y0, x1, y1] = [a.x + a.wide / 2, a.y + high, b.x + b.wide / 2, b.y];
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.bezierCurveTo(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2, x1, y1);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }),
+    );
+    rows.forEach((row, r) =>
+      row.forEach(([name, short, lag, speed], i) => {
+        const { x, y, wide } = box(r, i);
+        const part = r ? done(t, lag, speed) : 1;
+        ctx.beginPath();
+        ctx.roundRect(x, y, wide, high, 8);
+        ctx.fillStyle = c.surface;
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = tone;
+        ctx.globalAlpha = 0.26;
+        ctx.fillRect(x, y, wide * part, high);
+        ctx.restore();
+        ctx.strokeStyle = part > 0.02 ? tone : c.line;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        text(small ? short : name, x + wide / 2, y + high / 2 - 2, { align: 'center', size: small ? 13 : 15, weight: 650, color: c.ink });
+        text(part < 0.02 ? 'Not yet' : `${num(part * 100)}%`, x + wide / 2, y + high / 2 + 17, { align: 'center', size: 13 });
+      }),
+    );
+    const change = (v: number, digits: number, unit: string) => (Math.abs(v) < 0.05 ? 'Not yet' : `${v > 0 ? '+' : ''}${num(v, digits)}${unit}`);
+    f.out('loan', change(d * 0.8 * done(t, 0.5, 2), 1, ' points'));
+    f.out('share', change(((0.14 / (0.14 + (d / 100) * 0.4) - 1) * 100) * done(t, 0, 0.5), 1, '%'), d > 0 ? 'bad' : 'good');
+    f.out('demand', change(-0.25 * d * done(t, 3, 6), 1, '%'));
+    f.out('price', change(-0.35 * d * done(t, 5, 9), 1, ' points'), 'real');
+  });
+</script>

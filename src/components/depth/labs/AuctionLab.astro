@@ -1,0 +1,54 @@
+---
+/** An auction: everybody waits, then one price trades the most shares. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="auction" title="Find the auction price" ratio={2}
+  hint="Add your own order and watch where the two staircases cross. Try a price that is far too high: do you pay it?"
+  alt="Two staircases, the shares demanded and the shares offered at each price, crossing at the auction price."
+  data="Simulated orders. Every order that trades pays the same single price.">
+  <Seg k="side" label="Your order" options={[['none', 'None'], ['buy', 'Buy'], ['sell', 'Sell']]} value="none" />
+  <Slider k="price" label="Your limit" min={19.5} max={20.5} step={0.05} digits={2} value={20.2} before="EGP " />
+  <Slider k="size" label="Your shares, thousands" min={1} max={40} value={12} />
+  <Fragment slot="outs">
+    <Out k="clearing" label="Auction price" />
+    <Out k="volume" label="Shares traded" />
+    <Out k="you" label="You" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num } from '@/lib/depth/chart';
+  import { auction, type Book, type Order } from '@/lib/depth/book';
+
+  const orders = (side: 'buy' | 'sell', list: [number, number][]): Order[] => list.map(([price, size], id) => ({ id, side, price, size }));
+  const bids = orders('buy', [[2045, 4], [2030, 6], [2020, 5], [2010, 9], [2000, 8], [1990, 10], [1975, 12], [1960, 9]]);
+  const asks = orders('sell', [[1955, 3], [1970, 5], [1985, 7], [1995, 8], [2005, 9], [2015, 8], [2030, 11], [2045, 9]]);
+
+  figure('auction', (f) => {
+    const [side, price, size] = [f.s.side!, Math.round(f.n.price! * 100), f.n.size!];
+    const mine: Order = { id: 99, side: side as 'buy', price, size };
+    const book: Book = { bids: side === 'buy' ? [...bids, mine] : bids, asks: side === 'sell' ? [...asks, mine] : asks };
+    const best = auction(book)!;
+    const demand = (p: number) => book.bids.filter((o) => o.price >= p).reduce((s, o) => s + o.size, 0);
+    const supply = (p: number) => book.asks.filter((o) => o.price <= p).reduce((s, o) => s + o.size, 0);
+    const prices = Array.from({ length: 101 }, (_, i) => 1950 + i);
+    const h = legend(f, [['Shares wanted at this price or higher', f.c.egp], ['Shares offered at this price or lower', f.c.bad]], 50);
+    const g = chart(f, { box: { x: 0, y: h, w: f.w, h: f.h - h }, x: [1950, 2050], y: [0, 100], xName: 'Price, pounds', left: 60, xFmt: (v) => (v / 100).toFixed(2), yFmt: (v) => (v ? `${num(v)}k` : '0') });
+    const traded = prices.map((p) => [p, Math.min(demand(p), supply(p))] as const);
+    g.area(traded, 0, f.c.ink3, 0.14);
+    g.line(prices.map((p) => [p, demand(p)]), { color: f.c.egp, width: 3, steps: true });
+    g.line(prices.map((p) => [p, supply(p)]), { color: f.c.bad, width: 3, steps: true });
+    g.mark(best.price, `Auction at ${(best.price / 100).toFixed(2)}`, f.c.ink);
+    g.pin(best.price, best.volume, f.c.mark);
+    if (side !== 'none') g.mark(price, 'Your limit', f.c.mark, 1);
+    f.out('clearing', `EGP ${(best.price / 100).toFixed(2)}`, 'mark');
+    f.out('volume', `${num(best.volume)},000`);
+    const trades = side === 'buy' ? price >= best.price : side === 'sell' ? price <= best.price : false;
+    f.out('you', side === 'none' ? 'Watching' : trades ? `${side === 'buy' ? 'Buy' : 'Sell'} at ${(best.price / 100).toFixed(2)}` : 'No trade', trades ? 'good' : '');
+  });
+</script>

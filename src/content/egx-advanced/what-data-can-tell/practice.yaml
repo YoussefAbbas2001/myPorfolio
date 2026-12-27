@@ -1,0 +1,59 @@
+checks:
+  - id: daily
+    q: You have ten years of yearly returns, and you replace them with daily returns for the same ten years. What improves?
+    options:
+      - The estimate of the average return
+      - The estimate of the volatility
+      - Both
+      - Neither
+    correct: 2
+    why: The average depends only on the first and the last price. The volatility uses every wiggle in between.
+  - id: pvalue
+    q: A study finds that a rule beats the market with p = 0.04. What does the 0.04 mean?
+    options:
+      - The rule has a 4% chance of being useless
+      - The rule will fail 4% of the time
+      - If the rule were useless, luck would give a result this good or better 4% of the time
+      - The rule beats the market by 4%
+    correct: 3
+    why: The p-value is computed in a world where the rule is useless. It says how surprising the data would be there.
+quiz:
+  - id: q1
+    q: A share has a volatility of 40%. What is the standard error of its average yearly return after 16 years?
+    options: ['40%', '10%', '2.5%', '4%']
+    correct: 2
+    why: 40% ÷ √16 = 10%. After sixteen years you still know the average only within about 20 points either way.
+  - id: q2
+    q: How many more years do you need to cut the error of an average in half?
+    options: ['Twice as many in total', 'Four times as many in total', 'Ten times as many', 'It depends on the return']
+    correct: 2
+    why: The error falls with the square root of time.
+  - id: q3
+    q: You test 20 useless rules at the 5% level. What is the chance that at least one looks significant?
+    options: ['5%', '20%', '64%', '100%']
+    correct: 3
+    why: 1 − 0.95²⁰ = 64%.
+  - id: q4
+    q: Why does the ten-year history of today’s EGX30 members look better than the index did?
+    options:
+      - Indices leave out dividends
+      - Companies are in the index today partly because they did well
+      - The index uses closing prices
+      - Free float changes
+    correct: 2
+    why: Weak members were removed on the way. Their losses are in the index and missing from the list.
+  - id: q5
+    q: The number of cars in Cairo and the EGX30 have a correlation of 0.95 over ten years. What should you do first?
+    options:
+      - Buy when more cars are sold
+      - Compare their yearly or monthly changes
+      - Look for the reason why cars move shares
+      - Compute a p-value of the 0.95
+    correct: 2
+    why: Two growing series always look related. The changes show whether they move together, and a p-value on levels is not valid.
+  - id: q6
+    from: shape-of-returns
+    q: A share has a daily volatility of 2.5%. What is its yearly volatility, with 245 trading days?
+    options: ['About 25%', 'About 39%', 'About 61%', 'About 612%']
+    correct: 2
+    why: 2.5% × √245 = 39%.
