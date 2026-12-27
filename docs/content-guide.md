@@ -131,7 +131,7 @@ npm run new:paper "Paper title"
 ```
 
 - These are courses you **took**, shown as "Courses taken" under Knowledge. A course you **give**, like the EGX guide, is a link in the
-  Teaching menu in `navigation.json` with `"section": "Courses"`.
+  Teaching menu in `navigation.json` with a `section`, the small heading above it ("Investing", "Engineering").
 - **Courses** (`src/content/courses/<slug>/index.mdx`) are cards on `/courses`: status, `lessons` and `lessonsWatched`
   for the progress bar, `takeaways`, and links to the course, your certificate and notes. They have no page of their own,
   so text under the frontmatter isn't shown.
@@ -153,7 +153,10 @@ to be named, then `abstract`, `bibtex` and `links` when it's out.
 
 ## EGX course (bilingual, English / Arabic)
 
-`/learn/egx` is **EGX, simply / البورصة ببساطة**, a free course about the Egyptian stock market. Every page exists in
+`/learn/egx` is the one page the menu links to. It presents both EGX courses and suggests where to start; its text is in
+`src/pages/learn/egx/index.astro`, and chapter names and hours are counted from the courses.
+
+**EGX, simply / البورصة ببساطة** is a free course about the Egyptian stock market. Every page exists in
 English (`/learn/egx/en/...`) and in everyday Egyptian Arabic (`/learn/egx/ar/...`, right-to-left).
 
 ### Where things are

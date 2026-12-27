@@ -49,32 +49,25 @@
       "description": "Courses, labs and articles I make for you",
       "children": [
         {
-          "label": "EGX Guide",
+          "label": "The Egyptian Exchange (EGX)",
           "href": "/learn/egx",
           "icon": "chart",
-          "description": "Educational material about the Egyptian Exchange and financial markets",
-          "section": "Courses"
-        },
-        {
-          "label": "EGX in Depth",
-          "href": "/learn/egx/advanced",
-          "icon": "sigma",
-          "description": "The mathematics of markets, for those who know the basics",
-          "section": "Courses"
+          "description": "Two courses: from zero in English or Arabic, then the mathematics of markets",
+          "section": "Investing"
         },
         {
           "label": "Robotics Reference",
           "href": "/learn/robotics",
           "icon": "robot",
           "description": "Interactive topics from electronics to computer vision, one at a time",
-          "section": "Courses"
+          "section": "Engineering"
         },
         {
           "label": "Labs",
           "href": "/labs",
           "icon": "flask",
           "description": "Practical engineering experiments and technical explorations",
-          "section": "Hands-on"
+          "section": "Engineering"
         },
         {
           "label": "Articles",

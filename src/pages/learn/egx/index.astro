@@ -1,121 +1,1004 @@
 ---
 /**
- * /learn/egx: one link to share, for the beginner course in both languages and the advanced one. Readers who already picked a language go straight to it.
+ * /learn/egx: the one door to both EGX courses. One chart is drawn as each course would draw it, the two courses stand side by side,
+ * and three questions suggest where to start. Everything about a course (chapters, minutes) is counted from its content.
  */
-import GuideLayout from '@/layouts/GuideLayout.astro';
+import '@fontsource-variable/readex-pro/full.css';
+import '@fontsource-variable/besley/wght.css';
+import '@fontsource-variable/commissioner/wght.css';
+import '@/styles/global.css';
+import AdminBar from '@/components/AdminBar.astro';
+import BaseHead from '@/components/BaseHead.astro';
+import Icon from '@/components/Icon.astro';
+import Signature from '@/components/Signature.astro';
+import ThemeToggle from '@/components/ThemeToggle.astro';
 import GuideLogo from '@/components/egx/GuideLogo.astro';
-import GIcon from '@/components/egx/GIcon.astro';
-import { url } from '@/utils';
 import depth from '@/data/egx-advanced.json';
-import { depthPath } from '@/utils/depth';
-import { guidePath, langs, type Lang } from '@/i18n/egx';
-import { ui } from '@/i18n/egx/ui';
+import guide from '@/data/egx-course.json';
+import { guidePath } from '@/i18n/egx';
+import { rosette } from '@/lib/depth/guilloche';
+import { januaries, lenses, monthName, months, yearAt } from '@/lib/depth/market';
+import { url } from '@/utils';
+import { depthPath, getDepth, moduleKeys } from '@/utils/depth';
+import { getChapters } from '@/utils/egx';
 
-const paths = Object.fromEntries(langs.map((l) => [l, guidePath(l)])) as Record<Lang, string>;
-const targets = Object.fromEntries(langs.map((l) => [l, url(paths[l])]));
-const en = ui.en;
-const ar = ui.ar;
+const easy = (await getChapters()).filter((c) => c.published);
+const deep = await getDepth();
+const hours = (minutes: number[]) => Math.round(minutes.reduce((a, b) => a + b, 0) / 60);
+const easyLink = (slug?: string) => url(guidePath('en', slug));
+const deepLink = (slug?: string) => url(depthPath(slug));
+const easyTitle = (slug: string) => easy.find((c) => c.slug === slug)!.text.en.data.title;
+const deepTitle = (slug: string) => deep.find((c) => c.slug === slug)!.data.title;
+
+// The chart: 0 to 100 across and down, on a scale where equal steps multiply.
+const [low, high] = [62, 860];
+const X = (i: number) => (i / (months.length - 1)) * 100;
+const Y = (v: number) => (1 - Math.log(v / low) / Math.log(high / low)) * 100;
+const path = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(2)} ${Y(v).toFixed(2)}`).join('');
+const last = (values: number[]) => values.at(-1)!;
+const line = path(lenses.egp);
+const grid = [100, 200, 400];
+const ends = [
+  { k: 'egp', name: 'in pounds', value: last(lenses.egp) },
+  { k: 'real', name: 'in goods', value: last(lenses.real) },
+  { k: 'usd', name: 'in dollars', value: last(lenses.usd) },
+];
+const float = months.indexOf('2022-11');
+const period = `${monthName(months[0]!)} to ${monthName(months.at(-1)!)}`;
+
+const facts = [
+  { label: 'You bring', easy: 'Curiosity. Nothing else', deep: 'The basics, and school mathematics' },
+  { label: 'You read', easy: `${easy.length} chapters, about ${hours(easy.map((c) => c.text.en.data.minutes))} hours`, deep: `${deep.length} chapters, about ${hours(deep.map((c) => c.data.minutes))} hours` },
+  { label: 'Language', easy: 'English or Egyptian Arabic', deep: 'English, with the terms in Arabic' },
+  { label: 'It explains with', easy: 'Koshary shops, pictures and games', deep: 'Derived formulas, real EGX data and Python' },
+  { label: 'You leave with', easy: 'A plan on one page, and calm', deep: 'The habit of testing every claim' },
+];
+
+const subjects = [
+  { name: 'Inflation', easy: ['your-money-vs-inflation', 'Why a pile of banknotes shrinks, and what you can do about it.'], deep: ['real-and-dollar-returns', 'What is left of a return after inflation, tax and the dollar.'] },
+  { name: 'An order', easy: ['your-first-order', 'What happens after you press Buy, and when the shares are yours.'], deep: ['inside-the-order-book', 'What a large order really costs, to a hundredth of a percent.'] },
+  { name: 'A price', easy: ['cheap-or-expensive', 'Why a share at EGP 2 can be expensive and one at EGP 200 a bargain.'], deep: ['value-of-time', 'How much growth today’s price already assumes.'] },
+  { name: 'Risk', easy: ['risk-and-diversification', 'Why several companies protect you, and from what they can’t.'], deep: ['price-of-risk', 'How much risk disappears, and who is paid for the rest.'] },
+] as { name: string; easy: [string, string]; deep: [string, string] }[];
+
+const questions = [
+  { q: 'One share costs EGP 2 and another EGP 200. Which one is cheaper?', options: ['The one at EGP 2', 'The one at EGP 200', 'You can’t tell yet'], correct: 2, why: 'A price says nothing alone. You need to know what each share earns.', read: 'cheap-or-expensive' },
+  { q: 'Your shares gained 25% in a year, and prices in the shops rose 30%. What happened to you?', options: ['I can buy more', 'I can buy less', 'Nothing changed'], correct: 1, why: '1.25 ÷ 1.30 is 0.96. You can buy about 4% less than a year ago.', read: 'your-money-vs-inflation' },
+  { q: 'A share falls by 50%. Which gain brings it back to where it was?', options: ['50%', '75%', '100%'], correct: 2, why: 'Half is gone, so what is left has to double.' },
+];
+const again = Object.fromEntries(questions.flatMap((q) => (q.read ? [[q.read, { title: easyTitle(q.read), href: easyLink(q.read) }]] : [])));
+const answers = { again, easy: { name: guide.en.guideName, href: easyLink() }, deep: { name: depth.title, href: deepLink() } };
+const title = 'Learn the Egyptian Exchange';
 ---
 
-<GuideLayout lang="en" title={`${en.guideName} · ${ar.guideName}`} description={`${en.guideTagline}. ${ar.guideTagline}.`} paths={paths}>
-  <script is:inline slot="head" define:vars={{ targets }}>
-    // Skip the choice for readers who already chose a language.
-    try {
-      const saved = JSON.parse(localStorage.getItem('egx:lang') || 'null');
-      if (saved && targets[saved]) location.replace(targets[saved]);
-    } catch (e) {
-      /* no storage: show the choice */
+<!doctype html>
+<html lang="en">
+  <head>
+    <BaseHead title={title} description={`Two free courses on the EGX: ${guide.en.guideName}, from zero in English and Arabic, and ${depth.title}, with the mathematics and real data. See which one is yours.`} />
+  </head>
+  <body class="hub">
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="top">
+      <a class="top__name" href={url('/learn/egx')}><Icon name="chart" size={22} /> EGX courses</a>
+      <ThemeToggle />
+    </header>
+
+    <main id="main" data-orgs="off">
+      <section class="hero" aria-labelledby="title">
+        <h1 id="title">{title}</h1>
+        <p class="hero__lead" data-orgs="once">Two free courses on the EGX. One teaches you to read the market, the other to measure it. Drag the line to see the same five years both ways.</p>
+
+        <figure class="pic" data-split style="--cut:0.5">
+          <div class="pic__side easy" aria-hidden="true">
+            <div class="plot">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path class="area" d={`${line}L100 100L0 100Z`}></path>
+                <path class="thick" d={line}></path>
+              </svg>
+              <span class="note" style={`left:3%;top:${Y(100) + 7}%`}><b>EGP 100</b> goes in</span>
+              <span class="note note--up" style={`left:${X(float)}%;top:${Y(Math.max(...lenses.egp.slice(float - 6, float + 4))) - 4}%`}>The pound falls,<br />share prices jump</span>
+              <span class="note note--end" style={`top:${Y(last(lenses.egp))}%`}><b>EGP {Math.round(last(lenses.egp))}</b></span>
+            </div>
+          </div>
+          <div class="pic__side deep" aria-hidden="true">
+            <span class="note note--ask">How much was real?</span>
+            <div class="plot">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                {grid.map((v) => <path class="rule" d={`M0 ${Y(v)}H100`} />)}
+                {januaries.map((i) => <path class="rule" d={`M${X(i)} 0V100`} />)}
+                {ends.map((e) => <path class={`thin ${e.k}`} d={path(lenses[e.k as keyof typeof lenses])} />)}
+              </svg>
+              {grid.map((v) => <span class="tick" style={`left:calc(var(--thumb) + 0.3rem);top:${Y(v)}%`}>{v}</span>)}
+              {januaries.map((i) => <span class="tick tick--year" style={`left:${X(i)}%`}>{yearAt(i)}</span>)}
+              {ends.map((e) => <span class={`note note--end ${e.k}`} style={`top:${Y(e.value)}%`}><b>{Math.round(e.value)}</b> {e.name}</span>)}
+            </div>
+          </div>
+          <div class="pic__cut" aria-hidden="true"></div>
+          <input type="range" min="0" max="1000" value="500" aria-label="Where the simple drawing ends and the deeper one begins" />
+        </figure>
+      </section>
+
+      <section class="duo" aria-label="The two courses">
+        <article class="course easy">
+          <GuideLogo size={56} />
+          <h2>{guide.en.guideName}</h2>
+          <p class="course__ar" lang="ar-EG" dir="rtl">{guide.ar.guideName}</p>
+          <p class="course__say">Start here if you have never bought a share, or bought one and hoped.</p>
+          <div class="course__go">
+            <a class="go" href={easyLink()} data-lang="en">Start in English <Icon name="arrowRight" /></a>
+            <a class="go" href={url(guidePath('ar'))} data-lang="ar" lang="ar-EG" dir="rtl">ابدأ بالعربي <Icon name="arrowLeft" /></a>
+          </div>
+        </article>
+        <article class="course deep">
+          <svg class="course__rose" viewBox="-103 -103 206 206" aria-hidden="true"><path d={rosette({ ring: 48, wheel: 13, pen: 0.85 })}></path></svg>
+          <span class="course__mark"><Icon name="sigma" size={30} /></span>
+          <h2>{depth.title}</h2>
+          <p class="course__ar">{depth.part}</p>
+          <p class="course__say">Start here if you know what a share is, and want to know what a claim about it is worth.</p>
+          <div class="course__go"><a class="go" href={deepLink()}>Open the course <Icon name="arrowRight" /></a></div>
+        </article>
+        <dl class="facts">
+          {
+            facts.map((f) => (
+              <div>
+                <dt>{f.label}</dt>
+                <dd class="easy">{f.easy}</dd>
+                <dd class="deep">{f.deep}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="part wrap" aria-labelledby="test">
+        <h2 id="test">Which one is yours?</h2>
+        <p class="part__lead">Answer three questions. No one sees the result but you.</p>
+        <div class="test" data-test data-answers={JSON.stringify(answers)}>
+          <ol>
+            {
+              questions.map((q, i) => (
+                <li data-correct={q.correct} data-read={q.read} hidden={i > 0}>
+                  <p class="test__q">{q.q}</p>
+                  <div class="test__options">{q.options.map((o, j) => <button type="button" value={j}>{o}</button>)}</div>
+                  <p class="test__why" aria-live="polite"><template><b></b> {q.why}</template></p>
+                </li>
+              ))
+            }
+          </ol>
+          <div class="test__end" aria-live="polite" hidden>
+            <p data-say></p>
+            <p class="test__links"><a class="go" data-main></a> <button type="button" data-again>Try again</button></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="part wrap" aria-labelledby="subjects">
+        <h2 id="subjects">Same subject, two depths</h2>
+        <p class="part__lead">The second course returns to what the first one started. Open any of these to compare.</p>
+        <ul class="subjects">
+          {
+            subjects.map((s) => (
+              <li>
+                <h3>{s.name}</h3>
+                <a class="easy" href={easyLink(s.easy[0])}><b>{easyTitle(s.easy[0])}</b><span>{s.easy[1]}</span></a>
+                <a class="deep" href={deepLink(s.deep[0])}><b>{deepTitle(s.deep[0])}</b><span>{s.deep[1]}</span></a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="part wrap" aria-labelledby="road">
+        <h2 id="road">Every chapter of both</h2>
+        <p class="part__lead">Read them as one road. The last chapter of the first course leads to 1.1 of the second.</p>
+        <div class="road">
+          <div class="easy">
+            <h3>{guide.en.guideName}</h3>
+            {
+              guide.en.parts.map((name, p) => (
+                <>
+                  <h4>{name}</h4>
+                  <ol>{easy.filter((c) => c.part === p + 1).map((c) => <li><a href={easyLink(c.slug)}><span>{c.number}</span> {c.text.en.data.title}</a></li>)}</ol>
+                </>
+              ))
+            }
+          </div>
+          <div class="deep">
+            <h3>{depth.title}</h3>
+            {
+              moduleKeys.map((key) => (
+                <>
+                  <h4>{depth.modules[key].title}</h4>
+                  <ol>{deep.filter((c) => c.data.module === key).map((c) => <li><a href={deepLink(c.slug)}><span>{c.label}</span> {c.data.title}</a></li>)}</ol>
+                </>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <p>Both courses teach how the market works. Neither is advice to buy or sell anything.</p>
+      <p>The chart shows the EGX30 at month ends, {period}, prices only, with EGP 100 at the start. “In goods” divides by urban consumer prices, “in dollars” by the exchange rate. Equal steps on its scale multiply.</p>
+      <div class="foot__sign"><Signature lead="Created by" /></div>
+    </footer>
+    <AdminBar />
+  </body>
+</html>
+
+<script>
+  import { onLeave, onPageLoad } from '@/lib/depth/browser';
+
+  onPageLoad(() => {
+    const pic = document.querySelector<HTMLElement>('[data-split]');
+    if (!pic) return;
+
+    // The line between the two drawings. It moves once by itself, to show that it can.
+    const range = pic.querySelector('input')!;
+    const cut = (v: number) => pic.style.setProperty('--cut', String(v));
+    let frame = 0;
+    const stop = () => cancelAnimationFrame(frame);
+    range.addEventListener('input', () => {
+      stop();
+      cut(Number(range.value) / 1000);
+    });
+    range.addEventListener('pointerdown', stop);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const start = performance.now() + 500;
+      const step = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - start) / 2200));
+        const v = 0.5 + 0.17 * Math.sin(t * Math.PI * 2) * (1 - t * 0.35);
+        range.value = String(Math.round(v * 1000));
+        cut(v);
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+      onLeave(stop);
     }
-  </script>
-  <section class="gw g-wrap">
-    <GuideLogo size={72} />
-    <div class="gw__grid">
-      <a class="gw__card" href={targets.en} data-g-lang="en" lang="en" dir="ltr">
-        <span class="gw__name g-display">{en.guideName}</span>
-        <span class="gw__tag">{en.guideTagline}</span>
-        <span class="m-btn m-btn--gold gw__btn">Start in English <GIcon name="forward" size={18} /></span>
-      </a>
-      <a class="gw__card" href={targets.ar} data-g-lang="ar" lang="ar-EG" dir="rtl">
-        <span class="gw__name g-display">{ar.guideName}</span>
-        <span class="gw__tag">{ar.guideTagline}</span>
-        <span class="m-btn m-btn--gold gw__btn">ابدأ بالعربي <GIcon name="back" size={18} /></span>
-      </a>
-    </div>
-    <a class="gw__card gw__deep" href={url(depthPath())} lang="en" dir="ltr">
-      <span class="gw__name g-display">{depth.title}</span>
-      <span class="gw__tag">For readers who know the basics. {depth.tagline}</span>
-      <span class="m-btn m-btn--outline gw__btn">Open the advanced course <GIcon name="forward" size={18} /></span>
-    </a>
-    <p class="gw__note" lang="en">You can switch language at any time from the top bar.</p>
-    <p class="gw__note gw__note--ar" lang="ar-EG" dir="rtl">تقدر تغيّر اللغة في أي وقت من الشريط اللي فوق.</p>
-  </section>
-</GuideLayout>
+
+    // The beginner course opens in the language that was chosen last.
+    document.querySelectorAll<HTMLElement>('[data-lang]').forEach((a) =>
+      a.addEventListener('click', () => {
+        try {
+          localStorage.setItem('egx:lang', JSON.stringify(a.dataset.lang));
+        } catch {
+          /* no storage */
+        }
+      }),
+    );
+
+    // Three questions, one at a time, then a suggestion that depends on what was missed.
+    const test = document.querySelector<HTMLElement>('[data-test]')!;
+    const to = JSON.parse(test.dataset.answers!) as { again: Record<string, { title: string; href: string }>; easy: { name: string; href: string }; deep: { name: string; href: string } };
+    const items = [...test.querySelectorAll<HTMLElement>('li')];
+    const end = test.querySelector<HTMLElement>('.test__end')!;
+    const main = end.querySelector<HTMLAnchorElement>('[data-main]')!;
+    const say = end.querySelector('[data-say]')!;
+    let missed: HTMLElement[] = [];
+    const finish = () => {
+      const early = missed.filter((m) => m.dataset.read);
+      const one = early.length === 1 && missed.length === 1 ? to.again[early[0]!.dataset.read!] : undefined;
+      const goal = one ?? (early.length ? to.easy : to.deep);
+      say.textContent = one
+        ? `You know most of the basics. Read this one chapter first, then go on to ${to.deep.name}.`
+        : early.length
+          ? `${to.easy.name} is yours. It answers these questions and builds up from there.`
+          : missed.length
+            ? `You think like an investor already. ${to.deep.name} is yours, and it explains the one you missed.`
+            : `Three out of three. ${to.deep.name} is yours.`;
+      main.textContent = one ? one.title : `Open ${(goal as { name: string }).name}`;
+      main.href = goal.href;
+      main.className = `go ${goal === to.deep ? 'deep' : 'easy'}`;
+      end.hidden = false;
+    };
+    items.forEach((item, i) => {
+      const buttons = [...item.querySelectorAll('button')];
+      buttons.forEach((b) =>
+        b.addEventListener('click', () => {
+          const right = b.value === item.dataset.correct;
+          if (!right) missed.push(item);
+          buttons.forEach((x) => {
+            x.disabled = true;
+            x.classList.toggle('is-right', x.value === item.dataset.correct);
+          });
+          b.classList.toggle('is-wrong', !right);
+          const why = item.querySelector('.test__why')!;
+          why.append(why.querySelector('template')!.content.cloneNode(true));
+          why.querySelector('b')!.textContent = right ? 'Yes.' : 'Not quite.';
+          const next = items[i + 1];
+          if (next) next.hidden = false;
+          else finish();
+        }),
+      );
+    });
+    end.querySelector('[data-again]')!.addEventListener('click', () => {
+      missed = [];
+      end.hidden = true;
+      items.forEach((item, i) => {
+        item.hidden = i > 0;
+        item.querySelectorAll('button').forEach((b) => {
+          b.disabled = false;
+          b.className = '';
+        });
+        const why = item.querySelector('.test__why')!;
+        why.replaceChildren(why.querySelector('template')!);
+      });
+      items[0]!.querySelector('button')!.focus();
+    });
+  });
+</script>
 
 <style>
-  .gw {
+  .hub {
+    --bg: #fbfcff;
+    --ink: #161b23;
+    --ink-2: #485162;
+    --line: #d3dae6;
+    --good: #137a45;
+    --bad: #c0322d;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Readex Pro Variable', system-ui, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+  /* Each course brings its own paper, inks and letters. */
+  .easy {
+    --c-bg: #e4edff;
+    --c-ink: #10223f;
+    --c-ink-2: #3c4e6e;
+    --c-line: #b4c8ec;
+    --c-mark: #1f5fa8;
+    --c-go: #f0b03a;
+    --c-on-go: #2b1b00;
+    --c-display: 'Readex Pro Variable', system-ui, sans-serif;
+    --c-text: 'Readex Pro Variable', system-ui, sans-serif;
+    /* The logo's colours. */
+    --g-primary-container: #ffffff;
+    --g-on-primary-container: #0b2a52;
+    --g-gold: #e9a92f;
+  }
+  .deep {
+    --c-bg: #12332f;
+    --c-ink: #eaf3ee;
+    --c-ink-2: #b7cbc2;
+    --c-line: #37605a;
+    --c-mark: #7accd7;
+    --c-go: #7accd7;
+    --c-on-go: #082422;
+    --c-display: 'Besley Variable', Rockwell, Georgia, serif;
+    --c-text: 'Commissioner Variable', system-ui, sans-serif;
+  }
+  :global(.dark) .hub {
+    --bg: #0c1016;
+    --ink: #e6eaf1;
+    --ink-2: #b0b9c8;
+    --line: #2f3746;
+    --good: #63d896;
+    --bad: #ff9a92;
+  }
+  :global(.dark) .easy {
+    --c-bg: #182b4e;
+    --c-ink: #e8effc;
+    --c-ink-2: #b9c8e4;
+    --c-line: #3a5587;
+    --c-mark: #a9c8ff;
+    --c-go: #ffc258;
+    --g-primary-container: #0f1d38;
+    --g-on-primary-container: #d8e5ff;
+    --g-gold: #ffc258;
+  }
+  :global(.dark) .deep {
+    --c-bg: #102b28;
+  }
+  .hub :focus-visible {
+    outline: 3px solid var(--c-mark, #2f74c8);
+    outline-offset: 3px;
+  }
+  :is(h1, h2, h3, h4) {
+    color: inherit;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .wrap {
+    width: min(100% - 2.5rem, 76rem);
+    margin-inline: auto;
+  }
+  .skip {
+    position: fixed;
+    top: -5rem;
+    left: 1rem;
+    z-index: 60;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .skip:focus {
+    top: 0.7rem;
+  }
+  .top {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    padding-block: clamp(3rem, 2rem + 6vw, 7rem) 2rem;
+    justify-content: space-between;
+    padding: 0.9rem clamp(1.25rem, 3vw, 3rem);
+  }
+  .top__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-weight: 600;
+  }
+
+  /* ------------------------------------------------ one chart, drawn twice */
+  .hero {
+    padding-top: clamp(1rem, 2.4vw, 2.2rem);
     text-align: center;
   }
-  .gw__grid {
-    display: grid;
-    gap: 1rem;
+  h1 {
+    margin: 0 auto;
+    padding-inline: 1.25rem;
+    font-size: clamp(2.3rem, 1.2rem + 4.6vw, 5rem);
+    font-weight: 640;
+    letter-spacing: -0.035em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .hero__lead {
+    margin: 1rem auto 0;
+    max-width: 54rem;
+    padding-inline: 1.25rem;
+    color: var(--ink-2);
+    font-size: clamp(1.05rem, 0.98rem + 0.4vw, 1.25rem);
+    text-wrap: balance;
+  }
+  .hero__lead :global(a) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .pic {
+    --thumb: 3.25rem;
+    /* Room on the right for the last values. */
+    --tail: 8.1em;
+    font-size: clamp(0.92rem, 0.82rem + 0.45vw, 1.25rem);
+    --x: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--cut));
+    position: relative;
+    height: clamp(18rem, 36vh, 26rem);
+    margin: clamp(1.8rem, 3vw, 2.4rem) 0 0;
+    overflow: hidden;
+    text-align: start;
+    user-select: none;
+  }
+  .pic__side {
+    position: absolute;
+    inset: 0;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--c-text);
+  }
+  .pic__side.easy {
+    clip-path: inset(0 calc(100% - var(--x)) 0 0);
+  }
+  .pic__side.deep {
+    clip-path: inset(0 0 0 var(--x));
+  }
+  .plot {
+    position: absolute;
+    inset: 0 var(--tail) 0 0;
+  }
+  .pic__side svg {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    max-width: 920px;
-    margin-top: 2.5rem;
+    height: 100%;
   }
-  @media (min-width: 760px) {
-    .gw__grid {
-      grid-template-columns: 1fr 1fr;
-    }
+  .pic path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+    stroke-linecap: round;
   }
-  .gw__card {
+  .pic .area {
+    fill: color-mix(in oklab, var(--c-line) 55%, transparent);
+  }
+  .thick {
+    stroke: var(--g-gold);
+    stroke-width: 7;
+  }
+  .thin {
+    stroke-width: 2.6;
+  }
+  .rule {
+    stroke: var(--c-line);
+    stroke-width: 1;
+    opacity: 0.75;
+  }
+  .egp {
+    --k: #5fd3b3;
+  }
+  .real {
+    --k: #f0b85c;
+  }
+  .usd {
+    --k: #93b9ff;
+  }
+  .thin {
+    stroke: var(--k);
+  }
+  .note {
+    position: absolute;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .note--up {
+    transform: translate(-70%, -100%);
+    text-align: center;
+  }
+  .note--end {
+    left: calc(100% + 0.6em);
+    transform: translateY(-50%);
+    color: var(--k, inherit);
+  }
+  .note--ask {
+    top: 5%;
+    right: clamp(1rem, 2.4vw, 2.6rem);
+    font-family: var(--c-display);
+    font-size: clamp(1rem, 0.8rem + 0.9vw, 1.6rem);
+  }
+  .tick {
+    position: absolute;
+    transform: translateY(-50%);
+    padding: 0 0.3rem;
+    background: var(--c-bg);
+    color: var(--c-ink-2);
+    font-size: 0.85rem;
+  }
+  .tick--year {
+    bottom: 0.4rem;
+    transform: translateX(-50%);
+  }
+  .pic__cut {
+    position: absolute;
+    inset-block: 0;
+    left: var(--x);
+    width: 3px;
+    transform: translateX(-50%);
+    background: var(--bg);
+  }
+  .pic input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .pic input:focus-visible {
+    outline-offset: -5px;
+  }
+  .pic input::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
+    box-shadow: 0 2px 14px rgb(5 20 30 / 0.28);
+  }
+  .pic input::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: 0;
+    border-radius: 50%;
+    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
+  }
+  .pic input::-moz-range-track {
+    background: none;
+  }
+
+  /* ------------------------------------------------ the two courses */
+  .duo {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-top: 3px solid var(--bg);
+  }
+  .course {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
+    overflow: hidden;
+    padding: clamp(2.2rem, 3vw, 3rem) clamp(1.25rem, 4vw, 4rem) clamp(2rem, 3.4vw, 3rem);
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--c-text);
+    text-align: center;
+  }
+  .course > * {
+    position: relative;
+  }
+  .course > .course__rose {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(150%, 58rem);
+    transform: translate(-50%, -50%);
+    opacity: 0.2;
+  }
+  .course__rose path {
+    fill: none;
+    stroke: var(--c-mark);
+    stroke-width: 0.35;
+  }
+  .course__mark {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 3px double var(--c-mark);
+    border-radius: 50%;
+    color: var(--c-mark);
+  }
+  .course h2 {
+    margin: 1.2rem 0 0;
+    font-family: var(--c-display);
+    font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.9rem);
+    font-weight: 620;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .course__ar {
+    margin: 0.5rem 0 0;
+    color: var(--c-ink-2);
+    font-size: 1.2rem;
+  }
+  .course__say {
+    margin: 1.3rem 0 1.8rem;
+    max-width: 30rem;
+    font-size: clamp(1.05rem, 0.98rem + 0.4vw, 1.25rem);
+    text-wrap: balance;
+  }
+  .course__go {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0.8rem;
-    padding: 2.2rem 1.6rem;
-    border-radius: var(--g-r-xl);
-    background: var(--g-surface-1);
-    border: 1px solid var(--g-outline);
-    color: var(--g-text);
-    text-decoration: none;
-    transition:
-      border-radius 0.3s var(--g-ease),
-      border-color 0.2s;
+    margin-top: auto;
   }
-  .gw__card:hover {
-    border-color: var(--g-primary);
-    border-radius: var(--g-r-l);
+  .go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 3.1rem;
+    padding: 0.55rem 1.5rem;
+    border-radius: 2rem;
+    background: var(--c-go);
+    color: var(--c-on-go);
+    font-family: var(--c-text);
+    font-weight: 620;
+    transition: filter 0.2s;
   }
-  .gw__deep {
-    width: 100%;
-    max-width: 920px;
-    margin-top: 1rem;
+  .deep .go,
+  .go.deep {
+    border-radius: 0.35rem;
   }
-  .gw__deep .gw__tag {
-    max-width: 56ch;
+  .go:hover {
+    filter: brightness(1.08);
   }
-  .gw__name {
-    font-size: clamp(2rem, 1.5rem + 2vw, 2.8rem);
+  .go :global(svg) {
+    transition: transform 0.2s;
   }
-  .gw__tag {
-    max-width: 30ch;
-    color: var(--g-text-2);
-    line-height: 1.55;
+  .go:hover :global(svg) {
+    transform: translateX(3px);
   }
-  .gw__btn {
-    margin-top: 0.6rem;
-    pointer-events: none;
+  .go[dir='rtl']:hover :global(svg) {
+    transform: translateX(-3px);
   }
-  .gw__note--ar {
-    margin-top: 0.3rem !important;
+  .facts {
+    display: contents;
   }
-  .gw__note {
-    margin: 2rem 0 0;
-    font-size: 0.9rem;
-    color: var(--g-text-3);
+  .facts > div {
+    position: relative;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr 1fr;
+  }
+  .facts dt {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    transform: translate(-50%, -50%);
+    width: 11rem;
+    padding: 0.32rem 0.5rem;
+    border-radius: 2rem;
+    background: var(--bg);
+    font-size: 0.98rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .facts dd {
+    display: grid;
+    align-items: center;
+    margin: 0;
+    padding: 1.15rem clamp(1.25rem, 4vw, 4rem);
+    border-top: 1px solid var(--c-line);
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--c-text);
+    font-size: 1.08rem;
+    line-height: 1.45;
+  }
+  .facts dd.easy {
+    padding-inline-end: 7.5rem;
+    text-align: end;
+  }
+  .facts dd.deep {
+    padding-inline-start: 7.5rem;
+  }
+
+  /* ------------------------------------------------ what is below */
+  .part {
+    padding-top: clamp(4.5rem, 9vw, 8rem);
+  }
+  .part > h2 {
+    margin: 0;
+    font-size: clamp(1.8rem, 1.3rem + 2vw, 3rem);
+    font-weight: 620;
+    letter-spacing: -0.03em;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .part__lead {
+    margin: 0.8rem auto 0;
+    max-width: 40rem;
+    color: var(--ink-2);
+    font-size: 1.12rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .test {
+    margin: 2.4rem auto 0;
+    max-width: 48rem;
+  }
+  .test ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .test li {
+    padding: 1.6rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .test__q {
+    margin: 0 0 1rem;
+    font-size: 1.18rem;
+    font-weight: 600;
+    line-height: 1.45;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .test__options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 0.7rem;
+  }
+  .test button {
+    min-height: 3.1rem;
+    padding: 0.5rem 1rem;
+    border: 1.5px solid var(--line);
+    border-radius: 0.8rem;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .test button:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+  .test button:disabled {
+    cursor: default;
+    color: var(--ink-2);
+  }
+  .test .is-right {
+    border-color: var(--good);
+    color: var(--good) !important;
+    font-weight: 600;
+  }
+  .test .is-wrong {
+    border-color: var(--bad);
+    color: var(--bad) !important;
+  }
+  .test__why {
+    margin: 0.9rem 0 0;
+    text-align: center;
+  }
+  .test__why:not(:has(b)) {
+    display: none;
+  }
+  .test__end {
+    padding: 1.8rem 0 0;
+    border-top: 1px solid var(--line);
+    font-size: 1.2rem;
+    text-align: center;
+  }
+  .test__end p {
+    margin: 0 auto;
+    max-width: 38rem;
+    text-wrap: balance;
+  }
+  .test__links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.8rem;
+    margin-top: 1.3rem !important;
+    font-size: 1.0625rem;
+  }
+  .subjects {
+    display: grid;
+    gap: 1.1rem;
+    margin: 2.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .subjects li {
+    display: grid;
+    grid-template-columns: 1fr 9rem 1fr;
+  }
+  .subjects h3 {
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 2;
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 620;
+    text-align: center;
+  }
+  .subjects a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 1.4rem 1.6rem;
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--c-text);
+    line-height: 1.5;
+  }
+  .subjects a.easy {
+    grid-area: 1 / 1;
+    border-radius: 1.4rem;
+  }
+  .subjects a.deep {
+    grid-area: 1 / 3;
+    border-radius: 0.35rem;
+  }
+  .subjects b {
+    font-family: var(--c-display);
+    font-size: 1.22rem;
+    font-weight: 620;
+    line-height: 1.3;
+  }
+  .subjects span {
+    color: var(--c-ink-2);
+  }
+  .subjects a:hover b,
+  .road a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .road {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 2.6rem;
+  }
+  .road > div {
+    padding: clamp(1.6rem, 3.4vw, 3rem);
+    background: var(--c-bg);
+    color: var(--c-ink);
+    font-family: var(--c-text);
+  }
+  .road > .easy {
+    border-radius: 1.8rem 0 0 1.8rem;
+  }
+  .road h3 {
+    margin: 0;
+    font-family: var(--c-display);
+    font-size: 1.7rem;
+    font-weight: 620;
+    letter-spacing: -0.02em;
+  }
+  .road h4 {
+    margin: 1.6rem 0 0.35rem;
+    color: var(--c-mark);
+    font-size: 1.02rem;
+    font-weight: 620;
+  }
+  .road ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .road li a {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    padding: 0.32rem 0;
+    line-height: 1.45;
+  }
+  .road li span {
+    color: var(--c-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .foot {
+    --sign-ink: var(--ink);
+    --sign-soft: var(--ink-2);
+    --sign-accent: #2f74c8;
+    padding-block: 5rem 4rem;
+    color: var(--ink-2);
+    text-align: center;
+  }
+  .foot p {
+    margin: 0.6rem auto 0;
+    max-width: 46rem;
+    text-wrap: balance;
+  }
+  .foot__sign {
+    margin-top: 3rem;
+  }
+
+  @media (max-width: 760px) {
+    .duo,
+    .road {
+      grid-template-columns: 1fr;
+    }
+    .note--up {
+      display: none;
+    }
+    .facts {
+      display: block;
+    }
+    .facts > div {
+      grid-template-columns: 1fr 1fr;
+    }
+    .facts dt {
+      position: static;
+      grid-column: 1 / -1;
+      transform: none;
+      width: auto;
+      padding: 1rem 0.5rem 0.5rem;
+      border-radius: 0;
+    }
+    .facts dd,
+    .facts dd.easy,
+    .facts dd.deep {
+      padding: 0.9rem 1rem;
+      border: 0;
+      font-size: 1rem;
+      text-align: center;
+      text-wrap: balance;
+    }
+    .subjects {
+      gap: 2rem;
+    }
+    .subjects li {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+    }
+    .subjects h3,
+    .subjects a.easy,
+    .subjects a.deep {
+      grid-area: auto;
+    }
+    .road > .easy {
+      border-radius: 1.4rem 1.4rem 0 0;
+    }
   }
 </style>

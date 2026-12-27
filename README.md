@@ -15,7 +15,8 @@ Built with [Astro](https://astro.build), [Tailwind CSS](https://tailwindcss.com)
 - **Dark / light mode** that follows the system and remembers the visitor's choice
 - **Smooth page transitions**, accessible markup, mobile-first layout
 - **Certificates gallery** with a lightbox
-- **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx`: 12 chapters, one folder each
+- **One page for both EGX courses** at `/learn/egx`: the same chart drawn as each course would, a comparison, and three questions that suggest where to start
+- **EGX, simply**: a bilingual (English / Arabic) interactive course about the Egyptian stock market at `/learn/egx/en` and `/learn/egx/ar`: 12 chapters, one folder each
 - **EGX, in depth** at `/learn/egx/advanced`: the mathematics of markets for readers who know the basics. Part 1 has 14 chapters with derivations, interactive figures, real EGX data, Python exercises and quizzes, a glossary in English and Arabic, a maths toolkit and a final checkpoint
 - **Robotics reference** at `/learn/robotics`: nine modules drawn on one robot, with topics that stand alone, so each can be sent as a link. It opens with "What is a robot, and how do I begin one?", and the computer vision module is written, with interactive figures and quizzes
 - **Analytics** in admin mode at `/admin/analytics`: visitors over time, top pages, referrers, countries, devices, clicks on the CV and links, busiest hours, and pages nobody opened (cookie-free, via GoatCounter)
