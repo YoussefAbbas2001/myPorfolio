@@ -3,14 +3,14 @@
 import Lab from '../Lab.astro';
 import Slider from '../Slider.astro';
 import Out from '../Out.astro';
-const goods = [['food', 'Food', 32], ['home', 'Home and energy', 20], ['move', 'Transport', 12], ['care', 'School and health', 14], ['rest', 'Everything else', 22]] as const;
+const goods = [['food', 'Food', 20], ['home', 'Home and energy', 34], ['move', 'Transport', 10], ['care', 'School and health', 24], ['rest', 'Everything else', 12]] as const;
 ---
 
 <Lab id="basket" title="Your own inflation" ratio={2.5}
   hint="Set how you spend your money. The five price rises stay the same and only your basket changes."
   alt="Two bars of inflation, one for an average basket and one for the reader's basket, each cut by the part that every group adds."
   data="Illustrative price rises and an illustrative average basket. CAPMAS publishes the real ones every month.">
-  {goods.map(([k, label, value]) => <Slider k={k} label={label} min={0} max={60} value={k === 'home' ? 34 : k === 'care' ? 24 : k === 'food' ? 20 : k === 'rest' ? 12 : 10} />)}
+  {goods.map(([k, label, value]) => <Slider k={k} label={label} min={0} max={60} value={value} />)}
   <Fragment slot="outs">
     <Out k="mine" label="Your inflation" />
     <Out k="all" label="The average basket" />

@@ -1,0 +1,56 @@
+---
+/** A curve, its tangent and its second-order parabola: the two estimates and their errors for a step h. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+---
+
+<Lab id="tangent" title="Walk along the tangent" ratio={2.3}
+  hint="The dashed line leaves the curve at your point with the same slope. Make the step longer and see how the error grows with its square."
+  alt="A curve with its tangent and its parabola at one point, and the errors of both at a distance h."
+  data="The first curve is the price of a bill or bond that pays 100 in five years.">
+  <Seg k="fn" label="Curve" value="bond" options={[['bond', 'Price against yield'], ['log', 'Logarithm'], ['square', 'Square']]} />
+  <Slider k="x" label="Your point, along the axis" min={15} max={70} value={35} unit="%" />
+  <Slider k="h" label="Step, as a part of the axis" min={-15} max={25} value={18} unit="%" />
+  <Fragment slot="outs">
+    <Out k="slope" label="Slope at your point" />
+    <Out k="true" label="The true change" />
+    <Out k="line" label="By the line" />
+    <Out k="curve" label="By the parabola" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, legend, num, pct } from '@/lib/depth/chart';
+
+  /** Each curve with its first and second derivative, and the part of it to show. */
+  const curves: Record<string, { f: (x: number) => number; d1: (x: number) => number; d2: (x: number) => number; x: [number, number]; y: [number, number]; digits: number; fmt?: (v: number) => string }> = {
+    bond: { f: (y) => 100 * (1 + y) ** -5, d1: (y) => -500 * (1 + y) ** -6, d2: (y) => 3000 * (1 + y) ** -7, x: [0, 0.6], y: [0, 100], digits: 1, fmt: (v) => pct(v, 0) },
+    log: { f: Math.log, d1: (x) => 1 / x, d2: (x) => -1 / x ** 2, x: [0.2, 4], y: [-1.6, 1.6], digits: 3 },
+    square: { f: (x) => x * x, d1: (x) => 2 * x, d2: () => 2, x: [0, 4], y: [0, 16], digits: 2 },
+  };
+  figure('tangent', (f) => {
+    const k = curves[f.s.fn!]!;
+    const [lo, hi] = k.x;
+    const x = lo + (f.n.x! / 100) * (hi - lo);
+    const h = (f.n.h! / 100) * (hi - lo);
+    const [y, d1, d2] = [k.f(x), k.d1(x), k.d2(x)];
+    const line = (u: number) => y + d1 * (u - x);
+    const parabola = (u: number) => line(u) + 0.5 * d2 * (u - x) ** 2;
+    const trace = (fn: (u: number) => number) => Array.from({ length: 201 }, (_, i) => lo + ((hi - lo) * i) / 200).map((u) => [u, fn(u)] as const);
+    const g = chart(f, { x: k.x, y: k.y, box: { x: 0, y: 30, w: f.w, h: f.h - 30 }, xFmt: k.fmt });
+    legend(f, [['The curve', f.c.ink], ['The tangent', f.c.usd, 'dash'], ['The parabola', f.c.real, 'dash']]);
+    g.line(trace(k.f), { color: f.c.ink, width: 3 });
+    g.line(trace(line), { color: f.c.usd, width: 2.5, dash: [8, 6] });
+    g.line(trace(parabola), { color: f.c.real, width: 2.5, dash: [3, 5] });
+    g.pin(x, y, f.c.mark, 'Your point', { dy: -12 });
+    g.pin(x + h, k.f(x + h), f.c.ink);
+    g.pin(x + h, line(x + h), f.c.usd);
+    f.out('slope', num(f.s.fn === 'bond' ? d1 / 100 : d1, 2), 'mark');
+    f.out('true', num(k.f(x + h) - y, k.digits));
+    f.out('line', num(line(x + h) - y, k.digits), 'usd');
+    f.out('curve', num(parabola(x + h) - y, k.digits), 'real');
+  });
+</script>

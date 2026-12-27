@@ -31,7 +31,7 @@ async function load(): Promise<Chapter[]> {
   const chapters = entries.map((entry) => {
     const practice = practices.get(entry.id);
     if (!practice) problems.push(`${entry.id}: practice.yaml is missing`);
-    else problems.push(...practiceProblems(practice).map((x) => `${entry.id}/practice.yaml: ${x}`));
+    else problems.push(...practiceProblems(practice, entries.map((e) => e.id)).map((x) => `${entry.id}/practice.yaml: ${x}`));
     return { slug: entry.id, label: label(entry.data.number), entry, data: entry.data, practice: practice ?? { checks: [], quiz: [] } };
   });
   if (problems.length) {

@@ -448,7 +448,7 @@ const egxAdvanced = defineCollection({
     /** Folder names of earlier chapters that this one builds on. */
     needs: z.array(z.string()).default([]),
     /** School or first-year mathematics it uses, linked to the toolkit. */
-    maths: z.array(z.string()).default([]),
+    maths: z.array(keysOf(depth.maths)).default([]),
     /** New words. Shown with <T k="…"> in the text and collected in the glossary. */
     words: z.array(z.object({ key: z.string(), term: z.string(), ar: z.string(), symbol: z.string().optional(), def: z.string() })).default([]),
     /** Books and papers by their key in egx-advanced.json, with the reason to open them. */
@@ -457,9 +457,11 @@ const egxAdvanced = defineCollection({
     draft: z.boolean().default(false),
   })),
 });
-const depthQuestion = z.object({ id: gameId, ...question });
+/** `from` is the folder name of the chapter to read again, for a question that repeats an earlier one. */
+const depthQuestion = z.object({ id: gameId, from: z.string().optional(), ...question });
 const egxAdvancedPractice = defineCollection({
-  loader: glob({ pattern: '*/practice.yaml', base: './src/content/egx-advanced', generateId: ({ entry }) => entry.split('/')[0] }),
+  // One file for each chapter, and the self-test of the maths toolkit.
+  loader: glob({ pattern: ['*/practice.yaml', 'toolkit.yaml'], base: './src/content/egx-advanced', generateId: ({ entry }) => entry.split(/[/.]/)[0] }),
   schema: entry(z.object({ checks: z.array(depthQuestion).default([]), quiz: z.array(depthQuestion).min(1) })),
 });
 

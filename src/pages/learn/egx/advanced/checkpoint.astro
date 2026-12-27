@@ -1,0 +1,31 @@
+---
+/** The end of the part: the question every chapter prepared, solved with the reader's own numbers, and a test drawn from all chapters. */
+import { chapterComponents } from '@/components/depth/mdx';
+import Quiz from '@/components/depth/Quiz.astro';
+import Reading from '@/components/depth/Reading.astro';
+import * as checkpoint from '@/content/egx-advanced/checkpoint.mdx';
+import course from '@/data/egx-advanced.json';
+import DepthLayout from '@/layouts/DepthLayout.astro';
+import { url } from '@/utils';
+import { depthPath, getDepth } from '@/utils/depth';
+
+const chapters = await getDepth();
+const questions = chapters.flatMap((c) =>
+  c.practice.quiz.map(({ from, ...q }) => {
+    const source = chapters.find((x) => x.slug === from) ?? c;
+    return { ...q, id: `${c.slug}.${q.id}`, from: { label: `chapter ${source.label}`, href: url(depthPath(source.slug)) } };
+  }),
+);
+---
+
+<DepthLayout title="Final checkpoint" description="What must be true for Egyptian shares to be worth buying at today's price? Answer with your own numbers, then take a test drawn from all chapters." chapter="checkpoint">
+  <header class="d-wrap d-head">
+    <h1 class="d-title">Final checkpoint</h1>
+    <p>{course.part} ends with one question that needs all of it, and a test that mixes the chapters.</p>
+    <a class="d-btn d-btn--main" href="#quiz-title">Go to the test</a>
+  </header>
+  <Reading sections={[...checkpoint.getHeadings().filter((h: { depth: number }) => h.depth === 2), { slug: 'quiz-title', text: 'The mixed test' }]}>
+    <checkpoint.Content components={chapterComponents} />
+    <Quiz slot="end" title="The mixed test" questions={questions} pick={20} />
+  </Reading>
+</DepthLayout>

@@ -1,0 +1,106 @@
+---
+/** A long text with a slim index on its left that follows the reader, and a wider part after the text (slot "end"). */
+interface Props {
+  /** `slug` is the id of the heading. */
+  sections: { slug: string; text: string }[];
+}
+const { sections } = Astro.props;
+---
+
+<div class="cp d-wrap">
+  <nav class="rail" aria-label="On this page">
+    <ol>{sections.map((s) => <li><a href={`#${s.slug}`}>{s.text}</a></li>)}</ol>
+  </nav>
+  <div class="cp__main">
+    <div class="d-prose" data-prose><slot /></div>
+    <div class="end"><slot name="end" /></div>
+  </div>
+</div>
+
+<style>
+  .cp {
+    margin-top: clamp(3rem, 6vw, 5rem);
+  }
+  .rail {
+    display: none;
+  }
+  .cp__main {
+    min-width: 0;
+  }
+  @media (min-width: 1140px) {
+    .cp {
+      display: grid;
+      grid-template-columns: 12.5rem minmax(0, 60rem);
+      justify-content: center;
+      column-gap: clamp(2rem, 4vw, 4rem);
+    }
+    .rail {
+      display: block;
+      position: sticky;
+      top: 5.5rem;
+      align-self: start;
+      max-height: calc(100vh - 7rem);
+      overflow-y: auto;
+    }
+  }
+  .rail ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rail a {
+    display: block;
+    padding: 0.36rem 0 0.36rem 0.9rem;
+    border-inline-start: 2px solid var(--d-line);
+    color: var(--d-ink-2);
+    font-size: 0.94rem;
+    line-height: 1.35;
+    text-decoration: none;
+  }
+  .rail a:hover {
+    color: var(--d-ink);
+  }
+  .rail a[aria-current] {
+    border-color: var(--d-mark);
+    color: var(--d-ink);
+    font-weight: 650;
+  }
+  .end {
+    display: grid;
+    gap: 3.4rem;
+    margin-top: 4rem;
+  }
+</style>
+
+<script>
+  import { onLeave, onPageLoad } from '@/lib/depth/browser';
+
+  onPageLoad(() => {
+    const prose = document.querySelector<HTMLElement>('[data-depth] [data-prose]');
+    if (!prose) return;
+
+    // Every heading can be linked to.
+    prose.querySelectorAll<HTMLElement>(':scope > :is(h2, h3)[id]').forEach((h) => {
+      const a = document.createElement('a');
+      a.className = 'd-anchor';
+      a.href = `#${h.id}`;
+      a.textContent = '#';
+      a.setAttribute('aria-label', `Link to "${h.textContent}"`);
+      h.append(a);
+    });
+
+    // Where the reader is: the line under the top bar, and the current section on the left.
+    const line = document.querySelector<HTMLElement>('[data-progress]');
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('.rail a')];
+    const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+    const onScroll = () => {
+      const box = prose.getBoundingClientRect();
+      line?.style.setProperty('--read', String(Math.min(1, Math.max(0, (innerHeight * 0.5 - box.top) / box.height))));
+      const now = targets.findLastIndex((t) => t.getBoundingClientRect().top < innerHeight * 0.3);
+      links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    onLeave(() => removeEventListener('scroll', onScroll));
+  });
+</script>

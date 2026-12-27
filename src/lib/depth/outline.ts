@@ -33,15 +33,18 @@ export interface Question {
   /** Counting from 1. */
   correct: number;
   why: string;
+  /** The chapter to read again, for a question that repeats an earlier one. */
+  from?: string;
 }
 export interface Practice {
   checks: Question[];
   quiz: Question[];
 }
-export function practiceProblems(p: Practice): string[] {
+export function practiceProblems(p: Practice, chapters: readonly string[]): string[] {
   const all = [...p.checks, ...p.quiz];
   const ids = all.map((q) => q.id);
   return [
+    ...all.filter((q) => q.from && !chapters.includes(q.from)).map((q) => `"${q.id}": "from" is "${q.from}", which is not a chapter`),
     ...all.filter((q) => q.correct < 1 || q.correct > q.options.length).map((q) => `"${q.id}": "correct" is ${q.correct}, but there are ${q.options.length} options`),
     ...[...new Set(ids.filter((x, i) => ids.indexOf(x) !== i))].map((id) => `the id "${id}" is used twice`),
   ];

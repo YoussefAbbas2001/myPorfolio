@@ -1,0 +1,43 @@
+---
+/** Two growing amounts on an ordinary axis and on a logarithmic one. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+---
+
+<Lab id="log" title="Turn multiplying into adding" ratio={2.4}
+  hint="Watch the two curves, then switch the axis. In logarithms, steady growth is a straight line and its rate is the slope."
+  alt="Two amounts that grow at steady rates, on an ordinary or logarithmic axis.">
+  <Slider k="a" label="Growth of A" min={1} max={50} value={30} unit="%" />
+  <Slider k="b" label="Growth of B" min={1} max={50} value={15} unit="%" />
+  <Slider k="years" label="Years" min={5} max={40} value={20} />
+  <Seg k="axis" label="Axis" value="plain" options={[['plain', 'Ordinary'], ['log', 'Logarithmic']]} />
+  <Fragment slot="outs">
+    <Out k="a" label="100 in A becomes" />
+    <Out k="b" label="100 in B becomes" />
+    <Out k="da" label="A doubles every" />
+    <Out k="db" label="B doubles every" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { chart, num } from '@/lib/depth/chart';
+  import { futureValue } from '@/lib/depth/money';
+
+  figure('log', (f) => {
+    const [a, b, years] = [f.n.a! / 100, f.n.b! / 100, f.n.years!];
+    const log = f.s.axis === 'log';
+    const [endA, endB] = [futureValue(100, a, years), futureValue(100, b, years)];
+    const g = chart(f, { x: [0, years], y: log ? [90, Math.max(300, endA, endB) * 1.15] : [0, Math.max(300, endA, endB) * 1.08], yLog: log, xName: 'Years', yFmt: (v) => num(v), left: 78, right: 34 });
+    for (const [r, color, name, end] of [[a, f.c.mark, 'A', endA], [b, f.c.usd, 'B', endB]] as const) {
+      g.line(Array.from({ length: 121 }, (_, i) => [(years * i) / 120, futureValue(100, r, (years * i) / 120)] as const), { color, width: 3 });
+      g.pin(years, end, color, name);
+    }
+    f.out('a', num(endA), 'mark');
+    f.out('b', num(endB), 'usd');
+    f.out('da', `${num(Math.log(2) / Math.log(1 + a), 1)} years`);
+    f.out('db', `${num(Math.log(2) / Math.log(1 + b), 1)} years`);
+  });
+</script>

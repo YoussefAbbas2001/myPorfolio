@@ -1,0 +1,30 @@
+---
+/** The maths toolkit: every tool from school and first-year mathematics that the chapters use, and a self-test. */
+import { getEntry } from 'astro:content';
+import { chapterComponents } from '@/components/depth/mdx';
+import Quiz from '@/components/depth/Quiz.astro';
+import Reading from '@/components/depth/Reading.astro';
+import Topic from '@/components/depth/Topic.astro';
+import * as toolkit from '@/content/egx-advanced/toolkit.mdx';
+import course from '@/data/egx-advanced.json';
+import DepthLayout from '@/layouts/DepthLayout.astro';
+
+const test = (await getEntry('egxAdvancedPractice', 'toolkit'))!.data.quiz.map((q) => ({ ...q, from: q.id in course.maths ? { label: course.maths[q.id as keyof typeof course.maths], href: `#${q.id}` } : undefined }));
+const sections = [
+  ...Object.entries(course.maths).map(([slug, text]) => ({ slug, text: text[0]!.toUpperCase() + text.slice(1) })),
+  ...toolkit.getHeadings().filter((h: { depth: number }) => h.depth === 2),
+  { slug: 'quiz-title', text: 'Test yourself' },
+];
+---
+
+<DepthLayout title="Maths toolkit" description="Averages, logarithms, series, probability, derivatives and matrices, each explained from the start with an Egyptian example." chapter="toolkit">
+  <header class="d-wrap d-head">
+    <h1 class="d-title">Maths toolkit</h1>
+    <p>Nine tools, from averages to matrices. You need no more than school mathematics to start.</p>
+    <a class="d-btn d-btn--main" href="#quiz-title">Test yourself first</a>
+  </header>
+  <Reading sections={sections}>
+    <toolkit.Content components={{ ...chapterComponents, Topic }} />
+    <Quiz slot="end" questions={test} />
+  </Reading>
+</DepthLayout>

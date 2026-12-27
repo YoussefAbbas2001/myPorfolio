@@ -1,0 +1,553 @@
+---
+/** The start of "EGX, in depth": a banknote whose pattern the reader can redraw, the question of the part, and one note for each chapter. */
+import Icon from '@/components/Icon.astro';
+import F from '@/components/depth/F.astro';
+import { math } from '@/components/depth/katex';
+import course from '@/data/egx-advanced.json';
+import DepthLayout from '@/layouts/DepthLayout.astro';
+import { chapterWheel, petals, rosette, turns, waves } from '@/lib/depth/guilloche';
+import { levels } from '@/lib/depth/outline';
+import { url } from '@/utils';
+import { depthPath, getDepth, moduleKeys } from '@/utils/depth';
+
+const chapters = await getDepth();
+const count = (pattern: RegExp) => chapters.reduce((n, c) => n + (c.entry.body?.match(pattern)?.length ?? 0), 0);
+const hours = Math.round(chapters.reduce((n, c) => n + c.data.minutes, 0) / 60);
+const inside = [
+  { icon: 'puzzle', title: 'A puzzle', text: 'Something true that sounds wrong. The chapter exists to solve it.' },
+  { icon: 'sliders', title: 'Figures you can move', text: `${count(/<\w+Lab\b/g)} in this part. Each answers a “what if” that a printed page can't.` },
+  { icon: 'sigma', title: 'Every formula derived', text: 'Step by step, with its assumptions and the place where it breaks.' },
+  { icon: 'landmark', title: 'The Egyptian case', text: 'Real prices, auctions and decisions, each with its date and source.' },
+  { icon: 'terminal', title: 'Your turn', text: 'A few lines of Python or a task on your trading app, in every chapter.' },
+  { icon: 'listChecks', title: 'A test', text: `${chapters.reduce((n, c) => n + c.practice.quiz.length + c.practice.checks.length, 0)} questions. A wrong answer explains itself.` },
+] as const;
+const words = chapters.reduce((n, c) => n + c.data.words.length, 0);
+const tools = [
+  { href: 'glossary', icon: 'bookMarked', title: 'Words', text: `${words} terms in English and Arabic, with their meaning and their chapter.` },
+  { href: 'toolkit', icon: 'sigma', title: 'Maths toolkit', text: 'Nine tools from averages to matrices, explained from the start.' },
+  { href: 'checkpoint', icon: 'target', title: 'Final checkpoint', text: 'Answer the question of this part with your own numbers, then take the mixed test.' },
+] as const;
+const later = ['Part 2: Fundamental analysis', 'Part 3: Technical and quantitative analysis', 'Part 4: Portfolio, risk and decisions'];
+const start = { ring: 48, wheel: 13, pen: 0.85 };
+const dials = [
+  { k: 'ring', label: 'Ring R', min: 12, max: 60, step: 1, value: start.ring },
+  { k: 'wheel', label: 'Wheel r', min: 2, max: 30, step: 1, value: start.wheel },
+  { k: 'pen', label: 'Pen p', min: 0.1, max: 1.6, step: 0.05, value: start.pen },
+];
+---
+
+<DepthLayout title={course.title} description={`${course.tagline} ${chapters.length} chapters with interactive figures, for readers who know the basics.`}>
+  <div class="d-wrap">
+    <section class="hero" data-engraving data-orgs="off">
+      <svg class="hero__waves" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true"><path d={waves(1200, 420, 18, 3, 5)}></path></svg>
+      {['left', 'right'].map((side) => <svg class:list={['hero__rose', side]} viewBox="-103 -103 206 206" aria-hidden="true"><path pathLength="1" d={rosette(start)} /></svg>)}
+      <div class="hero__in">
+        <h1 class="d-title">{course.title}</h1>
+        <p class="hero__tag">{course.tagline}</p>
+        <div class="hero__go">
+          <a class="d-btn d-btn--main" href={url(depthPath(chapters[0]!.slug))} data-continue><span>Start with chapter 1.1</span> <Icon name="arrowRight" /></a>
+          <a class="d-btn" href="#chapters">See the {chapters.length} chapters</a>
+        </div>
+      </div>
+      <div class="hero__press">
+        <p>The pattern on a banknote is an equation. Redraw it.</p>
+        <div class="hero__eq" set:html={math('\\begin{aligned} x &= (R-r)\\cos\\theta + p\\,r\\cos\\!\\left(\\tfrac{R-r}{r}\\theta\\right) \\\\ y &= (R-r)\\sin\\theta - p\\,r\\sin\\!\\left(\\tfrac{R-r}{r}\\theta\\right) \\end{aligned}', true)} />
+        <div class="hero__dials">
+          {dials.map((d) => <label><span>{d.label} <output data-of={d.k}>{d.value}</output></span><input type="range" data-dial={d.k} min={d.min} max={d.max} step={d.step} value={d.value} /></label>)}
+        </div>
+        <p class="hero__read" data-read aria-live="polite">The line closes after {turns(start)} turns, with {petals(start)} petals.</p>
+      </div>
+    </section>
+
+    <section class="ask" aria-labelledby="ask">
+      <p class="ask__lead">{course.part}, and one question</p>
+      <h2 class="d-title" id="ask">Why would anybody own shares?</h2>
+      <p>
+        The state pays <F k="tbill" /> a year on a bill. The EGX30 costs <F k="pe" /> times its profit, so its companies earn 5.6% on what you pay. On paper, the bill wins by far. And still people buy shares every day.
+      </p>
+      <p>After {chapters.length} chapters, about {hours} hours, you can say what must be true for them to be right. You can also say which of your numbers deserves the most doubt.</p>
+    </section>
+
+    <div id="chapters">
+      {
+        moduleKeys.map((key) => {
+          const list = chapters.filter((c) => c.data.module === key);
+          return (
+            <section class="mod" data-module={key} id={`module-${key}`} aria-labelledby={`title-${key}`}>
+              <h2 class="d-title" id={`title-${key}`}>{course.modules[key].title}</h2>
+              <p class="mod__about">{course.modules[key].summary}</p>
+              <ol class="notes" style={`--cols:${list.length === 4 ? 2 : 3}`}>
+                {list.map((c) => (
+                  <li>
+                    <a class="note" href={url(depthPath(c.slug))} data-chapter={c.slug} data-label={c.label}>
+                      <svg viewBox="-103 -103 206 206" aria-hidden="true"><path d={rosette(chapterWheel(c.data.number), 100, 15)} /></svg>
+                      <span class="note__no">{c.label}</span>
+                      <span class="note__title">{c.data.title}</span>
+                      <span class="note__q">{c.data.question}</span>
+                      <span class="note__facts">
+                        <span>{levels[c.data.level]}</span>
+                        <span>{c.data.minutes} minutes</span>
+                        <span class="note__done" hidden><Icon name="check" size={18} /> Studied</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          );
+        })
+      }
+    </div>
+
+    <section class="how" aria-labelledby="how">
+      <h2 class="d-title" id="how">What is in every chapter</h2>
+      <ul class="how__list">
+        {inside.map((i) => <li><Icon name={i.icon} size={26} /><h3>{i.title}</h3><p>{i.text}</p></li>)}
+      </ul>
+      <h3 class="how__trust">How far to trust a claim</h3>
+      <p class="how__about">Not everything that is taught about markets has been shown to be true. Look for these four marks.</p>
+      <dl class="marks">
+        {Object.entries(course.evidence).map(([k, e]) => <div data-evidence={k}><dt>{e.label}</dt><dd>{e.about}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="tools" aria-label="Beside the chapters">
+      {tools.map((t) => <a href={url(depthPath(t.href))}><Icon name={t.icon} size={28} /><strong>{t.title}</strong><span>{t.text}</span></a>)}
+    </section>
+
+    <section class="later" aria-labelledby="later">
+      <h2 class="d-title" id="later">What comes later</h2>
+      <p>These parts are planned and not written yet. All of them stand on this one.</p>
+      <ul>{later.map((l) => <li>{l}</li>)}</ul>
+    </section>
+  </div>
+</DepthLayout>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: clamp(2rem, 4vw, 3rem);
+    overflow: hidden;
+    margin-top: 0.4rem;
+    min-height: min(46rem, calc(100svh - 5rem));
+    padding: clamp(3rem, 5vw, 4.5rem) clamp(1.2rem, 4vw, 3rem) clamp(2rem, 3vw, 3rem);
+    border: 2px solid var(--d-mark);
+    outline: 1px solid var(--d-mark);
+    outline-offset: -0.7rem;
+    background: color-mix(in oklab, var(--d-mark) 9%, var(--d-surface));
+    text-align: center;
+  }
+  .hero svg path {
+    fill: none;
+    stroke: var(--d-mark);
+  }
+  .hero__waves path {
+    stroke-width: 0.9;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Its width is in units of the drawing: a stroke that doesn't scale would ignore pathLength, and the engraving with it. */
+  .hero__rose path {
+    stroke-width: 0.3;
+  }
+  .hero__waves {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.16;
+  }
+  .hero__rose {
+    position: absolute;
+    top: 50%;
+    width: clamp(22rem, 46vw, 46rem);
+    transform: translate(-50%, -50%);
+    opacity: 0.6;
+  }
+  .hero__rose.left {
+    left: 0;
+  }
+  .hero__rose.right {
+    left: 100%;
+  }
+  /* The press engraves the note once, when the page opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__rose:not(.is-moved) path {
+      animation: engrave 2.6s cubic-bezier(0.4, 0, 0.3, 1) backwards;
+    }
+  }
+  @keyframes engrave {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+  .hero__in,
+  .hero__press {
+    position: relative;
+  }
+  h1 {
+    font-size: clamp(3rem, 1.4rem + 6vw, 6.6rem);
+    letter-spacing: -0.03em;
+  }
+  .hero__tag {
+    margin: 1.2rem auto 1.8rem;
+    max-width: 34rem;
+    font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
+    line-height: 1.45;
+    text-wrap: balance;
+  }
+  .hero__go {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+  .hero__press {
+    width: 100%;
+    max-width: 36rem;
+  }
+  .hero__press p {
+    margin: 0;
+    font-weight: 650;
+  }
+  .hero__eq {
+    margin: 0.5rem 0 0.7rem;
+    font-size: clamp(0.8rem, 0.7rem + 0.45vw, 1rem);
+  }
+  .hero__dials {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.4rem;
+  }
+  .hero__dials span {
+    display: block;
+    white-space: nowrap;
+  }
+  .hero__dials output {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero__dials input {
+    width: 100%;
+    height: 1.9rem;
+    accent-color: var(--d-mark);
+    cursor: pointer;
+  }
+  .hero__press .hero__read {
+    color: var(--d-ink-2);
+    font-weight: 450;
+  }
+  @media (max-width: 760px) {
+    .hero__rose {
+      opacity: 0.32;
+    }
+    .hero__rose.left {
+      top: 100%;
+    }
+    .hero__rose.right {
+      top: 0;
+    }
+    .hero__dials {
+      gap: 0.9rem;
+    }
+  }
+
+  .ask {
+    margin: clamp(4.5rem, 9vw, 8rem) auto;
+    max-width: 47rem;
+    font-size: clamp(1.12rem, 1rem + 0.5vw, 1.32rem);
+    line-height: 1.6;
+    text-align: center;
+  }
+  .ask__lead {
+    color: var(--d-mark);
+    font-weight: 650;
+  }
+  .ask h2 {
+    margin: 0.4rem 0 1.4rem;
+    font-size: clamp(2rem, 1.2rem + 3vw, 3.7rem);
+  }
+  .ask p {
+    margin-block: 0 1rem;
+    text-wrap: pretty;
+  }
+
+  .mod {
+    margin-top: clamp(4rem, 7vw, 6rem);
+    text-align: center;
+  }
+  .mod h2,
+  .how h2,
+  .later h2 {
+    font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.8rem);
+  }
+  .mod h2 {
+    color: var(--d-mark);
+  }
+  .mod__about {
+    margin: 0.7rem auto 1.8rem;
+    max-width: 42rem;
+    color: var(--d-ink-2);
+    font-size: 1.12rem;
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .notes {
+    display: grid;
+    gap: 1.4rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 760px) {
+    .notes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      max-width: 76rem;
+    }
+  }
+  @media (min-width: 1140px) {
+    .notes {
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      max-width: none;
+    }
+    .notes[style*='--cols:2'] {
+      max-width: 76rem;
+    }
+  }
+  .notes li {
+    display: grid;
+  }
+  .note {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    padding: 1.7rem clamp(1.4rem, 3vw, 2.2rem) 1.4rem;
+    border: 1.5px solid var(--d-mark);
+    outline: 1px solid color-mix(in oklab, var(--d-mark) 45%, transparent);
+    outline-offset: -0.5rem;
+    background: color-mix(in oklab, var(--d-mark) 8%, var(--d-surface));
+    color: inherit;
+    text-decoration: none;
+  }
+  .note svg:first-child {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(34rem, 128%);
+    transform: translate(-50%, -50%);
+    opacity: 0.17;
+    transition:
+      opacity 0.3s,
+      transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .note path {
+    vector-effect: non-scaling-stroke;
+  }
+  .note svg:first-child path {
+    fill: none;
+    stroke: var(--d-mark);
+    stroke-width: 0.9;
+  }
+  .note:hover svg:first-child,
+  .note:focus-visible svg:first-child {
+    opacity: 0.42;
+    transform: translate(-50%, -50%) rotate(30deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .note svg:first-child {
+      transition: none;
+    }
+  }
+  .note > span {
+    position: relative;
+  }
+  .note__no {
+    color: var(--d-mark);
+    font-family: var(--d-display);
+    font-size: 2.1rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .note__title {
+    margin: 0.8rem 0 0.5rem;
+    font-family: var(--d-display);
+    font-size: 1.36rem;
+    font-weight: 620;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+  .note__q {
+    max-width: 30rem;
+    color: var(--d-ink-2);
+    line-height: 1.48;
+    text-wrap: balance;
+  }
+  .note__facts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.2rem 1.2rem;
+    margin-top: auto;
+    padding-top: 1.1rem;
+    color: var(--d-ink-2);
+  }
+  .note__done:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--d-good);
+    font-weight: 700;
+  }
+
+  .how,
+  .later {
+    margin-top: clamp(5rem, 9vw, 8rem);
+    text-align: center;
+  }
+  .how__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 2.4rem clamp(1.5rem, 3vw, 3rem);
+    margin: 2.6rem auto 0;
+    padding: 0;
+    max-width: 76rem;
+    list-style: none;
+  }
+  .how__list :global(svg) {
+    margin: 0 auto;
+    color: var(--d-mark);
+  }
+  .how h3 {
+    margin: 0.6rem 0 0.3rem;
+    font-size: 1.22rem;
+    font-weight: 700;
+  }
+  .how p,
+  .later p {
+    margin: 0 auto;
+    max-width: 42rem;
+    color: var(--d-ink-2);
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .how .how__trust {
+    margin-top: 4.5rem;
+    font-family: var(--d-display);
+    font-size: 1.5rem;
+  }
+  .marks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.6rem 2.4rem;
+    margin: 1.8rem 0 0;
+    line-height: 1.5;
+  }
+  .marks dt {
+    display: inline-block;
+    padding: 0.15rem 0.85rem;
+    border: 1.5px solid currentColor;
+    border-radius: 1rem;
+    color: var(--d-good);
+    font-weight: 650;
+  }
+  .marks [data-evidence='useful'] dt {
+    color: var(--d-real);
+  }
+  .marks [data-evidence='weak'] dt {
+    color: var(--d-bad);
+  }
+  .marks dd {
+    margin: 0.6rem auto 0;
+    max-width: 20rem;
+    color: var(--d-ink-2);
+    text-wrap: balance;
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    margin-top: clamp(5rem, 9vw, 8rem);
+    border-block: 3px double var(--d-mark);
+    background: var(--d-surface);
+    text-align: center;
+  }
+  .tools a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 2rem 1.6rem;
+    color: var(--d-ink-2);
+    line-height: 1.5;
+    text-decoration: none;
+    text-wrap: balance;
+  }
+  .tools a:hover {
+    background: color-mix(in oklab, var(--d-mark) 9%, var(--d-surface));
+  }
+  .tools strong {
+    color: var(--d-ink);
+    font-family: var(--d-display);
+    font-size: 1.4rem;
+    font-weight: 620;
+  }
+  .tools :global(svg) {
+    color: var(--d-mark);
+  }
+  .later ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.6rem 2.6rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.12rem;
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  import { doneChapters, onPageLoad } from '@/lib/depth/browser';
+  import { petals, rosette, turns, type Wheel } from '@/lib/depth/guilloche';
+
+  onPageLoad(() => {
+    const hero = document.querySelector<HTMLElement>('[data-engraving]');
+    if (!hero) return;
+
+    const dials = [...hero.querySelectorAll<HTMLInputElement>('[data-dial]')];
+    const lines = hero.querySelectorAll('.hero__rose');
+    const draw = () => {
+      const w = Object.fromEntries(dials.map((d) => [d.dataset.dial!, Number(d.value)])) as unknown as Wheel;
+      // The wheel has to fit inside the ring.
+      if (w.wheel >= w.ring) {
+        w.wheel = w.ring - 1;
+        dials.find((d) => d.dataset.dial === 'wheel')!.value = String(w.wheel);
+      }
+      for (const d of dials) hero.querySelector(`[data-of="${d.dataset.dial}"]`)!.textContent = String(w[d.dataset.dial as keyof Wheel]);
+      lines.forEach((l) => (l.classList.add('is-moved'), l.querySelector('path')!.setAttribute('d', rosette(w))));
+      const [n, p] = [turns(w), petals(w)];
+      hero.querySelector('[data-read]')!.textContent = `The line closes after ${n} ${n === 1 ? 'turn' : 'turns'}, with ${p} petals.`;
+    };
+    dials.forEach((d) => d.addEventListener('input', draw));
+
+    // What this reader has studied, and where to go on.
+    const done = doneChapters();
+    const notes = [...document.querySelectorAll<HTMLAnchorElement>('[data-chapter]')];
+    notes.forEach((n) => (n.querySelector<HTMLElement>('.note__done')!.hidden = !done.includes(n.dataset.chapter!)));
+    if (!done.length) return;
+    const go = hero.querySelector<HTMLAnchorElement>('[data-continue]')!;
+    const next = notes.find((n) => !done.includes(n.dataset.chapter!));
+    go.querySelector('span')!.textContent = next ? `Continue with chapter ${next.dataset.label}` : 'Take the final checkpoint';
+    if (next) go.href = next.href;
+    else go.href = document.querySelector<HTMLAnchorElement>('.tools a:last-child')!.href;
+  });
+</script>

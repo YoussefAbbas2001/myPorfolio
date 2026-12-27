@@ -308,3 +308,20 @@
 .dark .d-code pre span {
   color: var(--shiki-dark) !important;
 }
+
+/* ---------------------------------------------------------------- the top of the pages that are not chapters */
+.d-head {
+  padding-top: clamp(2.6rem, 6vw, 5rem);
+  text-align: center;
+}
+.d-head h1 {
+  font-size: clamp(2.4rem, 1.4rem + 3.6vw, 4.4rem);
+}
+.d-head > p {
+  margin: 1.1rem auto 1.5rem;
+  max-width: 42rem;
+  color: var(--d-ink-2);
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}

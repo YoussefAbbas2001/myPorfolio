@@ -4,7 +4,7 @@ import Icon from '@/components/Icon.astro';
 import type { Question } from '@/lib/depth/outline';
 interface Props {
   /** `from` names the chapter to read again, on pages that mix chapters. */
-  questions: (Question & { from?: { label: string; href: string } })[];
+  questions: (Omit<Question, 'from'> & { from?: { label: string; href: string } })[];
   title?: string;
   /** Ask this many at random instead of all of them. */
   pick?: number;
@@ -106,7 +106,7 @@ const { questions, title = 'Test yourself', pick = questions.length } = Astro.pr
   import { answered, emit, onPageLoad, shuffle, store } from '@/lib/depth/browser';
   import type { Question } from '@/lib/depth/outline';
 
-  type Asked = Question & { from?: { label: string; href: string } };
+  type Asked = Omit<Question, 'from'> & { from?: { label: string; href: string } };
   onPageLoad(() =>
     document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
       const all = JSON.parse(root.dataset.questions!) as Asked[];

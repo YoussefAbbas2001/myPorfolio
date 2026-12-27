@@ -8,6 +8,17 @@
     "C": { "title": "Uncertainty and its price", "summary": "How wild returns are, how little a history proves, and which risk deserves a reward.", "icon": "wave" },
     "D": { "title": "Rates and the economy", "summary": "How a committee, a currency and a surprise reach the price of a share.", "icon": "globe" }
   },
+  "maths": {
+    "averages": "averages",
+    "ratios": "ratios",
+    "powers": "powers and logarithms",
+    "series": "geometric series",
+    "spread": "squares and roots",
+    "probability": "probability",
+    "lines": "straight lines",
+    "derivatives": "derivatives",
+    "matrices": "vectors and matrices"
+  },
   "evidence": {
     "derived": { "label": "Derived", "about": "Follows from the stated assumptions. If they hold, it holds." },
     "supported": { "label": "Supported by evidence", "about": "Tested on real data more than once, with the limits stated." },
