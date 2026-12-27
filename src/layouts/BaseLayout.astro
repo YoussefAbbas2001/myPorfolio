@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/inter';
 import '@/styles/global.css';
+import '@/styles/teaching.css';
 import BaseHead from '@/components/BaseHead.astro';
 import type { SEOProps } from '@/components/SEO.astro';
 import Header from '@/components/Header.astro';
@@ -11,12 +12,14 @@ import AdminBar, { type EditTarget } from '@/components/AdminBar.astro';
 type Props = SEOProps & {
   /** The content entry shown on this page, so admin mode can offer "Edit this page". */
   edit?: EditTarget;
+  /** The page belongs to Teaching (labs, articles), so it takes the look of the courses. */
+  teaching?: boolean;
 };
-const { edit, ...props } = Astro.props;
+const { edit, teaching, ...props } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-teaching={teaching ? 'portfolio' : undefined}>
   <head>
     <BaseHead {...props} />
   </head>

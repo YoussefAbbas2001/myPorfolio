@@ -59,6 +59,23 @@ test('text uses the width of the page: no fixed side column after it', () => {
   }
 });
 
+test('every course uses the look in teaching.css and brings no letters of its own', () => {
+  const courses = files('src/layouts', /\.astro$/).filter((f) => /data-course=/.test(readFileSync(join(root, f), 'utf8')));
+  assert.ok(courses.length > 0, 'No course layout found');
+  for (const file of courses) {
+    const text = readFileSync(join(root, file), 'utf8');
+    assert.match(text, /import '@\/styles\/teaching\.css'/, `${file} does not import teaching.css. See docs/adr/0021-one-look-for-teaching.md.`);
+    assert.match(text, /<html[^>]*\sdata-teaching[\s>]/, `${file} needs data-teaching on <html>`);
+    assert.doesNotMatch(text, /@fontsource/, `${file} loads letters of its own`);
+  }
+  for (const file of files('src/styles', /\.css$/).filter((f) => !f.endsWith('teaching.css'))) {
+    assert.doesNotMatch(readFileSync(join(root, file), 'utf8'), /@fontsource/, `${file} loads letters of its own`);
+  }
+  for (const file of [...files('src/pages/labs', /\.astro$/), ...files('src/pages/articles', /\.astro$/)]) {
+    assert.match(readFileSync(join(root, file), 'utf8'), /\steaching[\s>]/, `${file} should pass \`teaching\` to its layout`);
+  }
+});
+
 test('pure logic in src/lib does not import Astro, so it runs in tests and the browser', () => {
   for (const file of files('src/lib', /\.ts$/)) {
     const text = readFileSync(join(root, file), 'utf8');

@@ -53,30 +53,24 @@ const names = { example: 'Worked example', decision: 'Use it to decide', egypt: 
   .bx__in > :global(:last-child) {
     margin-bottom: 0;
   }
-  /* A calculation sits on ruled ledger paper. */
-  [data-kind='example'] {
-    border-inline-start: 4px double var(--d-mark);
+  /* White for what is worked out or done, tinted for what is concluded, and an outline for the warning. */
+  .bx {
+    border-radius: var(--t-r-box);
     background: var(--d-surface);
   }
-  [data-kind='egypt'] {
-    border-block: 3px double var(--d-mark);
-    background: color-mix(in oklab, var(--d-mark) 9%, var(--d-bg));
+  [data-kind='egypt'],
+  [data-kind='decision'] {
+    background: var(--d-raised);
   }
   [data-kind='breaks'] {
-    border: 2px dashed color-mix(in oklab, var(--d-bad) 60%, var(--d-line));
-    border-radius: 0.35rem;
+    border: 1.5px solid color-mix(in oklab, var(--d-bad) 45%, var(--d-line));
+    background: none;
   }
   [data-kind='breaks'] :is(header :global(svg), .bx__title span) {
     color: var(--d-bad);
   }
-  [data-kind='decision'] {
-    border-radius: 0.35rem;
-    background: var(--d-raised);
-  }
-  [data-kind='try'] {
-    border: 1.5px solid var(--d-line);
-    border-radius: 0.35rem;
-    background: var(--d-surface);
+  [data-kind='rule'] {
+    background: color-mix(in oklab, var(--d-fill) 13%, var(--d-surface));
   }
   [data-kind='rule'] {
     padding-block: 0.6rem;

@@ -113,7 +113,7 @@ src/
 ├── components/            # UI pieces; books/, egx/, depth/ and robotics/ hold feature components
 ├── layouts/               # BaseLayout, GuideLayout, DepthLayout, RoboticsLayout
 ├── pages/                 # routes, incl. admin/analytics.astro
-└── styles/                # Tailwind theme (accent colour) and the guide's styles
+└── styles/                # Tailwind theme (accent colour), the look of the teaching pages and each course's styles
 public/admin/              # sign-in + editor (Sveltia CMS), config.yml, encrypted credentials.json
 scripts/                   # new:*, admin:setup, admin:analytics, admin:sync
 tests/                     # mirrors src/, plus architecture/ fitness tests

@@ -1,6 +1,6 @@
 # 0020. One menu entry and one page for both EGX courses
 
-- Status: accepted (changes the menu part of 0007 and the front page of the guide)
+- Status: accepted, except "each course keeps its own look", replaced by [ADR 0021](0021-one-look-for-teaching.md) (changes the menu part of 0007 and the front page of the guide)
 - Date: 2026-12-27
 
 ## Context

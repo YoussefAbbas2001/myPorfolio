@@ -1,83 +1,56 @@
 /*
- * EGX guide design system ("EGX, simply" / "البورصة ببساطة").
+ * "EGX, simply" / "البورصة ببساطة" (/learn/egx/en and /ar). Its colours and letters are the ones of everything under Teaching (teaching.css).
  *
- * Direction: Material 3 shapes and controls, on blue-tinted surfaces.
- *  - Nile blue is the brand colour; saffron gold is the highlight (the sun, and gold as Egyptian savings).
+ *  - Orange (--g-gold) is the signal: what to press, what to notice, and the part of a figure that matters.
+ *  - Blue (--g-primary) is for figures only: the plain line or bar that the orange one is compared with.
  *  - Green and red are data, not decoration: they only ever mean "price went up" / "price went down".
- *  - One family for both scripts (Readex Pro, built for reading ease), so English and Arabic feel like one book.
+ *  - Arabic uses Readex Pro, because the Latin families have no Arabic letters.
  *  - Logical properties everywhere (inline-start/end), so the Arabic version mirrors itself.
  *
  * Every rule is scoped under html[data-guide], so nothing leaks into the portfolio pages.
  */
 
 html[data-guide] {
-  --g-primary: #1f5fa8;
-  --g-on-primary: #ffffff;
-  --g-primary-container: #d8e5ff;
-  --g-on-primary-container: #0b2a52;
-  --g-gold: #e9a92f;
-  --g-gold-strong: #8f5d00;
-  --g-gold-container: #ffe6b8;
-  --g-on-gold-container: #3a2500;
-  --g-surface: #f7f9fe;
-  --g-surface-1: #eff3fa;
-  --g-surface-2: #e7ecf5;
-  --g-surface-3: #dce3ef;
-  --g-raised: #ffffff;
-  --g-text: #161b23;
-  --g-text-2: #485162;
-  --g-text-3: #6c7586;
-  --g-outline: #cdd4df;
-  --g-outline-strong: #7a8394;
-  --g-up: #137a45;
-  --g-up-soft: #d3f3e1;
-  --g-down: #c0322d;
-  --g-down-soft: #ffe1dd;
+  --g-primary: var(--t-measure);
+  --g-on-primary: var(--t-surface);
+  --g-primary-container: color-mix(in oklab, var(--t-measure) 13%, var(--t-surface));
+  --g-on-primary-container: var(--t-ink);
+  --g-gold: var(--t-signal-fill);
+  --g-on-gold: var(--t-on-signal);
+  --g-gold-strong: var(--t-signal);
+  --g-gold-container: color-mix(in oklab, var(--t-signal-fill) 14%, var(--t-surface));
+  --g-on-gold-container: var(--t-ink);
+  --g-surface: var(--t-bg);
+  --g-surface-1: var(--t-surface);
+  --g-surface-2: color-mix(in oklab, var(--t-raised) 60%, var(--t-bg));
+  --g-surface-3: var(--t-raised);
+  --g-raised: var(--t-surface);
+  --g-text: var(--t-ink);
+  --g-text-2: var(--t-ink-2);
+  --g-text-3: var(--t-ink-3);
+  --g-outline: var(--t-line);
+  --g-outline-strong: var(--t-ink-3);
+  --g-up: var(--t-good);
+  --g-up-soft: color-mix(in oklab, var(--t-good) 14%, var(--t-surface));
+  --g-down: var(--t-bad);
+  --g-down-soft: color-mix(in oklab, var(--t-bad) 12%, var(--t-surface));
   --g-scrim: rgb(10 18 32 / 0.5);
-  --g-shadow-1: 0 1px 2px rgb(14 30 60 / 0.06), 0 1px 3px rgb(14 30 60 / 0.05);
-  --g-shadow-2: 0 2px 6px rgb(14 30 60 / 0.07), 0 8px 24px rgb(14 30 60 / 0.08);
 
-  --g-r-xl: 28px;
-  --g-r-l: 20px;
-  --g-r-m: 14px;
-  --g-r-s: 10px;
+  --g-r-xl: var(--t-r-panel);
+  --g-r-l: var(--t-r-box);
+  --g-r-m: var(--t-r-btn);
+  --g-r-s: var(--t-r-small);
 
-  --g-font: 'Readex Pro Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --g-font: var(--t-text);
   --g-body-size: 1.125rem;
   --g-body-leading: 1.7;
   --g-ease: cubic-bezier(0.2, 0, 0, 1);
   --g-ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
-  --g-topbar: 64px;
-  /* The course fills the window; only this side gap is left, and it grows a little with the screen. */
-  --g-gutter: clamp(1rem, 3vw, 4rem);
+  --g-topbar: 4rem;
+  --g-gutter: var(--t-pad);
 }
-
 html[data-guide].dark {
-  --g-primary: #a9c8ff;
-  --g-on-primary: #002f5f;
-  --g-primary-container: #12457f;
-  --g-on-primary-container: #d8e5ff;
-  --g-gold: #ffc258;
-  --g-gold-strong: #ffc258;
-  --g-gold-container: #573a00;
-  --g-on-gold-container: #ffe6b8;
-  --g-surface: #0e1219;
-  --g-surface-1: #151a23;
-  --g-surface-2: #1b212c;
-  --g-surface-3: #242b38;
-  --g-raised: #1b212c;
-  --g-text: #e4e8f0;
-  --g-text-2: #b0b9c8;
-  --g-text-3: #8892a3;
-  --g-outline: #2f3746;
-  --g-outline-strong: #8790a1;
-  --g-up: #63d896;
-  --g-up-soft: #10391f;
-  --g-down: #ff8e86;
-  --g-down-soft: #4a1714;
   --g-scrim: rgb(0 0 0 / 0.6);
-  --g-shadow-1: none;
-  --g-shadow-2: 0 8px 30px rgb(0 0 0 / 0.35);
 }
 
 html[data-guide][lang^='ar'] {
@@ -101,23 +74,6 @@ html[data-guide] body {
   font-size: var(--g-body-size);
   line-height: var(--g-body-leading);
   font-optical-sizing: auto;
-}
-
-html[data-guide] h1,
-html[data-guide] h2,
-html[data-guide] h3,
-html[data-guide] h4 {
-  color: var(--g-text);
-  font-family: var(--g-font);
-}
-
-html[data-guide] ::selection {
-  background: color-mix(in oklab, var(--g-gold) 45%, transparent);
-}
-
-html[data-guide] :focus-visible {
-  outline: 3px solid var(--g-primary);
-  outline-offset: 2px;
 }
 
 /* ---------- Small utilities ---------- */
@@ -152,90 +108,57 @@ html[data-guide] :focus-visible {
   border: 0;
 }
 
-/* Display type: wide (HEXP) and tight in Latin; Arabic stays at natural width, with room for its tall letters. */
-.g-display {
+/* Display type: wide and tight in Latin; Arabic stays at natural width, with room for its tall letters. */
+html[data-guide] .g-display {
+  font-family: var(--t-display);
+  font-stretch: 116%;
   font-weight: 640;
-  font-variation-settings: 'HEXP' 45;
-  letter-spacing: -0.025em;
-  line-height: 1.04;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
   text-wrap: balance;
 }
-[lang^='ar'] .g-display {
+html[data-guide][lang^='ar'] .g-display {
   font-weight: 700;
-  font-variation-settings: 'HEXP' 0;
   letter-spacing: 0;
   line-height: 1.35;
 }
 
-/* ---------- Material-style controls ---------- */
+/* ---------- Controls ---------- */
 
 .m-btn {
-  --m-bg: var(--g-primary);
-  --m-fg: var(--g-on-primary);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 44px;
-  padding: 0.55rem 1.35rem;
-  border-radius: 999px;
-  border: 1px solid transparent;
-  background: var(--m-bg);
-  color: var(--m-fg);
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 1.5px solid var(--g-outline);
+  border-radius: var(--g-r-m);
+  background: var(--t-surface);
+  color: var(--g-text);
   font: inherit;
-  font-size: 0.95rem;
-  font-weight: 560;
+  font-size: 1rem;
+  font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    box-shadow 0.2s var(--g-ease),
-    background-color 0.2s var(--g-ease),
-    border-radius 0.25s var(--g-ease);
+  transition: border-color 0.15s;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-.m-btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: currentColor;
-  opacity: 0;
-  transition: opacity 0.15s linear;
-}
-.m-btn:hover::before {
-  opacity: 0.08;
-}
-.m-btn:active::before {
-  opacity: 0.12;
-}
 .m-btn:hover {
-  box-shadow: var(--g-shadow-1);
-}
-/* M3 expressive: pressed buttons square off a little. */
-.m-btn:active {
-  border-radius: var(--g-r-m);
-}
-.m-btn--tonal {
-  --m-bg: var(--g-primary-container);
-  --m-fg: var(--g-on-primary-container);
-}
-.m-btn--gold {
-  --m-bg: var(--g-gold);
-  --m-fg: #241600;
-}
-.m-btn--outline {
-  --m-bg: transparent;
-  --m-fg: var(--g-primary);
   border-color: var(--g-outline-strong);
 }
+/* The main action. The quieter kinds say so in their class. */
+.m-btn:not(.m-btn--tonal, .m-btn--outline, .m-btn--text) {
+  border-color: transparent;
+  background: var(--g-gold);
+  color: var(--g-on-gold);
+}
 .m-btn--text {
-  --m-bg: transparent;
-  --m-fg: var(--g-primary);
+  border-color: transparent;
+  background: transparent;
+  color: var(--g-text-2);
   padding-inline: 0.9rem;
 }
 .m-btn--icon {
@@ -246,7 +169,7 @@ html[data-guide] :focus-visible {
 .m-btn--small {
   min-height: 36px;
   padding: 0.35rem 1rem;
-  font-size: 0.875rem;
+  font-size: 0.95rem;
 }
 .m-btn[disabled],
 .m-btn[aria-disabled='true'] {
@@ -254,163 +177,88 @@ html[data-guide] :focus-visible {
   pointer-events: none;
 }
 
-.m-ripple {
-  position: absolute;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.18;
-  transform: scale(0);
-  animation: m-ripple 0.55s var(--g-ease) forwards;
-  pointer-events: none;
+/* Choices: chips that filter, and one choice from a few (m-seg). Both look the same. */
+.m-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  max-width: 100%;
 }
-@keyframes m-ripple {
-  to {
-    transform: scale(1);
-    opacity: 0;
-  }
-}
-
-/* Filter / choice chips */
-.m-chip {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
+.m-chip,
+.m-seg > * {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
-  min-height: 36px;
-  padding: 0.3rem 0.9rem;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.85rem;
+  border: 1.5px solid var(--g-outline);
   border-radius: var(--g-r-s);
-  border: 1px solid var(--g-outline-strong);
   background: transparent;
-  color: var(--g-text);
+  color: var(--g-text-2);
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
   line-height: 1.25;
+  text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color 0.2s var(--g-ease),
-    border-color 0.2s var(--g-ease),
-    color 0.2s var(--g-ease);
   -webkit-tap-highlight-color: transparent;
 }
-.m-chip:hover {
-  background: color-mix(in oklab, var(--g-text) 6%, transparent);
+.m-seg > * {
+  flex: 1 1 auto;
 }
-.m-chip[aria-pressed='true'],
-.m-chip[aria-checked='true'],
-.m-chip[aria-selected='true'] {
-  background: var(--g-primary-container);
-  border-color: transparent;
-  color: var(--g-on-primary-container);
+:is(.m-chip, .m-seg > *):hover {
+  border-color: var(--g-outline-strong);
+}
+:is(.m-chip, .m-seg > *):is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+  border-color: var(--g-gold-strong);
+  background: color-mix(in oklab, var(--g-gold) 14%, transparent);
+  color: var(--g-text);
 }
 .m-chip svg {
   flex: none;
 }
 
-/* Segmented buttons: one choice from a few */
-.m-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  border: 1px solid var(--g-outline-strong);
-  border-radius: 999px;
-  overflow: hidden;
-  max-width: 100%;
-}
-.m-seg > button {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 40px;
-  padding: 0.35rem 1rem;
-  border: 0;
-  border-inline-start: 1px solid var(--g-outline-strong);
-  background: transparent;
-  color: var(--g-text);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.2s var(--g-ease);
-  -webkit-tap-highlight-color: transparent;
-}
-.m-seg > button:first-child {
-  border-inline-start: 0;
-}
-.m-seg > button:hover {
-  background: color-mix(in oklab, var(--g-text) 6%, transparent);
-}
-.m-seg > button[aria-pressed='true'] {
-  background: var(--g-primary-container);
-  color: var(--g-on-primary-container);
-  font-weight: 600;
-}
-
-/* Slider: thick M3 track with a handle */
+/* Slider: the same as in the robotics reference, and it fills from the right in Arabic. */
 .m-slider {
   --fill: 50%;
-  -webkit-appearance: none;
+  --from: right;
+  --track: linear-gradient(to var(--from), var(--g-gold) var(--fill), var(--g-surface-3) var(--fill));
   appearance: none;
   width: 100%;
-  height: 44px;
+  height: 2.75rem;
   background: transparent;
   cursor: pointer;
   touch-action: pan-y;
 }
-.m-slider::-webkit-slider-runnable-track {
-  height: 16px;
-  border-radius: 999px;
-  background: linear-gradient(to right, var(--g-primary) var(--fill), var(--g-surface-3) var(--fill));
+[dir='rtl'] .m-slider {
+  --from: left;
 }
-[dir='rtl'] .m-slider::-webkit-slider-runnable-track {
-  background: linear-gradient(to left, var(--g-primary) var(--fill), var(--g-surface-3) var(--fill));
+.m-slider::-webkit-slider-runnable-track {
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: var(--track);
 }
 .m-slider::-moz-range-track {
-  height: 16px;
-  border-radius: 999px;
-  background: var(--g-surface-3);
-}
-.m-slider::-moz-range-progress {
-  height: 16px;
-  border-radius: 999px;
-  background: var(--g-primary);
+  height: 0.4rem;
+  border-radius: 1rem;
+  background: var(--track);
 }
 .m-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 6px;
-  height: 36px;
-  margin-top: -10px;
-  border-radius: 3px;
-  background: var(--g-primary);
-  border: 0;
-  box-shadow: 0 0 0 4px var(--g-surface);
-  transition: width 0.15s var(--g-ease);
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: -0.475rem;
+  appearance: none;
+  border: 4px solid var(--g-gold);
+  border-radius: 50%;
+  background: var(--t-surface);
 }
 .m-slider::-moz-range-thumb {
-  width: 6px;
-  height: 36px;
-  border-radius: 3px;
-  background: var(--g-primary);
-  border: 0;
-  box-shadow: 0 0 0 4px var(--g-surface);
-}
-.m-slider:active::-webkit-slider-thumb {
-  width: 3px;
-}
-.m-slider:focus-visible {
-  outline: none;
-}
-.m-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 0 0 4px var(--g-surface),
-    0 0 0 7px var(--g-primary);
-}
-.m-slider:focus-visible::-moz-range-thumb {
-  box-shadow:
-    0 0 0 4px var(--g-surface),
-    0 0 0 7px var(--g-primary);
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 4px solid var(--g-gold);
+  border-radius: 50%;
+  background: var(--t-surface);
 }
 
 .m-field-label {
@@ -434,14 +282,7 @@ html[data-guide] :focus-visible {
   top: 0;
   z-index: 40;
   height: var(--g-topbar);
-  background: color-mix(in oklab, var(--g-surface) 93%, transparent);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.2s linear;
-}
-.g-topbar[data-scrolled] {
-  border-bottom-color: var(--g-outline);
+  background: var(--g-surface);
 }
 .g-topbar__inner {
   display: flex;
@@ -457,15 +298,16 @@ html[data-guide] :focus-visible {
   align-items: center;
   gap: 0.6rem;
   color: var(--g-text);
-  font-weight: 640;
-  font-size: 1.02rem;
+  font-family: var(--t-display);
+  font-stretch: 112%;
+  font-weight: 660;
   text-decoration: none;
   white-space: nowrap;
 }
 .g-progress {
   position: absolute;
   inset-inline: 0;
-  bottom: -1px;
+  bottom: 0;
   height: 3px;
   background: transparent;
 }
@@ -473,7 +315,7 @@ html[data-guide] :focus-visible {
   display: block;
   height: 100%;
   width: 100%;
-  background: var(--g-up);
+  background: var(--g-gold);
   transform-origin: left center;
   transform: scaleX(var(--p, 0));
 }
@@ -496,12 +338,16 @@ html[data-guide] :focus-visible {
   margin-block: 2.5rem;
   border-radius: var(--g-r-xl);
   background: var(--g-surface-1);
-  border: 1px solid color-mix(in oklab, var(--g-outline) 60%, transparent);
   overflow: hidden;
+  /* Inside a white panel, what stands out is the colour of the page. */
+  --g-raised: var(--t-bg);
+  --g-surface-2: var(--t-bg);
 }
 .g-figure__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
   padding: 1.1rem 1.4rem 0;
 }
@@ -509,18 +355,15 @@ html[data-guide] :focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  background: var(--g-gold-container);
-  color: var(--g-on-gold-container);
-  font-size: 0.78rem;
+  color: var(--g-gold-strong);
+  font-size: 0.95rem;
   font-weight: 600;
   white-space: nowrap;
 }
 .g-figure__title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
   line-height: 1.35;
 }
 .g-figure__body {
@@ -559,11 +402,7 @@ html[data-guide] :focus-visible {
 .g-panel {
   border-radius: var(--g-r-l);
   background: var(--g-raised);
-  box-shadow: var(--g-shadow-1);
   padding: 1rem 1.1rem;
-}
-html.dark[data-guide] .g-panel {
-  background: var(--g-surface-2);
 }
 
 .g-stat {
@@ -572,7 +411,7 @@ html.dark[data-guide] .g-panel {
   gap: 0.1rem;
 }
 .g-stat__label {
-  font-size: 0.82rem;
+  font-size: 0.95rem;
   color: var(--g-text-2);
   line-height: 1.35;
 }
@@ -593,9 +432,11 @@ html.dark[data-guide] .g-panel {
 }
 .g-prose h2 {
   margin-block: 3.5rem 1rem;
-  font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.2rem);
-  font-weight: 620;
-  line-height: 1.2;
+  font-family: var(--t-display);
+  font-stretch: 112%;
+  font-size: clamp(1.55rem, 1.2rem + 1vw, 2.05rem);
+  font-weight: 640;
+  line-height: 1.18;
   letter-spacing: -0.015em;
   scroll-margin-top: calc(var(--g-topbar) + 24px);
   text-wrap: balance;
@@ -616,9 +457,9 @@ html.dark[data-guide] .g-panel {
   color: var(--g-text);
 }
 .g-prose a:not(.m-btn) {
-  color: var(--g-primary);
+  color: var(--g-gold-strong);
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.2em;
 }
 .g-prose ul,
@@ -687,8 +528,7 @@ html.dark[data-guide] .g-panel {
   border-radius: var(--g-r-l);
   background: var(--g-raised);
   color: var(--g-text);
-  box-shadow: var(--g-shadow-2);
-  font-size: 0.95rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 .g-pop:not(:popover-open):not(.is-open) {
@@ -731,11 +571,8 @@ html.dark[data-guide] .g-panel {
     border-color 0.2s,
     background-color 0.2s;
 }
-html.dark[data-guide] .qz__opt {
-  background: var(--g-surface-2);
-}
 .qz__opt:hover:not([disabled]) {
-  border-color: var(--g-primary);
+  border-color: var(--g-outline-strong);
 }
 .qz__opt[disabled] {
   cursor: default;
@@ -793,8 +630,8 @@ html[data-guide] .qz__opt.is-wrong {
   margin: 0;
   padding: 0.85rem 1.1rem;
   border-radius: var(--g-r-m);
-  background: var(--g-primary-container);
-  color: var(--g-on-primary-container);
+  background: var(--t-bg);
+  color: var(--g-text);
   font-size: 1rem;
   line-height: 1.65;
 }

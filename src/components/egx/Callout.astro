@@ -1,7 +1,7 @@
 ---
 /**
  * Side notes inside a chapter.
- *  analogy: an everyday comparison (gold)
+ *  analogy: an everyday comparison (orange)
  *  note:    useful context (blue)
  *  warning: a common mistake or risk (red)
  *  fact:    a fact about Egypt's market (pyramid)
@@ -43,7 +43,7 @@ const lang = langFromPath(Astro.url.pathname);
     margin-block: 2rem;
     padding: 1.1rem 1.25rem;
     border-radius: var(--g-r-l);
-    background: color-mix(in oklab, var(--c-bg) 70%, var(--g-surface));
+    background: var(--c-bg);
     color: var(--g-text);
   }
   .g-callout--analogy {
@@ -55,23 +55,21 @@ const lang = langFromPath(Astro.url.pathname);
     --c-icon: var(--g-down);
   }
   .g-callout--fact {
-    --c-bg: var(--g-surface-2);
+    --c-bg: var(--g-surface-1);
     --c-icon: var(--g-gold-strong);
   }
   .g-callout__icon {
     flex: none;
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--g-surface);
+    width: 28px;
+    height: 28px;
     color: var(--c-icon);
   }
   .g-callout__title {
     margin: 0 0 0.3rem !important;
-    font-weight: 620;
-    font-size: 0.98rem;
+    font-weight: 700;
+    font-size: 1rem;
   }
   .g-callout__body {
     min-width: 0;
@@ -93,10 +91,9 @@ const lang = langFromPath(Astro.url.pathname);
     }
     .g-callout__icon {
       float: inline-start;
-      width: 32px;
+      width: 28px;
       height: 32px;
-      margin-inline-end: 0.6rem;
-      border-radius: 10px;
+      margin-inline-end: 0.4rem;
     }
     .g-callout__title {
       line-height: 32px;

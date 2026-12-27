@@ -1,6 +1,6 @@
 /**
  * The fine line patterns printed on banknotes are curves with an equation. These draw the ones on the pages of
- * "EGX, in depth": a small wheel rolling inside a big one (a hypotrochoid), and the waves around it.
+ * "EGX, in depth": a small wheel rolling inside a big one (a hypotrochoid).
  */
 export interface Wheel {
   /** Whole-number radii: the ring and the wheel inside it. Their common divisor decides how soon the curve closes. */
@@ -31,20 +31,6 @@ export function rosette(w: Wheel, size = 100, detail = 26): string {
     d += `${i ? 'L' : 'M'}${(x * size).toFixed(1)} ${(y * size).toFixed(1)}`;
   }
   return `${d}Z`;
-}
-/** Bands of shifted waves across a strip, as on the edge of a note. */
-export function waves(width: number, height: number, lines: number, periods: number, seed: number): string {
-  let d = '';
-  for (let l = 0; l < lines; l++) {
-    const phase = (l / lines) * Math.PI * 2;
-    for (let i = 0; i <= 120; i++) {
-      const u = i / 120;
-      const swell = 0.35 + 0.65 * Math.sin(Math.PI * u * (1 + (seed % 3))) ** 2;
-      const y = height / 2 + (height / 2) * 0.94 * swell * Math.sin(u * Math.PI * 2 * periods + phase);
-      d += `${i ? 'L' : 'M'}${(u * width).toFixed(1)} ${y.toFixed(1)}`;
-    }
-  }
-  return d;
 }
 /** Every chapter has its own pattern, so a page can be told from another at a glance. */
 export function chapterWheel(n: number): Wheel {

@@ -22,6 +22,7 @@ const position = log ? (Math.log(value / min) / Math.log(max / min)) * 1000 : va
 <label class="sl">
   <span class="sl__top"><span>{label}</span><output>{before}{value}{unit}</output></span>
   <input
+    class="d-range"
     type="range"
     data-k={k}
     data-min={min}
@@ -53,43 +54,5 @@ const position = log ? (Math.log(value / min) / Math.log(max / min)) * 1000 : va
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-  }
-  input {
-    --track: linear-gradient(to right, var(--d-mark) var(--fill, 50%), var(--d-raised) var(--fill, 50%));
-    display: block;
-    width: 100%;
-    height: 2rem;
-    margin: 0;
-    appearance: none;
-    background: none;
-    cursor: pointer;
-  }
-  input::-webkit-slider-runnable-track {
-    height: 0.3rem;
-    border-radius: 1rem;
-    background: var(--track);
-  }
-  input::-moz-range-track {
-    height: 0.3rem;
-    border-radius: 1rem;
-    background: var(--track);
-  }
-  input::-webkit-slider-thumb {
-    width: 1.3rem;
-    height: 1.3rem;
-    margin-top: -0.5rem;
-    appearance: none;
-    border: 3px solid var(--d-surface);
-    border-radius: 50%;
-    background: var(--d-mark);
-    box-shadow: 0 0 0 1.5px var(--d-mark);
-  }
-  input::-moz-range-thumb {
-    width: 1rem;
-    height: 1rem;
-    border: 3px solid var(--d-surface);
-    border-radius: 50%;
-    background: var(--d-mark);
-    box-shadow: 0 0 0 1.5px var(--d-mark);
   }
 </style>

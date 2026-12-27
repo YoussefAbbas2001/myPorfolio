@@ -1,14 +1,14 @@
 ---
-/** A chapter: its banknote, what it gives and needs, a slim index of the sections, and the lesson. */
+/** A chapter: its question, what it gives and needs, a slim index of the sections, and the lesson. */
 import { render } from 'astro:content';
 import DepthLayout from '@/layouts/DepthLayout.astro';
 import Icon from '@/components/Icon.astro';
 import course from '@/data/egx-advanced.json';
+import type { IconName } from '@/config/icon-set';
 import { levels } from '@/lib/depth/outline';
 import { formatDate, url } from '@/utils';
 import { depthPath, getDepth, type Chapter } from '@/utils/depth';
 import { chapterComponents } from './mdx';
-import Note from './Note.astro';
 import Quiz from './Quiz.astro';
 import Reading from './Reading.astro';
 
@@ -33,13 +33,12 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
 
 <DepthLayout title={data.title} description={data.summary} module={data.module} chapter={slug} modifiedTime={data.updated}>
   <article>
-    <div class="d-wrap">
-      <Note number={data.number} value={chapter.label}>
-        <p class="hd__module"><a href={`${url(depthPath())}#module-${data.module}`}>{module.title}</a></p>
-        <h1 class="d-title">{data.title}</h1>
-        <p class="hd__question">{data.question}</p>
-      </Note>
+    <header class="hd d-wrap">
+      <a class="hd__module" href={`${url(depthPath())}#module-${data.module}`}><Icon name={module.icon as IconName} size={20} /> {module.title}</a>
+      <h1 class="d-title">{data.title}</h1>
+      <p class="hd__question">{data.question}</p>
       <div class="hd__facts">
+        <span><Icon name="bookmark" /> Chapter {chapter.label}</span>
         <span><Icon name="bars" /> {levels[data.level]}</span>
         <span><Icon name="clock" /> About {data.minutes} minutes</span>
         <span><Icon name="calendar" /> Updated {formatDate(data.updated, 'short')}</span>
@@ -47,10 +46,10 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
         {data.maths.length > 0 && <span><Icon name="sigma" /> <span>Uses {data.maths.map((m, i) => <><a href={`${url(depthPath('toolkit'))}#${m}`}>{course.maths[m]}</a>{i < data.maths.length - 1 ? ', ' : ''}</>)}</span></span>}
       </div>
       <section class="hd__goals" aria-labelledby="goals">
-        <h2 id="goals">After this chapter you can</h2>
-        <ul>{data.goals.map((g) => <li>{g}</li>)}</ul>
+        <h2 id="goals"><Icon name="target" size={20} /> After this chapter you can</h2>
+        <ul class="cards" style={`--wide:${data.goals.length === 4 ? 4 : Math.min(3, data.goals.length)}`}>{data.goals.map((g) => <li><Icon name="check" size={20} /> {g}</li>)}</ul>
       </section>
-    </div>
+    </header>
 
     <Reading sections={[...headings.filter((h) => h.depth === 2), { slug: 'quiz-title', text: 'Test yourself' }, { slug: 'sources', text: 'Sources' }]}>
       <Content components={chapterComponents} />
@@ -85,23 +84,31 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
 </DepthLayout>
 
 <style>
+  .hd {
+    padding-top: clamp(1.5rem, 5vh, 4rem);
+    text-align: center;
+  }
   h1 {
-    font-size: clamp(2.1rem, 1.3rem + 3vw, 3.9rem);
+    margin-top: 0.6rem;
+    font-size: clamp(2.2rem, 1.5rem + 2.8vw, 4rem);
   }
   .hd__module {
-    margin: 0 0 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
     color: var(--d-mark);
-    font-weight: 650;
+    font-weight: 600;
   }
-  .hd__module a:hover {
+  .hd__module:hover {
     text-decoration: underline;
     text-underline-offset: 0.25em;
   }
   .hd__question {
-    margin: 1.2rem auto 0;
-    max-width: 40rem;
-    font-size: clamp(1.15rem, 1rem + 0.7vw, 1.5rem);
-    line-height: 1.45;
+    margin: 1.1rem auto 0;
+    max-width: 44rem;
+    color: var(--d-ink-2);
+    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.35rem);
+    line-height: 1.5;
     text-wrap: balance;
   }
   .hd__facts {
@@ -125,33 +132,48 @@ const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as So
     text-underline-offset: 0.2em;
   }
   .hd__goals {
-    margin: 2.6rem auto 0;
-    max-width: 66rem;
-  }
-  .hd__goals h2 {
-    margin: 0 0 1rem;
-    font-size: 1.15rem;
-    font-weight: 700;
-    text-align: center;
-  }
-  .hd__goals ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.9rem 2.4rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 1.06rem;
+    margin-top: 2.5rem;
+    font-size: 1.08rem;
     line-height: 1.5;
   }
+  .hd__goals h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    margin: 0 0 0.9rem;
+    font-size: inherit;
+    font-weight: 700;
+  }
+  .hd__goals h2 :global(svg) {
+    color: var(--d-mark);
+  }
+  .hd__goals ul {
+    --gap: 1rem;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
   .hd__goals li {
-    flex: 0 1 19.5rem;
-    padding-top: 0.7rem;
-    border-top: 1.5px solid var(--d-mark);
+    padding: 1rem 1.2rem;
+    border-radius: var(--t-r-box);
+    background: var(--d-surface);
     color: var(--d-ink-2);
-    text-align: center;
-    text-wrap: balance;
+  }
+  .hd__goals li :global(svg) {
+    margin: 0 auto 0.4rem;
+    color: var(--d-good);
+  }
+  @media (min-width: 640px) {
+    .hd__goals ul {
+      --cols: 2;
+    }
+  }
+  @media (min-width: 1000px) {
+    .hd__goals ul {
+      --cols: var(--wide);
+    }
   }
   h2.d-title {
     font-size: 1.8rem;

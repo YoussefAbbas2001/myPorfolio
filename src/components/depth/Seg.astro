@@ -43,18 +43,18 @@ const { k, label, options, value, wide } = Astro.props;
     min-height: 2.35rem;
     padding: 0.25rem 0.8rem;
     border: 1.5px solid var(--d-line);
-    border-radius: 0.35rem;
+    border-radius: var(--t-r-small);
     background: transparent;
     color: var(--d-ink-2);
     font-weight: 600;
     cursor: pointer;
   }
   button:hover {
-    border-color: var(--d-mark);
+    border-color: var(--d-ink-3);
   }
   button[aria-pressed='true'] {
     border-color: var(--d-mark);
-    background: color-mix(in oklab, var(--d-mark) 15%, transparent);
+    background: color-mix(in oklab, var(--d-fill) 14%, transparent);
     color: var(--d-ink);
   }
 </style>

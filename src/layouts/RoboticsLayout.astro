@@ -1,9 +1,7 @@
 ---
-/** Layout of the robotics reference (/learn/robotics): its own type, colours and top bar. */
-import '@fontsource-variable/archivo/standard.css';
-import '@fontsource-variable/atkinson-hyperlegible-next';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+/** Layout of the robotics reference (/learn/robotics): the look of everything under Teaching, and its top bar. */
 import '@/styles/global.css';
+import '@/styles/teaching.css';
 import '@/styles/robotics.css';
 import BaseHead from '@/components/BaseHead.astro';
 import Icon from '@/components/Icon.astro';
@@ -33,7 +31,7 @@ const { community, training } = guide;
 ---
 
 <!doctype html>
-<html lang="en" data-robotics data-course="robotics" data-module={module} data-topic={topic}>
+<html lang="en" data-teaching data-robotics data-course="robotics" data-module={module} data-topic={topic}>
   <head>
     <BaseHead title={title} fullTitle={`${title} · Robotics reference`} description={description} image={image} type={topic ? 'article' : 'website'} modifiedTime={modifiedTime} noindex={noindex} />
   </head>

@@ -19,7 +19,7 @@ const { sections } = Astro.props;
 
 <style>
   .cp {
-    margin-top: clamp(3rem, 6vw, 5rem);
+    margin-top: clamp(2.5rem, 6vh, 4.5rem);
   }
   .rail {
     display: none;
@@ -27,17 +27,17 @@ const { sections } = Astro.props;
   .cp__main {
     min-width: 0;
   }
-  @media (min-width: 1140px) {
+  @media (min-width: 1100px) {
     .cp {
       display: grid;
-      grid-template-columns: 12.5rem minmax(0, 60rem);
+      grid-template-columns: 11.5rem minmax(0, 72rem);
       justify-content: center;
-      column-gap: clamp(2rem, 4vw, 4rem);
+      column-gap: clamp(2rem, 3vw, 3.5rem);
     }
     .rail {
       display: block;
       position: sticky;
-      top: 5.5rem;
+      top: 6rem;
       align-self: start;
       max-height: calc(100vh - 7rem);
       overflow-y: auto;
@@ -61,9 +61,9 @@ const { sections } = Astro.props;
     color: var(--d-ink);
   }
   .rail a[aria-current] {
-    border-color: var(--d-mark);
+    border-color: var(--d-fill);
     color: var(--d-ink);
-    font-weight: 650;
+    font-weight: 600;
   }
   .end {
     display: grid;

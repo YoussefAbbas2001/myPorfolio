@@ -1,10 +1,8 @@
 ---
-/** Layout of "EGX, in depth" (/learn/egx/advanced): its own type, inks and top bar. */
-import '@fontsource-variable/besley/wght.css';
-import '@fontsource-variable/commissioner/wght.css';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+/** Layout of "EGX, in depth" (/learn/egx/advanced): the look of everything under Teaching, and its top bar. */
 import 'katex/dist/katex.min.css';
 import '@/styles/global.css';
+import '@/styles/teaching.css';
 import '@/styles/depth.css';
 import BaseHead from '@/components/BaseHead.astro';
 import Icon from '@/components/Icon.astro';
@@ -18,7 +16,7 @@ import { depthPath, type ModuleKey } from '@/utils/depth';
 interface Props {
   title: string;
   description: string;
-  /** Which module and chapter this page is about. The colours, the figures and the statistics read them from <html>. */
+  /** Which module and chapter this page is about. The figures and the statistics read them from <html>. */
   module?: ModuleKey;
   chapter?: string;
   modifiedTime?: Date;
@@ -33,7 +31,7 @@ const links = [
 ---
 
 <!doctype html>
-<html lang="en" data-depth data-course="egx-advanced" data-module={module} data-topic={chapter}>
+<html lang="en" data-teaching data-depth data-course="egx-advanced" data-module={module} data-topic={chapter}>
   <head>
     <BaseHead title={title} fullTitle={title === course.title ? `${title}: ${course.part}` : `${title} | ${course.title}`} description={description} type={chapter ? 'article' : 'website'} modifiedTime={modifiedTime} />
   </head>
@@ -66,8 +64,9 @@ const links = [
     left: 1rem;
     z-index: 60;
     padding: 0.6rem 1rem;
-    background: var(--d-mark);
-    color: var(--d-on-mark);
+    border-radius: 0.5rem;
+    background: var(--d-fill);
+    color: var(--d-on-fill);
   }
   .skip:focus {
     top: 0.7rem;
@@ -87,7 +86,7 @@ const links = [
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    height: 3.9rem;
+    height: 4rem;
   }
   a {
     color: inherit;
@@ -102,8 +101,8 @@ const links = [
   }
   .bar__home {
     font-family: var(--d-display);
-    font-size: 1.12rem;
-    font-weight: 640;
+    font-stretch: 112%;
+    font-weight: 660;
   }
   .bar__home :global(svg) {
     color: var(--d-mark);
@@ -150,7 +149,7 @@ const links = [
     height: 3px;
     transform: scaleX(var(--read, 0));
     transform-origin: left;
-    background: var(--d-mark);
+    background: var(--d-fill);
   }
   .foot {
     padding-block: 4rem 5rem;

@@ -1,54 +1,24 @@
 /*
- * The look of the robotics reference (/learn/robotics).
- * One signal colour (safety orange) marks what matters; blue is only for measurements. Everything else is quiet.
+ * The robotics reference (/learn/robotics). Its colours and letters are the ones of everything under Teaching (teaching.css).
  */
 [data-robotics] {
-  --r-bg: #f3f6f9;
-  --r-surface: #ffffff;
-  --r-raised: #e6ecf2;
-  --r-line: #cdd7e1;
-  --r-ink: #10202f;
-  --r-ink-2: #42566a;
-  --r-ink-3: #5c6f82;
-  --r-signal: #c24400;
-  --r-signal-fill: #ff6a1f;
-  --r-on-signal: #1d0b00;
-  --r-measure: #0b67b2;
-  --r-good: #19784a;
-  --r-bad: #c02f45;
-  --r-display: 'Archivo Variable', sans-serif;
-  --r-code: 'Atkinson Hyperlegible Mono Variable', monospace;
-  --r-pad: clamp(1.25rem, 4vw, 5rem);
-  font-family: 'Atkinson Hyperlegible Next Variable', sans-serif;
+  --r-bg: var(--t-bg);
+  --r-surface: var(--t-surface);
+  --r-raised: var(--t-raised);
+  --r-line: var(--t-line);
+  --r-ink: var(--t-ink);
+  --r-ink-2: var(--t-ink-2);
+  --r-ink-3: var(--t-ink-3);
+  --r-signal: var(--t-signal);
+  --r-signal-fill: var(--t-signal-fill);
+  --r-on-signal: var(--t-on-signal);
+  --r-measure: var(--t-measure);
+  --r-good: var(--t-good);
+  --r-bad: var(--t-bad);
+  --r-display: var(--t-display);
+  --r-code: var(--t-code);
+  --r-pad: var(--t-pad);
   scroll-padding-top: 6rem;
-}
-[data-robotics].dark {
-  --r-bg: #0f1924;
-  --r-surface: #16232f;
-  --r-raised: #1f2f3e;
-  --r-line: #304355;
-  --r-ink: #e9eff5;
-  --r-ink-2: #b0bfcd;
-  --r-ink-3: #8b9dae;
-  --r-signal: #ff8b47;
-  --r-measure: #63b5f4;
-  --r-good: #55c791;
-  --r-bad: #ff8593;
-}
-[data-robotics] body {
-  background: var(--r-bg);
-  color: var(--r-ink);
-  font-family: inherit;
-}
-[data-robotics] :is(h1, h2, h3, h4) {
-  color: var(--r-ink);
-}
-[data-robotics] :focus-visible {
-  outline: 3px solid var(--r-signal);
-  outline-offset: 3px;
-}
-[data-robotics] ::selection {
-  background: color-mix(in oklab, var(--r-signal-fill) 35%, transparent);
 }
 .r-wrap {
   width: 100%;

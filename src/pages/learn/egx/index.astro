@@ -3,10 +3,8 @@
  * /learn/egx: the one door to both EGX courses. One chart is drawn as each course would draw it, the two courses stand side by side,
  * and three questions suggest where to start. Everything about a course (chapters, minutes) is counted from its content.
  */
-import '@fontsource-variable/readex-pro/full.css';
-import '@fontsource-variable/besley/wght.css';
-import '@fontsource-variable/commissioner/wght.css';
 import '@/styles/global.css';
+import '@/styles/teaching.css';
 import AdminBar from '@/components/AdminBar.astro';
 import BaseHead from '@/components/BaseHead.astro';
 import Icon from '@/components/Icon.astro';
@@ -72,7 +70,7 @@ const title = 'Learn the Egyptian Exchange';
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-teaching>
   <head>
     <BaseHead title={title} description={`Two free courses on the EGX: ${guide.en.guideName}, from zero in English and Arabic, and ${depth.title}, with the mathematics and real data. See which one is yours.`} />
   </head>
@@ -331,70 +329,27 @@ const title = 'Learn the Egyptian Exchange';
 
 <style>
   .hub {
-    --bg: #fbfcff;
-    --ink: #161b23;
-    --ink-2: #485162;
-    --line: #d3dae6;
-    --good: #137a45;
-    --bad: #c0322d;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: 'Readex Pro Variable', system-ui, sans-serif;
+    --bg: var(--t-bg);
+    --ink: var(--t-ink);
+    --ink-2: var(--t-ink-2);
+    --line: var(--t-line);
+    --good: var(--t-good);
+    --bad: var(--t-bad);
     font-size: 1.0625rem;
     line-height: 1.6;
   }
-  /* Each course brings its own paper, inks and letters. */
-  .easy {
-    --c-bg: #e4edff;
-    --c-ink: #10223f;
-    --c-ink-2: #3c4e6e;
-    --c-line: #b4c8ec;
-    --c-mark: #1f5fa8;
-    --c-go: #f0b03a;
-    --c-on-go: #2b1b00;
-    --c-display: 'Readex Pro Variable', system-ui, sans-serif;
-    --c-text: 'Readex Pro Variable', system-ui, sans-serif;
-    /* The logo's colours. */
-    --g-primary-container: #ffffff;
-    --g-on-primary-container: #0b2a52;
-    --g-gold: #e9a92f;
+  /* Both courses have the same look. The first stands on white and the second on the next shade, so the sides stay apart. */
+  .easy,
+  .deep {
+    --c-bg: var(--t-surface);
+    --c-ink: var(--t-ink);
+    --c-ink-2: var(--t-ink-2);
+    --c-line: var(--t-line);
+    --c-mark: var(--t-signal);
   }
   .deep {
-    --c-bg: #12332f;
-    --c-ink: #eaf3ee;
-    --c-ink-2: #b7cbc2;
-    --c-line: #37605a;
-    --c-mark: #7accd7;
-    --c-go: #7accd7;
-    --c-on-go: #082422;
-    --c-display: 'Besley Variable', Rockwell, Georgia, serif;
-    --c-text: 'Commissioner Variable', system-ui, sans-serif;
-  }
-  :global(.dark) .hub {
-    --bg: #0c1016;
-    --ink: #e6eaf1;
-    --ink-2: #b0b9c8;
-    --line: #2f3746;
-    --good: #63d896;
-    --bad: #ff9a92;
-  }
-  :global(.dark) .easy {
-    --c-bg: #182b4e;
-    --c-ink: #e8effc;
-    --c-ink-2: #b9c8e4;
-    --c-line: #3a5587;
-    --c-mark: #a9c8ff;
-    --c-go: #ffc258;
-    --g-primary-container: #0f1d38;
-    --g-on-primary-container: #d8e5ff;
-    --g-gold: #ffc258;
-  }
-  :global(.dark) .deep {
-    --c-bg: #102b28;
-  }
-  .hub :focus-visible {
-    outline: 3px solid var(--c-mark, #2f74c8);
-    outline-offset: 3px;
+    --c-bg: var(--t-raised);
+    --c-line: color-mix(in oklab, var(--t-ink-3) 38%, var(--t-raised));
   }
   :is(h1, h2, h3, h4) {
     color: inherit;
@@ -413,8 +368,9 @@ const title = 'Learn the Egyptian Exchange';
     left: 1rem;
     z-index: 60;
     padding: 0.6rem 1rem;
-    background: var(--ink);
-    color: var(--bg);
+    border-radius: 0.5rem;
+    background: var(--t-signal-fill);
+    color: var(--t-on-signal);
   }
   .skip:focus {
     top: 0.7rem;
@@ -423,13 +379,21 @@ const title = 'Learn the Egyptian Exchange';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.9rem clamp(1.25rem, 3vw, 3rem);
+    height: 4rem;
+    max-width: 132rem;
+    margin-inline: auto;
+    padding-inline: var(--t-pad);
   }
   .top__name {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    font-weight: 600;
+    gap: 0.45rem;
+    font-family: var(--t-display);
+    font-stretch: 112%;
+    font-weight: 660;
+  }
+  .top__name :global(svg) {
+    color: var(--t-signal);
   }
 
   /* ------------------------------------------------ one chart, drawn twice */
@@ -440,9 +404,11 @@ const title = 'Learn the Egyptian Exchange';
   h1 {
     margin: 0 auto;
     padding-inline: 1.25rem;
-    font-size: clamp(2.3rem, 1.2rem + 4.6vw, 5rem);
+    font-family: var(--t-display);
+    font-stretch: 116%;
+    font-size: clamp(2.3rem, 1.5rem + 3vw, 4.1rem);
     font-weight: 640;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.022em;
     line-height: 1.06;
     text-wrap: balance;
   }
@@ -476,7 +442,6 @@ const title = 'Learn the Egyptian Exchange';
     inset: 0;
     background: var(--c-bg);
     color: var(--c-ink);
-    font-family: var(--c-text);
   }
   .pic__side.easy {
     clip-path: inset(0 calc(100% - var(--x)) 0 0);
@@ -504,7 +469,7 @@ const title = 'Learn the Egyptian Exchange';
     fill: color-mix(in oklab, var(--c-line) 55%, transparent);
   }
   .thick {
-    stroke: var(--g-gold);
+    stroke: var(--t-signal-fill);
     stroke-width: 7;
   }
   .thin {
@@ -516,13 +481,19 @@ const title = 'Learn the Egyptian Exchange';
     opacity: 0.75;
   }
   .egp {
-    --k: #5fd3b3;
+    --k: #0b7568;
   }
   .real {
-    --k: #f0b85c;
+    --k: #7f5f00;
   }
   .usd {
-    --k: #93b9ff;
+    --k: var(--t-measure);
+  }
+  :global(.dark) .egp {
+    --k: #45cdb8;
+  }
+  :global(.dark) .real {
+    --k: #ecc94b;
   }
   .thin {
     stroke: var(--k);
@@ -544,7 +515,8 @@ const title = 'Learn the Egyptian Exchange';
   .note--ask {
     top: 5%;
     right: clamp(1rem, 2.4vw, 2.6rem);
-    font-family: var(--c-display);
+    font-family: var(--t-display);
+    font-stretch: 112%;
     font-size: clamp(1rem, 0.8rem + 0.9vw, 1.6rem);
   }
   .tick {
@@ -585,17 +557,16 @@ const title = 'Learn the Egyptian Exchange';
     appearance: none;
     width: var(--thumb);
     height: var(--thumb);
-    border: 0;
+    border: 4px solid var(--t-signal-fill);
     border-radius: 50%;
-    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
-    box-shadow: 0 2px 14px rgb(5 20 30 / 0.28);
+    background: var(--t-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
   }
   .pic input::-moz-range-thumb {
     width: var(--thumb);
     height: var(--thumb);
-    border: 0;
+    border: 4px solid var(--t-signal-fill);
     border-radius: 50%;
-    background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
+    background: var(--t-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237b8798' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 7-5 5 5 5m8-10 5 5-5 5'/%3E%3C/svg%3E") center / 58% no-repeat;
   }
   .pic input::-moz-range-track {
     background: none;
@@ -616,7 +587,6 @@ const title = 'Learn the Egyptian Exchange';
     padding: clamp(2.2rem, 3vw, 3rem) clamp(1.25rem, 4vw, 4rem) clamp(2rem, 3.4vw, 3rem);
     background: var(--c-bg);
     color: var(--c-ink);
-    font-family: var(--c-text);
     text-align: center;
   }
   .course > * {
@@ -640,16 +610,17 @@ const title = 'Learn the Egyptian Exchange';
     place-items: center;
     width: 56px;
     height: 56px;
-    border: 3px double var(--c-mark);
-    border-radius: 50%;
+    border-radius: var(--t-r-box);
+    background: var(--t-surface);
     color: var(--c-mark);
   }
   .course h2 {
     margin: 1.2rem 0 0;
-    font-family: var(--c-display);
-    font-size: clamp(2.1rem, 1.3rem + 2.8vw, 3.9rem);
-    font-weight: 620;
-    letter-spacing: -0.03em;
+    font-family: var(--t-display);
+    font-stretch: 112%;
+    font-size: clamp(1.9rem, 1.3rem + 2vw, 3rem);
+    font-weight: 640;
+    letter-spacing: -0.022em;
     line-height: 1.1;
   }
   .course__ar {
@@ -674,22 +645,13 @@ const title = 'Learn the Egyptian Exchange';
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
-    min-height: 3.1rem;
-    padding: 0.55rem 1.5rem;
-    border-radius: 2rem;
-    background: var(--c-go);
-    color: var(--c-on-go);
-    font-family: var(--c-text);
-    font-weight: 620;
-    transition: filter 0.2s;
-  }
-  .deep .go,
-  .go.deep {
-    border-radius: 0.35rem;
-  }
-  .go:hover {
-    filter: brightness(1.08);
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem;
+    border-radius: var(--t-r-btn);
+    background: var(--t-signal-fill);
+    color: var(--t-on-signal);
+    font-weight: 600;
   }
   .go :global(svg) {
     transition: transform 0.2s;
@@ -717,7 +679,7 @@ const title = 'Learn the Egyptian Exchange';
     transform: translate(-50%, -50%);
     width: 11rem;
     padding: 0.32rem 0.5rem;
-    border-radius: 2rem;
+    border-radius: var(--t-r-small);
     background: var(--bg);
     font-size: 0.98rem;
     font-weight: 600;
@@ -731,7 +693,6 @@ const title = 'Learn the Egyptian Exchange';
     border-top: 1px solid var(--c-line);
     background: var(--c-bg);
     color: var(--c-ink);
-    font-family: var(--c-text);
     font-size: 1.08rem;
     line-height: 1.45;
   }
@@ -749,9 +710,11 @@ const title = 'Learn the Egyptian Exchange';
   }
   .part > h2 {
     margin: 0;
-    font-size: clamp(1.8rem, 1.3rem + 2vw, 3rem);
-    font-weight: 620;
-    letter-spacing: -0.03em;
+    font-family: var(--t-display);
+    font-stretch: 116%;
+    font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.6rem);
+    font-weight: 640;
+    letter-spacing: -0.022em;
     line-height: 1.12;
     text-align: center;
     text-wrap: balance;
@@ -794,14 +757,14 @@ const title = 'Learn the Egyptian Exchange';
     min-height: 3.1rem;
     padding: 0.5rem 1rem;
     border: 1.5px solid var(--line);
-    border-radius: 0.8rem;
-    background: none;
+    border-radius: var(--t-r-btn);
+    background: var(--t-surface);
     color: inherit;
     font: inherit;
     cursor: pointer;
   }
   .test button:hover:not(:disabled) {
-    border-color: var(--ink);
+    border-color: var(--t-ink-3);
   }
   .test button:disabled {
     cursor: default;
@@ -867,21 +830,20 @@ const title = 'Learn the Egyptian Exchange';
     flex-direction: column;
     gap: 0.3rem;
     padding: 1.4rem 1.6rem;
+    border-radius: var(--t-r-panel);
     background: var(--c-bg);
     color: var(--c-ink);
-    font-family: var(--c-text);
     line-height: 1.5;
   }
   .subjects a.easy {
     grid-area: 1 / 1;
-    border-radius: 1.4rem;
   }
   .subjects a.deep {
     grid-area: 1 / 3;
-    border-radius: 0.35rem;
   }
   .subjects b {
-    font-family: var(--c-display);
+    font-family: var(--t-display);
+    font-stretch: 112%;
     font-size: 1.22rem;
     font-weight: 620;
     line-height: 1.3;
@@ -904,14 +866,17 @@ const title = 'Learn the Egyptian Exchange';
     padding: clamp(1.6rem, 3.4vw, 3rem);
     background: var(--c-bg);
     color: var(--c-ink);
-    font-family: var(--c-text);
   }
   .road > .easy {
-    border-radius: 1.8rem 0 0 1.8rem;
+    border-radius: var(--t-r-panel) 0 0 var(--t-r-panel);
+  }
+  .road > .deep {
+    border-radius: 0 var(--t-r-panel) var(--t-r-panel) 0;
   }
   .road h3 {
     margin: 0;
-    font-family: var(--c-display);
+    font-family: var(--t-display);
+    font-stretch: 112%;
     font-size: 1.7rem;
     font-weight: 620;
     letter-spacing: -0.02em;
@@ -940,7 +905,7 @@ const title = 'Learn the Egyptian Exchange';
   .foot {
     --sign-ink: var(--ink);
     --sign-soft: var(--ink-2);
-    --sign-accent: #2f74c8;
+    --sign-accent: var(--t-signal);
     padding-block: 5rem 4rem;
     color: var(--ink-2);
     text-align: center;
@@ -998,7 +963,10 @@ const title = 'Learn the Egyptian Exchange';
       grid-area: auto;
     }
     .road > .easy {
-      border-radius: 1.4rem 1.4rem 0 0;
+      border-radius: var(--t-r-panel) var(--t-r-panel) 0 0;
+    }
+    .road > .deep {
+      border-radius: 0 0 var(--t-r-panel) var(--t-r-panel);
     }
   }
 </style>
