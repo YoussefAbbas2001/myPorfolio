@@ -1,0 +1,31 @@
+---
+/** Matrices in a row, with the signs between them as plain text: <Equation><Matrix … /> × <Matrix … /> = <Matrix … /></Equation> */
+---
+
+<div class="eq" tabindex="0" role="region" aria-label="Calculation"><div class="eq__row"><slot /></div></div>
+
+<style>
+  .eq {
+    container-type: inline-size;
+    margin: 0.6rem 0 1.8rem;
+    padding: 1.1rem 0.8rem;
+    border-radius: 0.9rem;
+    background: var(--r-surface);
+    overflow-x: auto;
+  }
+  .eq__row,
+  .eq__row :global(> p) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem 0.8rem;
+    margin: 0;
+    color: var(--r-ink-2);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .eq__row :global(.mx) {
+    font-size: 1.05rem;
+  }
+</style>

@@ -1,0 +1,104 @@
+---
+/** In the air: a camera that is fixed to the drone looks down only while the drone is level. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-drone" title="In the air: land on the mark" hint="The drone leans to brake against the wind. Its camera leans too. Where should it land?" alt="A drone from the side above a landing mark. The view of its camera leans with it. A dashed line shows where the program would land." ratio={1.3}>
+  <Slider k="lean" label="The drone leans by" min={-25} max={25} value={15} step={1} unit="°" />
+  <Slider k="high" label="It flies at" min={2} max={12} value={8} step={0.5} unit=" m" digits={1} />
+  <Slider k="off" label="The mark is ahead by" min={-3} max={3} value={0} step={0.5} unit=" m" digits={1} />
+  <Seg k="how" label="The program uses" options={[['no', 'only the picture'], ['yes', 'the frames']]} value="no" />
+  <Out slot="outs" k="see" label="In the picture, the mark is" />
+  <Out slot="outs" k="told" label="The program says: the mark is" />
+  <Out slot="outs" k="miss" label="It lands beside the mark by" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-drone'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { rad, turn4 } from '@/lib/robotics/frames';
+  import { drawAxes3, drawModel, eyeAt, models } from '@/lib/robotics/frames-3d';
+  import { sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const side = (v: number) => (Math.abs(v) < 0.05 ? 'right below' : `${Math.abs(v).toFixed(1)} m ${v > 0 ? 'ahead' : 'behind'}`);
+  defineLab(
+    'tf-drone',
+    (f) => {
+      const { ctx, w, h, n, s, c, out } = f;
+      const k = Math.min(h / 14.8, w / 16);
+      const ground = h - 1.1 * k;
+      const sky = ctx.createLinearGradient(0, 0, 0, ground);
+      sky.addColorStop(0, '#9ed3f5');
+      sky.addColorStop(1, '#e6f4fc');
+      ctx.fillStyle = sky;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, w, h, 12);
+      ctx.fill();
+      ctx.fillStyle = '#6fa66a';
+      ctx.beginPath();
+      ctx.roundRect(0, ground, w, h - ground, [0, 0, 12, 12]);
+      ctx.fill();
+      const eye = eyeAt(w / 2, ground, k, -Math.PI / 2, 0);
+      const [a, high] = [rad(n.lean!), n.high!];
+      const at = eye.P([0, 0, high]);
+      const ray = (angle: number) => high * Math.tan(angle);
+      // The camera sees 45° to each side of its own "down". Nose down turns that to the tail.
+      const [l, r] = [-0.78 - a, 0.78 - a].map((q) => Math.max(-9, Math.min(9, ray(Math.max(-1.4, Math.min(1.4, q)))))) as [number, number];
+      ctx.fillStyle = 'rgb(46 125 190 / 0.2)';
+      ctx.beginPath();
+      ctx.moveTo(at[0], at[1]);
+      ctx.lineTo(eye.P([l, 0, 0])[0], ground);
+      ctx.lineTo(eye.P([r, 0, 0])[0], ground);
+      ctx.fill();
+      const middle = eye.P([ray(-a), 0, 0]);
+      ctx.strokeStyle = '#2f6d9c';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(at[0], at[1]);
+      ctx.lineTo(middle[0], ground);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const mark = eye.P([n.off!, 0, 0]);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mark[0] - 0.75 * k, ground - 4, 1.5 * k, 9);
+      ctx.fillStyle = '#e5484d';
+      ctx.fillRect(mark[0] - 0.25 * k, ground - 4, 0.5 * k, 9);
+      ctx.strokeStyle = '#e5484d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(at[0], at[1]);
+      ctx.lineTo(mark[0], ground);
+      ctx.stroke();
+      drawModel(ctx, eye, turn4(0, a, 0, [0, 0, high]), models.drone, 2.1);
+      drawAxes3(ctx, eye, turn4(0, a, 0, [0, 0, high]), { size: 2, width: 4 });
+      // What the camera measures is the angle to the mark, seen from its own middle line.
+      const angle = Math.atan2(n.off!, high) + a;
+      const seen = Math.abs(angle) < 0.78;
+      const told = s.how === 'yes' ? n.off! : ray(angle);
+      const x = Math.max(16, Math.min(w - 16, eye.P([told, 0, 0])[0]));
+      const miss = Math.abs(told - n.off!);
+      ctx.strokeStyle = miss < 0.05 ? '#157a4d' : '#c9252b';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(x, ground - 2.6 * k);
+      ctx.lineTo(x, ground - 6);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      sign(f, miss < 0.05 ? 'lands here' : 'lands here?', Math.max(52, Math.min(w - 52, x)), ground - 2.9 * k, { color: miss < 0.05 ? c.good : c.bad });
+      const d = Math.round((Math.abs(angle) * 180) / Math.PI);
+      out('see', seen ? (d ? `${d}° ${angle > 0 ? 'ahead of' : 'behind'} the middle` : 'exactly in the middle') : 'outside of it');
+      out('told', side(told), miss < 0.05 ? 'good' : 'bad');
+      out('miss', miss < 0.05 ? 'Nothing' : `${miss.toFixed(1)} m`, miss < 0.05 ? 'good' : 'bad');
+    },
+  );
+</script>

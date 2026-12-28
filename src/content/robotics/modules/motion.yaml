@@ -4,13 +4,6 @@ order: 9
 part: arm
 topics:
   - slug: transformations
-    title: "Frames and transformations"
-    summary: "The camera sees the box, but the arm needs to reach it. Use rotation and translation to carry a position from one frame to the next."
-    videos:
-      - title: "Transformations, session 1"
-        url: https://www.youtube.com/watch?v=u2AJ8TD0Cgs
-      - title: "Transformations, session 2"
-        url: https://www.youtube.com/watch?v=02WbdQnYXkg
   - slug: wheeled-robot-kinematics
   - slug: kinematics
     title: "Arm kinematics"

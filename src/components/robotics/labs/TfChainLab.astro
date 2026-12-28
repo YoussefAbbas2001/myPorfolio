@@ -1,0 +1,169 @@
+---
+/** The tree of frames. Move one and every child follows. Then bring the hand to the cup. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-chain" title="Move a frame, and every child follows" hint="Move one slider at a time and watch the tree: everything below the frame that you move comes along. Mission: bring the hand to the cup." alt="A rover from above with a camera and an arm with two joints, in a room with a cup. Beside it the tree of frames, where the moving branch lights up." ratio={1.02} tall>
+  <Slider k="x" label="Rover: x in the room" min={0.6} max={4} value={1.3} step={0.05} unit=" m" digits={2} />
+  <Slider k="turn" label="Rover: turned by" min={-180} max={180} value={20} step={1} unit="°" />
+  <Slider k="cam" label="Camera: turned on the rover by" min={-90} max={90} value={25} step={1} unit="°" />
+  <Slider k="shoulder" label="Shoulder" min={-120} max={120} value={-50} step={1} unit="°" />
+  <Slider k="elbow" label="Elbow" min={-150} max={150} value={70} step={1} unit="°" />
+  <Seg k="to" label="Where is the cup, seen from …" options={[['room', 'room'], ['rover', 'rover'], ['camera', 'camera'], ['hand', 'hand']]} value="hand" />
+  <Out slot="outs" k="cup" label="The cup is at" />
+  <Out slot="outs" k="way" label="The way through the tree" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-chain'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='tf-chain'] dd) {
+    font-size: 1.12rem;
+  }
+</style>
+
+<script>
+  import { apply3, below, inRoot, inverse3, pathUp, pose3, poseOf, rad, type Link, type Pose } from '@/lib/robotics/frames';
+  import { drawCupTop, drawFrame, drawRoverAt, drawWayTo, pair, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab, type Frame } from '@/lib/robotics/lab';
+  import { drawFloor } from '@/lib/robotics/maths-scene';
+  const room = { w: 6, h: 3.6 };
+  const cup = { x: 3.4, y: 2.5 };
+  const [upper, fore] = [0.8, 0.7];
+  /** The frame that each slider moves. */
+  const moves: Record<string, string> = { x: 'rover', turn: 'rover', cam: 'camera', shoulder: 'upper arm', elbow: 'forearm' };
+  let moved = 'rover';
+  let when = -9;
+  let now = 0;
+  const tree = (n: Record<string, number>): Link[] => {
+    const at = (x: number, y: number, a: number) => pose3({ x, y, a: rad(a) });
+    return [
+      { name: 'room', t: at(0, 0, 0) },
+      { name: 'rover', parent: 'room', t: at(n.x!, 1.3, n.turn!) },
+      { name: 'camera', parent: 'rover', t: at(0.05, 0.2, n.cam!) },
+      { name: 'upper arm', parent: 'rover', t: at(0.2, -0.06, n.shoulder!) },
+      { name: 'forearm', parent: 'upper arm', t: at(upper, 0, n.elbow!) },
+      { name: 'hand', parent: 'forearm', t: at(fore, 0, 0) },
+    ];
+  };
+  /** Where each frame stands in the drawn tree, 0 to 1. */
+  const spots: Record<string, [number, number]> = { room: [0.4, 0], rover: [0.4, 1], camera: [0.14, 2], 'upper arm': [0.64, 2], forearm: [0.64, 3], hand: [0.64, 4] };
+  function drawTree(f: Frame, links: Link[], hot: string[], top: number, height: number, to: string) {
+    const { ctx, w, c, text } = f;
+    const wide = Math.min(w - 20, 520);
+    const row = height / 5;
+    const [bw, bh] = [Math.min(118, wide * 0.27), Math.min(30, row * 0.72)];
+    const X = (k: string) => (w - wide) / 2 + spots[k]![0] * wide + wide * 0.08;
+    const Y = (k: string) => top + (spots[k]![1] + 0.5) * row;
+    for (const l of links) {
+      if (!l.parent) continue;
+      ctx.strokeStyle = hot.includes(l.name) ? c.signal : c.ink3;
+      ctx.lineWidth = hot.includes(l.name) ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(X(l.parent), Y(l.parent) + bh / 2);
+      ctx.lineTo(X(l.name), Y(l.name) - bh / 2);
+      ctx.stroke();
+    }
+    for (const l of links) {
+      const on = hot.includes(l.name);
+      ctx.fillStyle = on ? '#ff6b1a' : c.raised;
+      ctx.strokeStyle = l.name === to ? c.good : 'transparent';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(X(l.name) - bw / 2, Y(l.name) - bh / 2, bw, bh, 8);
+      ctx.stroke();
+      ctx.fill();
+      text(l.name, X(l.name), Y(l.name) + 1, { align: 'center', base: 'middle', weight: 700, size: Math.min(14.5, bh * 0.52), color: on ? '#1d0b00' : c.ink });
+    }
+    const nx = X('forearm') + bw * 0.62;
+    if (w - nx > 110) {
+      text('moves along', nx + 8, Y('rover') + 1, { base: 'middle', size: 13, color: c.signal, weight: 700 });
+    }
+  }
+  defineLab(
+    'tf-chain',
+    (f) => {
+      const { ctx, h, n, s, t, c, out } = f;
+      now = t;
+      const links = tree(n);
+      const split = h * 0.6;
+      const v = drawFloor({ ...f, h: split } as Frame, room, false);
+      const pose = (k: string): Pose => poseOf(inRoot(links, k));
+      const [rover, camera, shoulder, elbow, hand] = ['rover', 'camera', 'upper arm', 'forearm', 'hand'].map(pose) as [Pose, Pose, Pose, Pose, Pose];
+      const to = pose(s.to!);
+      const own = apply3(inverse3(inRoot(links, s.to!)), cup);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(v.X(0), v.Y(room.h), room.w * v.k, room.h * v.k);
+      ctx.clip();
+      drawRoverAt(f, v, rover);
+      // The camera with its view
+      ctx.save();
+      ctx.translate(v.X(camera.x), v.Y(camera.y));
+      ctx.rotate(-camera.a);
+      ctx.globalAlpha = 0.17;
+      ctx.fillStyle = '#5db2f7';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 1.6 * v.k, -0.5, 0.5);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#10202f';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-0.1 * v.k, -0.08 * v.k, 0.2 * v.k, 0.16 * v.k, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      // The arm
+      ctx.lineCap = 'round';
+      for (const [a, b, color, wide] of [[shoulder, elbow, '#7f93a6', 0.13], [elbow, hand, '#a9bac7', 0.1]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide * v.k;
+        ctx.beginPath();
+        ctx.moveTo(v.X(a.x), v.Y(a.y));
+        ctx.lineTo(v.X(b.x), v.Y(b.y));
+        ctx.stroke();
+      }
+      const miss = Math.hypot(hand.x - cup.x, hand.y - cup.y);
+      ctx.strokeStyle = miss < 0.08 ? c.good : '#ff6b1a';
+      ctx.lineWidth = 0.05 * v.k;
+      ctx.save();
+      ctx.translate(v.X(hand.x), v.Y(hand.y));
+      ctx.rotate(-hand.a);
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.15 * v.k, 0.75, Math.PI * 2 - 0.75);
+      ctx.stroke();
+      ctx.restore();
+      drawCupTop(f, v.X(cup.x), v.Y(cup.y), 0.09 * v.k);
+      const hot = t - when < 2.5 || when < 0 ? [moved, ...below(links, moved)] : [];
+      for (const [k, p] of [['rover', rover], ['camera', camera], ['upper arm', shoulder], ['forearm', elbow], ['hand', hand]] as const) drawFrame(f, v, p, { size: 0.32, width: hot.includes(k) ? 4.5 : 2.5, alpha: hot.includes(k) || k === s.to ? 1 : 0.55 });
+      drawFrame(f, v, { x: 0.12, y: 0.12, a: 0 }, { size: 0.5, width: 3.5 });
+      drawWayTo(f, v, to, own, { width: 3 });
+      ctx.restore();
+      if (miss < 0.08) sign(f, 'Got it!', v.X(cup.x), v.Y(cup.y) - 0.34 * v.k, { color: c.good, size: 18 });
+      drawTree(f, links, hot, split + 6, h - split - 10, s.to!);
+      out('cup', `${pair(own)}${s.to === 'hand' ? (miss < 0.08 ? '. In the hand!' : `, still ${Math.round(miss * 100)} cm`) : ''}`, s.to === 'hand' && miss < 0.08 ? 'good' : '');
+      out('way', s.to === 'room' ? 'It is already in the room' : [...pathUp(links, s.to!).map((l) => l.name)].reverse().join(' → '));
+    },
+    {
+      animate: true,
+      setup: ({ root }) => {
+        moved = 'rover';
+        when = -9;
+        root.querySelectorAll<HTMLInputElement>('input[data-k]').forEach((i) =>
+          i.addEventListener('input', () => {
+            moved = moves[i.dataset.k!]!;
+            when = now;
+          }),
+        );
+      },
+    },
+  );
+</script>

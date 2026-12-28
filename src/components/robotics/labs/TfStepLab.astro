@@ -1,0 +1,131 @@
+---
+/** Matrix times place, one row at a time. */
+import Tool from '../Tool.astro';
+---
+
+<Tool id="tf-step" title="Multiply it once by hand" hint="Press Next and follow the orange row. After three examples you will never forget it." icon="blocks">
+  <div class="calc">
+    <div class="box" data-m style="--n:3"></div>
+    <i>×</i>
+    <div class="box" data-p style="--n:1"></div>
+    <i>=</i>
+    <div class="box" data-q style="--n:1"></div>
+  </div>
+  <p data-say aria-live="polite"></p>
+  <div class="row">
+    <button type="button" data-next class="go">Next</button>
+    <button type="button" data-new>New numbers</button>
+  </div>
+</Tool>
+
+<style>
+  .calc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.7rem;
+    font-size: 1.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+  i {
+    color: var(--r-ink-3);
+    font-style: normal;
+  }
+  .box {
+    display: grid;
+    grid-template-columns: repeat(var(--n), auto);
+    gap: 0.25rem 0.35rem;
+    padding: 0.4rem 0.6rem;
+    border-inline: 2.5px solid var(--r-ink-3);
+    border-radius: 0.6rem;
+  }
+  .box :global(b) {
+    min-width: 2.8rem;
+    padding: 0.2rem 0.3rem;
+    border-radius: 0.4rem;
+    text-align: center;
+    transition: background 0.2s;
+  }
+  .box :global(b[data-hot]) {
+    background: color-mix(in oklab, var(--r-signal-fill) 26%, transparent);
+  }
+  .box :global(b[data-done]) {
+    color: var(--r-good);
+  }
+  p {
+    min-height: 3.2em;
+    margin: 1.1rem auto 0.9rem;
+    max-width: 40rem;
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  .row {
+    display: flex;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.4rem 1.2rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.55rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .go {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  import { pose3, type M3 } from '@/lib/robotics/frames';
+  const say = (v: number) => String(Math.round(v) || 0).replace('-', '−');
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-tool="tf-step"]').forEach((root) => {
+      const part = (k: string) => root.querySelector<HTMLElement>(`[data-${k}]`)!;
+      let m: M3;
+      let p: number[];
+      let step = 0;
+      const cells = (el: HTMLElement, list: readonly string[]) => (el.innerHTML = list.map((v) => `<b>${v}</b>`).join(''));
+      const show = () => {
+        const q = [0, 1, 2].map((r) => m[r * 3]! * p[0]! + m[r * 3 + 1]! * p[1]! + m[r * 3 + 2]! * p[2]!);
+        cells(part('m'), m.map(say));
+        cells(part('p'), p.map(say));
+        cells(part('q'), q.map((v, r) => (r < step ? say(v) : '?')));
+        const r = step - 1;
+        if (r >= 0 && r < 3) {
+          [0, 1, 2].forEach((c) => part('m').children[r * 3 + c]!.setAttribute('data-hot', ''));
+          [...part('p').children].forEach((b) => b.setAttribute('data-hot', ''));
+          part('q').children[r]!.setAttribute('data-hot', '');
+        }
+        part('say').textContent =
+          step === 0 ? 'The rover sees something at the place in the middle. Where is that in the room?'
+          : step === 4 ? `Done. ${say(p[0]!)} m ahead and ${say(Math.abs(p[1]!))} m ${p[1]! < 0 ? 'to the right' : 'to the left'} of the rover is (${say(q[0]!)}, ${say(q[1]!)}) in the room.`
+          : `${['First', 'Second', 'Last'][r]} row, times the place: ${[0, 1, 2].map((c) => `${say(m[r * 3 + c]!)} × ${say(p[c]!)}`).join(' + ')} = ${say(q[r]!)}${r === 2 ? '. Always 1, so you can skip this row' : ''}.`;
+        part('next').textContent = step === 4 ? 'Again' : 'Next';
+      };
+      const fresh = () => {
+        const pick = (...list: number[]) => list[Math.floor(Math.random() * list.length)]!;
+        m = pose3({ x: pick(1, 2, 3, 4), y: pick(1, 2, 3), a: (pick(1, 2, 3) * Math.PI) / 2 });
+        p = [pick(1, 2, 3), pick(-2, -1, 1, 2), 1];
+        step = 0;
+        show();
+      };
+      m = pose3({ x: 3, y: 1, a: Math.PI / 2 });
+      p = [2, 1, 1];
+      show();
+      part('next').addEventListener('click', () => {
+        emit('figure', { id: 'tf-step' });
+        step = step === 4 ? 0 : step + 1;
+        show();
+      });
+      part('new').addEventListener('click', fresh);
+    }),
+  );
+</script>

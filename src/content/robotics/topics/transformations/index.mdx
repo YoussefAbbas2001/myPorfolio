@@ -1,0 +1,1340 @@
+---
+title: "Frames and transformations"
+summary: "Your camera sees the cup perfectly, and your robot grabs the air. Learn to carry any place from one frame to another: on the ground, under water and in the air, with matrices you can read and run."
+minutes: 95
+updated: 2026-12-28
+goals:
+  - "Say what a frame is, and read a matrix as arrows and a place"
+  - "Carry a point from a sensor to the robot and to the room, on paper and in Python"
+  - "Get the order right, go backwards, and chain frames without guessing"
+  - "Use roll, pitch and yaw, and know when to change to quaternions"
+  - "Build the tree of frames of a real robot, and move a frame so that every child follows"
+  - "Calibrate a crooked sensor, handle old pictures, and heal a robot with a bad frame"
+videos:
+  - title: Transformations, session 1
+    url: https://www.youtube.com/watch?v=u2AJ8TD0Cgs
+  - title: Transformations, session 2
+    url: https://www.youtube.com/watch?v=02WbdQnYXkg
+sources:
+  - title: "ROS REP 103: x is ahead, y is to the left, z is up, and which way to write a turn"
+    url: https://reps.openrobotics.org/rep-0103/
+  - title: "ROS REP 105: map, odom and base_link"
+    url: https://reps.openrobotics.org/rep-0105/
+  - title: "ROS 2 documentation: tf2, the library that keeps the tree"
+    url: https://docs.ros.org/en/kilted/Concepts/Intermediate/About-Tf2.html
+  - title: "Modern Robotics (Lynch and Park): chapter 3, rigid-body motions, with free videos"
+    url: https://hades.mech.northwestern.edu/index.php/Modern_Robotics
+  - title: "PX4: the frames of a drone, and how they fit to ROS"
+    url: https://docs.px4.io/main/en/ros2/user_guide.html
+  - title: "Water Linked: the axes of a DVL and its mounting angle"
+    url: https://waterlinked.github.io/dvl/axes/
+  - title: "SciPy: the Rotation class"
+    url: https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.html
+  - title: "OpenCV: hand-eye calibration"
+    url: https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html
+  - title: "Gimbal lock, and what happened on Apollo 11"
+    url: https://en.wikipedia.org/wiki/Gimbal_lock
+  - title: "Proton-M, 2 July 2013: the report about the sensors that were mounted upside down"
+    url: https://www.globalsecurity.org/space/library/news/2013/space-130710-rianovosti01.htm
+---
+
+A robot stands in front of a table. On the table, there is a cup. The camera finds the cup in a blink, and it measures it to the millimetre. The arm gets the numbers, and it goes exactly to the place that it was told. The hand closes. It holds nothing but air.
+
+<TfGrabLab />
+
+Look for the mistake. The camera is right. The arm is right. The motors are strong, and the code has no bug. But the camera said "1 metre ahead **of me**", and the hand understood "1 metre ahead **of me**". They used the same words, and they meant two different places.
+
+**Every number about a place has an owner.** The owner is called a **frame**, and changing the owner is called a **transformation**. That is the whole lesson. The rest of this page makes you so good at it that you will never have to guess again.
+
+You will need it on the first day of every robot, and on the last one. Cameras, arms, wheels, maps, drones and divers all speak in their own frames. Nobody can build a robot without it, and most of the strangest robot bugs live exactly here.
+
+<Table>
+
+| | You learn | You can do it when |
+| --- | --- | --- |
+| **Level 1: The floor** | Frames, addresses, the 3 × 3 matrix, order, the way back, chains | you can carry a cup from the camera to the room on paper |
+| **Level 2: Space** | Three arrows, roll, pitch and yaw, gimbal lock, quaternions, the 4 × 4 matrix | you can read a mount from a drawing and type it in |
+| **Level 3: Real robots** | The tree, ROS 2, time, calibration, robots on the ground, in water and in the air | you can heal a robot that grabs beside the cup |
+
+</Table>
+
+You need a pencil and some sticky notes. If you want to run the code, you need Python with [NumPy](https://numpy.org/) as well. No maths beyond plus and times is taken for granted. If you have forgotten what a sine is, it comes back to you in the third section.
+
+<Rule title="Get the whole code of this lesson">
+
+Everything that we write here is in one small file: [frames.py](/code/frames.py). Put it into your folder, run it once, and it tests itself. Most programs on this page also work without it, because you will write the important parts yourself.
+
+</Rule>
+
+## Level 1: Where is the cup?
+
+Ask three friends in a kitchen where the cup is. "Left of the sink." "Two steps in front of me." "Behind you!" All three are right. A place has no numbers of its own. It gets them from whoever is counting.
+
+A frame is that somebody who counts. It needs only two things:
+
+1. **A place where the counting starts.** It is called the *origin*.
+2. **Directions to count along.** They are the *axes*. We draw them as arrows, each one metre long.
+
+In this lesson, and in most robots, the orange arrow is **x** and points ahead. The blue arrow is **y** and points to the **left**. In the third dimension, the green arrow is **z** and points up.
+
+<TfWhereLab />
+
+Did you see it? You turned the rover, and the numbers of the rover changed. The cup didn't move by a hair. **The place stays, its address changes.** So when a robot says that something has moved, there are always two suspects: the thing, and the one who is counting.
+
+<Note title="Why to the left? My screen counts to the right">
+
+Hold your right hand like a blade, with the thumb up. The fingers point ahead (x), and they curl to the left (y). Your thumb points up (z). That is the right-hand rule, and ROS and most robotics books use it. Pictures on a screen count down and to the right, and aeroplanes count to the right and down. We come back to these families in level 2, because a mistake with directions has already destroyed a rocket.
+
+One warning about the colours: many tools, RViz among them, draw x in red, y in green and z in blue. The order of the letters is what counts: **R**ed, **G**reen, **B**lue is **x, y, z**.
+
+</Note>
+
+<Rule title="Try it: your table is a room">
+
+Take a sheet of paper and draw two arrows from its lower left corner: x along the bottom edge, y along the left edge. This is the room. Put a sticky note on it, with a small x arrow and a small y arrow in its middle. This is your robot. Put a coin somewhere.
+
+Measure the coin with a ruler twice: once along the arrows of the paper, once along the arrows of the note. Write down both pairs. Now turn the note a bit, and measure again. One pair is new, and one is still the same. Keep the paper, you will need it five times.
+
+</Rule>
+
+<Check id="who-moved" />
+
+## Moving without turning: just add
+
+We start with the easy case. The rover stands somewhere in the room, and it looks the same way as the room does. Its arrows are parallel to those of the room.
+
+The rover stands at (3, 1). It sees the cup 2 m ahead and 1 m to the left. Where is the cup in the room?
+
+Walk there with your finger. First to the rover: (3, 1). From there 2 further along x, and 1 further along y. The cup is at (5, 2). You have added the two pairs.
+
+<Formula of="room = rover's place + what the rover sees" />
+
+This part is called a **translation**. In code, it is a plus:
+
+```python
+import numpy as np
+
+robot_in_room = np.array([3, 1])
+cup_from_robot = np.array([2, 1])
+
+cup_in_room = robot_in_room + cup_from_robot
+print(cup_in_room)
+```
+
+```text
+[5 2]
+```
+
+If all robots always looked the same way, this page would end here. But they turn.
+
+## Turning: where do the arrows point?
+
+Now the rover stands at the corner of the room, at (0, 0), and it has turned to the left by 90°. It still sees the cup 2 m ahead and 1 m to its left. Where is it?
+
+"Ahead" now points up the room, along the room's y. "Left" now points backwards, along minus x. So 2 ahead and 1 left are 2 up and 1 back: the cup is at (−1, 2).
+
+You have just done a rotation in your head, and look at **how** you did it. You asked: where does my orange arrow point now? And my blue one? Then you went 2 orange arrows and 1 blue arrow. That trick works for every angle:
+
+<Formula of="cup = ahead × orange arrow + left × blue arrow" />
+
+So the only thing left to find out is where the arrows point. For 90° we saw it. For 30° we need a circle.
+
+### Sine and cosine are only shadows
+
+Draw a circle with a radius of one metre and let an arrow turn in it. Let a lamp shine from above, and look at the shadow of the arrow on the floor. How long is it? At 0° it is 1. At 90° it is 0. In between, it has a name: the **cosine**. The shadow on the wall has a name too: the **sine**. That is all they are.
+
+<TfCircleLab />
+
+- The orange arrow, turned by an angle, ends at **(cos, sin)**.
+- The blue arrow is always a quarter turn further. It ends at **(−sin, cos)**.
+
+Write the two arrows side by side, each as a column. That is a **rotation matrix**:
+
+<Equation><Matrix kind="turn" rows={[['cos', '−sin'], ['sin', 'cos']]} name="orange arrow, blue arrow" /></Equation>
+
+Nobody needs to learn this by heart. **A rotation matrix is a photo of the arrows.** The first column tells where x points, the second one where y points. If you ever forget where the minus belongs, draw the two arrows for 90° and read it off:
+
+<Equation>
+<Matrix kind="turn" rows={[['0', '−1'], ['1', '0']]} name="turned by 90°" />
+<Matrix kind="turn" rows={[['−1', '0'], ['0', '−1']]} name="turned by 180°" />
+<Matrix kind="turn" rows={[['0.87', '−0.50'], ['0.50', '0.87']]} name="turned by 30°" />
+</Equation>
+
+Here it is in code. The `@` is Python's sign for "matrix times":
+
+```python
+def turn2(deg):
+    a = np.radians(deg)
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s],
+                     [s,  c]])
+
+print(turn2(90).round(2))
+print((turn2(90) @ [2, 1]).round(2))
+```
+
+```text
+[[ 0. -1.]
+ [ 1.  0.]]
+[-1.  2.]
+```
+
+(−1, 2). The same as with your finger.
+
+<Note title="Degrees and radians, the oldest trap">
+
+Computers count angles in **radians**: a full turn is 2π = 6.28. So 90° is 1.57. `np.cos(90)` doesn't complain, it just gives nonsense: −0.45, the cosine of 5,157 degrees. If your robot turns to a crazy direction, look for a missing `np.radians` first. In this lesson, `deg` in a name means degrees, always.
+
+</Note>
+
+<Check id="quarter" />
+
+### Four things that every rotation keeps
+
+These are worth knowing, because they are how you catch a broken matrix:
+
+<Table>
+
+| Rule | In words | Test in code |
+| --- | --- | --- |
+| Each column has the length 1 | An arrow doesn't grow when it turns | `np.linalg.norm(R[:, 0])` is 1 |
+| The columns are at right angles | Orange and blue keep their corner | `R[:, 0] @ R[:, 1]` is 0 |
+| Mirrored along the diagonal, it turns back | The way back costs nothing | `R.T @ R` is the matrix that does nothing |
+| Its determinant is +1 | It turns, and it isn't a mirror | `np.linalg.det(R)` is 1 |
+
+</Table>
+
+A determinant of −1 means that somebody has swapped two axes, and your robot now lives in a mirror. Left is right there. It looks fine on a screen, until the robot moves.
+
+## Both at once: the matrix that does everything
+
+A real rover has moved **and** turned. So first turn what it sees, then add its place:
+
+<Formula of="room = R × seen + place" where={{ R: 'the photo of the arrows of the rover', seen: 'the cup, counted by the rover', place: 'where the rover stands in the room' }} />
+
+Let the rover stand at (3, 1.5), turned by 90°. It sees the cup at (2, 1). Turned, that is (−1, 2). Plus the place: (2, 3.5).
+
+That works, but it is clumsy. Each frame has two parts, a turn and a place, and a robot has thirty frames. After three of them in a row, the formula is as long as your arm. Mathematicians found a beautiful trick: **put a 1 under the place, and one matrix can do both.**
+
+<Equation>
+<Matrix rows={[['0', '−1', '3'], ['1', '0', '1.5'], ['0', '0', '1']]} name="room ← rover" /> × <Matrix kind="point" rows={[['2'], ['1'], ['1']]} name="seen" /> = <Matrix kind="point" rows={[['2'], ['3.5'], ['1']]} name="in the room" />
+</Equation>
+
+Read it by colours. **Orange** is where ahead points. **Blue** is where left points. **Pink** is where the rover stands. The last row is always 0 0 1. It carries no news, it only makes the sizes fit.
+
+<TfMoveLab />
+
+Drag the rover, and only pink changes. Turn it, and only orange and blue change. **A pose is a matrix, and you can read it like a sentence:** "My x arrow points up the room, my y arrow points back, and I stand at (3, 1.5)."
+
+<Note title="Why does the 1 work?">
+
+Multiply the first row with the place, step by step: 0 × 2, then −1 × 1, then 3 × **1**. The last piece is the x of the rover's place, and it comes through untouched because it was multiplied with the 1. So the 1 says: "I am a place, please add the shift." If you write a 0 there, the shift is multiplied with 0 and vanishes. That is exactly right for **directions** and **speeds**: the wind blows to the north, wherever you stand. Remember it: **1 for places, 0 for directions.**
+
+The books call it *homogeneous coordinates*, and the matrix a *homogeneous transformation*. All matrices of this kind on the floor together are called SE(2), and those in space SE(3).
+
+</Note>
+
+### Do it once by hand
+
+The hand understands it better than the eye. Row times column: take the first row, lay it over the place, multiply what lies on each other, add up.
+
+<TfStepLab />
+
+### Now as code
+
+Three lines, and they will drive your robots for years. Look how the matrix in the code has the same shape as the matrix in the picture:
+
+```python
+def pose(x, y, deg):
+    a = np.radians(deg)
+    c, s = np.cos(a), np.sin(a)
+    return np.array([[c, -s, x],     # where x points, where y points, the place
+                     [s,  c, y],
+                     [0,  0, 1.0]])
+
+room_from_robot = pose(3, 1.5, 90)
+cup_from_robot = [2, 1, 1]           # 2 ahead, 1 left, and the 1
+
+print(room_from_robot.round(2))
+print((room_from_robot @ cup_from_robot).round(2))
+```
+
+```text
+[[ 0.  -1.   3. ]
+ [ 1.   0.   1.5]
+ [ 0.   0.   1. ]]
+[2.  3.5 1. ]
+```
+
+A laser scanner sends 1,000 points at once. Don't write a loop. Put the points under each other as rows, and one multiplication does all of them:
+
+```python
+scan = np.array([[2, 1], [2, 0], [1, -1], [0.5, 0]])    # four points of the rover's laser
+
+R, t = room_from_robot[:2, :2], room_from_robot[:2, 2]
+print((scan @ R.T + t).round(2))
+```
+
+```text
+[[2.  3.5]
+ [3.  3.5]
+ [4.  2.5]
+ [3.  2. ]]
+```
+
+The `.T` is there because the points lie in rows, not in columns. That is why `frames.py` has a function `move(T, places)`, so that you have to think about it only once.
+
+<TfCodeLab />
+
+<Check id="read-matrix" />
+
+## The name is half of the work
+
+Did you notice the strange name `room_from_robot`? It is the most useful habit on this page.
+
+A matrix has two ends. It takes numbers of one frame and gives numbers of another. If you call it `T` or `robot_transform`, then in a week you won't know in which direction it works, and there is no way to see it in the numbers. So we write both ends into the name, and we write the result **first**:
+
+<Formula of="room_from_robot × cup_from_robot = cup in the room" />
+
+Now look at the two words in the middle: robot, robot. **They touch, and they are the same.** So it is right. The touching names cancel out, and what is left is the answer: from the room to the cup.
+
+<Table>
+
+| You write | Do the touching names fit? | |
+| --- | --- | --- |
+| `room_from_robot @ robot_from_camera` | robot, robot | right, it gives `room_from_camera` |
+| `robot_from_camera @ room_from_robot` | camera, room | wrong, and Python doesn't notice |
+| `room_from_camera @ cup_from_robot` | camera, and a point of the robot | wrong |
+| `hand_from_robot @ robot_from_camera @ camera_from_cup` | robot, robot and camera, camera | right, it gives `hand_from_cup` |
+
+</Table>
+
+Python will multiply all four without a warning. They are only 3 × 3 numbers. **The names are the only thing that protects you.**
+
+<Note title="How books write it">
+
+Many books write a T with one small letter at the top and one at the bottom, or T(room ← robot), or <em>T_WR</em>, with W for the world and R for the robot. Others mean the opposite with the same letters. ROS calls the same thing "the transform from room to robot", with the *parent* room and the *child* robot, and its function `lookup_transform("room", "robot")` gives you exactly our `room_from_robot`. When you open a new library, don't trust the words. Test it with one point that you know.
+
+</Note>
+
+<Check id="names-touch" />
+
+### Two meanings of the same matrix
+
+One matrix can be read in two ways, and both are right:
+
+1. **It describes a pose.** "The rover stands here and looks there."
+2. **It translates numbers.** "Give me what the rover sees, and I say it in the words of the room."
+
+There is even a third reading: it **moves** a thing. Take a cup at (2, 1) of the room, move it by 3 and 1.5 and turn it around the corner of the room by 90°, and it lands at (2, 3.5). The same numbers, but now the cup has moved and nobody has changed the frame. When you get confused, ask: "Did something move, or did somebody else start to count?" The arithmetic is the same, the story isn't.
+
+## The order matters
+
+Give a friend two orders: "Go two steps ahead. Turn left." Then the other way round: "Turn left. Go two steps ahead." They end in two different corners of the room.
+
+<TfOrderLab />
+
+That is why matrices are not like normal numbers. 3 × 5 is 5 × 3, but turn × move isn't move × turn. In code:
+
+```python
+turn, step = pose(0, 0, 90), pose(2, 0, 0)
+
+print((turn @ step)[:2, 2].round(2))     # turn, then drive in the new direction
+print((step @ turn)[:2, 2].round(2))     # drive, then turn
+```
+
+```text
+[0. 2.]
+[2. 0.]
+```
+
+There is a simple way to read a product, and it never fails. **Read from left to right, and be the robot.** `turn @ step`: I turn, and then I drive ahead, in my new direction. Every new matrix on the right happens in the frame where I am **now**.
+
+So if you want to add a move of the robot, put it on the **right**:
+
+```python
+room_from_robot = pose(1, 1, 0)
+for _ in range(4):                       # a square: 1 m ahead, turn left, four times
+    room_from_robot = room_from_robot @ pose(1, 0, 90)
+    x, y = room_from_robot[:2, 2]
+    print(f"({x:.0f}, {y:.0f})", end="  ")
+print()
+```
+
+```text
+(2, 1)  (2, 2)  (1, 2)  (1, 1)  
+```
+
+Four moves, and it is back where it started. This is exactly how a robot keeps track of its way with its wheels: many small matrices, one after the other. [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/) shows where each small step comes from.
+
+And what if you multiply on the **left**? Then the move happens along the arrows of the room, and around the room's corner. That is right when the whole room is moved, for example when a map is corrected. For the robot itself it is nearly always a bug: it flies around the corner of the room in a big arc.
+
+<Check id="order" />
+
+## The way back
+
+The room camera has found the rover. But the hand needs the cup in the frame of the rover, not in the room. We need the other direction: `robot_from_room`. It is called the **inverse**.
+
+First guess: put a minus in front of everything. If the dock is 2.5 m ahead of me and 1 m to my left, then I am 2.5 m behind the dock and 1 m to its right. Try it:
+
+<TfBackLab />
+
+It works only as long as nobody has turned. The dock looks somewhere else, so *its* "behind" isn't *your* "behind". You must take the place away, **and** turn it into the arrows of the other one:
+
+<Formula of="back: turn R around, and place′ = −Rᵀ × place" where={{ 'Rᵀ': 'R, mirrored along its diagonal: the turn in the other direction' }} />
+
+```python
+def back(T):
+    R, t = T[:2, :2], T[:2, 2]
+    out = np.eye(3)
+    out[:2, :2] = R.T
+    out[:2, 2] = -R.T @ t
+    return out
+
+robot_from_dock = pose(2.5, 1, 120)
+dock_from_robot = back(robot_from_dock)
+print("minus only: ", (-2.5, -1))
+print("really:     ", dock_from_robot[:2, 2].round(2))
+print((dock_from_robot @ robot_from_dock).round(2))
+```
+
+```text
+minus only:  (-2.5, -1)
+really:      [0.38 2.67]
+[[1. 0. 0.]
+ [0. 1. 0.]
+ [0. 0. 1.]]
+```
+
+The last matrix is called the **identity**: x stays x, y stays y, no shift. It does nothing. Going there and coming back must always give this one, so it is the best test for your code.
+
+You can also write `np.linalg.inv(T)`, and it gives the same. The function above is faster and more exact, because it knows that this is a frame and not just any matrix.
+
+And the way back of a whole chain? Think of socks and shoes. In the morning: socks, then shoes. In the evening: shoes first.
+
+<Formula of="back(A × B) = back(B) × back(A)" />
+
+<Check id="shoes" />
+
+## Chains: from the camera to the room
+
+Now the reward. The rover has a camera on a mast. The camera sees the cup. The room wants to know where the cup is. Nobody has ever measured from the room to the camera. But we know two links:
+
+- `room_from_robot`: from the wheels or from a map. It changes all the time.
+- `robot_from_camera`: from a ruler, or from the drawing. It never changes.
+
+Let the names touch, and multiply:
+
+```python
+room_from_robot   = pose(3.0, 1.5, 90)
+robot_from_camera = pose(0.2, 0.0, -30)       # 20 cm ahead of the middle, looks 30° to the right
+cup_from_camera   = [2, 0, 1]                 # 2 m, straight ahead of the camera
+
+room_from_camera = room_from_robot @ robot_from_camera
+print("the camera stands at", room_from_camera[:2, 2].round(2))
+print("the cup is at       ", (room_from_camera @ cup_from_camera)[:2].round(2))
+```
+
+```text
+the camera stands at [3.  1.7]
+the cup is at        [4.   3.43]
+```
+
+And the hand wants the cup in **its** frame. We walk up the arm and down to the camera:
+
+```python
+robot_from_hand = pose(0.6, -0.1, 10)
+
+hand_from_cup = back(robot_from_hand) @ robot_from_camera @ cup_from_camera
+print("the hand must go", hand_from_cup[:2].round(2))
+```
+
+```text
+the hand must go [ 1.16 -1.12]
+```
+
+Look at this last line again. **The room doesn't appear in it.** The camera and the hand sit on the same rover, so it doesn't matter where the rover stands. If the map is wrong by three metres, the hand still finds the cup. Use the shortest way between two frames, and you collect the fewest errors.
+
+<Note title="Then why did the hand grab the air at the start?">
+
+Because the program used `cup_from_camera` as if it were `cup_from_hand`. Two matrices were missing. Go back to the first figure with this in mind: "moves them" uses only the pink column, "turns and moves them" uses all of it.
+
+</Note>
+
+### The tree: move a frame, and every child follows
+
+Draw all links of a robot. The room is at the top. The rover hangs in the room. The camera and the arm hang on the rover. The forearm hangs on the upper arm, and the hand on the forearm. That is a **tree**. Every frame hangs on exactly one other: its **parent**.
+
+<TfChainLab />
+
+This figure is the heart of the lesson, so take your time. Move the rover, and everything on it moves. Turn the shoulder, and only the arm moves; the camera doesn't care. Bend the elbow, and only the last two follow. **Move a frame, and every child follows. Nothing above it notices.**
+
+Why does this work without any extra effort? Because each frame stores only one thing: its pose **on its parent**. When the rover drives, one single matrix changes. All the others are still true: the camera still sits 20 cm ahead of the middle. In a program, you change one number, and thirty frames are at their new places.
+
+To go from any frame to any other one, walk up the tree until both ways meet, and down again. Against the arrow, you use `back`.
+
+You can write such a tree in twenty lines:
+
+```python
+class Tree:
+    def __init__(self, root):
+        self.root, self.links = root, {}
+
+    def put(self, parent, child, T):          # add a frame, or move it
+        self.links[child] = (parent, T)
+
+    def up(self, name):                       # root_from_name
+        T = np.eye(3)
+        while name != self.root:
+            name, step = self.links[name]
+            T = step @ T
+        return T
+
+    def get(self, to, start):                 # to_from_start, for any two frames
+        return back(self.up(to)) @ self.up(start)
+
+tree = Tree("room")
+tree.put("room",  "robot",  pose(1, 1.3, 20))
+tree.put("robot", "camera", pose(0.05, 0.2, 25))
+tree.put("robot", "upper",  pose(0.2, -0.06, -50))
+tree.put("upper", "fore",   pose(0.8, 0, 70))
+tree.put("fore",  "hand",   pose(0.7, 0, 0))
+
+print("hand in the room:  ", tree.get("room", "hand")[:2, 2].round(2))
+print("hand on the camera:", tree.get("camera", "hand")[:2, 2].round(2))
+
+tree.put("room", "robot", pose(4, 2, 180))    # the rover drives away. One line!
+print("hand in the room:  ", tree.get("room", "hand")[:2, 2].round(2))
+print("hand on the camera:", tree.get("camera", "hand")[:2, 2].round(2))
+```
+
+```text
+hand in the room:   [2.44 1.36]
+hand on the camera: [ 0.93 -1.13]
+hand in the room:   [2.63 2.43]
+hand on the camera: [ 0.93 -1.13]
+```
+
+The hand has moved in the room. For the camera, nothing has happened. You have just written the core of **tf2**, the library inside almost every ROS robot in the world. The real one adds time, and we come to that in level 3.
+
+<Rule title="Try it: a tree of paper">
+
+Take your sheet from before. Stick a second, smaller note on the robot note: the camera. Stick a third one on the camera: the thing that it sees. Now push the robot note, and turn it. The others come along, because they stick on it. Push only the camera, and the robot stays. Measure the last note from the corner of the sheet, and then calculate it with `Tree`. Do they agree within half a centimetre? If not, look for a wrong sign in an angle: left is plus.
+
+</Rule>
+
+<Check id="tree-moves" />
+
+### Ten with a pencil
+
+Do ten of these with a pencil. All turns are quarter turns, so you don't need a calculator. If level 5 feels easy, you own this lesson already.
+
+<TfDrillLab />
+
+## Level 2: The third arrow
+
+A rover on a flat floor needs three numbers: x, y and one angle. A diver, a drone and a hand need **six**: three for the place, and three for the turn. The new arrow is **z**, it is green, and it points up.
+
+Good news first: nothing that you have learned changes. The matrix is still a photo of the arrows with the place beside it. It only gets one more row and one more column:
+
+<Equation>
+<Matrix rows={[['0.94', '0', '0.34', '0.20'], ['0', '1', '0', '0'], ['−0.34', '0', '0.94', '0.35'], ['0', '0', '0', '1']]} name="robot ← camera, on a mast" />
+</Equation>
+
+Read it like before. Orange: the x arrow of the camera points ahead (0.94) and a bit **down** (−0.34). Blue: its y arrow points exactly to the left, like that of the robot. Green: its z arrow leans ahead. Pink: it sits 20 cm ahead and 35 cm up. So this camera looks down at the floor in front of the robot, by 20°. You have read all that from sixteen numbers.
+
+**When you see a 4 × 4 matrix in a log file, don't read it row by row. Read it column by column, and say where each arrow points.** You will find most bugs before lunch.
+
+### Which letter points where? Everybody has a habit
+
+Here comes the trap that hits everybody once. Not all robots call "ahead" x.
+
+<TfAxesLab />
+
+<Table>
+
+| Family | x | y | z | Who does it |
+| --- | --- | --- | --- | --- |
+| **Robot body** (FLU) | ahead | left | up | ROS, most ground robots |
+| **Camera** (optical) | right | down | ahead | OpenCV, all pictures: x and y count like pixels |
+| **Pilot** (FRD) | ahead | right | down | drones, aeroplanes, many underwater robots |
+| **Map** (ENU) | east | north | up | ROS maps |
+| **Map of pilots** (NED) | north | east | down | flight controllers such as PX4 |
+
+</Table>
+
+The names in brackets are just the first letters: **F**orward, **L**eft, **U**p. All of them are right-handed, so none of them is a mirror. And none of them is wrong. **It is only wrong not to know which one you have.**
+
+Between the families you change with a fixed matrix. It isn't magic, it is a photo of the arrows again. Where do the camera's arrows point, as the body counts? Its x points to the right, which is −y of the body. Its y points down, which is −z. Its z points ahead, which is x:
+
+```python
+body_from_optical = np.array([[ 0,  0,  1],      # the columns: x, y and z of the camera,
+                              [-1,  0,  0],      # as the body sees them
+                              [ 0, -1,  0]])
+
+seen_by_opencv = [0.3, -0.1, 2.0]                # 30 cm to the right, 10 cm up, 2 m ahead
+print(body_from_optical @ seen_by_opencv)
+```
+
+```text
+[ 2.  -0.3  0.1]
+```
+
+2 m ahead, 30 cm to the right, 10 cm up. ROS drivers put this matrix into the tree for you, as an extra frame with the ending `_optical_frame`. So one camera has two frames in the same place: `camera_link`, which looks along x, and `camera_optical_frame`, which looks along z. If your point cloud stands on its head or lies on its side, then somebody has mixed up these two.
+
+From the body of a pilot to the body of ROS it is even shorter. y and z change their sign: (x, y, z) becomes (x, −y, −z). From NED to ENU, x and y swap, and z changes its sign. Do either of them twice, and you are back.
+
+<Note title="One rocket's worth of proof">
+
+On 2 July 2013, a Proton-M rocket with three GLONASS satellites took off from Baikonur. Seconds later it leaned over, flew down in a curve, and exploded near the start. The commission of the Russian space agency found the reason: some of the sensors that feel how the rocket turns had been mounted **upside down**. They worked perfectly. They sent good numbers in a wrong frame, and the autopilot steered against them until the end.
+
+Paint an arrow on every sensor that you mount. And then look at it.
+
+</Note>
+
+<Check id="optical" />
+
+## Roll, pitch and yaw
+
+How do you tell somebody in words how a diver lies in the water? You say three angles, and every pilot in the world uses the same three:
+
+- **Roll**: around x, the arrow that points ahead. The diver tips over to its side.
+- **Pitch**: around y, the arrow to the left. With our arrows, plus means nose **down**. Yes, down. Turn your right hand around the blue arrow and see.
+- **Yaw**: around z, the arrow up. It looks to the left or to the right.
+
+<TfRpyLab />
+
+Each of them is a turn like the one on the floor. One arrow stays, and the other two turn around it:
+
+<Equation>
+<Matrix kind="turn" rows={[['1', '0', '0'], ['0', 'c', '−s'], ['0', 's', 'c']]} name="roll, around x" />
+<Matrix kind="turn" rows={[['c', '0', 's'], ['0', '1', '0'], ['−s', '0', 'c']]} name="pitch, around y" />
+<Matrix kind="turn" rows={[['c', '−s', '0'], ['s', 'c', '0'], ['0', '0', '1']]} name="yaw, around z" />
+</Equation>
+
+Find your old friend. The matrix on the right is the one from the floor, with a z that doesn't take part. In the middle one, the minus seems to sit on the wrong side. It doesn't: look where x and z go, and you will see that it must be so.
+
+Then multiply them. In which order? You know already that the order matters, so somebody had to decide. ROS and URDF use:
+
+<Formula of="R = yaw × pitch × roll" />
+
+Read it from left to right and be the robot: first turn your nose to the side, then push it down, then tip over around it. Or read it from right to left, around arrows that stand still in the room: roll, then pitch, then yaw. That is the same matrix, told in two ways. In the figure above, swap the order with a pitch and a yaw of 45°, and see how the diver ends up somewhere else.
+
+```python
+def turn(axis, deg):
+    a = np.radians(deg)
+    c, s = np.cos(a), np.sin(a)
+    if axis == "x": return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+    if axis == "y": return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
+    if axis == "z": return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+def frame(x=0, y=0, z=0, roll=0, pitch=0, yaw=0):
+    T = np.eye(4)
+    T[:3, :3] = turn("z", yaw) @ turn("y", pitch) @ turn("x", roll)
+    T[:3, 3] = x, y, z
+    return T
+
+robot_from_camera = frame(x=0.2, z=0.35, pitch=20)
+print(robot_from_camera.round(2))
+print("2 m ahead of the camera:", (robot_from_camera @ [2, 0, 0, 1])[:3].round(2))
+```
+
+```text
+[[ 0.94  0.    0.34  0.2 ]
+ [ 0.    1.    0.    0.  ]
+ [-0.34  0.    0.94  0.35]
+ [ 0.    0.    0.    1.  ]]
+2 m ahead of the camera: [ 2.08  0.   -0.33]
+```
+
+Two metres along its view, the camera sees a point 33 cm **below** the middle of the robot. That is probably the floor.
+
+<Note title="Fixed axes, moving axes, small letters and capital letters">
+
+There are 24 ways to write a turn with three angles: which axes, in which order, around fixed arrows or around those that turn along. All 24 are called "Euler angles" by somebody. So three angles without the order are useless, like a phone number without the country.
+
+SciPy says it with letters. `Rotation.from_euler("xyz", …)` with **small** letters turns around fixed arrows, and this is the one of ROS. `"ZYX"` with **capital** letters turns around the moving ones, and gives the same with the numbers in the opposite order.
+
+</Note>
+
+<Check id="pitch-sign" />
+
+### The day when one angle disappears
+
+Three angles for three turns: that sounds complete. But it has a hole. Let the nose of the drone point straight down, with a pitch of 90°. Now yaw turns it around the line up and down. And roll turns it around its nose, which is … the line up and down. **Two sliders do the same thing, and one direction to turn has been lost.** This is **gimbal lock**.
+
+<TfGimbalLab />
+
+A gimbal is a set of rings, one inside the other, each with its own axis. When two of them come to lie in one plane, the object inside can't be turned in the third direction any more. On the way to the Moon, the gyro of Apollo 11 hung in three such rings. A warning lamp went on when it came too close to the lock, and the crew had to steer around that zone. Michael Collins, who flew the ship, joked over the radio: "How about sending me a fourth gimbal for Christmas?"
+
+Your robot has no rings. But the **numbers** have the same hole:
+
+```python
+a = turn("z", 0)  @ turn("y", 90) @ turn("x", 40)
+b = turn("z", -40) @ turn("y", 90) @ turn("x", 0)
+print(np.allclose(a, b))
+```
+
+```text
+True
+```
+
+Roll 40 and yaw −40: different angles, the same pose. Close to the hole, it gets wild: a small wobble of the nose makes roll and yaw jump by 100°. A controller that watches these angles goes crazy, though the robot is calm.
+
+Is that a problem for you? A rover on a floor never pitches by 90°: no. A diver that goes straight down, a drone that flips, a hand that reaches down into a box: **yes, every day.** So the angles are for people, for typing in and reading out. Inside the program, turns are kept as matrices or as quaternions.
+
+<Check id="gimbal" />
+
+## Quaternions, without fear
+
+You will see them everywhere in ROS: `orientation: {x: 0.0, y: 0.0, z: 0.707, w: 0.707}`. Four numbers, and nobody can read them. Or can you?
+
+Here is a fact that sounds too simple: **every turn, however twisted, is one single turn around one line.** Take a ball, turn it as you like, ten times. There is always one line through it around which one single turn would have done it. So a turn is a line and an angle. A quaternion packs both into four numbers:
+
+<Formula of="w = cos(angle ÷ 2),   (x, y, z) = line × sin(angle ÷ 2)" />
+
+<TfQuatLab />
+
+Now you can read them:
+
+<Table>
+
+| Quaternion (x, y, z, w) | Read it | It is |
+| --- | --- | --- |
+| (0, 0, 0, **1**) | no line, w is full | no turn at all |
+| (0, 0, **0.707**, 0.707) | the line is z, half of the angle is 45° | 90° to the left |
+| (0, 0, **1**, 0) | the line is z, w is empty | turned around |
+| (**0.707**, 0, 0, 0.707) | the line is x | tipped over to the right by 90° |
+| (0, **0.17**, 0, 0.98) | the line is y, half is 10° | nose down by 20° |
+
+</Table>
+
+The angle in there is only **half**. That is strange, and it has a price and a gift. The price: q and −q are the same turn. If you compare two quaternions, compare both signs. The gift: no hole. There is no lock anywhere, four numbers are enough, and it is easy to go smoothly from one to the next.
+
+You will hardly ever calculate with them by hand. Let [SciPy](https://scipy.org/) do it (`pip install scipy`):
+
+```python
+from scipy.spatial.transform import Rotation
+
+r = Rotation.from_euler("xyz", [0, 20, 90], degrees=True)      # roll, pitch, yaw, as in ROS
+print("quaternion", r.as_quat().round(3))                      # x, y, z, w
+print("angles    ", r.as_euler("xyz", degrees=True).round(1))
+print("matrix\n", r.as_matrix().round(2))
+```
+
+```text
+quaternion [-0.123  0.123  0.696  0.696]
+angles     [-0. 20. 90.]
+matrix
+ [[ 0.   -1.    0.  ]
+ [ 0.94  0.    0.34]
+ [-0.34  0.    0.94]]
+```
+
+(A −0 is only a rounding rest, a very small number below zero.)
+
+<Note title="Two traps with quaternions">
+
+**w first or w last?** ROS and SciPy write (x, y, z, w). Eigen's constructor, MuJoCo and many books write (w, x, y, z). If your robot stands on its head with "no turn", it has read (0, 0, 0, 1) in the wrong order.
+
+**The length must be 1.** After many calculations, or after typing 0.7 instead of 0.707, it isn't. Divide all four numbers by the length. tf2 complains loudly if you forget it, and it is right.
+
+</Note>
+
+### Never take the average of angles
+
+One compass says 350°, the other one says 10°. Both look nearly north. What is the middle? (350 + 10) ÷ 2 = 180. South!
+
+<TfMixLab />
+
+An angle has a seam, where 359 meets 0. Never add up angles and divide. Average the **arrows** instead: add their sines, add their cosines, and ask for the angle of the sum. And the difference of two angles must always be brought back to between −180° and 180°, or your robot will turn by 350° to the right instead of 10° to the left:
+
+```python
+def smallest(a, b):
+    """How far to turn from b to a, the short way."""
+    return (a - b + 180) % 360 - 180
+
+print(smallest(10, 350), smallest(350, 10), smallest(90, 45))
+
+both = np.radians([350, 20])
+print(round(np.degrees(np.arctan2(np.sin(both).sum(), np.cos(both).sum())), 1))
+```
+
+```text
+20 -20 45
+5.0
+```
+
+For turns in space, use `Rotation.mean()` or a *slerp*, which walks from one turn to the other on the shortest way. More about both in the lesson about [filters](/learn/robotics/digital-filters/).
+
+<Check id="average-angle" />
+
+### Which one should I use?
+
+<Table>
+
+| | Numbers | Good for | Bad for |
+| --- | --- | --- | --- |
+| **Roll, pitch, yaw** | 3 | People: typing in a mount, reading a log, a rover on a floor | Calculating. Gimbal lock. The order must be known |
+| **Quaternion** | 4 | Storing, sending, smooth moves. ROS messages use it | People. q and −q are equal |
+| **Matrix** | 9 (16 with the place) | Transforming points, chains, checking by eye | Storing: 9 numbers that must fit together |
+| **Axis and angle** | 3 or 4 | Small errors, controllers, optimising | Chains |
+
+</Table>
+
+The rule in one line: **angles for people, quaternions for the wire, matrices for the work.**
+
+<TfMatrixLab />
+
+<Note title="Do the matrices get worse with time?">
+
+A bit. Every multiplication rounds the last digit. In a loop that runs for days, the arrows slowly lose their length of 1. Here are a million tiny turns with short numbers of 32 bits, which small computers use:
+
+```python
+R = np.eye(3, dtype=np.float32)
+step = turn("z", 0.01).astype(np.float32) @ turn("x", 0.01).astype(np.float32)
+for _ in range(1_000_000):
+    R = R @ step
+print("length of the x arrow:", np.linalg.norm(R[:, 0]).round(4))
+
+U, _, Vt = np.linalg.svd(R)            # the nearest clean turn
+print("after cleaning:       ", np.linalg.norm((U @ Vt)[:, 0]).round(4))
+```
+
+```text
+length of the x arrow: 1.0192
+after cleaning:        1.0
+```
+
+So for long loops: clean the matrix now and then, or keep a quaternion and divide by its length. And better still, don't add up at all what you can measure.
+
+</Note>
+
+<Check id="which-form" />
+
+## Level 3: The tree of a real robot
+
+Now we build. A real rover has thirty or more frames, and they all have a job. These are the ones that you meet in almost every robot with ROS:
+
+<Table>
+
+| Frame | It sits | Who moves it |
+| --- | --- | --- |
+| `map` | at a fixed corner of the building | nobody, it is the root |
+| `odom` | where the wheels started to count | the localisation, in small jumps |
+| `base_link` | in the middle of the robot, fixed to its body | the wheels, smoothly |
+| `laser`, `camera_link`, `imu_link` | where the sensors are screwed on | nobody: they are **static** |
+| `camera_optical_frame` | in the camera, with z ahead | nobody: static |
+| `shoulder`, `elbow`, `hand` | in the joints of the arm | the encoders of the motors |
+
+</Table>
+
+Two rules make it a tree. **Every frame has exactly one parent, and there is no way round in a circle.** Then there is exactly one way between any two frames, and never a quarrel about who is right. Two parents would be like two bosses with different opinions.
+
+<TfTreeLab />
+
+The cup is a good test for your understanding. In the world, it stands on a table. But in the tree, it hangs on the camera, because the camera has measured it. As soon as the robot has carried its place over to `map`, you can also hang it there, and then it stays where it is while the robot drives away. **Hang a thing on the frame in which it stands still.**
+
+<Check id="one-parent" />
+
+### Why are there two worlds?
+
+`map` and `odom` look like the same thing twice. Why isn't `base_link` simply a child of `map`?
+
+Because the robot knows its place from two sources, and both of them lie, in different ways. The **wheels** are smooth and quick, but a bit wrong with every metre, and the mistakes add up. The **map** (a laser, a marker, a satellite) is right in the long run, but it comes seldom and it jumps.
+
+<TfMapLab />
+
+A controller that steers the wheels hates jumps. If the robot suddenly believes that it is 20 cm further left, it pulls the wheel around. So the wheels own `odom → base_link`, which never jumps. And the localisation corrects the drift in **the link above**, `map → odom`. The jump happens to the frame `odom`, a place in the room that nobody steers after. Clever, isn't it? Ask in `odom` when you brake and steer. Ask in `map` when you want to know the way to the kitchen.
+
+How does the localisation find this link? It knows `map_from_base` from its marker, and `odom_from_base` from the wheels. Let the names touch:
+
+```python
+map_from_base  = pose(5.0, 2.0, 92)       # the marker says so
+odom_from_base = pose(4.8, 2.1, 90)       # the wheels say so
+
+map_from_odom = map_from_base @ back(odom_from_base)
+print(map_from_odom.round(3))
+print("angle:", np.degrees(np.arctan2(map_from_odom[1, 0], map_from_odom[0, 0])).round(1))
+```
+
+```text
+[[ 0.999 -0.035  0.276]
+ [ 0.035  0.999 -0.266]
+ [ 0.     0.     1.   ]]
+angle: 2.0
+```
+
+That is one line of code, and it is what big programs such as AMCL and the SLAM packages send out in the end.
+
+<Check id="map-odom" />
+
+## The tree in ROS 2
+
+In ROS, the library [tf2](https://github.com/ros2/geometry2) keeps the tree. Every program can send links into it (a *broadcaster*), and every program can ask it for any pair of frames (a *listener*). Nobody has to know the whole robot.
+
+Try it without any robot. You need three terminals with ROS 2. The first one screws a camera onto a rover, 20 cm ahead, 35 cm up, and tilted down by 20°, which is 0.349 radians:
+
+```bash
+ros2 run tf2_ros static_transform_publisher \
+  --x 0.2 --z 0.35 --pitch 0.349 \
+  --frame-id base_link --child-frame-id camera_link
+```
+
+The second one puts the rover somewhere in the room:
+
+```bash
+ros2 run tf2_ros static_transform_publisher \
+  --x 3 --y 1.5 --yaw 1.5708 \
+  --frame-id odom --child-frame-id base_link
+```
+
+And the third one asks: where is the camera in the room? Nobody has ever sent that:
+
+```bash
+ros2 run tf2_ros tf2_echo odom camera_link
+```
+
+```text
+- Translation: [3.000, 1.700, 0.350]
+- Rotation: in Quaternion (xyzw) [-0.123, 0.123, 0.696, 0.696]
+```
+
+You could have calculated that. In fact you did, two sections ago. Now look at three more tools that you will use every week:
+
+<Table>
+
+| Command | It tells you |
+| --- | --- |
+| `ros2 run tf2_tools view_frames` | It listens for five seconds and draws the whole tree as a PDF. **Do this first whenever something is strange** |
+| `ros2 run tf2_ros tf2_monitor map base_link` | How old the links are, and who sends them |
+| `ros2 topic echo /tf_static` | All links that never change |
+
+</Table>
+
+If you have a screen, open [RViz](https://github.com/ros2/rviz), add a "TF" display, and set the fixed frame to `odom`. You see all the arrows, and you see at once which one points into the wall.
+
+### Move a frame, in Python
+
+A rover that drives sends its link again and again. Here is the smallest program that does it. The rover drives in a circle, and the camera of the first terminal comes along without knowing about it:
+
+```python
+import math
+import rclpy
+from geometry_msgs.msg import TransformStamped
+from rclpy.node import Node
+from tf2_ros import TransformBroadcaster
+
+class Circle(Node):
+    def __init__(self):
+        super().__init__("circle")
+        self.out = TransformBroadcaster(self)
+        self.create_timer(0.05, self.step)                 # 20 times a second
+
+    def step(self):
+        now = self.get_clock().now()
+        angle = now.nanoseconds * 1e-9 * 0.5 % (2 * math.pi)
+
+        t = TransformStamped()
+        t.header.stamp = now.to_msg()                      # when it was true
+        t.header.frame_id = "odom"                         # the parent
+        t.child_frame_id = "base_link"                     # the child
+        t.transform.translation.x = 2 * math.cos(angle)
+        t.transform.translation.y = 2 * math.sin(angle)
+        heading = angle + math.pi / 2                      # it looks along the circle
+        t.transform.rotation.z = math.sin(heading / 2)     # a turn around z: half of the angle
+        t.transform.rotation.w = math.cos(heading / 2)
+        self.out.sendTransform(t)
+
+rclpy.init()
+rclpy.spin(Circle())
+```
+
+Stop the second terminal first, or `base_link` gets its place from two programs, and it flickers between them. That is the "two bosses" mistake, live.
+
+And here is somebody who asks. The camera sees something 2 m ahead, and wants to know where that is in the room:
+
+```python
+import rclpy
+from geometry_msgs.msg import PointStamped
+from rclpy.node import Node
+import tf2_geometry_msgs                                   # teaches tf2 what a point is
+from tf2_ros import Buffer, TransformException, TransformListener
+
+class Finder(Node):
+    def __init__(self):
+        super().__init__("finder")
+        self.tree = Buffer()                               # remembers the last ten seconds
+        self.ear = TransformListener(self.tree, self)
+        self.create_timer(0.5, self.ask)
+
+    def ask(self):
+        cup = PointStamped()
+        cup.header.frame_id = "camera_link"                # the owner of the numbers!
+        cup.point.x = 2.0
+        try:
+            found = self.tree.transform(cup, "odom")
+        except TransformException as problem:
+            self.get_logger().warn(str(problem))
+            return
+        p = found.point
+        self.get_logger().info(f"the cup is at ({p.x:.2f}, {p.y:.2f}, {p.z:.2f})")
+
+rclpy.init()
+rclpy.spin(Finder())
+```
+
+Look at `cup.header.frame_id`. **In ROS, no measurement travels without the name of its owner.** That is the lesson of the first figure, built into every message.
+
+<Note title="The first second often fails">
+
+When the program starts, the tree is still empty, and the first question can get an error: "frame does not exist". That is normal. Catch it, wait, and ask again. A program that crashes there works on Monday and not on Tuesday, because it depends on who starts first.
+
+</Note>
+
+### Write the mounts into one file: URDF
+
+You don't start twenty terminals for twenty sensors. A robot in ROS has one file that describes its body, and a program called `robot_state_publisher` makes the tree out of it. Each link of our lesson is a `joint` there:
+
+```xml
+<joint name="camera_mount" type="fixed">
+  <parent link="base_link"/>
+  <child link="camera_link"/>
+  <origin xyz="0.2 0 0.35" rpy="0 0.349 0"/>
+</joint>
+```
+
+Six numbers: x, y, z, and roll, pitch, yaw in radians. You can read them now. For a joint of an arm, the type is `revolute`, and an `axis` says around which arrow it turns. If you don't have ROS, the same idea lives in [MuJoCo](https://mujoco.org/), [Gazebo](https://gazebosim.org/), [Unity](https://unity.com/) and every game: a child, a parent, a place, a turn.
+
+<Check id="frame-id" />
+
+## Every frame has a time
+
+A picture needs a moment until your program has read it: light, cable, detection. Let it be 0.2 seconds. If the rover stands still, nobody cares. But if it turns by 60° per second, it looks 12° further to the side when the answer arrives.
+
+<TfTimeLab />
+
+The cup is off by 63 cm, and nothing is broken. **A pose is only true at one moment.** So everything gets a time stamp, and tf2 keeps the last ten seconds of the tree in its memory. You ask it: where was the camera **when this picture was taken**?
+
+- In ROS 2: put the time stamp of the picture into the header of the point, and `transform` uses it. In the program above, the header had no time. That means "the newest one", which is fine for a test and wrong for a robot that turns.
+- Between two stored poses, it goes smoothly from one to the other: the place on a straight line, the turn with a slerp.
+- If it says *"extrapolation into the future"*, you ask for a moment that hasn't arrived yet. Wait a bit, with a timeout. If it never gets better, the clocks of two computers don't agree.
+
+```python
+from scipy.spatial.transform import Slerp
+
+times = [0.0, 0.1]                                        # two poses that we know
+turns = Rotation.from_euler("z", [[350], [10]], degrees=True)
+places = np.array([[1.0, 2.0], [1.2, 2.0]])
+
+at = 0.075                                                # the picture came in between
+part = (at - times[0]) / (times[1] - times[0])
+print("place  ", (places[0] + part * (places[1] - places[0])).round(3))
+print("heading", Slerp(times, turns)(at).as_euler("xyz", degrees=True)[2].round(1))
+```
+
+```text
+place   [1.15 2.  ]
+heading 5.0
+```
+
+350° to 10°, and it went the short way over the seam. With plain numbers, it would have said 95°.
+
+<Check id="old-picture" />
+
+## Frames on the ground, in the water and in the air
+
+The maths is always the same. What changes is **which** frames there are, and which one bites. Here are robots from all three worlds. Read the ones that you build, and at least one that you don't.
+
+### On the ground: the crooked laser
+
+A delivery robot, a robot in a warehouse, a vacuum cleaner. The ground is flat, so 3 × 3 is often enough. The important link is `base_link → laser`: each of the thousands of points goes through it.
+
+The ruler says that the laser sits in the middle and looks ahead. In truth, somebody has screwed it on by eye. When the robot turns on the spot, the walls turn a bit as well, and in the map every wall becomes three walls.
+
+<TfLaserLab />
+
+You have just done a real **calibration**. Nobody measured the angle. You changed the frame until the world became sharp, and that is exactly how the programs do it, only faster. Notice which slider was the strongest: the angle first, then the place.
+
+**A fork-lift and a pallet.** The camera sees the pallet at an angle. The truck must arrive **straight** in front of it. So the goal isn't the pallet itself but a frame one metre in front of it, which looks at it. This is the elegant way to write "in front of": give the goal its own frame, as a child of the pallet.
+
+```python
+robot_from_camera  = pose(0.4, 0, 0)
+camera_from_pallet = pose(2.5, 0.3, 160)       # its x arrow looks out at us
+pallet_from_goal   = pose(1.0, 0, 180)         # 1 m in front of it, looking back at it
+
+robot_from_goal = robot_from_camera @ camera_from_pallet @ pallet_from_goal
+x, y = robot_from_goal[:2, 2]
+print(f"drive to {x:.2f} m ahead and {y:.2f} m left, then look to {np.degrees(np.arctan2(robot_from_goal[1, 0], robot_from_goal[0, 0])):.0f}°")
+```
+
+```text
+drive to 1.96 m ahead and 0.64 m left, then look to -20°
+```
+
+The same four lines dock a vacuum cleaner at its charger, a rover at a door, and a spaceship at a station.
+
+**Two robots, one box.** Robot A sees a box. Robot B has free hands. If both of them know their place in the same map, B gets the box like this: `b_from_box = back(map_from_a … )`. Write it down before you look:
+
+<Note title="The answer">
+
+`b_from_box = back(map_from_b) @ map_from_a @ a_from_box`. The names touch: map, map, then a, a. And if there is no map? Then A must look at B. If A can see B, `a_from_b` is enough: `b_from_box = back(a_from_b) @ a_from_box`.
+
+</Note>
+
+### Under water: everything leans
+
+A diver has no floor. It rolls, it pitches, and it is never quite level. So here you need all three angles, and the 4 × 4 matrix.
+
+<TfDiverLab />
+
+The sonar says 9 m, the pressure sensor says 5 m deep. A program without frames puts the box 9.5 m ahead at 5 m deep, in the open water. With frames: the diver leans by 25°, the sonar looks 10° further down, so the sound went down at 35°. The box lies at a depth of more than 10 m, and it is nearer than you thought.
+
+```python
+sea_from_diver  = frame(z=-5, pitch=25)                    # 5 m deep, nose down
+diver_from_sonar = frame(x=0.5, pitch=10)                  # in the nose, looks a bit down
+echo = [9, 0, 0, 1]
+
+box = sea_from_diver @ diver_from_sonar @ echo
+print(f"{box[0]:.1f} m ahead, {-box[2]:.1f} m deep")
+```
+
+```text
+7.8 m ahead, 10.4 m deep
+```
+
+**The speed sensor under the belly.** A DVL sends four sound beams to the seabed and tells the speed of the diver in **its own** frame. That of Water Linked has x ahead, y right and z down: the habit of the pilots. And it is often mounted turned, because the cable must go somewhere. Speeds are **directions**: they turn, but you never add a place. So use only the 3 × 3 part, or a 0 at the end:
+
+```python
+diver_from_dvl = frame(z=-0.2, roll=180, yaw=45)           # hangs below, turned by 45°
+speed_seen = [0.35, 0.35, 0.0, 0]                          # a speed: 0 at the end!
+
+print("speed of the diver:", (diver_from_dvl @ speed_seen)[:3].round(2))
+```
+
+```text
+speed of the diver: [ 0.49 -0.    0.  ]
+```
+
+Half a metre per second straight ahead. The sensor had said "ahead and right", and it was right, in its frame. Forget the 45°, and after a hundred metres the diver is 70 m beside its way.
+
+There is one more effect that people forget. If the sensor sits far from the middle and the diver **turns**, the sensor moves although the middle stands still. Add *turning speed × distance*: 1 m from the middle and 30° per second give half a metre per second out of nothing. This is called the lever arm.
+
+**The camera behind glass.** Water bends the light at the window of the housing. That is not a question of frames, and no matrix can repair it. [Light and water](/learn/robotics/light-and-water/) tells you what helps.
+
+### In the air: the ground moves under the picture
+
+A drone has a camera that looks down, screwed to its body. To fly ahead or to brake, a drone must **lean**, and its camera leans along.
+
+<TfDroneLab />
+
+At a height of 8 m, 15° of lean move the picture by more than 2 metres. The drone sees the landing mark run away, leans more to follow it, and the mark runs further. Pilots know this dance. There are two cures: a gimbal, which turns the camera back with motors, or the frame, which turns the numbers back with a matrix. The matrix weighs nothing.
+
+```python
+map_from_drone  = frame(x=0, z=8, pitch=15)                # 8 m up, nose down by 15°
+drone_from_cam  = frame(pitch=90)                          # its x looks straight down
+ray = map_from_drone @ drone_from_cam @ [1, 0, 0, 0]       # where the middle of the picture looks
+where = map_from_drone[:3, 3] + ray[:3] * (8 / -ray[2])    # follow it down to the ground
+print("the middle of the picture lies at x =", where[0].round(2))
+```
+
+```text
+the middle of the picture lies at x = -2.14
+```
+
+The middle of the picture isn't below the drone. It lies more than 2 m **behind** it. So if the mark is in the middle of your picture, fly back, not down.
+
+Drones also bring the clash of habits. The flight controller ([PX4](https://px4.io/), for example) thinks in north, east, down. Your ROS program thinks in east, north, up. Translate **in one single place** of the program, name it, and test it with one sentence: "Climb by one metre." If the drone dives, you have found the missing minus while it still stands on the table. **Take the propellers off for this test.**
+
+**A drone that lands on a rover.** Both move. Do you need to know where they are in the world? No! Put a marker on the roof of the rover. The camera sees it, and `drone_from_marker` is all that you need. The shortest chain is the best one, also in the air.
+
+### Arms: a tree that bends
+
+The arm is the purest case. Each joint is one frame, turned by one motor. **Forward kinematics** is a long word for: multiply them all.
+
+```python
+def hand(shoulder, elbow, wrist):
+    """Joint angles in degrees. The upper arm is 0.8 m long, the forearm 0.7 m, the hand 0.1 m."""
+    T = pose(0, 0, shoulder) @ pose(0.8, 0, elbow) @ pose(0.7, 0, wrist) @ pose(0.1, 0, 0)
+    return T[0, 2], T[1, 2], shoulder + elbow + wrist
+
+print("stretched: x = %.2f, y = %.2f, looks to %d°" % hand(0, 0, 0))
+print("bent:      x = %.2f, y = %.2f, looks to %d°" % hand(30, 60, -90))
+```
+
+```text
+stretched: x = 1.60, y = 0.00, looks to 0°
+bent:      x = 0.79, y = 1.10, looks to 0°
+```
+
+The other direction, "which angles bring the hand to the cup?", is *inverse* kinematics. It is harder, because there are often two answers, or none, and it gets its own lesson. But the check is always the forward one.
+
+One frame helps more than all others on an arm: the **tool frame**. The motor flange ends at the wrist, but you want to steer the tip of the screwdriver. Add one static frame at the tip, 14 cm further. From now on, you command the tip. Change the tool, change one matrix.
+
+<Check id="speed-is-direction" />
+
+## Finding a frame that nobody can measure
+
+A ruler finds a place to a few millimetres. But where exactly inside a camera is its middle? And is it turned by 0° or by 1.5°? That matters more than you think:
+
+<TfLeverLab />
+
+**One degree is 1.7 cm per metre.** At one metre you don't notice it. At ten metres, it is 17 cm. An error in the place, in contrast, stays the same everywhere. This difference is your best detective: *does the error grow with the distance? Then look for an angle. Is it always the same? Then look for a place.*
+
+### The trick with the known thing
+
+Put a marker at a place that you **can** measure on the robot. Let the camera look at it. Now you know both sides, and the camera's frame is what is left over:
+
+```python
+robot_from_marker  = frame(x=1.00, z=0.00)                 # measured with a ruler, on the floor
+camera_from_marker = np.array([[ 0.9302, 0.0195, -0.3665,  0.8631],     # the camera's program
+                               [-0.0209, 0.9998,  0.0000, -0.0165],     # says this, every
+                               [ 0.3664, 0.0077,  0.9304, -0.0362],     # time it looks
+                               [ 0,      0,       0,       1     ]])
+
+robot_from_camera = robot_from_marker @ np.linalg.inv(camera_from_marker)
+print("place ", robot_from_camera[:3, 3].round(3))
+print("angles", Rotation.from_matrix(robot_from_camera[:3, :3]).as_euler("xyz", degrees=True).round(2))
+```
+
+```text
+place  [ 0.21 -0.    0.35]
+angles [-0.  21.5  1.2]
+```
+
+The marker has told you where the camera is. How a camera finds the pose of a marker is shown in [Markers and pose](/learn/robotics/markers-and-pose/). Do it for twenty places of the marker and take the average, not with plain angles, you know why.
+
+<Note title="Hand-eye calibration: AX = XB">
+
+And if the camera sits on the **hand** of a robot arm? Then you move the arm to ten or twenty poses while it looks at one fixed marker. For every pair of poses, two things are known: how the hand has moved (A), and how the marker seemed to move for the camera (B). The mount X between hand and camera is the same all the time, and it must fulfil A × X = X × B. [OpenCV](https://opencv.org/) solves this with one function, `calibrateHandEye`. Two things make it work: turn the hand a lot between the poses, around at least two different lines, and hold it still while you take the picture.
+
+</Note>
+
+### Your calibration checklist
+
+1. **Sharp first.** Calibrate the lens before the mount. [How a camera sees](/learn/robotics/how-a-camera-sees/) shows the pinhole and the distortion.
+2. **Ruler second.** Measure all six numbers by hand. The result must come out close to them. If it doesn't, a sign is wrong.
+3. **Angles far away, places near.** A target at a distance shows the angle. A target nearby shows the place.
+4. **Test with something new.** A calibration that is only good for its own pictures is worth nothing.
+5. **Write down the date.** After every crash and every screwdriver, do it again.
+
+<Check id="near-far" />
+
+## When it doesn't work
+
+It won't, at first. Nobody gets all frames right at the first try, and it isn't a question of talent. It is a question of method. Here is the one that saves days:
+
+1. **Draw the tree.** With `view_frames`, or on paper. Is everything connected? Has every frame one parent?
+2. **Test with places that you know.** Not with a real scan, but with (0, 0, 0): it must come out as the place of the sensor. Then (1, 0, 0): it must come out one metre further, where the sensor looks. These two points find nine of ten mistakes.
+3. **Say it aloud.** "My x points to the door." Then look if it does.
+4. **There and back.** `T @ back(T)` must be the identity.
+5. **Move one thing at a time.** Only ahead. Only turn. Only lift the arm. The first one that goes wrong names the frame.
+
+And here is what the mistakes look like. Print this table and hang it on the wall of the workshop:
+
+<Table>
+
+| What you see | What it is, most of the time |
+| --- | --- |
+| The error is always the same, near and far | A **place** is wrong in a mount |
+| The error grows with the distance | An **angle** is wrong in a mount |
+| It is right at 0° and gets worse when the robot turns | You add without turning, or you turn the wrong way |
+| Right only when the robot stands | **Time**: an old picture with a new pose |
+| Left and right are swapped, or up and down | Two **habits** are mixed: ROS, camera, pilot |
+| The thing flies in big arcs around a far corner | You multiply on the wrong **side**, or in the wrong order |
+| A frame flickers between two places | It has **two parents**, or two programs send it |
+| A crazy angle, 57 times too large or too small | **Degrees and radians** |
+| It jumps by 360° | An average or a difference over the **seam** |
+| "… not part of the same tree" | One **link is missing** |
+
+</Table>
+
+Now it is your turn. Six robots are waiting:
+
+<TfDoctorLab />
+
+## Six missions for you
+
+Write your answer down before you open mine.
+
+**1. On paper.** The rover stands at (2, 1) and is turned to the left by 90°. Its camera sits 1 m ahead of its middle and looks to the right, by 90°. The camera sees a cup at (3, 1). Where is the cup in the room? Draw it first.
+
+<Note title="The answer">
+
+Camera to rover: turned by −90°, (3, 1) becomes (1, −3). Plus (1, 0) is (2, −3). Rover to room: turned by 90°, (2, −3) becomes (3, 2). Plus (2, 1) is **(5, 3)**. And there is a shorter way: −90° and 90° cancel out, so the camera looks along the x of the room. It stands at (2, 2), and (2, 2) + (3, 1) = (5, 3).
+
+</Note>
+
+**2. Read a matrix.** You find this in a log file. What does the sensor do there?
+
+<Equation><Matrix rows={[['−1', '0', '0', '−0.3'], ['0', '−1', '0', '0'], ['0', '0', '1', '0.2'], ['0', '0', '0', '1']]} name="base_link ← laser" /></Equation>
+
+<Note title="The answer">
+
+Its x points backwards, its y points to the right, its z points up. So it is turned around by 180°. It sits 30 cm **behind** the middle and 20 cm up. It is a laser that looks to the back, and nothing is wrong with it.
+
+</Note>
+
+**3. Write it.** Finish `frames.py` without looking: `pose`, `back`, and `Tree`. Then test it with 1,000 random poses: `back(T) @ T` must be the identity. If you can write these from nothing, you can debug any robot.
+
+<Note title="How to test with random numbers">
+
+`np.random.default_rng(1).uniform(-5, 5, 3)` gives three numbers. Compare with `np.allclose(a, b)`, never with `==`, because computers round. The test at the end of [frames.py](/code/frames.py) does it like this.
+
+</Note>
+
+**4. Your phone is a robot.** Lay your phone flat on the table and install a free sensor app, or use the one in the lesson [Choosing sensors](/learn/robotics/choosing-sensors/). Which way do its x, y and z point? Find out only with gravity: the axis that shows about +9.8 when it points up. Draw the three arrows on a sticky note, put it on the phone, and decide: is it one of the families of level 2?
+
+<Note title="The answer">
+
+On most phones, x points to the right edge of the screen, y to its top, and z out of the glass towards you. It is right-handed, but it is none of our families: ahead is y here. That is the ENU of a phone that lies on a map and points north.
+
+</Note>
+
+**5. Calibrate something real.** Print a marker, put it on the floor at a place that you have measured, and find the mount of a webcam on a box with the trick from above. Then move the marker by exactly 50 cm. Does your result move by 50 cm, too? How big is the error at 1 m, and how big at 3 m? Now you know if it is an angle or a place.
+
+**6. The frame sheet of your robot.** Before you write the first line of code for a new robot, fill in this sheet. It takes half an hour and it saves weeks:
+
+```yaml
+robot: "diver, version 2"
+root: map
+convention: "x ahead, y left, z up. Metres, radians. Quaternions x, y, z, w"
+frames:
+  - {name: odom,        parent: map,       moves: "localisation, 1 Hz"}
+  - {name: base_link,   parent: odom,      moves: "DVL and gyro, 50 Hz"}
+  - {name: sonar,       parent: base_link, xyz: [0.50, 0, 0],     rpy_deg: [0, 10, 0]}
+  - {name: dvl,         parent: base_link, xyz: [0, 0, -0.20],    rpy_deg: [180, 0, 45]}
+  - {name: camera_link, parent: base_link, xyz: [0.42, 0, 0.05],  rpy_deg: [0, 0, 0]}
+translated_at: "autopilot_bridge.py, line 12: ROS (x, y, z) to pilot (x, -y, -z)"
+measured_on: 2026-12-28
+measured_by: "ruler, then marker"
+tests:
+  - "echo 1 m straight ahead of the sonar comes out 1.48 m ahead of base_link, 0.17 m lower"
+  - "drive ahead by hand: x of base_link grows, y and z stay"
+```
+
+Check the first test line with `frame()`. Is it true?
+
+<Check id="sheet" />
+
+## What you take with you
+
+- **Every number about a place has an owner.** Write the owner into the name: `room_from_robot`.
+- A matrix is a **photo of the arrows**, with the **place** beside it.
+- **First turn, then add.** The matrix does both.
+- **Names that touch must be the same.**
+- The way back isn't a minus. It turns the place as well.
+- Every frame hangs on **one** parent. **Move a frame, and every child follows.**
+- Angles for people, quaternions for the wire, matrices for the work.
+- A pose is true only at its **time**.
+- An error that grows with the distance is an angle.
+
+## Where to go next
+
+- **The other half of moving:** [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/) turns wheels into the small steps that you multiply here.
+- **Where the poses come from:** [Markers and pose](/learn/robotics/markers-and-pose/), [Stereo and depth](/learn/robotics/stereo-and-depth/), [Encoders](/learn/robotics/encoders/).
+- **The maths again, slowly:** [The maths you really need](/learn/robotics/the-maths-you-really-need/).
+- **All sensors that you can mount wrong:** [Choosing sensors](/learn/robotics/choosing-sensors/).
+- **A free book:** [Modern Robotics](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) by Lynch and Park, chapter 3, when you want the proofs.
+
+The robot stands in front of the table again. The camera says: "One metre ahead of me." The program asks, politely: "Ahead of whom?" Then it multiplies two small matrices. The hand opens, goes down, and closes. And this time, there is a cup in it.

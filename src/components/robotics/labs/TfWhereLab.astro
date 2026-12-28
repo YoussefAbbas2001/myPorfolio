@@ -1,0 +1,85 @@
+---
+/** One cup, three addresses: seen from the room, from the rover and from a camera on the wall. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-where" title="One cup, three addresses" hint="Drag the cup or the rover. Then turn the rover and watch which of the three addresses change, although nobody touches the cup." alt="A room from above with a rover, a camera in the corner and a cup. Dashed arrows show how one of them counts the way to the cup." ratio={1.25}>
+  <Seg k="who" label="Show how it counts for" options={[['room', 'the room'], ['robot', 'the rover'], ['cam', 'the camera']]} value="robot" />
+  <Slider k="deg" label="The rover is turned by" min={-180} max={180} value={40} step={5} unit="°" />
+  <Out slot="outs" k="room" label="In the room" />
+  <Out slot="outs" k="robot" label="Seen by the rover" />
+  <Out slot="outs" k="cam" label="Seen by the camera" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-where'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { apply3, inverse3, pose3, rad, type Pose } from '@/lib/robotics/frames';
+  import { drawCupTop, drawFrame, drawOwnGrid, drawRoverAt, drawWayTo, pair, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawFloor } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+  const room = { w: 6, h: 5 };
+  const cam: Pose = { x: 5.6, y: 4.6, a: rad(-135) };
+  let view: View;
+  const cup = { x: 3.6, y: 3.4 };
+  const robot = { x: 1.6, y: 1.4 };
+  defineLab(
+    'tf-where',
+    (f) => {
+      const { ctx, n, s, c, out } = f;
+      const v = (view = drawFloor(f, room));
+      const frames: Record<string, Pose> = { room: { x: 0, y: 0, a: 0 }, robot: { ...robot, a: rad(n.deg!) }, cam };
+      const who = frames[s.who!]!;
+      drawOwnGrid(f, v, who, room, { n: 9, alpha: 0.28 });
+      const own = apply3(inverse3(pose3(who)), cup);
+      drawFrame(f, v, frames.room!, { size: 0.8, width: 5, alpha: s.who === 'room' ? 1 : 0.4 });
+      drawRoverAt(f, v, frames.robot!);
+      drawFrame(f, v, frames.robot!, { size: 0.8, width: 5, alpha: s.who === 'robot' ? 1 : 0.4 });
+      ctx.save();
+      ctx.translate(v.X(cam.x), v.Y(cam.y));
+      ctx.rotate(-cam.a);
+      ctx.fillStyle = '#33485a';
+      ctx.beginPath();
+      ctx.roundRect(-0.24 * v.k, -0.17 * v.k, 0.4 * v.k, 0.34 * v.k, 5);
+      ctx.fill();
+      ctx.fillStyle = '#5db2f7';
+      ctx.beginPath();
+      ctx.arc(0.13 * v.k, 0, 0.12 * v.k, 0, 7);
+      ctx.fill();
+      ctx.restore();
+      drawFrame(f, v, cam, { size: 0.8, width: 5, alpha: s.who === 'cam' ? 1 : 0.4 });
+      drawWayTo(f, v, who, own, { width: 4 });
+      drawCupTop(f, v.X(cup.x), v.Y(cup.y), Math.max(9, 0.14 * v.k));
+      sign(f, pair(own, 1), v.X(cup.x), v.Y(cup.y) - 0.34 * v.k, { border: c.signal });
+      for (const k of ['room', 'robot', 'cam'] as const) out(k, pair(apply3(inverse3(pose3(frames[k]!)), cup)), k === s.who ? 'good' : '');
+    },
+    {
+      setup: ({ canvas, redraw, used }) => {
+        let held = cup;
+        dragging(
+          canvas,
+          (x, y) => {
+            const far = (p: { x: number; y: number }) => Math.hypot(view.X(p.x) - x, view.Y(p.y) - y);
+            held = far(cup) <= far(robot) ? cup : robot;
+            return far(held) < 38;
+          },
+          (x, y) => {
+            held.x = Math.round(Math.max(0.3, Math.min(room.w - 0.3, (x - view.X(0)) / view.k)) * 10) / 10;
+            held.y = Math.round(Math.max(0.3, Math.min(room.h - 0.3, (view.Y(0) - y) / view.k)) * 10) / 10;
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

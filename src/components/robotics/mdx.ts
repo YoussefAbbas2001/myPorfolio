@@ -167,6 +167,32 @@ import SenseBusLab from './labs/SenseBusLab.astro';
 import SenseMatrixLab from './labs/SenseMatrixLab.astro';
 import SenseSuiteLab from './labs/SenseSuiteLab.astro';
 import SenseDoctorLab from './labs/SenseDoctorLab.astro';
+import TfGrabLab from './labs/TfGrabLab.astro';
+import TfWhereLab from './labs/TfWhereLab.astro';
+import TfCircleLab from './labs/TfCircleLab.astro';
+import TfMoveLab from './labs/TfMoveLab.astro';
+import TfStepLab from './labs/TfStepLab.astro';
+import TfOrderLab from './labs/TfOrderLab.astro';
+import TfBackLab from './labs/TfBackLab.astro';
+import TfChainLab from './labs/TfChainLab.astro';
+import TfCodeLab from './labs/TfCodeLab.astro';
+import TfDrillLab from './labs/TfDrillLab.astro';
+import TfAxesLab from './labs/TfAxesLab.astro';
+import TfRpyLab from './labs/TfRpyLab.astro';
+import TfGimbalLab from './labs/TfGimbalLab.astro';
+import TfQuatLab from './labs/TfQuatLab.astro';
+import TfMixLab from './labs/TfMixLab.astro';
+import TfMatrixLab from './labs/TfMatrixLab.astro';
+import TfLaserLab from './labs/TfLaserLab.astro';
+import TfDiverLab from './labs/TfDiverLab.astro';
+import TfDroneLab from './labs/TfDroneLab.astro';
+import TfLeverLab from './labs/TfLeverLab.astro';
+import TfTimeLab from './labs/TfTimeLab.astro';
+import TfMapLab from './labs/TfMapLab.astro';
+import TfTreeLab from './labs/TfTreeLab.astro';
+import TfDoctorLab from './labs/TfDoctorLab.astro';
+import Matrix from './Matrix.astro';
+import Equation from './Equation.astro';
 import SensorFinder from './SensorFinder.astro';
 import SensorCards from './SensorCards.astro';
 
@@ -336,6 +362,32 @@ export const topicComponents = {
   SenseMatrixLab,
   SenseSuiteLab,
   SenseDoctorLab,
+  TfGrabLab,
+  TfWhereLab,
+  TfCircleLab,
+  TfMoveLab,
+  TfStepLab,
+  TfOrderLab,
+  TfBackLab,
+  TfChainLab,
+  TfCodeLab,
+  TfDrillLab,
+  TfAxesLab,
+  TfRpyLab,
+  TfGimbalLab,
+  TfQuatLab,
+  TfMixLab,
+  TfMatrixLab,
+  TfLaserLab,
+  TfDiverLab,
+  TfDroneLab,
+  TfLeverLab,
+  TfTimeLab,
+  TfMapLab,
+  TfTreeLab,
+  TfDoctorLab,
+  Matrix,
+  Equation,
   SensorFinder,
   SensorCards,
 };

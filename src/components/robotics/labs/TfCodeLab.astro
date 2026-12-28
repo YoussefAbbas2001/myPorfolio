@@ -1,0 +1,220 @@
+---
+/** The reader writes the two lines that carry a place from the rover to the room, or back. Read by a small calculator, never run as code. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-code" title="Write the two lines yourself" hint="c and s are the cosine and the sine of the rover's heading, rx and ry are its place. Finish both lines and press Run. Four cups test them." alt="Four rovers from above, each with a cup. Dots show where the reader's own formulas put the cups." ratio={1.35}>
+  <form class="code" data-code slot="stage">
+    <label><span data-name="0">room_x =</span><input type="text" value="ahead" data-line="0" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+    <label><span data-name="1">room_y =</span><input type="text" value="left" data-line="1" autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+    <p class="err" data-error role="alert" hidden></p>
+    <div class="row">
+      <button type="submit" class="run">Run</button>
+      <button type="button" data-hint>Help me with one line</button>
+    </div>
+  </form>
+  <Seg k="way" label="Which way?" options={[['out', 'rover → room'], ['back', 'room → rover']]} value="out" />
+  <p data-words></p>
+  <Out slot="outs" k="done" label="Cups in the right place" />
+  <Out slot="outs" k="tip" label="Look at" />
+</Lab>
+
+<style>
+  .code {
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+    color: #e8eef4;
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+    font-size: 1rem;
+  }
+  label {
+    display: grid;
+    grid-template-columns: 6.2rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  input {
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.4rem;
+    background: #1b3145;
+    color: #ffffff;
+    font: inherit;
+  }
+  input[aria-invalid='true'] {
+    border-color: #ff8a8d;
+  }
+  .err {
+    margin: 0;
+    color: #ffb3b5;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+  .row button {
+    min-height: 2.6rem;
+    padding: 0.35rem 1rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #e8eef4;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .row .run {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+    font-weight: 700;
+  }
+  [data-words] {
+    margin: 0;
+  }
+  :global([data-lab='tf-code'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='tf-code'] dd) {
+    min-height: 1.4em;
+    font-size: 1.12rem;
+  }
+</style>
+
+<script>
+  import { apply3, pose3, rad, type Place, type Pose } from '@/lib/robotics/frames';
+  import { drawCupTop, drawFrame, drawRoverAt, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { readFormula } from '@/lib/robotics/wheels';
+  import { tiledFloor } from '@/lib/robotics/wheels-scene';
+  const room = { w: 8, h: 5.6 };
+  const cases: { robot: Pose; own: Place }[] = [
+    { robot: { x: 1, y: 3.5, a: 0 }, own: { x: 2, y: 1 } },
+    { robot: { x: 5.2, y: 3.2, a: rad(90) }, own: { x: 1.6, y: -1 } },
+    { robot: { x: 2.9, y: 1.4, a: rad(155) }, own: { x: 1.8, y: 0.4 } },
+    { robot: { x: 5, y: 1.9, a: rad(-35) }, own: { x: 1.8, y: 0.8 } },
+  ];
+  const ways = {
+    out: { names: ['ahead', 'left', 'rx', 'ry', 'c', 's'], start: ['ahead', 'left'], left: ['room_x =', 'room_y ='], answer: ['c * ahead - s * left + rx', 's * ahead + c * left + ry'], words: 'You know ahead and left, which the rover has measured. You also know rx, ry, c and s.' },
+    back: { names: ['x', 'y', 'rx', 'ry', 'c', 's'], start: ['x - rx', 'y - ry'], left: ['ahead =', 'left ='], answer: ['c * (x - rx) + s * (y - ry)', '-s * (x - rx) + c * (y - ry)'], words: 'You know x and y, the place in the room. Take the rover\'s place away first, then turn back. You also know rx, ry, c and s.' },
+  } as const;
+  type Way = keyof typeof ways;
+  type Line = ReturnType<typeof readFormula>;
+  let way: Way = 'out';
+  let lines: Line[] = [];
+  /** Where the reader's lines put the cup of a case, in the room. */
+  const guess = ({ robot, own }: (typeof cases)[number], l: Line[] = lines): Place => {
+    const [c, s] = [Math.cos(robot.a), Math.sin(robot.a)];
+    const cup = apply3(pose3(robot), own);
+    const v = { ahead: own.x, left: own.y, x: cup.x, y: cup.y, rx: robot.x, ry: robot.y, c, s };
+    const p = { x: l[0]!(v), y: l[1]!(v) };
+    return way === 'out' ? p : apply3(pose3(robot), p);
+  };
+  const off = (k: (typeof cases)[number], l?: Line[]) => {
+    const [p, q] = [guess(k, l), apply3(pose3(k.robot), k.own)];
+    return Math.hypot(p.x - q.x, p.y - q.y);
+  };
+  defineLab(
+    'tf-code',
+    (f) => {
+      const { ctx, c, out } = f;
+      const v = tiledFloor(f, room, 1);
+      let good = 0;
+      for (const k of cases) {
+        const cup = apply3(pose3(k.robot), k.own);
+        drawRoverAt(f, v, k.robot);
+        drawFrame(f, v, k.robot, { size: 0.7, width: 4 });
+        drawCupTop(f, v.X(cup.x), v.Y(cup.y), 0.17 * v.k);
+        const p = guess(k);
+        if (!Number.isFinite(p.x + p.y)) continue;
+        const ok = off(k) < 0.02;
+        if (ok) good++;
+        const [x, y] = [Math.max(8, Math.min(f.w - 8, v.X(p.x))), Math.max(8, Math.min(f.h - 8, v.Y(p.y)))];
+        ctx.strokeStyle = ok ? c.good : c.bad;
+        ctx.lineWidth = 3;
+        ctx.setLineDash(ok ? [] : [4, 5]);
+        ctx.beginPath();
+        ctx.moveTo(v.X(cup.x), v.Y(cup.y));
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(x, y, ok ? 0.3 * v.k : 7, 0, 7);
+        ctx.stroke();
+        if (!ok) sign(f, '✗', x, y - 17, { color: c.bad, size: 12 });
+      }
+      out('done', good === 4 ? 'All four. These lines run on real robots!' : `${good} of 4`, good === 4 ? 'good' : '');
+      out('tip', good === 4 ? (way === 'out' ? 'Now write the way back' : 'You own both directions now') : good === 1 && !off(cases[0]!) ? 'The first rover isn\'t turned. The others need c and s' : 'The red lines: how do they differ from rover to rover?');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const inputs = [...root.querySelectorAll<HTMLInputElement>('[data-line]')];
+        const error = root.querySelector<HTMLElement>('[data-error]')!;
+        const load = () => {
+          inputs.forEach((i, k) => {
+            i.value = ways[way].start[k]!;
+            i.removeAttribute('aria-invalid');
+            root.querySelector(`[data-name="${k}"]`)!.textContent = ways[way].left[k]!;
+          });
+          error.hidden = true;
+          root.querySelector('[data-words]')!.textContent = ways[way].words;
+          lines = inputs.map((i) => readFormula(i.value, ways[way].names));
+        };
+        way = 'out';
+        load();
+        const go = () => {
+          used();
+          let wrong: HTMLInputElement | undefined;
+          const read = inputs.map((i) => {
+            i.removeAttribute('aria-invalid');
+            try {
+              return readFormula(i.value, ways[way].names);
+            } catch (e) {
+              wrong ??= i;
+              if (wrong === i) error.textContent = `${i.previousElementSibling!.textContent!.replace(' =', '')}: ${(e as Error).message}.`;
+              i.setAttribute('aria-invalid', 'true');
+              return undefined;
+            }
+          });
+          error.hidden = !wrong;
+          if (wrong) return wrong.focus();
+          lines = read as Line[];
+          redraw();
+        };
+        root.addEventListener('choice', (e) => {
+          way = (e as CustomEvent<{ value: Way }>).detail.value;
+          load();
+          redraw();
+        });
+        root.querySelector('[data-code]')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          go();
+        });
+        root.querySelector('[data-hint]')!.addEventListener('click', () => {
+          const best = ways[way].answer.map((a) => readFormula(a, ways[way].names));
+          const k = inputs.findIndex((input, i) => {
+            try {
+              const mine = [...best];
+              mine[i] = readFormula(input.value, ways[way].names);
+              return cases.some((x) => off(x, mine) > 0.02);
+            } catch {
+              return true;
+            }
+          });
+          if (k < 0) return;
+          inputs[k]!.value = ways[way].answer[k]!;
+          go();
+        });
+      },
+    },
+  );
+</script>

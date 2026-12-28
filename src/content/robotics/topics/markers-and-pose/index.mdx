@@ -110,4 +110,4 @@ So you need to know where the camera sits on the robot, as a transform:
 
 <Formula of="point on robot = T(robot ← camera) × point in camera" />
 
-Measure the mounting position with a ruler for a first version. For a camera on an arm, use `cv.calibrateHandEye`, which works it out from several arm positions that look at the same tag. In ROS, publish the transform once with `static_transform_publisher`, and let `tf` do the arithmetic.
+Measure the mounting position with a ruler for a first version. For a camera on an arm, use `cv.calibrateHandEye`, which works it out from several arm positions that look at the same tag. In ROS, publish the transform once with `static_transform_publisher`, and let `tf` do the arithmetic. [Frames and transformations](/learn/robotics/transformations/) shows step by step how it works, and how to find a mount that no ruler can reach.

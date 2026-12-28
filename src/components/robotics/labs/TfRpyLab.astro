@@ -1,0 +1,56 @@
+---
+/** Roll, pitch and yaw on a real robot, with the nine numbers of the turn beside it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Matrix from '../Matrix.astro';
+---
+
+<Lab id="tf-rpy" title="Roll, pitch and yaw" hint="Move one angle at a time. Then set two of them and swap the order. Drag the picture to walk around it." alt="A robot in space with its three arrows. It tilts with the sliders." ratio={1.2}>
+  <Seg k="who" label="Robot" options={[['diver', 'diver'], ['rover', 'rover'], ['drone', 'drone']]} value="diver" />
+  <Slider k="roll" label="Roll, around x" min={-180} max={180} value={0} step={5} unit="°" />
+  <Slider k="pitch" label="Pitch, around y" min={-90} max={90} value={20} step={5} unit="°" />
+  <Slider k="yaw" label="Yaw, around z" min={-180} max={180} value={40} step={5} unit="°" />
+  <Seg k="order" label="Order, around the arrows of the room" options={[['zyx', 'roll, pitch, yaw'], ['xyz', 'yaw, pitch, roll']]} value="zyx" />
+  <div class="mid"><Matrix kind="turn" rows={[['', '', ''], ['', '', ''], ['', '', '']]} live="r" name="the columns are the robot's x, y and z arrows" /></div>
+  <Out slot="outs" k="nose" label="Its nose (the x arrow)" />
+  <Out slot="outs" k="head" label="Its head (the z arrow)" />
+</Lab>
+
+<style>
+  .mid {
+    display: grid;
+    justify-items: center;
+  }
+  :global([data-lab='tf-rpy'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { chain4, rad, turn4 } from '@/lib/robotics/frames';
+  import { drawAxes3, drawGround, drawModel, eyeAt, models, still4 } from '@/lib/robotics/frames-3d';
+  import { orbit, say } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const look = { azimuth: -0.8, height: 0.42 };
+  defineLab(
+    'tf-rpy',
+    ({ ctx, w, h, n, s, c, out, text }) => {
+      const eye = eyeAt(w * 0.5, h * 0.54, Math.min(w, h) * 0.32, look.azimuth, look.height);
+      const [r, p, y] = [rad(n.roll!), rad(n.pitch!), rad(n.yaw!)];
+      const m = s.order === 'zyx' ? turn4(r, p, y) : chain4(turn4(r, 0, 0), turn4(0, p, 0), turn4(0, 0, y));
+      drawGround(ctx, eye, c.line, { n: 3, z: -0.75 });
+      drawAxes3(ctx, eye, still4, { size: 1.15, width: 2.5, alpha: 0.35 });
+      drawModel(ctx, eye, m, models[s.who as 'rover'], 0.95);
+      drawAxes3(ctx, eye, m, { size: 1.15, width: 6.5, say: (t, x, y2, color) => text(t, x, y2, { size: 19, weight: 700, color, align: 'center', base: 'middle' }) });
+      for (let i = 0; i < 9; i++) out(`r${Math.floor(i / 3)}${i % 3}`, say(m[Math.floor(i / 3) * 4 + (i % 3)]!));
+      const up = m[8]!;
+      out('nose', Math.abs(up) < 0.02 ? 'is level' : up > 0 ? `points up by ${Math.round((Math.asin(Math.min(1, up)) * 180) / Math.PI)}°` : `points down by ${Math.round((Math.asin(Math.min(1, -up)) * 180) / Math.PI)}°`);
+      const top = m[10]!;
+      out('head', top > 0.999 ? 'is straight up' : top < -0.02 ? 'hangs below: upside down!' : `leans by ${Math.round((Math.acos(Math.max(0, top)) * 180) / Math.PI)}°`, top < -0.02 ? 'bad' : '');
+    },
+    { setup: (handle) => orbit(handle, look) },
+  );
+</script>

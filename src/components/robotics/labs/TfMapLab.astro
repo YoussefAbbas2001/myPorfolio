@@ -1,0 +1,109 @@
+---
+/** map, odom and base_link: the wheels drift smoothly, the map jumps. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-map" title="Why there are two worlds" hint="The full rover is where it really is. The pale one is where it believes to be. Switch the landmarks on and watch the odom frame: it takes the jump, so that the rover doesn't have to." alt="A rover that drives around a room, a pale rover that drifts away from it, and the frames map and odom." ratio={1.3}>
+  <Slider k="drift" label="The wheels lie by" min={0} max={12} value={6} step={1} unit="° per round" />
+  <Seg k="fix" label="Landmarks on the wall" options={[['no', 'not used'], ['yes', 'every 5 seconds']]} value="no" />
+  <Out slot="outs" k="off" label="Belief and truth are apart by" />
+  <Out slot="outs" k="jump" label="odom, seen from map" />
+  <Out slot="outs" k="say" label="Right now" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-map'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { inverse3, mul3, pose3, poseOf, rad, type M3, type Pose } from '@/lib/robotics/frames';
+  import { drawFrame, drawRoverAt, pair, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawFloor } from '@/lib/robotics/maths-scene';
+  const room = { w: 6, h: 4.6 };
+  const [round, pace, start] = [12, 0.02, { x: 3, y: 0.9, a: 0 } as Pose];
+  const radius = 1.4;
+  let truth = { ...start };
+  /** The wheels start to count where the rover starts. */
+  let wheels: Pose = { x: 0, y: 0, a: 0 };
+  let odom: M3 = pose3(start);
+  let [clock, fixed, was] = [0, -9, 0];
+  const step = (drift: number, landmarks: boolean) => {
+    const [d, a] = [(2 * Math.PI * radius * pace) / round, (2 * Math.PI * pace) / round];
+    const go = (p: Pose, da: number): Pose => ({ x: p.x + Math.cos(p.a + da / 2) * d, y: p.y + Math.sin(p.a + da / 2) * d, a: p.a + da });
+    truth = go(truth, a);
+    wheels = go(wheels, a + (rad(drift) * pace) / round);
+    const before = Math.floor(clock / 5);
+    clock += pace;
+    if (landmarks && Math.floor(clock / 5) > before) {
+      const told = poseOf(mul3(odom, pose3(wheels)));
+      was = Math.hypot(told.x - truth.x, told.y - truth.y);
+      odom = mul3(pose3(truth), inverse3(pose3(wheels)));
+      fixed = clock;
+    }
+  };
+  defineLab(
+    'tf-map',
+    (f) => {
+      const { ctx, n, s, t, c, out } = f;
+      const v = drawFloor(f, room, false);
+      while (clock < t) step(n.drift!, s.fix === 'yes');
+      const told = poseOf(mul3(odom, pose3(wheels)));
+      const [o, off] = [poseOf(odom), Math.hypot(told.x - truth.x, told.y - truth.y)];
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(v.X(start.x), v.Y(start.y + radius), radius * v.k, 0, 7);
+      ctx.stroke();
+      // Three landmarks on the wall
+      for (const x of [1.2, 3, 4.8]) {
+        ctx.globalAlpha = s.fix === 'yes' ? 1 : 0.25;
+        ctx.fillStyle = '#10202f';
+        ctx.fillRect(v.X(x) - 0.17 * v.k, v.Y(room.h - 0.06), 0.34 * v.k, 0.34 * v.k);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(v.X(x) - 0.09 * v.k, v.Y(room.h - 0.14), 0.1 * v.k, 0.1 * v.k);
+        ctx.fillRect(v.X(x), v.Y(room.h - 0.24), 0.09 * v.k, 0.08 * v.k);
+      }
+      ctx.globalAlpha = 1;
+      const fresh = clock - fixed < 0.8;
+      if (fresh) {
+        ctx.strokeStyle = c.good;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        for (const x of [1.2, 3, 4.8]) {
+          ctx.moveTo(v.X(truth.x), v.Y(truth.y));
+          ctx.lineTo(v.X(x), v.Y(room.h - 0.2));
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      drawFrame(f, v, { x: 0.25, y: 0.3, a: 0 }, { size: 0.7, width: 4.5 });
+      sign(f, 'map', v.X(0.8), v.Y(0.75));
+      drawFrame(f, v, o, { size: 0.7, width: 4.5 });
+      sign(f, 'odom', v.X(o.x), v.Y(o.y) + 0.33 * v.k, { color: fresh ? c.good : c.ink });
+      drawRoverAt(f, v, truth);
+      drawRoverAt(f, v, told, 0.42);
+      drawFrame(f, v, told, { size: 0.55, width: 4 });
+      out('off', `${Math.round(off * 100)} cm`, off < 0.12 ? 'good' : off > 0.4 ? 'bad' : '');
+      out('jump', `${pair(o)}, turned by ${Math.round((o.a * 180) / Math.PI)}°`);
+      out('say', fresh ? `Landmark! odom jumped, and the belief moved by ${Math.round(was * 100)} cm` : 'Smooth driving: the belief moves without jumps, but it drifts', fresh ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 9,
+      setup: () => {
+        truth = { ...start };
+        wheels = { x: 0, y: 0, a: 0 };
+        odom = pose3(start);
+        [clock, fixed, was] = [0, -9, 0];
+      },
+    },
+  );
+</script>

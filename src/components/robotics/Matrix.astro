@@ -1,0 +1,87 @@
+---
+/**
+ * A matrix with a colour for each job: orange is the x arrow, blue the y arrow, green the z arrow, and pink the place.
+ *   <Matrix rows={[['0', '−1', '2'], ['1', '0', '1'], ['0', '0', '1']]} name="room ← robot" />
+ * Inside a <Lab>, `live="m"` fills the cells with out('m00', …), out('m01', …) and so on.
+ */
+interface Props {
+  rows: string[][];
+  /** `pose`: arrows and a place. `turn`: only arrows. `point`: a place, one number under the other. */
+  kind?: 'pose' | 'turn' | 'point';
+  name?: string;
+  live?: string;
+}
+const { rows, kind = 'pose', name, live } = Astro.props;
+const wide = rows[0]!.length;
+const tone = (r: number, c: number) => {
+  if (kind === 'point') return r === 3 || (r === rows.length - 1 && rows.length > 2 && rows[r]![0] === '1') ? 'one' : 'plain';
+  if (kind === 'pose' && r === rows.length - 1) return 'one';
+  if (kind === 'pose' && c === wide - 1) return 'place';
+  return ['ahead', 'left', 'up'][c];
+};
+---
+
+<span class="mx" role="group" aria-label={name ? `Matrix: ${name}` : 'Matrix'}>
+  <span class="mx__box" style={`--n:${wide}`}>
+    {rows.map((row, r) => row.map((v, c) => <b data-part={tone(r, c)} data-out={live ? `${live}${r}${c}` : undefined}>{v}</b>))}
+  </span>
+  {name && <small>{name}</small>}
+</span>
+
+<style>
+  .mx {
+    display: inline-grid;
+    justify-items: center;
+    gap: 0.35rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .mx__box {
+    display: grid;
+    grid-template-columns: repeat(var(--n), auto);
+    gap: 0.2rem 0.3rem;
+    padding: 0.35rem 0.5rem;
+    border-inline: 2.5px solid var(--r-ink-3);
+    border-radius: 0.55rem;
+  }
+  b {
+    min-width: 2.9rem;
+    padding: 0.12rem 0.35rem;
+    border-radius: 0.35rem;
+    background: color-mix(in oklab, var(--tone, transparent) 15%, transparent);
+    color: color-mix(in oklab, var(--tone, var(--r-ink)) 62%, var(--r-ink));
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+  }
+  [data-part='ahead'] {
+    --tone: #ff6b1a;
+  }
+  [data-part='left'] {
+    --tone: #2f8fe0;
+  }
+  [data-part='up'] {
+    --tone: #1a9c66;
+  }
+  [data-part='place'] {
+    --tone: #d6409f;
+  }
+  [data-part='one'] {
+    background: none;
+    color: var(--r-ink-3);
+    font-weight: 500;
+  }
+  small {
+    color: var(--r-ink-2);
+    font-size: 0.92rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+  @container (max-width: 34rem) {
+    b {
+      min-width: 2.2rem;
+      padding-inline: 0.15rem;
+      font-size: 0.94rem;
+    }
+  }
+</style>

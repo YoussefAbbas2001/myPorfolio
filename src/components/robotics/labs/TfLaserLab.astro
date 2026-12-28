@@ -1,0 +1,64 @@
+---
+/** On the ground: find how the laser really sits, by moving its frame until the walls of three scans agree. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-laser" title="Calibrate the laser" hint="The rover has looked around at three stops. Every colour is one stop. Move the mount until all three draw the same room." alt="A room from above with three rovers and the dots of three laser scans. The dots don't fit the walls until the mount is right." ratio={1.4}>
+  <Slider k="deg" label="The laser is turned by" min={-30} max={30} value={0} step={0.5} unit="°" digits={1} />
+  <Slider k="x" label="It sits ahead by" min={-30} max={30} value={0} step={1} unit=" cm" />
+  <Slider k="y" label="and to the left by" min={-30} max={30} value={0} step={1} unit=" cm" />
+  <Out slot="outs" k="gap" label="Dots miss the walls by" />
+  <Out slot="outs" k="say" label="Your robot says" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-laser'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { apply3, laserRoom, laserScan, laserStops, laserWalls, mul3, pose3, rad, wallGap } from '@/lib/robotics/frames';
+  import { drawRoverAt } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawFloor } from '@/lib/robotics/maths-scene';
+  const scans = laserStops.map((s) => laserScan(s));
+  const colours = ['#ff6b1a', '#2f8fe0', '#8b5cf6'];
+  defineLab('tf-laser', (f) => {
+    const { ctx, n, c, out } = f;
+    // A margin around the room, because wrong dots fall outside of it.
+    const v0 = drawFloor(f, { w: laserRoom.w + 0.8, h: laserRoom.h + 0.8 }, false);
+    const v = { X: (x: number) => v0.X(x + 0.4), Y: (y: number) => v0.Y(y + 0.4), k: v0.k };
+    ctx.strokeStyle = c.ink3;
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    for (const [x1, y1, x2, y2] of laserWalls) {
+      ctx.moveTo(v.X(x1), v.Y(y1));
+      ctx.lineTo(v.X(x2), v.Y(y2));
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    const mount = pose3({ x: n.x! / 100, y: n.y! / 100, a: rad(n.deg!) });
+    const all = scans.map((scan, i) => {
+      const m = mul3(pose3(laserStops[i]!), mount);
+      return scan.map((p) => apply3(m, p));
+    });
+    laserStops.forEach((s) => drawRoverAt(f, v, s, 0.85));
+    all.forEach((dots, i) => {
+      ctx.fillStyle = colours[i]!;
+      ctx.beginPath();
+      for (const p of dots) {
+        ctx.moveTo(v.X(p.x) + 3.4, v.Y(p.y));
+        ctx.arc(v.X(p.x), v.Y(p.y), 3.4, 0, 7);
+      }
+      ctx.fill();
+    });
+    const gap = wallGap(all.flat()) * 100;
+    out('gap', `${gap.toFixed(1)} cm`, gap < 1.2 ? 'good' : gap > 6 ? 'bad' : '');
+    out('say', gap < 1.2 ? 'Calibrated! One room, sharp walls' : gap < 4 ? 'Close. Try the other sliders again' : 'I see three rooms at once', gap < 1.2 ? 'good' : gap > 6 ? 'bad' : '');
+  });
+</script>

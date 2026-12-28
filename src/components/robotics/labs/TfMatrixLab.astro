@@ -1,0 +1,156 @@
+---
+/** Six numbers in, everything out: matrix, quaternion, way back, Python and the ROS 2 command. */
+import Tool from '../Tool.astro';
+import Matrix from '../Matrix.astro';
+const empty = Array.from({ length: 4 }, () => ['', '', '', '']);
+const fields = [['x', 'x, ahead', '0.2', 'm'], ['y', 'y, left', '0', 'm'], ['z', 'z, up', '0.35', 'm'], ['roll', 'roll', '0', '°'], ['pitch', 'pitch', '20', '°'], ['yaw', 'yaw', '0', '°']] as const;
+---
+
+<Tool id="tf-matrix" title="The mount calculator" hint="Measure how a sensor sits on your robot and type it in. Copy the result into your own project. The numbers here: a camera 20 cm ahead, 35 cm up, tilted 20° down." icon="sliders">
+  <form data-form>
+    <label class="name">from <input type="text" data-parent value="base_link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Parent frame" /></label>
+    <label class="name">to <input type="text" data-child value="camera_link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Child frame" /></label>
+    {fields.map(([k, label, value, unit]) => <label>{label} <span><input type="number" step="any" inputmode="text" data-k={k} value={value} />{unit}</span></label>)}
+  </form>
+  <div class="maths">
+    <Matrix rows={empty} live="m" name="parent ← child" />
+    <Matrix rows={empty} live="i" name="child ← parent: the way back" />
+  </div>
+  <p class="quat">Quaternion (x, y, z, w): <strong data-quat></strong></p>
+  {(['python', 'ros'] as const).map((k) => (
+    <div class="copy">
+      <h4>{k === 'python' ? 'Python with NumPy' : 'ROS 2'}</h4>
+      <button type="button" data-copy={k}>Copy</button>
+      <pre tabindex="0" data-text={k} />
+    </div>
+  ))}
+</Tool>
+
+<style>
+  form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr));
+    gap: 0.7rem;
+  }
+  form .name {
+    grid-column: span 3;
+  }
+  @container (max-width: 34rem) {
+    form {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  label {
+    display: grid;
+    gap: 0.2rem;
+    color: var(--r-ink-2);
+  }
+  span {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  input {
+    width: 100%;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    border: 1.5px solid var(--r-ink-3);
+    border-radius: 0.5rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font: inherit;
+    font-weight: 700;
+  }
+  .maths {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.2rem 2.5rem;
+    margin: 1.4rem 0 1rem;
+  }
+  .quat {
+    margin: 0 0 1rem;
+    text-align: center;
+  }
+  .copy {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+  }
+  h4 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  button {
+    min-height: 2.3rem;
+    padding: 0.2rem 1rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  pre {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.7rem;
+    background: #10202f;
+    color: #e8eef4;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    overflow-x: auto;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  import { inverse4, quatFrom, rad, turn4, type M4 } from '@/lib/robotics/frames';
+  const show = (v: number) => (Math.abs(v) < 5e-4 ? 0 : v).toFixed(3).replace('-', '−');
+  /** For code: a real minus sign, and no zeros at the end. */
+  const num = (v: number, digits = 4) => String(Number(v.toFixed(digits)) || 0);
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-tool="tf-matrix"]').forEach((root) => {
+      const read = (k: string) => {
+        const v = Number(root.querySelector<HTMLInputElement>(`[data-k="${k}"]`)!.value);
+        return Number.isFinite(v) ? v : 0;
+      };
+      const name = (k: string) => root.querySelector<HTMLInputElement>(`[data-${k}]`)!.value.replace(/[^\w/]/g, '') || k;
+      const fill = (m: M4, k: string) => m.forEach((v, i) => (root.querySelector(`[data-out="${k}${i >> 2}${i & 3}"]`)!.textContent = i > 11 ? String(v) : show(v)));
+      const update = () => {
+        const [x, y, z, ...turns] = ['x', 'y', 'z', 'roll', 'pitch', 'yaw'].map(read) as [number, number, number, number, number, number];
+        const [r, p, w] = turns.map(rad) as [number, number, number];
+        const m = turn4(r, p, w, [x, y, z]);
+        fill(m, 'm');
+        fill(inverse4(m), 'i');
+        const q = quatFrom(r, p, w);
+        root.querySelector('[data-quat]')!.textContent = `(${[q[1], q[2], q[3], q[0]].map(show).join(', ')})`;
+        const [parent, child] = [name('parent'), name('child')];
+        const rows = [0, 1, 2, 3].map((i) => `    [${m.slice(i * 4, i * 4 + 4).map((v) => num(v)).join(', ')}],`).join('\n');
+        root.querySelector('[data-text="python"]')!.textContent = `import numpy as np\n\n# Takes places from ${child} to ${parent}\nT = np.array([\n${rows}\n])\nprint(T @ [1, 0, 0, 1])   # 1 m ahead of ${child}`;
+        root.querySelector('[data-text="ros"]')!.textContent = `ros2 run tf2_ros static_transform_publisher \\\n  --x ${num(x)} --y ${num(y)} --z ${num(z)} \\\n  --roll ${num(r)} --pitch ${num(p)} --yaw ${num(w)} \\\n  --frame-id ${parent} --child-frame-id ${child}`;
+      };
+      update();
+      const form = root.querySelector('[data-form]')!;
+      form.addEventListener('submit', (e) => e.preventDefault());
+      form.addEventListener('input', () => {
+        emit('figure', { id: 'tf-matrix' });
+        update();
+      });
+      root.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) =>
+        b.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(root.querySelector(`[data-text="${b.dataset.copy}"]`)!.textContent!);
+            b.textContent = 'Copied';
+          } catch {
+            b.textContent = 'Select it by hand';
+          }
+          setTimeout(() => (b.textContent = 'Copy'), 1800);
+        }),
+      );
+    }),
+  );
+</script>
