@@ -29,6 +29,22 @@ test('every mistake in the files is reported by name', () => {
   assert.match(outlineProblems([clash], [])[0]!, /share one address/);
 });
 
+test('sections group the topics of a long module, and a mistake in them is reported', () => {
+  const sections = [{ id: 'design', title: 'Design', summary: '' }, { id: 'make', title: 'Make it', summary: '' }];
+  const planned = (slug: string, section?: string) => ({ slug, section, title: slug, videos: [] });
+  const good = module({ sections, topics: [planned('print', 'make'), planned('loads', 'design')] });
+  assert.deepEqual(outlineProblems([good], []), []);
+  const [m] = buildOutline([good], []);
+  assert.deepEqual(m!.sections.map((s) => s.topics.map((t) => t.slug)), [['loads'], ['print']]);
+  assert.deepEqual(m!.topics.map((t) => t.slug), ['loads', 'print']);
+
+  const bad = outlineProblems([module({ sections: [...sections, sections[0]!], topics: [planned('a'), planned('b', 'seal'), planned('c', 'design')] })], []).join('\n');
+  assert.match(bad, /"design" is in "vision" twice/);
+  assert.match(bad, /"make" in "vision" has no topics/);
+  assert.match(bad, /"a" in "vision" needs a section/);
+  assert.match(bad, /"b" names the section "seal"/);
+});
+
 test('modules are ordered, and a written topic brings its own title', () => {
   const second = module({ slug: 'b', order: 2, topics: [{ slug: 'z', title: 'Z', videos: [] }] });
   const [first] = buildOutline([second, module()], [lens]);

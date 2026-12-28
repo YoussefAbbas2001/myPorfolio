@@ -376,9 +376,16 @@ const roboticsModules = defineCollection({
     part: z.enum(robotParts),
     /** Our own video about the whole module. */
     video: z.url().optional(),
-    /** A topic with a folder needs only its slug. A planned one needs a title. */
+    /** Headings for a long module. Then every topic says which one it is under. */
+    sections: z.array(z.object({
+      id: z.string().regex(/^[a-z0-9-]+$/, 'Use small letters, numbers and dashes'),
+      title: z.string(),
+      summary: z.string().max(200),
+    })).default([]),
+    /** A topic with a folder needs only its slug (and its section). A planned one needs a title. */
     topics: z.array(z.object({
       slug: z.string().regex(/^[a-z0-9-]+$/, 'Use small letters, numbers and dashes'),
+      section: z.string().optional(),
       title: z.string().optional(),
       summary: z.string().optional(),
       /** Our own video, then the recorded sessions of the training team. The same two fields as in a topic. */

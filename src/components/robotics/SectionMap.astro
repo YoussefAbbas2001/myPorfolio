@@ -1,0 +1,107 @@
+---
+/** A long module on the front page: its sections side by side, each with links to its topics. The pictures are on the module's own page. */
+import Icon from '@/components/Icon.astro';
+import type { OutlineModule } from '@/lib/robotics/outline';
+import { url } from '@/utils';
+import { roboticsPath } from '@/utils/robotics';
+interface Props {
+  module: OutlineModule;
+}
+const { module } = Astro.props;
+---
+
+<div class="map cards">
+  {
+    module.sections.map((s) => (
+      <section data-section-block>
+        <h4><a href={`${url(roboticsPath(module.slug))}#${s.id}`}>{s.title}</a></h4>
+        <ul>
+          {s.topics.map((t) => (
+            <li data-orgs="off" data-search={`${t.title} ${t.summary} ${s.title}`.toLowerCase()}>
+              <a href={url(roboticsPath(t.slug))} data-written={t.written || undefined}>
+                {t.title}
+                {t.written && <small><Icon name="book" size={16} /> Read, {t.minutes} min</small>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+<p class="map__note"><Icon name="clock" size={18} /> The other lessons are coming soon. Open one to see what it will be about.</p>
+
+<style>
+  .map {
+    --gap: 1.6rem;
+  }
+  section {
+    padding: 1.25rem 1.3rem 1.1rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 1rem;
+    background: var(--r-surface);
+  }
+  h4 {
+    margin: 0 0 0.5rem;
+    font-family: var(--r-display);
+    font-stretch: 108%;
+    font-size: 1.2rem;
+    font-weight: 660;
+    line-height: 1.25;
+  }
+  h4 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  h4 a:hover,
+  li a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: block;
+    padding-block: 0.36rem;
+    color: var(--r-ink-2);
+    line-height: 1.4;
+    text-decoration: none;
+    text-wrap: balance;
+  }
+  li a[data-written] {
+    color: var(--r-ink);
+    font-weight: 700;
+  }
+  small {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    color: var(--r-signal);
+    font-size: 0.95rem;
+  }
+  .map__note {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  @media (min-width: 640px) {
+    .map {
+      --cols: 2;
+    }
+  }
+  @media (min-width: 1000px) {
+    .map {
+      --cols: 4;
+    }
+  }
+</style>

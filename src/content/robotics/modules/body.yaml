@@ -1,7 +1,175 @@
-title: "Body and actuators"
-summary: "Choose how the robot moves, what holds it together, and what gives it force."
+title: "Mechanical design"
+summary: "Design the body, choose its parts, make them, and keep water and dust out. Then build for the ground, for under water and for the air."
 order: 2
 part: wheels
+# The first four sections are for every robot, in the order you build one. The last three are one world each.
+sections:
+  - id: design
+    title: "Design"
+    summary: "Decide how it moves, what loads it carries, and what shape survives them."
+  - id: parts
+    title: "Choose the parts"
+    summary: "The parts you buy: motors, gears, bearings, screws and grippers."
+  - id: fabrication
+    title: "Make it"
+    summary: "Turn a drawing into parts that fit: print, cut, mill, and put it together."
+  - id: sealing
+    title: "Seal and protect"
+    summary: "Keep water, dust, rust and heat from ending the robot early."
+  - id: ground
+    title: "Ground robots"
+    summary: "Wheels that hold on, legs that land softly, and arms that reach."
+  - id: underwater
+    title: "Underwater robots"
+    summary: "Survive the pressure, float level, and move against the water."
+  - id: air
+    title: "Drones"
+    summary: "Lift the weight, keep the frame stiff, and keep the shaking away from the sensors."
 topics:
+  # Design
   - slug: choosing-how-it-moves
+    section: design
   - slug: frame-and-materials
+    section: design
+  - slug: forces-and-loads
+    section: design
+    title: "Forces and loads"
+    summary: "What pulls, pushes and twists your robot, and where? Follow a load from the gripper to the floor, then add a safety factor you can defend."
+  - slug: joints-and-linkages
+    section: design
+    title: "Joints and linkages"
+    summary: "Four bars and four pins can turn a spinning motor into a step, a lift or a grip. Count the ways a mechanism can move, then build one from cardboard."
+  - slug: cad-for-robots
+    section: design
+    title: "CAD for robots"
+    summary: "Draw the robot before you cut anything. Sketches, constraints and assemblies, and how to change one number without breaking the whole model."
+  - slug: will-it-break
+    section: design
+    title: "Will it break?"
+    summary: "A stress simulation paints the weak spots red, but only if you ask it the right question. Check a bracket by hand first, then let the computer look."
+  # Choose the parts
+  - slug: sizing-a-motor
+    section: parts
+    title: "Sizing a motor"
+    summary: "From the robot's weight, its speed and the steepest ramp to the torque and power you need. Calculate it, add a margin, then read the datasheet."
+  - slug: gears-belts-and-torque
+    section: parts
+    title: "Gears, belts and torque"
+    summary: "Give up speed and get force. Pick a ratio for a load, choose between gears, belts and chains, and find out where backlash comes from."
+  - slug: bearings-and-shafts
+    section: parts
+    title: "Bearings and shafts"
+    summary: "A motor's own shaft shouldn't carry the robot. Support a wheel with two bearings, choose the right type, and keep the shaft from walking out."
+  - slug: screws-and-joints
+    section: parts
+    title: "Screws, inserts and glue"
+    summary: "Robots shake themselves apart. Choose the right screw, put strong threads in plastic, stop nuts from working loose, and know when glue is better."
+  - slug: grippers
+    section: parts
+    title: "Grippers"
+    summary: "Two fingers, a suction cup or a soft hand? Start from the object, work out how hard to squeeze it, and choose the hand that doesn't drop it."
+  - slug: pneumatics
+    section: parts
+    title: "Pneumatics"
+    summary: "Air pressure times piston area is force. Choose a cylinder, a valve and a tank for a fast, strong push, and learn when a motor is the better choice."
+  # Make it
+  - slug: tolerances-and-fits
+    section: fabrication
+    title: "Tolerances and fits"
+    summary: "An 8 mm shaft doesn't slide into an 8 mm hole. Learn how much room to leave for a part that turns, slides or stays, and test it on your own printer."
+  - slug: 3d-printing
+    section: fabrication
+    title: "3D printing strong parts"
+    summary: "The same bracket can hold or snap, depending on how it lay on the printer. Choose the plastic, the direction, the walls and the infill for the load."
+  - slug: laser-cutting-and-sheet
+    section: fabrication
+    title: "Laser cutting and sheet metal"
+    summary: "Flat parts are fast and cheap. Join them with tabs and slots, fold them into something stiff, and learn which plastics never go in a laser."
+  - slug: cnc-machining
+    section: fabrication
+    title: "CNC milling and turning"
+    summary: "Cut a part from a solid block. See why a round tool can't make a sharp inside corner, and design a part that a workshop can make at a fair price."
+  - slug: carbon-fibre-and-composites
+    section: fabrication
+    title: "Carbon fibre and composites"
+    summary: "Strong along the fibres, weak across them. Cut plates, join tubes and lay up a simple part, without breathing the dust."
+  - slug: assembly-and-cables
+    section: fabrication
+    title: "Assembly, cables and repair"
+    summary: "Can you change the battery in one minute? Plan the order of assembly, guide the cables away from moving parts, and make the parts that fail easy to reach."
+  # Seal and protect
+  - slug: ip-ratings
+    section: sealing
+    title: "What IP67 really means"
+    summary: "One digit for dust, one for water. Read the code on a motor or a connector, and choose the protection for rain, a hose or a pool."
+  - slug: o-rings-and-static-seals
+    section: sealing
+    title: "O-rings and gaskets"
+    summary: "A rubber ring keeps water out only when it is squeezed by the right amount. Size the groove, choose the rubber, and look after the seal."
+  - slug: sealing-cables-and-shafts
+    section: sealing
+    title: "Sealing cables and shafts"
+    summary: "Every cable is a hole, and a spinning shaft is a hole that moves. Compare glands, potted connectors, lip seals and magnetic couplings."
+  - slug: leak-testing
+    section: sealing
+    title: "Find the leak before the water does"
+    summary: "Test an empty box before you risk the electronics. Pull a vacuum, watch the gauge, and find the bad seal with soap bubbles or a paper towel."
+  - slug: corrosion
+    section: sealing
+    title: "Rust and corrosion"
+    summary: "Put two different metals in salt water and you have built a battery that eats one of them. Choose metals, coatings and screws that last."
+  - slug: heat-in-a-closed-box
+    section: sealing
+    title: "Cooling a closed box"
+    summary: "The seal that keeps water out also keeps heat in. Find a path from the hot chip to the outside, and estimate how warm it gets."
+  # Ground robots
+  - slug: building-a-drivetrain
+    section: ground
+    title: "Building a drivetrain"
+    summary: "Between the motor and the floor: mounts, hubs, axles and tyres. Build a wheel that runs true, carries the weight, and grips instead of spinning."
+  - slug: suspension
+    section: ground
+    title: "Suspension"
+    summary: "Four stiff wheels on a rough floor means one in the air. Keep all of them down with a pivot, a spring or the rocker-bogie of the Mars rovers."
+  - slug: legs-and-landings
+    section: ground
+    title: "Legs that land softly"
+    summary: "Every step is a small crash. See why the motors sit near the hip, what springs and light feet do, and how much torque it takes just to stand."
+  - slug: robot-arm-mechanics
+    section: ground
+    title: "Robot arms: reach and load"
+    summary: "A bottle weighs little, until you hold it at arm's length. Work out the torque in each joint, and help the motors with springs or a counterweight."
+  # Underwater robots
+  - slug: pressure-housings
+    section: underwater
+    title: "Pressure and housings"
+    summary: "Every ten metres of water adds about one more atmosphere. See how hard that pushes on a lid, and why deep housings are tubes and spheres."
+  - slug: buoyancy-and-stability
+    section: underwater
+    title: "Buoyancy and stability"
+    summary: "Float level and turn back upright on your own. Balance weight against displaced water, place the foam high, and try it with a bottle in a sink."
+  - slug: thrusters-and-drag
+    section: underwater
+    title: "Thrusters and drag"
+    summary: "Twice the speed needs about four times the push. Estimate the drag, then place and angle the thrusters so the robot can also slide and turn."
+  - slug: tethers
+    section: underwater
+    title: "The tether"
+    summary: "The cable brings power and video, and it pulls on the robot all the time. Make it float, take the load off the connector, and keep it from tangling."
+  # Drones
+  - slug: propellers-and-thrust
+    section: air
+    title: "Propellers and thrust"
+    summary: "Aim for about twice the thrust you need to hover. Match propeller, motor and battery, and see why a large, slow propeller flies longer."
+  - slug: drone-frames
+    section: air
+    title: "Drone frames"
+    summary: "Four arms, six or eight? Make the arms stiff, keep the weight in the middle, and decide what should break first in a crash."
+  - slug: vibration-and-balance
+    section: air
+    title: "Vibration and balance"
+    summary: "A bent propeller can blind the motion sensor. Balance what spins, mount the flight controller softly, and read the shaking in the flight log."
+  - slug: wings
+    section: air
+    title: "Wings"
+    summary: "A wing lifts the aircraft for much less power than a propeller, as long as it keeps moving. Lift, drag and stall, and where the weight must sit."
