@@ -1,0 +1,57 @@
+---
+/** Read a datasheet like a robot builder: three real cameras, four jobs. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import { cameras, jobs } from '@/lib/robotics/camera';
+---
+
+<Lab id="cam-sheet" title="Hire a camera" hint="Three real cameras, four jobs, a lens at f/2. Get three green results for each job. Does the camera with the most pixels win?" alt="On the left, what the camera sees, with the thing in it at its true size. On the right, the thing as the program gets it, with its pixels, blur and grain." ratio={1.75} tall>
+  <Seg k="job" label="The job" options={Object.entries(jobs).map(([k, j]) => [k, j.name] as [string, string])} value="tag" />
+  <p data-story aria-live="polite">{jobs.tag.story}</p>
+  <Seg k="cam" label="The camera" options={cameras.map((c, i) => [String(i), c.name] as [string, string])} value="0" />
+  <Slider k="f" label="Focal length of the lens" min={2.5} max={50} value={4.7} unit=" mm" digits={1} log />
+  <Slider k="ms" label="Exposure" min={0.1} max={60} value={10} unit=" ms" digits={1} log />
+  <Out slot="outs" k="pixels" label="Pixels on the thing" />
+  <Out slot="outs" k="blur" label="Blur from the movement" />
+  <Out slot="outs" k="snr" label="Signal to noise" />
+  <Out slot="outs" k="hired" label="Jobs done" />
+</Lab>
+
+<style>
+  p {
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { cameras, jobs, tryCamera, type Job } from '@/lib/robotics/camera';
+  import { drawSheet } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  const done = new Set<string>();
+  defineLab(
+    'cam-sheet',
+    ({ ctx, w, h, n, s, c, out }) => {
+      const camera = cameras[Number(s.cam)]!;
+      const job = s.job as Job;
+      const v = tryCamera(camera, job, n.f!, n.ms! / 1000);
+      drawSheet(ctx, { x: 4, y: 4, w: w - 8, h: h - 8 }, camera, job, v, c);
+      const { need } = jobs[job];
+      out('pixels', `${v.pixels < 10 ? v.pixels.toFixed(1) : Math.round(v.pixels)}, needs ${need}`, v.good.pixels ? 'good' : 'bad');
+      out('blur', `${v.blur.toFixed(1)} pixels`, v.good.blur ? 'good' : 'bad');
+      out('snr', `${v.snr.toFixed(1)}, needs 8`, v.good.snr ? 'good' : 'bad');
+      if (v.good.pixels && v.good.blur && v.good.snr) done.add(job);
+      out('hired', `${done.size} of ${Object.keys(jobs).length}`, done.size ? 'good' : '');
+    },
+    {
+      setup: ({ root }) => {
+        done.clear();
+        root.addEventListener('choice', (e) => {
+          const { name, value } = (e as CustomEvent<{ name: string; value: string }>).detail;
+          if (name === 'job') root.querySelector('[data-story]')!.textContent = jobs[value as Job].story;
+        });
+      },
+    },
+  );
+</script>

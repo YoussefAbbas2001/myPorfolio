@@ -1,0 +1,53 @@
+---
+/** The number of a pixel isn't an amount of light: half of the light is 188, and not 128. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-grey" title="Find half of the light" hint="Step back or squint until the stripes melt into one grey. Then move the slider until the disc disappears in them." alt="Fine black and white stripes with a grey disc in the middle." ratio={1.7}>
+  <Slider k="grey" label="The number of the disc" min={0} max={255} value={90} />
+  <button type="button" data-tell>Tell me</button>
+  <Out slot="outs" k="light" label="The disc really gives" />
+  <Out slot="outs" k="says" label="Compared with the stripes" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { toLight } from '@/lib/robotics/camera';
+  import { drawStripes } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  let told = false;
+  defineLab(
+    'cam-grey',
+    ({ ctx, w, h, n, out }) => {
+      const grey = Math.round(n.grey!);
+      drawStripes(ctx, { x: 0, y: 0, w, h }, grey);
+      const light = toLight(grey) * 100;
+      out('light', told ? `${Math.round(light)} % of white` : 'Find it first');
+      out('says', told ? (Math.abs(light - 50) < 3 ? 'The same light' : light < 50 ? 'Darker' : 'Brighter') : 'Trust your eyes', told && Math.abs(light - 50) < 3 ? 'good' : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        told = false;
+        root.querySelector('[data-tell]')!.addEventListener('click', () => {
+          told = true;
+          used();
+          redraw();
+        });
+      },
+    },
+  );
+</script>

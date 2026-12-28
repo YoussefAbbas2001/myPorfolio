@@ -1,0 +1,28 @@
+---
+/** Stripes finer than the pixels don't vanish. They come back as wider stripes, and in colour. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-moire" title="The shirt that lies" hint="Walk away from the striped shirt slowly. Around 4 m, the stripes disappear. Keep walking." alt="Above, a shirt with fine stripes and the borders of the pixels. Below, the wider false stripes that the pixels report." ratio={1.75}>
+  <Slider k="z" label="You stand away from the shirt by" min={1} max={12} value={2} step={0.1} unit=" m" digits={1} />
+  <Seg k="kind" label="Sensor" options={[['mono', 'Black and white'], ['colour', 'Colour']]} value="mono" />
+  <Out slot="outs" k="real" label="Real stripes" />
+  <Out slot="outs" k="seen" label="Stripes that the pixels report" />
+  <Out slot="outs" k="says" label="Can you trust it?" />
+</Lab>
+
+<script>
+  import { seenStripes } from '@/lib/robotics/camera';
+  import { drawMoire } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-moire', ({ ctx, w, h, n, s, c, out }) => {
+    const { per, n: count } = drawMoire(ctx, { x: 0, y: 0, w, h }, { z: n.z!, colour: s.kind === 'colour' }, c);
+    const [real, seen] = [per * count, seenStripes(per) * count];
+    out('real', real.toFixed(0));
+    out('seen', seen.toFixed(0), per <= 0.5 ? 'good' : 'bad');
+    out('says', per < 0.42 ? 'Yes' : per <= 0.5 ? 'Just: 2 pixels for each pair of stripes' : 'No, these stripes don\'t exist', per <= 0.5 ? 'good' : 'bad');
+  });
+</script>

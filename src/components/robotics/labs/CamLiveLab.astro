@@ -1,0 +1,199 @@
+---
+/** The reader's own camera, taken apart. The pictures stay on the device: nothing is stored or sent. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-live" title="Your own camera, taken apart" hint="Start your webcam or phone camera, and go through the four views. The pictures stay on your device. Nothing is stored or sent." alt="The live picture of your own camera: as it is, as numbers, split into red, green and blue, or as a map of its noise." ratio={1.45}>
+  <div class="row">
+    <button type="button" class="go" data-start>Start my camera</button>
+    <button type="button" data-stop hidden>Stop</button>
+  </div>
+  <p data-note aria-live="polite">Until then, you see a made-up picture with real noise.</p>
+  <Seg k="view" label="Show" options={[['picture', 'The picture'], ['numbers', 'Its numbers'], ['colours', 'Three colours'], ['noise', 'The noise']]} value="numbers" />
+  <Out slot="outs" k="size" label="Pixels" />
+  <Out slot="outs" k="rate" label="Pictures per second" />
+  <Out slot="outs" k="level" label="Brightness in the middle" />
+  <Out slot="outs" k="noise" label="A pixel jumps by" />
+</Lab>
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .go {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+  }
+  p {
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { onLeave } from '@/lib/robotics/browser';
+  import { bytesOf, rain } from '@/lib/robotics/camera';
+  import { drawDesk, fit, shoot } from '@/lib/robotics/camera-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const [W, H] = [320, 240]; // the piece of the picture that is measured, at the real size of its pixels
+  const small = document.createElement('canvas');
+  [small.width, small.height] = [W, H];
+  const pen = small.getContext('2d', { willReadFrequently: true })!;
+  const video = document.createElement('video');
+  video.muted = video.playsInline = true;
+  let stream: MediaStream | undefined;
+  let own: { bytes: Uint8ClampedArray<ArrayBuffer>; light: ReturnType<typeof shoot> } | undefined;
+  let [seen, frames, since, rate] = [-1, 0, 0, 0];
+  /** Running mean and variance of the brightness of each pixel. */
+  let mean = new Float32Array(W * H);
+  let spread = new Float32Array(W * H);
+  let count = 0;
+  const forget = () => {
+    mean = new Float32Array(W * H);
+    spread = new Float32Array(W * H);
+    count = 0;
+  };
+  /** Take the newest picture. False: there is no new one yet. */
+  const grab = (t: number): boolean => {
+    if (stream) {
+      if (video.readyState < 2 || video.currentTime === seen) return false;
+      seen = video.currentTime;
+      const [vw, vh] = [video.videoWidth, video.videoHeight];
+      pen.drawImage(video, (vw - W) / 2, (vh - H) / 2, W, H, 0, 0, W, H);
+      return true;
+    }
+    if (Math.floor(t * 12) === seen) return false;
+    seen = Math.floor(t * 12);
+    const light = (own ??= { light: shoot(W, H, drawDesk), bytes: new Uint8ClampedArray(W * H * 4) }).light;
+    own.bytes.set(bytesOf({ ...light, rgb: light.rgb.map((v) => rain(v * 260, Math.random) / 260) }));
+    pen.putImageData(new ImageData(own.bytes, W, H), 0, 0);
+    return true;
+  };
+  defineLab(
+    'cam-live',
+    ({ ctx, w, h, s, t, c, out, text }) => {
+      if (grab(t)) {
+        frames++;
+        if (t - since > 1) [rate, frames, since] = [frames / (t - since), 0, t];
+        const { data } = pen.getImageData(0, 0, W, H);
+        count = Math.min(30, count + 1);
+        for (let i = 0; i < W * H; i++) {
+          const v = 0.3 * data[i * 4]! + 0.6 * data[i * 4 + 1]! + 0.1 * data[i * 4 + 2]!;
+          const d = v - mean[i]!;
+          mean[i]! += d / count;
+          spread[i]! += (d * (v - mean[i]!) - spread[i]!) / count;
+        }
+      }
+      const area = fit(W / H, 0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
+      if (s.view === 'picture') {
+        if (stream && video.videoWidth) {
+          const a = fit(video.videoWidth / video.videoHeight, 0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(video, a.x, a.y, a.w, a.h);
+        } else ctx.drawImage(small, area.x, area.y, area.w, area.h);
+      } else if (s.view === 'numbers') {
+        const cols = w > 560 ? 12 : 8;
+        const rows = Math.round((cols * 3) / 4);
+        const { data } = pen.getImageData((W - cols) >> 1, (H - rows) >> 1, cols, rows);
+        const cell = area.w / cols;
+        for (let i = 0; i < cols * rows; i++) {
+          const [r, g, b] = [data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!];
+          const [x, y] = [area.x + (i % cols) * cell, area.y + Math.floor(i / cols) * cell];
+          ctx.fillStyle = `rgb(${r} ${g} ${b})`;
+          ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+          const color = 0.3 * r + 0.6 * g + 0.1 * b > 125 ? '#10202f' : '#ffffff';
+          [r, g, b].forEach((v, k) => text(String(v), x + cell / 2, y + cell * (0.27 + k * 0.25), { align: 'center', base: 'middle', size: cell * 0.23, weight: 700, color }));
+        }
+      } else if (s.view === 'colours') {
+        const [bw, bh] = [area.w / 2 - 4, area.h / 2 - 4];
+        ['#ffffff', '#ff0000', '#00ff00', '#0000ff'].forEach((color, i) => {
+          const [x, y] = [area.x + (i % 2) * (bw + 8), area.y + (i >> 1) * (bh + 8)];
+          ctx.drawImage(small, x, y, bw, bh);
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, bw, bh);
+          ctx.globalCompositeOperation = 'source-over';
+        });
+      } else {
+        const image = new ImageData(W, H);
+        for (let i = 0; i < W * H; i++) {
+          const v = Math.min(1, Math.sqrt(Math.max(0, spread[i]!)) / 12);
+          image.data.set([30 + 225 * v, 40 + 160 * v * v, 70 + 30 * v, 255], i * 4);
+        }
+        const map = document.createElement('canvas');
+        [map.width, map.height] = [W, H];
+        map.getContext('2d')!.putImageData(image, 0, 0);
+        ctx.drawImage(map, area.x, area.y, area.w, area.h);
+        text(count < 15 ? 'Hold still …' : 'bright here = noisy there', area.x + 14, area.y + 26, { color: '#ffffff', weight: 700, size: 16 });
+      }
+      let [level, noise, k] = [0, 0, 0];
+      for (let y = H / 2 - 20; y < H / 2 + 20; y++)
+        for (let x = W / 2 - 20; x < W / 2 + 20; x++) {
+          level += mean[y * W + x]!;
+          noise += spread[y * W + x]!;
+          k++;
+        }
+      out('size', stream && video.videoWidth ? `${video.videoWidth} × ${video.videoHeight}` : `${W} × ${H}`);
+      out('rate', rate ? rate.toFixed(0) : '…');
+      out('level', `${Math.round(level / k)} of 255`);
+      out('noise', count < 15 ? 'measuring …' : `±${Math.sqrt(noise / k).toFixed(1)}`);
+      ctx.strokeStyle = c.line;
+    },
+    {
+      animate: true,
+      setup: ({ root, redraw, used }) => {
+        const [start, stop, note] = ['start', 'stop', 'note'].map((k) => root.querySelector<HTMLElement>(`[data-${k}]`)!) as [HTMLElement, HTMLElement, HTMLElement];
+        const end = () => {
+          stream?.getTracks().forEach((track) => track.stop());
+          stream = undefined;
+          video.srcObject = null;
+          forget();
+          start.hidden = false;
+          stop.hidden = true;
+        };
+        end();
+        note.textContent = 'Until then, you see a made-up picture with real noise.';
+        start.addEventListener('click', async () => {
+          used();
+          try {
+            const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } } });
+            // The reader may have left the page while the browser was asking.
+            if (!root.isConnected) return got.getTracks().forEach((track) => track.stop());
+            stream = got;
+            video.srcObject = got;
+            await video.play();
+            forget();
+            start.hidden = true;
+            stop.hidden = false;
+            note.textContent = 'Now cover the lens with your finger and watch the noise. Then point it at a lamp.';
+          } catch {
+            end();
+            note.textContent = 'No camera, or it isn\'t allowed. The made-up picture works for all four views.';
+          }
+          redraw();
+        });
+        stop.addEventListener('click', () => {
+          end();
+          note.textContent = 'Your camera is off.';
+          redraw();
+        });
+        onLeave(end);
+      },
+    },
+  );
+</script>

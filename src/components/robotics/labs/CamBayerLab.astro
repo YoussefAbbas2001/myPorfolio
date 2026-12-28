@@ -1,0 +1,45 @@
+---
+/** Every pixel measures one colour. The other two are guessed from the neighbours. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-bayer" title="Two thirds are guessed" hint="Touch the picture to move the magnifying glass. Touch a pixel in the glass: it measured one colour, and it asks the ringed neighbours for the others." alt="A desk with a cat, a cup and a colour chart, and beside it twelve by ten pixels of it in large." ratio={1.9} tall>
+  <Seg k="mode" label="Show" options={[['numbers', 'The numbers'], ['filters', 'With filters'], ['filled', 'Filled in']]} value="filters" />
+  <Out slot="outs" k="red" label="Red" />
+  <Out slot="outs" k="green" label="Green" />
+  <Out slot="outs" k="blue" label="Blue" />
+</Lab>
+
+<script>
+  import { bayer, bayerAreas, corner, drawBayer, type BayerMode } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  let at: [number, number] = [111, 30];
+  let pick: [number, number] = [111, 30];
+  defineLab(
+    'cam-bayer',
+    ({ ctx, w, h, s, c, out }) => {
+      const { own, rgb } = drawBayer(ctx, { x: 4, y: 4, w: w - 8, h: h - 8 }, { at, pick, mode: s.mode as BayerMode }, c);
+      ['red', 'green', 'blue'].forEach((name, i) => out(name, `${Math.round(rgb[i]!)}, ${i === own ? 'measured' : 'guessed'}`, i === own ? 'good' : ''));
+    },
+    {
+      setup: ({ canvas, redraw, used }) => {
+        canvas.style.cursor = 'crosshair';
+        canvas.addEventListener('pointerdown', (e) => {
+          used();
+          const box = canvas.getBoundingClientRect();
+          const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+          const { small, big } = bayerAreas({ x: 4, y: 4, w: box.width - 8, h: box.height - 8 });
+          const inside = (a: typeof small) => x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h;
+          if (inside(small)) at = pick = [Math.floor(((x - small.x) / small.w) * bayer.w), Math.floor(((y - small.y) / small.h) * bayer.h)];
+          else if (inside(big)) {
+            const [cx, cy] = corner({ at });
+            pick = [cx + Math.floor(((x - big.x) / big.w) * bayer.cols), cy + Math.floor(((y - big.y) / big.h) * bayer.rows)];
+          }
+          redraw();
+        });
+      },
+    },
+  );
+</script>

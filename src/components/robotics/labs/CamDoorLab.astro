@@ -1,0 +1,43 @@
+---
+/** Out of a dark garage into the sun: one exposure can't hold both. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-door" title="Out of the garage" hint="Find an exposure that shows the cat in the garage and the yard outside. On a dull day it works. Then let the sun out." alt="A garage from inside, with a bright open door. Below, a chart of how full the pixels are, from empty to full." ratio={1.15} tall>
+  <Slider k="light" label="Exposure" min={2000} max={8000000} value={9000} log digits={0} />
+  <Slider k="sun" label="It is brighter outside by" min={10} max={3000} value={2000} unit=" times" digits={0} log />
+  <Seg k="merge" label="Take" options={[['one', 'One picture'], ['three', 'Three, and join them']]} value="one" />
+  <Out slot="outs" k="burnt" label="Full pixels, burnt" />
+  <Out slot="outs" k="lost" label="Lost in the dark" />
+  <Out slot="outs" k="says" label="The rover" />
+</Lab>
+
+<script>
+  import { drawGarageShot } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab(
+    'cam-door',
+    ({ ctx, w, h, n, s, c, out }) => {
+      const { burnt, lost } = drawGarageShot(ctx, { x: 0, y: 0, w, h }, { light: n.light!, sun: n.sun!, merge: s.merge === 'three' }, c);
+      out('burnt', `${Math.round(burnt * 100)} %`, burnt > 0.05 ? 'bad' : 'good');
+      out('lost', `${Math.round(lost * 100)} %`, lost > 0.12 ? 'bad' : 'good');
+      out('says', burnt > 0.05 && lost > 0.12 ? 'sees neither' : burnt > 0.05 ? 'can\'t see the yard' : lost > 0.12 ? 'can\'t see the cat' : 'sees everything', burnt > 0.05 || lost > 0.12 ? 'bad' : 'good');
+    },
+    {
+      setup: ({ root }) => {
+        // The number of electrons says little here. Show the exposure as a time instead.
+        const [input, output] = [root.querySelector<HTMLInputElement>('[data-k="light"]')!, root.querySelector('output')!];
+        const time = () => {
+          const s = (2000 * 4000 ** (Number(input.value) / 1000)) / 9000 / 2000;
+          output.textContent = s > 0.3 ? `${s.toFixed(1)} s` : `1/${Number((1 / s).toPrecision(2)).toLocaleString('en-US')} s`;
+          input.setAttribute('aria-valuetext', output.textContent);
+        };
+        time();
+        input.addEventListener('input', time);
+      },
+    },
+  );
+</script>

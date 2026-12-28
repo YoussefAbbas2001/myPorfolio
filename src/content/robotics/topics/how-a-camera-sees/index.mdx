@@ -1,12 +1,15 @@
 ---
 title: "How a camera makes a picture"
-summary: "Light, a lens and a grid of tiny buckets. The few ideas behind every camera decision you will make later."
-minutes: 7
-updated: 2026-12-23
+summary: "Follow one ray of light from the sun to a number in your program. Blur, noise, burnt skies and false colours all happen on the way, and here you cause every one of them yourself."
+minutes: 60
+updated: 2026-12-28
 goals:
-  - "Predict how big an object will be in the picture"
-  - "Explain what pixel size changes"
-  - "Read the main numbers on a sensor datasheet"
+  - "Say what happens to light at each station between a thing and your program"
+  - "Predict in which pixel a thing lands, and how big it is there"
+  - "Explain blur, grain, burnt areas and false stripes, and cure each of them"
+  - "Take a colour picture apart: filters, filling in, white balance and gamma"
+  - "Read a sensor datasheet, and choose a camera for a job with numbers"
+  - "Measure the noise of your own camera with a few lines of Python"
 images:
   - key: sensor
     src: ./sensor.webp
@@ -22,45 +25,522 @@ sources:
     url: https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html
   - title: "Raspberry Pi camera specifications"
     url: https://www.raspberrypi.com/documentation/accessories/camera.html
+  - title: "The sensor of the Pi HQ Camera, measured: full pixels, read noise and range"
+    url: https://www.strollswithmydog.com/pi-hq-cam-sensor-performance/
+  - title: "Ibn al-Haytham and the Book of Optics"
+    url: https://en.wikipedia.org/wiki/Ibn_al-Haytham
+  - title: "The Niépce heliograph at the Harry Ransom Center"
+    url: https://www.hrc.utexas.edu/niepce-heliograph/
+  - title: "Daguerre's picture of the Boulevard du Temple"
+    url: https://en.wikipedia.org/wiki/Boulevard_du_Temple_(photograph)
+  - title: "Russell Kirsch and the first scanned photo"
+    url: https://en.wikipedia.org/wiki/Russell_A._Kirsch
+  - title: "Steven Sasson and the camera without film"
+    url: https://en.wikipedia.org/wiki/Steven_Sasson
+  - title: "Bryce Bayer's patent from 1976"
+    url: https://patents.google.com/patent/US3971065
+  - title: "On Mars: the story of the first colour pictures (NASA SP-4212)"
+    url: https://www.solarviews.com/history/SP-4212/ch11-4.html
 ---
 
-## Light goes straight
+A rover rolls through a quiet garden. Its camera is excellent. Its program is excellent, too: it was trained with thousands of pictures. Suddenly the rover brakes, turns around, and flees behind the shed. It has seen a dinosaur.
 
-A camera measures the light that arrives from each direction. Light travels in straight lines, so light from the top of an object passes through the middle of the lens and lands at the bottom of the sensor. That is why the image on the sensor is upside down. The camera flips it before you see it.
+It was a balloon.
 
-Two triangles with the same shape meet at the lens. From them comes the most useful formula in this module:
+<CamFoolLab />
+
+Did you find the place where the rover can't tell them apart? At 3 m, the balloon of 1 m makes exactly the same picture as a dinosaur of 4 m that stands 12 m away. No better camera helps, and no better program. **The distance is not in the picture.** It got lost on the way.
+
+And it isn't the only thing that got lost. Between the garden and your program, light passes eight stations. Each one passes something on, and each one drops something:
+
+<CamTripLab />
+
+This is the whole lesson. We walk the same way as the light. At every station, you will break the picture with your own hands, and then you will know what you see when a robot hands you a bad one.
+
+<Table>
+
+| | You follow the light | You can do it when |
+| --- | --- | --- |
+| **Part 1: The box** | Hole, lens, focus and the one formula | you can say in which pixel a cup will land |
+| **Part 2: The buckets** | Time, grain, and light that is too much | you can look at a bad picture and say "too long", "too dark" or "too full" |
+| **Part 3: The grid** | How many pixels, and what they invent | you know why a shirt can lie |
+| **Part 4: The colours** | Filters, white balance, gamma | you can cook a picture from raw numbers |
+| **Part 5: The job** | Datasheets, your own camera, seven sick pictures | you can choose a camera and defend it with numbers |
+
+</Table>
+
+All figures on this page can be moved. If you want to run the code, you need Python with [NumPy](https://numpy.org/), and [OpenCV](https://opencv.org/) for one program. You will also need a cardboard box, a pin and a phone.
+
+<Rule title="Get a whole camera in one file">
+
+Every station of this lesson is a small function in [camera.py](/code/camera.py). Put it into your folder and run it. It is about 100 lines long, it tests itself, and it is really a camera, just without the glass.
+
+</Rule>
+
+## Part 1: The box
+
+### A dark room in Cairo
+
+About a thousand years ago, a scholar sat in dark rooms in Cairo and watched light come in through a small hole. His name was Ibn al-Haytham. Many people still believed that we see because something shoots out of our eyes. He showed, with one test after another, that light travels in straight lines from the things to us. When a part of the sun was hidden in an eclipse, he let its light fall through a small hole, and he found a small sickle on the wall. He made the hole larger, and the sickle turned into a round spot. In his *Book of Optics*, he wrote down why.
+
+Such a dark room is called a **camera obscura**. That is simply Latin for "dark room", and it is where the word *camera* comes from.
+
+Why does a hole make a picture? Hold a sheet of paper towards a window. Nothing appears, because every point of the paper gets light from everywhere: from the tree, the sky and the road, all mixed. Now put a wall with a tiny hole in front of it. Each point of the paper sees the world through this one hole, in one direction only. One direction, one colour. **A picture is light that has been sorted by direction.**
+
+Light from the top of the tree goes down through the hole and lands at the bottom. So the picture is upside down, always, and in your phone too. The camera turns it before you see it.
+
+<CamHoleLab />
+
+You have met the three laws of the hole:
+
+1. **A big hole is bright and blurred.** Every point of the tree becomes a spot as big as the hole.
+2. **A small hole is sharp and dark.** Fewer directions, and less light.
+3. **A tiny hole is blurred again.** Light is a wave, and it spreads out behind a very small opening. For a box of 10 cm, the best hole is about 0.4 mm wide.
+
+And there was a way out. Put a **lens** into the big hole. It takes all the light that one point sends through the whole opening, and brings it back together in one point. Bright *and* sharp.
+
+<Rule title="Try it: build a camera in ten minutes">
+
+Take a shoebox. Cut a window of 2 × 2 cm into one short side, tape kitchen foil over it, and make a hole into the foil with a pin. Cut a larger window into the other short side and tape baking paper over it. That is your screen.
+
+Go into a dark room and point the foil at a bright window or a lamp. Pull a jacket over your head and the back of the box. You will see the window in colour, upside down. Move a hand in front of the foil and watch from which side it comes.
+
+Now make the hole larger with a pencil. Brighter, and blurred. Then hold a magnifying glass in front of it, and move it back and forth until the picture snaps into place. You have just invented the lens.
+
+</Rule>
+
+<Check id="two-holes" />
+
+### The price of the lens
+
+A lens isn't a free lunch. A hole draws near and far things equally well. A lens brings the light of **one** distance together exactly on the sensor. Light from nearer things would meet behind it, and light from farther things meets before it. On the sensor they leave a spot instead of a point.
+
+<CamFocusLab />
+
+Set the focus on the cup, and the cat is a cloud. Close the opening to f/11, and all three get better, because the cones of light are thinner. You also see what it costs: at f/11 you have 2 % of the light left.
+
+The opening of a lens is called the **aperture**. It is written as f/2 or f/8, and it means "the focal length divided by 2, or by 8". So a **small number is a big hole**. From f/2 to f/4 the hole is half as wide, and it has a quarter of the area: a quarter of the light.
+
+<Note title="Fingernail focus: your own eye does it too">
+
+Hold a finger 20 cm in front of one eye, and look at a word on this page past it. The finger is soft. Look at the finger, and the word gets soft. Now look through a tiny hole that you make with your curled finger: suddenly both are sharper. You have closed your aperture. People who forgot their glasses use this trick to read a clock.
+
+</Note>
+
+How much is still sharp, and where a robot should set its focus, has its own lesson: [Lenses and field of view](/learn/robotics/lens-and-field-of-view/).
+
+### The one formula
+
+Now you know that light goes straight through the middle of the lens. Then a picture is only geometry: two triangles with the same shape, one in front of the lens and one behind it.
 
 <Formula of="image size = f × object size ÷ Z" where={{ f: 'focal length', Z: 'distance to the object' }} />
 
 <PinholeLab />
 
-Twice the distance gives half the size. Twice the focal length gives twice the size. Every question about lenses, resolution and depth comes back to this.
+Twice the distance gives half the size. Twice the focal length gives twice the size. Most questions about lenses, resolution and depth come back to this line.
 
 <Check id="twice-as-far" />
 
-## The sensor counts light
+A program doesn't ask for millimetres on a sensor, though. It asks: **which pixel?** So we measure the focal length in pixels as well, and we count from the upper left corner of the picture. Cameras have their own habit for directions: **x points to the right, y points down, and z points ahead**, away from the camera.
 
-The sensor is a grid of pixels. Think of each one as a bucket that collects light for a short time. When the time is up, the camera measures how full each bucket is and turns that into a number.
+<Formula of="u = cx + f × X ÷ Z   and   v = cy + f × Y ÷ Z" where={{ 'u, v': 'the pixel, across and down', 'cx, cy': 'the middle of the picture', f: 'the focal length in pixels' }} />
 
-<Photo k="sensor" />
+Say it in words: *how far to the side, divided by how far away, times the zoom, counted from the middle*. Now play it:
 
-<Note title="Why bigger buckets help">
+<CamProjectLab />
 
-Light arrives as separate photons, a bit like rain. A bigger bucket catches more drops, so its count is steadier from one picture to the next. That steadiness is what we call low noise.
+Hitting the ring needs three numbers from you: X, Y and Z. But the picture gives only two: u and v. You could find the third one only because the ring told you the **size**, and because you knew how big the ball is. That is exactly the trick of the lesson [Markers and pose](/learn/robotics/markers-and-pose/): a tag whose size you know gives its distance away.
+
+Now in Python. Four lines, and you have a camera:
+
+```python
+f, cx, cy = 1000, 640, 360          # pixels, from the calibration
+
+def pixel(x, y, z):                 # metres: right, down, ahead
+    return cx + f * x / z, cy + f * y / z
+
+print(pixel(1, 0, 2))
+print(pixel(1, 0, 4))
+print(pixel(0.5, 0, 1))
+```
+
+```text
+(1140.0, 360.0)
+(890.0, 360.0)
+(1140.0, 360.0)
+```
+
+Look at the first line and the last one. Two different places, one pixel. There is our balloon again. All places on one ray of light land in the same pixel, and a picture can't tell you which one it was.
+
+<Note title="You will meet these four numbers everywhere">
+
+`f`, `cx` and `cy` are called the **intrinsics** of a camera. Books put them into a small matrix called **K**. In ROS 2, they travel beside every picture in a message called `CameraInfo`, in the field `k`, in this order: `[fx, 0, cx, 0, fy, cy, 0, 0, 1]`. There are two focal lengths, fx and fy, in case the pixels aren't perfectly square. On most cameras they are almost equal.
+
+You find them by measuring, not by reading the box. How to do that with a printed chessboard is the lesson [Camera calibration](/learn/robotics/camera-calibration/).
 
 </Note>
 
-Three things decide how full a bucket gets:
+<Rule title="Try it: measure the focal length of your phone with a sheet of paper">
 
-- **Exposure time**: how long it stays open.
-- **Aperture**: how wide the lens opens. It is written as f/2 or f/2.8, and a smaller number lets in more light.
-- **Pixel size**: how large the bucket is, in micrometres (µm).
+Put an A4 sheet on the wall. It is 0.297 m long. Take a photo from exactly 1 m away, with zoom 1×. Open the photo on a computer and count how many pixels long the sheet is, with any paint program.
 
-The width of a sensor is just its pixel count times its pixel size. The Raspberry Pi Global Shutter Camera has 1456 pixels of 3.45 µm across, so its sensor is 1456 × 3.45 µm = 5.0 mm wide.
+Turn the formula around: **f = pixels × Z ÷ size**. If the sheet is 890 pixels long, then f = 890 × 1 ÷ 0.297 = 3,000 pixels. Now you can measure with your phone. Take a photo of a door from 3 m away, count its pixels, and calculate how high it is. Check with a tape measure.
 
-## More megapixels, or bigger pixels?
+</Rule>
 
-At the same sensor size, more pixels means smaller pixels. You gain detail, and you lose light per pixel.
+## Part 2: The buckets
+
+### Where did all the people go?
+
+Paris, one morning around 1838. Louis Daguerre points a wooden box at one of the busiest streets of the city. There are coaches, horses, and people everywhere. He takes a picture on a silver plate.
+
+The street in the picture is empty. There is nobody, except for one man, who stands at the corner and has his boots polished. He is one of the first people ever photographed, and he never knew.
+
+What happened to all the others?
+
+<CamStreetLab />
+
+The plate needed about four to five minutes of light. Whoever walks through the picture is at any place for less than a second, and leaves almost nothing there. Only the man with the boots, and the one who polished them, stayed long enough.
+
+This time is called the **exposure time**, and your robot lives with it every day. A camera doesn't take a moment. **It adds up all the light of a stretch of time.** If something moves in between, it is smeared.
+
+<Formula of="blur in pixels = f × speed × exposure ÷ Z" where={{ f: 'in pixels', speed: 'to the side, in m/s', exposure: 'in seconds' }} />
+
+It is our one formula again: instead of a size, you put in the way that the thing has moved. A rover that passes a tag 2 m away at 1 m/s, with f = 1,000 pixels and 10 ms of exposure, smears it over 1000 × 1 × 0.01 ÷ 2 = 5 pixels. That is enough to make a small tag unreadable. There is more about this, and about pictures that lean over, in [Shutter and exposure](/learn/robotics/shutter-and-exposure/).
+
+<Check id="empty-street" />
+
+### It rains light
+
+So we take short exposures, and all is well? Try it in the evening. The picture is sharp, and it is full of grain. Why?
+
+Light doesn't flow like water from a tap. It comes in drops, called **photons**. Behind the lens there is a grid of tiny buckets, the **pixels**. When a drop falls into one, it knocks an electron loose, with luck, and the bucket keeps it. When the time is up, the camera counts.
+
+<Photo k="sensor" />
+
+Now think of rain. Put seven equal cups in the garden, and leave them there for five seconds. Do they all have the same number of drops?
+
+<CamRainLab />
+
+They don't. And no engineer can repair that, because the rain itself is uneven. This grain is called **shot noise**, and it follows a beautiful rule: **if you expect 100 drops, you are usually off by 10. The error is the square root.**
+
+```python
+import numpy as np
+
+rng = np.random.default_rng(1)
+for mean in [4, 100, 10_000]:
+    drops = rng.poisson(mean, 100_000)        # the same light on 100,000 pixels
+    print(f"{mean:6} drops: off by {drops.std():5.1f}, that is {100 * drops.std() / mean:4.1f} %")
+```
+
+```text
+     4 drops: off by   2.0, that is 50.0 %
+   100 drops: off by  10.0, that is 10.0 %
+ 10000 drops: off by  99.3, that is  1.0 %
+```
+
+Read it from the bottom up. With 100 times less light, the picture isn't 100 times worse, it is 10 times worse. And it works the other way as well: **to make the grain half as strong, you need four times the light.** There are only four ways to get it:
+
+- **A lamp.** The best one, and the one that everybody forgets.
+- **A longer exposure**, if nothing moves.
+- **A bigger opening**, if less depth is fine.
+- **Bigger pixels.** Twice as wide is four times the area.
+
+"More gain" or "higher ISO" isn't in the list. Gain multiplies the number *after* the drops have been counted. It makes the picture brighter, and the grain with it. It is a louder radio, not a better station.
+
+<Note title="The bucket has a leaky ruler">
+
+There is a second noise. Reading a bucket isn't perfect: the ruler shakes a little, by about 3 electrons in the sensor of the Pi HQ Camera. This is the **read noise**. In daylight, with thousands of electrons, you never notice it. In the dark, when a pixel holds five of them, it eats everything.
+
+</Note>
+
+<Check id="four-times" />
+
+### Out of the garage
+
+The rover waits in a dark garage. The door opens, and outside is the brightest day of the year. Between the dark corner inside and the white wall in the sun, there is a factor of many thousands.
+
+<CamDoorLab />
+
+You can have the garage or the yard. A bucket that is full can't count on: everything above it is pure white, and what was there is **gone for ever**. No program brings it back. At the other end, the dark corner has fewer drops than the shaking of the ruler.
+
+What fits between the two is the **dynamic range** of the sensor. For the chip of the Pi HQ Camera, people have measured about 8,200 electrons in a full pixel, and 3 electrons of read noise. That is a factor of 2,700, or 11 doublings. Photographers call a doubling a **stop**.
+
+<Formula of="dynamic range = full pixel ÷ read noise" />
+
+So what does a robot do? It can choose **what** it wants to see, and set the exposure for that. It can take several pictures and join them, which is called **HDR**. That works while nothing moves. Or it can wait at the door for a second, as you do when you leave a cinema.
+
+<Rule title="Try it: whom does your phone sacrifice?">
+
+Stand inside, a few metres from a bright window, and open the camera of your phone. Touch the window on the screen: the room goes black. Touch the dark corner: the window turns white. You have moved the exposure, and it was one of the two that had to go.
+
+If your phone shows both, it cheats: it takes a whole row of pictures and joins them. Wave your hand quickly in front of the window. Do you see its ghost?
+
+</Rule>
+
+<Rule>
+
+In a robot, never leave the exposure to the automatic without a thought. The automatic makes a *nice* picture. You need the picture in which your tag, your line or your crack is neither black nor white.
+
+</Rule>
+
+<Check id="burnt" />
+
+## Part 3: The grid
+
+### The first pixels showed a baby
+
+In 1957, Russell Kirsch worked at the National Bureau of Standards, with one of the first computers of the United States. He asked: what would a computer see, if it could look at a picture? He took a photo of his baby son, about 5 cm large, put it on a drum, and let the machine measure it, dot by dot. 176 × 176 dots, each one black or white. It was the first digital picture of a photo, and the dots are what we call **pixels** today. Many years later, he said that making them square was a mistake.
+
+How many pixels do you need to know what you see? Fewer than you think:
+
+<CamGuessLab />
+
+Most people know the cat at 12 × 12 or 16 × 16. **For a program, it's the same: what counts isn't the pixels of the camera, but the pixels on the thing.** A camera of 12 megapixels with a cat of 10 pixels is worse than an old webcam with a cat of 100.
+
+You can calculate it before you buy anything, with the one formula. As a rough guide, most detectors want 30 pixels or more on a thing, and a tag needs about 5 pixels for each of its small squares.
+
+<Note title="And 18 years later, a camera without film">
+
+In 1975, a young engineer at Kodak, Steven Sasson, built a camera that used no film. It was as heavy as a cat, 3.6 kg. It had 100 × 100 pixels, all grey. It wrote each picture on a music cassette, and that took 23 seconds. To look at it, he needed a television. His managers asked who would ever want to look at their photos on a television.
+
+The chip inside was a **CCD**, an idea from Bell Labs that later won a Nobel Prize. The chips in your phone and in your robot are of another kind, called **CMOS**. They became good enough because a team at the Jet Propulsion Laboratory of NASA, around Eric Fossum, wanted smaller cameras for spacecraft in the 1990s.
+
+</Note>
+
+### The shirt that lies
+
+You would expect that things that are too fine for the pixels just disappear. They don't. They come back as something else.
+
+<CamMoireLab />
+
+Up to 4 m, each stripe has at least one pixel. That is the border: **a pattern needs at least two pixels for each pair of stripes.** Behind it, the pixels report wide, calm, beautiful stripes that aren't there. This is called **aliasing**, or **moiré** in pictures. On a colour sensor, the false stripes get false colours as well.
+
+You know it from television: a presenter with a fine check jacket starts to shimmer. For a robot, it is worse. The bars of a grid, a brush, a brick wall far away or a carpet become lines that a program follows happily.
+
+There are only two cures, and both come **before** the pixels: more pixels on the pattern, or a little blur in front of them. Afterwards it's too late, because nothing in the picture tells you that the stripes are false. The same trap waits for every sensor that measures in steps: see [Choosing sensors](/learn/robotics/choosing-sensors/).
+
+<Rule title="Try it: hunt for false stripes">
+
+Photograph the screen of a computer with your phone, from half a metre away. Coloured waves appear. Move the phone a few centimetres, and they swim. Your phone's grid is looking at the grid of the screen. Try a fine shirt, a mosquito net and a comb as well.
+
+</Rule>
+
+<Check id="moire" />
+
+## Part 4: The colours
+
+### Three black and white pictures
+
+A bucket counts drops. It doesn't know which colour they had. **A pixel is blind to colour.** Where does the colour come from, then?
+
+In 1861, in London, James Clerk Maxwell showed an audience a ribbon of tartan. He had let the photographer Thomas Sutton take three black and white pictures of it: one through a red filter, one through a green one and one through a blue one. He put the three into three projectors, each with its own filter, and threw them on top of each other. There it was, in colour.
+
+<CamPlatesLab />
+
+Your screen still does the same. And notice what happens when the cat walks between the pictures: three cats, one in each colour.
+
+<Note title="It should not have worked">
+
+The plates of 1861 could hardly see any red. So why was there a picture behind the red filter? Many years later, researchers looked into it: the red filter also let some ultraviolet through, and the red parts of the ribbon happened to shine back ultraviolet as well. One of the most famous experiments about colour worked because of a lucky accident.
+
+</Note>
+
+### Two thirds are guessed
+
+A robot can't ask the world to stand still for three pictures. So in the 1970s, Bryce Bayer at Kodak had another idea: give every *pixel* its own filter. One is red, one is blue and two are green, over and over again. Our eyes are most sensitive to green, so it gets half of them. This pattern is called the **Bayer pattern**, and it is in almost every colour camera in the world.
+
+<CamBayerLab />
+
+Each pixel has measured one colour and asked its neighbours for the other two. This is called **demosaicing**. Stop for a moment: **two thirds of the numbers in every colour picture were never measured.** They are good guesses.
+
+On a wall, they are excellent. On a fine pattern, they aren't. Let's photograph stripes, one pixel wide, black and white:
+
+```python
+import numpy as np
+from camera import fill, mosaic, to_screen
+
+stripes = np.zeros((8, 12, 3))
+stripes[:, ::2] = 1                 # white, black, white, black: one pixel each
+
+photo = to_screen(fill(mosaic(stripes)))
+print(photo[4, 4], photo[5, 5])
+```
+
+```text
+[255 188   0] [255 188   0]
+```
+
+A black pixel and a white pixel, and the camera says that both are orange. The zebra has become a carrot. The red filters sit only on the white stripes, and the blue ones only on the black stripes, so the neighbours all tell the same lie.
+
+The filters cost something else, too: each one throws away most of the light. So if your task doesn't need colour, such as reading tags or following a line, a **monochrome** camera is sharper and more sensitive.
+
+<Check id="mono" />
+
+### Mars was blue for a day
+
+On 21 July 1976, a day after Viking 1 had landed on Mars, NASA showed the first colour picture from the ground there. The sky was a friendly light blue, like at home. The reporters loved it.
+
+The sky of Mars isn't blue. Dust makes it a pale orange. Somebody had balanced the colours by feeling, and had made them look right for the Earth. When the mistake was corrected, some reporters booed.
+
+Every camera has this problem. White paper under a light bulb really is orange, and in the shade it really is blue. Your eyes correct it all day long without telling you. A camera has to be told, or it has to guess. This is called **white balance**.
+
+It is one of a row of steps between the raw numbers and the picture. Together they are called the **ISP**, but it's really a kitchen. Come in, and cook one yourself:
+
+<CamKitchenLab />
+
+1. **Take away the black level.** Sensors add a small number to everything, so that the noise can also swing below zero. If you leave it in, black is a haze.
+2. **Fill in the colours**, from the neighbours.
+3. **White balance.** Multiply red and blue, until white paper is white. A simple way to guess: the mean of a whole picture should be grey.
+4. **Gamma.** We come to it in a minute.
+5. **Sharpen.** It draws bright and dark lines along the edges. People like it. Programs can be fooled by it, because these lines weren't there.
+
+Phones do much more: they remove noise, join pictures, and paint faces nicely. For a robot, a simple and *constant* kitchen is better. **Lock the white balance and the exposure if your program looks for colours**, or the orange buoy is red in the morning and yellow at noon.
+
+<Note title="Under water, red goes first">
+
+Water swallows red light. After a few metres, an orange starfish looks brown, and in the picture the red numbers are almost zero. White balance multiplies them, but it can only multiply the drops that are there, and the grain grows with them. That is why a diver brings its own lamps, close to the thing. How to do it well is the lesson [Light and water](/learn/robotics/light-and-water/).
+
+</Note>
+
+<Check id="mars" />
+
+### The number 128 isn't half
+
+One last secret, and it surprises even people who have worked with pictures for years. Black is 0, white is 255. So half of the light is 128. Is it?
+
+<CamGreyLab />
+
+It is **188**. The number in a picture isn't the amount of light. Our eyes see small differences in the dark much better than in the bright, so the camera gives the dark tones more of the 256 steps. This bend is called **gamma**.
+
+```python
+from camera import to_light, to_screen
+
+print(to_screen(0.5))               # half of the light
+print(to_light(128).round(2))       # what 128 really gives
+
+a, b = 0, 255                       # a black and a white pixel become one
+print((a + b) // 2, "is wrong,", to_screen((to_light(a) + to_light(b)) / 2), "is right")
+```
+
+```text
+188
+0.22
+127 is wrong, 188 is right
+```
+
+For finding cats, forget it: networks are trained with such numbers. But as soon as you **calculate with light**, you need to bend the numbers back first: when you measure brightness, join exposures, correct dark corners or average pixels. Or ask your camera for **raw** pictures, which have no gamma yet.
+
+<Check id="gamma" />
+
+## Part 5: The job
+
+You have walked the whole way. Here it is once more, as a program. The paper is white, and the lamp is an orange light bulb:
+
+```python
+import numpy as np
+from camera import expose, fill, mosaic, to_screen, white
+
+lamp = np.array([1.3, 0.9, 0.4])            # a warm light bulb
+paper = np.full((40, 60, 3), 0.8) * lamp    # white paper under it
+
+for name, light in [("bright", 4000), ("dark", 20)]:
+    photo = to_screen(white(fill(mosaic(expose(paper, white=light)))) / light)
+    print(f"{name:6}: mean {photo.mean(axis=(0, 1)).round()}, one pixel {photo[20, 30]}")
+```
+
+```text
+bright: mean [221. 221. 221.], one pixel [221 221 221]
+dark  : mean [221. 219. 209.], one pixel [245 233 255]
+```
+
+White balance has made the paper white in both. But in the dark, a single pixel is anything it likes. That is the difference between a photo and a measurement.
+
+### Your own camera
+
+Now look at a real one, yours:
+
+<CamLiveLab />
+
+Do these four things with it:
+
+1. **Look at the numbers** of a white wall. Are the three really equal? Turn a warm lamp on, and watch the white balance crawl after it.
+2. **Hold still in the noise view.** Which part is the noisiest, the bright one or the dark one? After the gamma, it is usually the dark one.
+3. **Cover the lens.** What is left is the read noise, multiplied by the gain. Many cameras hide it, and show plain black.
+4. **Point the remote control of a television at it**, and press a button. Many cameras show a small violet light that your eyes can't see: sensors see infrared. Main cameras of phones often have a filter against it, so try the one at the front.
+
+And here is the same as a program that writes a small table. Tape the camera to the table, and point it at something with dark and bright parts:
+
+```python
+import cv2
+import numpy as np
+
+camera = cv2.VideoCapture(0)                        # 0 is the first webcam
+camera.set(cv2.CAP_PROP_AUTO_EXPOSURE, 1)           # 1 is manual on most Linux webcams
+
+frames = []
+while len(frames) < 60:
+    ok, picture = camera.read()
+    if not ok:
+        raise SystemExit("No picture. Is another program using the camera?")
+    frames.append(cv2.cvtColor(picture, cv2.COLOR_BGR2GRAY))
+camera.release()
+
+stack = np.stack(frames[10:]).astype(np.float32)    # the first ones are still settling
+level, noise = stack.mean(axis=0), stack.std(axis=0)
+
+for low in range(0, 256, 32):
+    here = (level >= low) & (level < low + 32)
+    if here.sum() > 500:
+        print(f"brightness {low:3} to {low + 31:3}: a pixel jumps by {np.median(noise[here]):.2f}")
+```
+
+Your numbers will differ from everybody else's. Run it with the light on and with the light off, and you know more about your camera than its box tells you.
+
+### Reading a datasheet
+
+Now you can read the whole sheet. Each line is a station that you know:
+
+<Table>
+
+| On the sheet | What it means | What you do with it |
+| --- | --- | --- |
+| Resolution, 1456 × 1088 | How many buckets | Pixels on your thing |
+| Pixel size, 3.45 µm | How wide a bucket is | Noise in the dark. Times the resolution, it is the width of the sensor |
+| Focal length, 6 mm | How strong the zoom is | Divided by the pixel size, it is f in pixels |
+| Aperture, f/2 | How wide the lens opens | Light, and depth |
+| Shutter, global or rolling | All rows at once, or one after the other | Global when things move |
+| Full well, 8,000 e⁻ | When a bucket is full | Together with the read noise: the range from dark to bright |
+| Mono or colour | Filters or none | Mono, if you don't need colour |
+| 60 fps | Pictures per second | How fast your robot can react, and how much your cable has to carry |
+
+</Table>
+
+And here are the questions of a robot builder, in ten lines. A tag of 10 cm, 3 m away, seen by a Raspberry Pi Global Shutter Camera with a 6 mm lens:
+
+```python
+f_mm, pixel_um, width = 6, 3.45, 1456     # lens and datasheet
+size, distance = 0.10, 3                  # a tag of 10 cm, 3 m away
+
+f = f_mm * 1000 / pixel_um                # focal length in pixels
+print(f"f          = {f:.0f} pixels")
+print(f"on the tag = {f * size / distance:.0f} pixels")
+print(f"view       = {width * distance / f:.1f} m wide")
+
+speed, exposure = 1, 0.003                # 1 m/s sideways, 3 ms
+print(f"blur       = {f * speed * exposure / distance:.1f} pixels")
+```
+
+```text
+f          = 1739 pixels
+on the tag = 58 pixels
+view       = 2.5 m wide
+blur       = 1.7 pixels
+```
+
+58 pixels on the tag, that's plenty. 1.7 pixels of blur, that's fine for squares of 7 pixels. Buy it.
+
+These are three cameras that you can really buy. They fit on a small robot computer, and none of them is "the best":
 
 | Camera | Pixels | Pixel size | Good at |
 | --- | --- | --- | --- |
@@ -68,7 +548,11 @@ At the same sensor size, more pixels means smaller pixels. You gain detail, and 
 | Pi Camera Module 3 | 4608 × 2592 | 1.4 µm | General use, with autofocus |
 | Pi Global Shutter Camera | 1456 × 1088 | 3.45 µm | Movement, and running code on every frame |
 
-The Global Shutter Camera has an eighth of the pixels of the HQ Camera, but each one covers about five times the area. For a robot that is often the better deal: less data to process and a cleaner picture in the same light.
+Give each of the four jobs to one of them:
+
+<CamSheetLab />
+
+Did you notice? The smallest number of pixels won three of the four jobs. Its pixels cover about five times the area, so it can use a short exposure where the others drown in grain. Only the gauge, which stands still in good light, needs the many small pixels.
 
 <Rule>
 
@@ -76,10 +560,98 @@ Buy the fewest pixels that still show your smallest detail. Every extra pixel co
 
 </Rule>
 
-## Colour is a guess
+The model behind this figure is simple: green light only, a lens at f/2, and a thing that throws back a fifth of the light. It is good for comparing. Before you buy ten of them, test one in your own hall.
 
-A pixel only counts light. It can't tell colours apart. So the sensor has a tiny filter over each pixel, red, green or blue, in a pattern called a **Bayer pattern**. Half the filters are green, because our eyes are most sensitive to green. The two missing colours of every pixel are then filled in from its neighbours. This step is called **demosaicing**.
+### A thousand years in one street
 
-So a colour camera has less real detail than its pixel count suggests, and its filters throw away much of the light. If your task doesn't need colour, such as reading tags or following a line, a monochrome camera is sharper and more sensitive.
+Before you become a doctor, take a short trip. This is our street again, as the cameras of a thousand years would show it. The figure imitates them, these aren't the original pictures.
 
-<Check id="mono" />
+<CamTimeLab />
+
+Every one of them lost something: time, people, shades, colours. Ours lose less. But one thing has been missing since the dark room in Cairo, and no camera has found it: the distance. To get it back, a robot needs a second eye, a known size, or a laser: [Stereo and depth](/learn/robotics/stereo-and-depth/).
+
+### The picture doctor
+
+Now you know every station, and what goes wrong there. Seven patients are waiting. In a real project, this is the most useful half hour of the week: **don't change your program before you have looked at the picture.**
+
+<CamDoctorLab />
+
+## Five missions for you
+
+Write your answer down before you open mine.
+
+**1. On paper.** A sensor has 1280 × 800 pixels of 3 µm, and a lens of 2.8 mm. How wide is its view at a distance of 2 m? Can it read a tag of 2 cm there, if the tag needs 30 pixels?
+
+<Note title="The answer">
+
+f = 2.8 × 1000 ÷ 3 = 933 pixels. The view is 1280 × 2 ÷ 933 = **2.7 m** wide. The tag gets 933 × 0.02 ÷ 2 = **9 pixels**. No. Take a lens that is about 3.3 times as long, 9 mm. Then the view is only 0.85 m wide. Or go nearer. Or print a larger tag, which costs nothing.
+
+</Note>
+
+**2. The sun as a pinhole star.** Go under a leafy tree on a sunny day, and look at the round spots of light on the ground. The gaps between the leaves aren't round. So why are the spots?
+
+<Note title="The answer">
+
+Each small gap is a pinhole, and each spot is a picture of the sun. In a partial eclipse, the ground under the tree is full of small sickles. That is what Ibn al-Haytham saw in his dark room. Never look into the sun itself, not even through a hole.
+
+</Note>
+
+**3. See the pixels of your phone.** Put one small drop of water on the screen, with a white page open, and look at it closely. Dry it afterwards. What do you see, and what would Maxwell say?
+
+<Note title="The answer">
+
+The drop is a magnifying glass. You see small red, green and blue lamps, and there is no white one among them. White happens in your eye. Maxwell would ask for his ribbon back.
+
+</Note>
+
+**4. Break `camera.py`.** Change the filter pattern in `mosaic` from red-green-green-blue to blue-green-green-red, but leave `fill` as it is. Then photograph a red wall. Where have you seen this mistake before?
+
+<Note title="The answer">
+
+The wall turns blue. It happens all the time in real projects: the picture is fine, only red and blue are swapped. Either the pattern is set wrong, or somebody mixed up RGB with the BGR of [OpenCV](https://opencv.org/). Blue faces are the sign of it.
+
+</Note>
+
+**5. The camera sheet of your robot.** Before you order anything, fill in this sheet. It takes half an hour:
+
+```yaml
+robot: "rover, version 3"
+job: "read tags of 10 cm at up to 3 m, while driving at 1 m/s"
+smallest_detail: "one square of the tag, 1.25 cm"
+pixels_on_it: "at least 5, so f is at least 5 x 3 / 0.0125 = 1200 pixels"
+view_needed: "2 m wide at 3 m, so at least 1200 x 2 / 3 = 800 pixels across"
+light: "300 lux in the hall, 50 lux in the corridor"
+blur_allowed: "2 pixels, so the exposure is at most 2 x 3 / (1200 x 1) = 5 ms"
+colour: "not needed: mono"
+shutter: "global, because the robot shakes"
+distance: "from the size of the tag"
+locked: "exposure, gain, white balance, focus with a drop of glue"
+tested: "one evening in the corridor, before buying ten"
+```
+
+Every number in it comes from the one formula. When somebody asks why you chose this camera, you hand them the sheet.
+
+<Check id="sheet" />
+
+## What you take with you
+
+- A picture is **light sorted by direction**. Every place on one ray lands in the same pixel, so **the distance is gone**.
+- **u = cx + f × X ÷ Z.** Size, blur, view and lens all come from this line.
+- A camera **adds up light over time**. What moves gets smeared, and what moves for long enough disappears.
+- Light is **rain**. Four times the light, half the grain. Gain isn't light.
+- **Full is gone.** Set the exposure for the thing that you need.
+- It isn't the pixels of the camera that count, but the **pixels on the thing**.
+- Patterns finer than two pixels come back as **lies**.
+- **Two thirds of all colours are guessed.** Without filters, a camera sees more.
+- **128 isn't half.** Bend the numbers back before you calculate with light.
+
+## Where to go next
+
+- **The glass:** [Lenses and field of view](/learn/robotics/lens-and-field-of-view/) chooses the lens and sets the focus.
+- **The time:** [Shutter and exposure](/learn/robotics/shutter-and-exposure/) shows why pictures lean over, and how short is short enough.
+- **The decision:** [Choosing a camera](/learn/robotics/choosing-a-camera/) puts it all together, with cables and prices.
+- **The truth:** [Camera calibration](/learn/robotics/camera-calibration/) finds your real f, cx and cy.
+- **Where is it?** [Frames and transformations](/learn/robotics/transformations/) carries what the camera sees to the hand of the robot.
+- **A free book:** [Computer Vision](https://szeliski.org/Book/) by Richard Szeliski, chapter 2, when you want all of it.
+
+The rover rolls through the garden again, and there is the dinosaur. This time, it doesn't flee. It takes one picture, drives half a metre to the side, and takes another one. The dinosaur has moved a lot between the two. "You are near," says the rover, "and so you are small." Then it rolls on. Behind it, in a light wind, the balloon nods.

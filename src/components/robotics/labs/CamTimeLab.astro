@@ -1,0 +1,63 @@
+---
+/** A time machine: the same street with the cameras of a thousand years. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import { eras } from '@/lib/robotics/camera-cases';
+---
+
+<Lab id="cam-time" title="The time machine" hint="One street, seven cameras. Travel, and look at what gets lost each time." alt="The same street as cameras of different times would show it: upside down in a dark room, as a grey smear, without people, in colour with ghosts, in black dots, coarse and grey, and clear." ratio={1.6}>
+  <Slider k="i" label="Travel" min={0} max={eras.length - 1} value={0} />
+  <div data-story aria-live="polite">
+    <h4>{eras[0].year}: {eras[0].title}</h4>
+    <p>{eras[0].text}</p>
+  </div>
+  <Out slot="outs" k="shot" label="One picture takes" />
+  <Out slot="outs" k="gone" label="What gets lost" />
+</Lab>
+
+<style>
+  :global([data-lab='cam-time'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+  }
+  h4 {
+    margin: 0 0 0.3rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  p {
+    margin: 0;
+  }
+  div {
+    min-height: 9.5rem;
+  }
+</style>
+
+<script>
+  import { eras } from '@/lib/robotics/camera-cases';
+  import { drawEra } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab(
+    'cam-time',
+    ({ ctx, w, h, n, out }) => {
+      const era = eras[Math.round(n.i!)]!;
+      drawEra(ctx, { x: 0, y: 0, w, h }, Math.round(n.i!));
+      out('shot', era.shot);
+      out('gone', era.gone);
+    },
+    {
+      setup: ({ root }) => {
+        const input = root.querySelector('input')!;
+        const show = () => {
+          const era = eras[Number(input.value)]!;
+          root.querySelector('output')!.textContent = era.year;
+          input.setAttribute('aria-valuetext', `${era.year}, ${era.title}`);
+          root.querySelector('h4')!.textContent = `${era.year}: ${era.title}`;
+          root.querySelector('[data-story] p')!.textContent = era.text;
+        };
+        show();
+        input.addEventListener('input', show);
+      },
+    },
+  );
+</script>

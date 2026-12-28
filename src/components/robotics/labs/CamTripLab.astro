@@ -1,0 +1,42 @@
+---
+/** The eight stations between the sun and a number, and what is lost at each of them. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-trip" title="Travel with the light" hint="Push the slider from the sun to the picture. At every station, something is thrown away." alt="Eight round pictures in a row, from the sun over a red cup, a lens, a clock, a colour filter, a bucket and a number to a finished picture. A yellow dot travels from one to the next." ratio={1.5}>
+  <Slider k="at" label="Station" min={1} max={8} value={1} />
+  <Out slot="outs" k="what" label="What happens" />
+  <Out slot="outs" k="lost" label="What is lost" />
+</Lab>
+
+<style>
+  :global([data-lab='cam-trip'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    min-height: 13rem;
+    align-content: start;
+  }
+  :global([data-lab='cam-trip'] dd) {
+    font-size: 1.12rem;
+    line-height: 1.4;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawStations, stations } from '@/lib/robotics/camera-draw';
+  let at = 1;
+  defineLab(
+    'cam-trip',
+    (f) => {
+      at += (f.n.at! - at) * 0.12;
+      if (Math.abs(f.n.at! - at) < 0.01) at = f.n.at!;
+      drawStations(f.ctx, f.w, f.h, at, { ink: f.c.ink, line: f.c.line, face: f.c.surface, quiet: f.c.ink3 }, f.t);
+      const s = stations[f.n.at! - 1]!;
+      f.out('what', s.what);
+      f.out('lost', s.lost);
+    },
+    { animate: true, still: 1 },
+  );
+</script>

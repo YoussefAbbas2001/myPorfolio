@@ -1,4 +1,12 @@
 checks:
+  - id: two-holes
+    q: "You make two pinholes side by side, 1 cm apart. What do you see on the screen of your box?"
+    options:
+      - "Two pictures, a little apart"
+      - "One picture, twice as sharp"
+      - "No picture at all"
+    correct: 1
+    why: "Every hole sorts the light for itself, so each one makes a whole picture. That is also why a big hole is blurred: it is many small holes side by side, and their pictures overlap."
   - id: twice-as-far
     q: "A box is 120 pixels wide in the picture at 2 m. How wide is it at 6 m, with the same lens?"
     options:
@@ -7,6 +15,38 @@ checks:
       - "13 pixels"
     correct: 1
     why: "Three times as far means a third of the size: 120 ÷ 3 = 40."
+  - id: empty-street
+    q: "You want a photo of a busy square without any people. What do you do?"
+    options:
+      - "Take a very short exposure"
+      - "Take a very long exposure"
+      - "Open the lens as wide as it goes"
+    correct: 2
+    why: "Whoever keeps moving leaves too little light at any place. In daylight you need a dark filter in front of the lens, or every bucket is full."
+  - id: four-times
+    q: "Your robot's picture in the evening has twice as much grain as you can accept. How much more light do you need?"
+    options:
+      - "Twice as much"
+      - "Four times as much"
+      - "None, raise the gain"
+    correct: 2
+    why: "The grain goes with the square root of the light. Four times the drops give half the grain."
+  - id: burnt
+    q: "A tag in the sun is pure white in the picture: all pixels are at 255. What helps?"
+    options:
+      - "Make the picture darker in the program"
+      - "Raise the contrast in the program"
+      - "Take a new picture with a shorter exposure"
+    correct: 3
+    why: "The buckets were full, so the difference between black and white was never counted. Dark grey from pure white is still one flat grey."
+  - id: moire
+    q: "A program finds wide diagonal stripes on a fence far away. Close up, the fence has thin bars. What happened?"
+    options:
+      - "The bars are finer than two pixels per pair"
+      - "The lens is dirty"
+      - "The exposure was too long"
+    correct: 1
+    why: "Patterns that are too fine come back as wider ones. Get more pixels on the fence, or blur a little before the sensor."
   - id: mono
     q: "You only need to read black and white AprilTags. Which camera sees them best in dim light?"
     options:
@@ -15,6 +55,30 @@ checks:
       - "They are the same"
     correct: 1
     why: "Without colour filters, every pixel gets all the light, and no detail is lost to filling in colours."
+  - id: mars
+    q: "Your robot has to find orange buoys all day. What do you do with the white balance?"
+    options:
+      - "Leave it on automatic"
+      - "Set it once, and lock it"
+      - "Turn the colours off"
+    correct: 2
+    why: "The automatic shifts the colours whenever something large and coloured fills the view. A fixed one keeps orange in one place, and only the real light changes."
+  - id: gamma
+    q: "One pixel shows 200, and another one 100. Did the first one get twice as much light?"
+    options:
+      - "Yes, exactly twice"
+      - "No, much more than twice"
+      - "No, less than twice"
+    correct: 2
+    why: "Bent back, 200 is 0.58 of white and 100 is 0.13. That is more than four times the light."
+  - id: sheet
+    q: "In this sheet, the robot gets twice as fast, 2 m/s. What has to change?"
+    options:
+      - "The exposure has to be halved, so it needs twice the light"
+      - "The camera needs twice as many pixels"
+      - "Nothing"
+    correct: 1
+    why: "The blur is f × speed × exposure ÷ Z. Twice the speed needs half the time, and so a lamp that is twice as bright, or a wider lens."
 quiz:
   - id: formula
     q: "You move the camera twice as far away. What keeps the object the same size in the picture?"
@@ -48,3 +112,67 @@ quiz:
       - "Turns the picture the right way up"
     correct: 1
     why: "Each pixel sits under one colour filter. The other two values are estimated from its neighbours."
+  - id: two-numbers
+    q: "Why can one picture not tell you how far away a thing is?"
+    options:
+      - "All places on one ray land in the same pixel"
+      - "The sensor has too few pixels"
+      - "The lens turns the picture upside down"
+    correct: 1
+    why: "A small thing that is near and a large one that is far make the same picture. You need a known size, a second view, or another sensor."
+  - id: which-pixel
+    q: "f = 800 pixels, and the middle of the picture is at (320, 240). A cup is 0.5 m to the right, 0.25 m down and 2 m ahead. Which pixel?"
+    options:
+      - "(520, 340)"
+      - "(120, 140)"
+      - "(720, 440)"
+    correct: 1
+    why: "u = 320 + 800 × 0.5 ÷ 2 = 520, and v = 240 + 800 × 0.25 ÷ 2 = 340. Down is plus."
+  - id: aperture
+    q: "You turn the lens from f/2 to f/4. What happens?"
+    options:
+      - "Half the light, and less in focus"
+      - "A quarter of the light, and more in focus"
+      - "Twice the light, and more in focus"
+    correct: 2
+    why: "The hole is half as wide, so it has a quarter of the area. The cones of light get thinner, so near and far are less blurred."
+  - id: hundred
+    q: "A pixel gets 400 drops of light on average. By how much is it usually off?"
+    options:
+      - "4"
+      - "20"
+      - "200"
+    correct: 2
+    why: "The square root of 400 is 20. That is 5 %."
+  - id: gain
+    q: "What does a higher gain, or ISO, do?"
+    options:
+      - "It catches more light"
+      - "It multiplies the numbers, and the grain as well"
+      - "It makes the pixels bigger"
+    correct: 2
+    why: "The drops have already been counted. Only light, time, opening and pixel size bring more of them."
+  - id: range
+    q: "A sensor holds 10,000 electrons in a full pixel, and its read noise is 5. What is its dynamic range?"
+    options:
+      - "2,000, about 11 stops"
+      - "50,000, about 16 stops"
+      - "10,005"
+    correct: 1
+    why: "10,000 ÷ 5 = 2,000, and 2 to the power of 11 is 2,048."
+  - id: swapped
+    q: "In your program, the red buoy is blue, and everything else about the picture is right. What is the most likely cause?"
+    options:
+      - "The lens is out of focus"
+      - "Red and blue are swapped, RGB and BGR"
+      - "The exposure is too long"
+    correct: 2
+    why: "OpenCV puts blue first, and many other programs put red first. A wrong Bayer pattern looks the same."
+  - id: first-look
+    q: "Your detector worked yesterday, and today it finds nothing. What do you do first?"
+    options:
+      - "Train it again with more pictures"
+      - "Look at the picture that it gets"
+      - "Buy a camera with more pixels"
+    correct: 2
+    why: "Blur, grain, a burnt sky or a wrong colour can be seen in one second. Then you know which station is sick."

@@ -1,0 +1,38 @@
+---
+/** Daguerre's street: everything that moves for long enough disappears. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-street" title="Make the people disappear" hint="Keep the shutter open for longer and longer. Who is the last one left, and why?" alt="A busy street with people, a dog and a coach. With a long exposure, only the man at the boot polisher is left." ratio={1.6}>
+  <Slider k="time" label="The shutter is open for" min={0.001} max={600} value={0.001} unit=" s" digits={3} log />
+  <Seg k="plate" label="Taken on" options={[['chip', 'A sensor of today'], ['silver', 'A silver plate, 1838']]} value="chip" />
+  <Out slot="outs" k="walk" label="Someone who walks moves by" />
+  <Out slot="outs" k="says" label="You see" />
+</Lab>
+
+<script>
+  import { drawStreetFor } from '@/lib/robotics/camera-figures';
+  import { fit } from '@/lib/robotics/camera-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-street', ({ ctx, w, h, n, s, out }) => {
+    const time = n.time!;
+    drawStreetFor(ctx, fit(1.6, 0, 0, w, h), time, s.plate === 'silver');
+    const m = time * 1.4;
+    out('walk', m < 0.01 ? `${(m * 1000).toFixed(1)} mm` : m < 1 ? `${Math.round(m * 100)} cm` : `${Math.round(m)} m`);
+    out('says', time < 0.02 ? 'Everybody, frozen' : time < 0.4 ? 'Everybody, a little soft' : time < 8 ? 'Ghosts' : 'Two people, standing still', time < 0.02 ? 'good' : '');
+  }, {
+    setup: ({ root }) => {
+      const [input, output] = [root.querySelector('input')!, root.querySelector('output')!];
+      const show = () => {
+        const s = 0.001 * 600000 ** (Number(input.value) / 1000);
+        output.textContent = s < 0.3 ? `1/${Number((1 / s).toPrecision(2)).toLocaleString('en-US')} s` : s < 90 ? `${Number(s.toPrecision(2))} s` : `${(s / 60).toFixed(1)} minutes`;
+        input.setAttribute('aria-valuetext', output.textContent);
+      };
+      show();
+      input.addEventListener('input', show);
+    },
+  });
+</script>
