@@ -81,7 +81,13 @@
     { "id": "adafruit", "names": ["Adafruit"], "website": "https://www.adafruit.com/" },
     { "id": "sparkfun", "names": ["SparkFun"], "website": "https://www.sparkfun.com/" },
     { "id": "wokwi", "names": ["Wokwi"], "website": "https://wokwi.com/" },
-    { "id": "maxbotix", "names": ["MaxBotix"], "website": "https://maxbotix.com/" }
+    { "id": "maxbotix", "names": ["MaxBotix"], "website": "https://maxbotix.com/" },
+    { "id": "nasa", "names": ["NASA"], "website": "https://www.nasa.gov/" },
+    { "id": "jpl", "names": ["Jet Propulsion Laboratory"], "website": "https://www.jpl.nasa.gov/" },
+    { "id": "nist", "names": ["National Bureau of Standards"], "website": "https://www.nist.gov/" },
+    { "id": "kodak", "names": ["Kodak"], "website": "https://www.kodak.com/" },
+    { "id": "bell-labs", "names": ["Bell Labs"], "website": "https://www.nokia.com/bell-labs/" },
+    { "id": "harry-ransom-center", "names": ["Harry Ransom Center"], "website": "https://www.hrc.utexas.edu/" }
   ],
   "withoutPage": ["Dearborn Financial Publishing"]
 }

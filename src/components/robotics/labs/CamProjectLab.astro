@@ -1,0 +1,69 @@
+---
+/** The one formula of a camera as a game: put the ball where the ring is. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-project" title="Hit the ring" hint="Put the red ball into the ring of the picture. The ring gives you the place and the size, so there is only one answer." alt="A map from above with a camera and a red ball, and the picture of the camera with the ball and a black ring." ratio={1.9} tall>
+  <Slider k="x" label="X, to the right" min={-3} max={3} value={0.8} step={0.1} unit=" m" digits={1} />
+  <Slider k="y" label="Y, down" min={-1.5} max={1.5} value={-0.4} step={0.1} unit=" m" digits={1} />
+  <Slider k="z" label="Z, away from you" min={1} max={8} value={4} step={0.1} unit=" m" digits={1} />
+  <button type="button" data-next>New ring</button>
+  <Out slot="outs" k="u" label="u = 640 + 1000 × X / Z" />
+  <Out slot="outs" k="v" label="v = 360 + 1000 × Y / Z" />
+  <Out slot="outs" k="says" label="The ring" />
+  <Out slot="outs" k="won" label="Rings hit" />
+</Lab>
+
+<style>
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  import { pixelOf } from '@/lib/robotics/camera';
+  import { drawProject, eye } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  const first = { x: -1, y: 0.5, z: 2.5 };
+  let goal = first;
+  let won = 0;
+  let hit = false;
+  const near = (a: number, b: number) => Math.abs(a - b);
+  defineLab(
+    'cam-project',
+    ({ ctx, w, h, n, c, out }) => {
+      const target = { ...pixelOf(eye, goal.x, goal.y, goal.z)!, r: 150 / goal.z };
+      const ball = drawProject(ctx, { x: 0, y: 0, w, h }, { x: n.x!, y: n.y!, z: n.z! }, c, target);
+      const place = Math.hypot(ball.u - target.u, ball.v - target.v) < 26;
+      const size = near(ball.r, target.r) < target.r * 0.07;
+      if (place && size && !hit) won++;
+      hit = place && size;
+      out('u', `${Math.round(ball.u)}`);
+      out('v', `${Math.round(ball.v)}`);
+      out('says', hit ? 'Hit!' : place ? (ball.r > target.r ? 'Right place, too near' : 'Right place, too far') : size ? 'Right distance, wrong place' : ball.r > target.r ? 'Too near' : 'Too far', hit ? 'good' : '');
+      out('won', String(won), won ? 'good' : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        [goal, won, hit] = [first, 0, false];
+        root.querySelector('[data-next]')!.addEventListener('click', () => {
+          used();
+          const z = Math.round(15 + Math.random() * 45) / 10;
+          const wide = Math.min(2.8, z * 0.5);
+          goal = { z, x: Math.round((Math.random() * 2 - 1) * wide * 10) / 10, y: Math.round((Math.random() * 2 - 1) * Math.min(1.4, z * 0.26) * 10) / 10 };
+          hit = false;
+          redraw();
+        });
+      },
+    },
+  );
+</script>

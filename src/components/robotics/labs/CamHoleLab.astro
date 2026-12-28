@@ -1,0 +1,33 @@
+---
+/** A box with a hole. The hole decides between sharp and bright, and a lens gives both. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-hole" title="A camera from a box" hint="Make the hole as small as you can. When does the picture get worse again? Then put a lens into the big hole." alt="On the left, light of a tree falls through an opening into a dark box. On the right, the picture on the back wall of the box: a street, upside down." ratio={1.7} tall>
+  <Slider k="hole" label="Size of the hole" min={0.05} max={20} value={6} unit=" mm" digits={2} log />
+  <Seg k="lens" label="In the hole" options={[['no', 'Nothing'], ['yes', 'A lens']]} value="no" />
+  <Out slot="outs" k="spot" label="One point becomes a spot of" />
+  <Out slot="outs" k="time" label="Time for a photo in the sun" />
+  <Out slot="outs" k="says" label="The picture" />
+</Lab>
+
+<script>
+  import { bestHole, holeSpot } from '@/lib/robotics/camera';
+  import { drawHole } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-hole', ({ ctx, w, h, n, s, c, out }) => {
+    const hole = n.hole!;
+    const lens = s.lens === 'yes';
+    drawHole(ctx, { x: 0, y: 0, w, h }, { hole, lens }, c);
+    const spot = holeSpot(hole, 100, 20000);
+    out('spot', lens ? 'far below 0.1 mm' : `${spot.total.toFixed(spot.total < 1 ? 2 : 1)} mm`, lens ? 'good' : '');
+    // A bright day at ISO 100: 1/100 s at f/16. A box of 100 mm with this hole is an f/N of 100 / hole.
+    const time = (100 / hole / 16) ** 2 / 100;
+    out('time', time > 0.4 ? `${time.toFixed(1)} seconds` : `1/${Math.round(1 / time).toLocaleString('en-US')} second`, time > 1 / 60 ? 'bad' : 'good');
+    const best = bestHole(100);
+    out('says', lens ? (hole > 3 ? 'Sharp and bright' : 'Sharp. A bigger lens is brighter') : hole > 2 ? 'Bright and blurred' : hole < best / 1.7 ? 'Blurred again: light spreads out' : hole < best * 1.7 ? 'The best hole. Still soft' : 'Sharper and darker', lens && hole > 3 ? 'good' : '');
+  });
+</script>

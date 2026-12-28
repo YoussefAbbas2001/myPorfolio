@@ -1,0 +1,25 @@
+---
+/** A lens is sharp at one distance. A small opening makes the others less blurred. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-focus" title="Whom do you want sharp?" hint="Move the focus from the cup to the cat. Then close the opening, from f/1.4 to f/11, and watch the other two." alt="Above, the light of a cup, a rover and a cat goes through a lens to a sensor. Below, the picture, in which only one of them is sharp." ratio={1.15} tall>
+  <Slider k="focus" label="The focus is on" min={0.35} max={6} value={0.5} unit=" m" digits={2} log />
+  <Slider k="n" label="Opening of the lens, f/" min={1.4} max={11} value={1.4} digits={1} log />
+  <Out slot="outs" k="cup" label="Cup, 0.5 m" />
+  <Out slot="outs" k="rover" label="Rover, 1.2 m" />
+  <Out slot="outs" k="cat" label="Cat, 4 m" />
+  <Out slot="outs" k="light" label="Light, compared with f/1.4" />
+</Lab>
+
+<script>
+  import { drawFocus } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-focus', ({ ctx, w, h, n, c, out }) => {
+    const blur = drawFocus(ctx, { x: 0, y: 0, w, h }, n.focus!, n.n!, c);
+    ['cup', 'rover', 'cat'].forEach((name, i) => out(name, blur[i]! < 2.5 ? 'sharp' : `blurred over ${Math.round(blur[i]!)} pixels`, blur[i]! < 2.5 ? 'good' : ''));
+    out('light', `${Math.round(100 * (1.4 / n.n!) ** 2)} %`);
+  });
+</script>

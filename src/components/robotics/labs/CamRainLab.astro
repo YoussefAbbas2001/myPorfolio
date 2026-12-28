@@ -1,0 +1,30 @@
+---
+/** Light arrives in drops. Few drops give uneven counts, and that is the grain of dark pictures. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-rain" title="It is raining light" hint="All buckets stand in the same rain. Turn the light down until you can't find the cat any more. Then make the buckets bigger." alt="Seven buckets in a rain of light, with the number of drops below each. Beside them, a picture of a cat with the same light, more or less grainy." ratio={1.75} tall>
+  <Slider k="light" label="Light, drops on each µm²" min={0.2} max={400} value={6} digits={1} log />
+  <Slider k="size" label="Width of a pixel" min={1} max={6} value={1.4} step={0.1} unit=" µm" digits={1} />
+  <Out slot="outs" k="mean" label="Drops in a pixel, on average" />
+  <Out slot="outs" k="off" label="A pixel is usually off by" />
+  <Out slot="outs" k="says" label="A robot would" />
+</Lab>
+
+<script>
+  import { drawRain } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab(
+    'cam-rain',
+    ({ ctx, w, h, n, t, c, out }) => {
+      const { mean } = drawRain(ctx, { x: 0, y: 0, w, h }, { light: n.light!, size: n.size! }, t, c);
+      const off = 100 / Math.sqrt(mean);
+      out('mean', mean < 10 ? mean.toFixed(1) : Math.round(mean).toLocaleString('en-US'));
+      out('off', `±${off > 10 ? Math.round(off) : off.toFixed(1)} %`, off > 40 ? 'bad' : off < 12 ? 'good' : '');
+      out('says', off > 60 ? 'see snow' : off > 25 ? 'guess' : off > 8 ? 'find the cat' : 'see every whisker', off > 60 ? 'bad' : off > 25 ? '' : 'good');
+    },
+    { animate: true, still: 1.2 },
+  );
+</script>

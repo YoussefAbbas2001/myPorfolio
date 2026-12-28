@@ -167,6 +167,24 @@ import SenseBusLab from './labs/SenseBusLab.astro';
 import SenseMatrixLab from './labs/SenseMatrixLab.astro';
 import SenseSuiteLab from './labs/SenseSuiteLab.astro';
 import SenseDoctorLab from './labs/SenseDoctorLab.astro';
+import CamTripLab from './labs/CamTripLab.astro';
+import CamFoolLab from './labs/CamFoolLab.astro';
+import CamHoleLab from './labs/CamHoleLab.astro';
+import CamProjectLab from './labs/CamProjectLab.astro';
+import CamFocusLab from './labs/CamFocusLab.astro';
+import CamStreetLab from './labs/CamStreetLab.astro';
+import CamRainLab from './labs/CamRainLab.astro';
+import CamGuessLab from './labs/CamGuessLab.astro';
+import CamMoireLab from './labs/CamMoireLab.astro';
+import CamDoorLab from './labs/CamDoorLab.astro';
+import CamBayerLab from './labs/CamBayerLab.astro';
+import CamPlatesLab from './labs/CamPlatesLab.astro';
+import CamKitchenLab from './labs/CamKitchenLab.astro';
+import CamGreyLab from './labs/CamGreyLab.astro';
+import CamLiveLab from './labs/CamLiveLab.astro';
+import CamSheetLab from './labs/CamSheetLab.astro';
+import CamTimeLab from './labs/CamTimeLab.astro';
+import CamDoctorLab from './labs/CamDoctorLab.astro';
 import TfGrabLab from './labs/TfGrabLab.astro';
 import TfWhereLab from './labs/TfWhereLab.astro';
 import TfCircleLab from './labs/TfCircleLab.astro';
@@ -362,6 +380,24 @@ export const topicComponents = {
   SenseMatrixLab,
   SenseSuiteLab,
   SenseDoctorLab,
+  CamTripLab,
+  CamFoolLab,
+  CamHoleLab,
+  CamProjectLab,
+  CamFocusLab,
+  CamStreetLab,
+  CamRainLab,
+  CamGuessLab,
+  CamMoireLab,
+  CamDoorLab,
+  CamBayerLab,
+  CamPlatesLab,
+  CamKitchenLab,
+  CamGreyLab,
+  CamLiveLab,
+  CamSheetLab,
+  CamTimeLab,
+  CamDoctorLab,
   TfGrabLab,
   TfWhereLab,
   TfCircleLab,

@@ -1,0 +1,29 @@
+---
+/** A balloon and a real dinosaur can make the same picture. The camera can't tell size from distance. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-fool" title="Run or laugh?" hint="On the right is a balloon, on the left a real one. Move the balloon until the rover can't tell them apart." alt="Above, the rover from the side with a balloon dinosaur near it and a large dinosaur far away. Below, the picture of its camera, with both of them next to each other." ratio={1.35} tall>
+  <Slider k="z" label="Distance to the balloon" min={1.5} max={10} value={7} step={0.1} unit=" m" digits={1} />
+  <Out slot="outs" k="toy" label="Balloon, 1 m tall" />
+  <Out slot="outs" k="real" label="Dinosaur, 4 m tall, 12 m away" />
+  <Out slot="outs" k="says" label="The rover thinks" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawFool } from '@/lib/robotics/camera-figures';
+  defineLab(
+    'cam-fool',
+    (f) => {
+      const { toy, real } = drawFool(f.ctx, 0, 0, f.w, f.h, f.n.z!, f.t, f.c);
+      f.out('toy', `${Math.round(toy)} pixels`);
+      f.out('real', `${Math.round(real)} pixels`);
+      const same = Math.abs(toy - real) < 7;
+      f.out('says', same ? 'Help! Two monsters!' : toy < real ? 'One is big, one is small' : 'The balloon is the big one!', same ? 'bad' : '');
+    },
+    { animate: true, still: 1 },
+  );
+</script>

@@ -1,0 +1,26 @@
+---
+/** Maxwell's idea: three black and white pictures through three filters make one in colour. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-plates" title="Three lamps, one cat" hint="Turn up the three lamps, one after the other. When you have the colours right, let the cat walk." alt="Three black and white pictures of a cat, taken through a red, a green and a blue filter, and the colour picture that they make together." ratio={1.55} tall>
+  <Slider k="r" label="Red lamp" min={0} max={100} value={100} unit=" %" />
+  <Slider k="g" label="Green lamp" min={0} max={100} value={0} unit=" %" />
+  <Slider k="b" label="Blue lamp" min={0} max={100} value={0} unit=" %" />
+  <Slider k="walk" label="The cat walks between the pictures" min={0} max={60} value={0} unit=" cm" />
+  <Out slot="outs" k="says" label="You get" />
+</Lab>
+
+<script>
+  import { drawPlates } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-plates', ({ ctx, w, h, n, c, out }) => {
+    const lamps = [n.r! / 100, n.g! / 100, n.b! / 100] as [number, number, number];
+    drawPlates(ctx, { x: 4, y: 4, w: w - 8, h: h - 8 }, { lamps, walk: n.walk! * 1.6 }, c);
+    const on = lamps.filter((v) => v > 0.15).length;
+    const even = Math.max(...lamps) - Math.min(...lamps) < 0.2 && on === 3;
+    out('says', on < 2 ? 'One colour' : !even ? 'Wrong colours' : n.walk! > 4 ? 'Coloured ghosts' : 'A colour photograph', even && n.walk! <= 4 ? 'good' : '');
+  });
+</script>

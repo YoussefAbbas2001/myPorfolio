@@ -1,0 +1,107 @@
+---
+/** How few pixels does it take to know what you see? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import { things } from '@/lib/robotics/camera-cases';
+---
+
+<Lab id="cam-guess" title="What is it?" hint="Name the thing with as few pixels as you can. Every wrong guess costs you, and so does every extra pixel." alt="A picture made of a few large pixels. With more pixels you can see what it is." ratio={1.2}>
+  <Slider k="n" label="Pixels on each side" min={4} max={96} value={4} log />
+  <div class="names" role="group" aria-label="Your guess">
+    {Object.entries(things).map(([key, name]) => <button type="button" data-guess={key}>{name}</button>)}
+  </div>
+  <button type="button" class="next" data-next hidden>Next picture</button>
+  <Out slot="outs" k="says" label="Verdict" />
+  <Out slot="outs" k="best" label="Your best" />
+</Lab>
+
+<style>
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button[data-tone='bad'] {
+    border-color: var(--r-bad);
+    color: var(--r-bad);
+    text-decoration: line-through;
+  }
+  button[data-tone='good'] {
+    border-color: var(--r-good);
+    color: var(--r-good);
+  }
+  .next {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+  }
+</style>
+
+<script>
+  import { shuffle } from '@/lib/robotics/browser';
+  import { drawPixels } from '@/lib/robotics/camera-figures';
+  import { things, type Thing } from '@/lib/robotics/camera-cases';
+  import { defineLab } from '@/lib/robotics/lab';
+  let order: Thing[] = [];
+  let at = 0;
+  let says = 'Waiting for you';
+  let tone: '' | 'good' | 'bad' = '';
+  let best = 0;
+  let most = 4;
+  defineLab(
+    'cam-guess',
+    ({ ctx, w, h, n, c, out }) => {
+      // Going back to fewer pixels doesn't make you forget what you saw.
+      const size = Math.round(n.n!);
+      if (tone !== 'good') most = Math.max(most, size);
+      drawPixels(ctx, { x: 0, y: 0, w, h }, order[at % order.length]!, size, c);
+      out('says', says, tone);
+      out('best', best ? `${best} × ${best} pixels` : 'none yet');
+    },
+    {
+      setup: ({ root, redraw, set, used }) => {
+        [order, at, says, tone, best, most] = [shuffle(Object.keys(things) as Thing[]), 0, 'Waiting for you', '', 0, 4];
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-guess]')];
+        const next = root.querySelector<HTMLButtonElement>('[data-next]')!;
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            used();
+            const right = b.dataset.guess === order[at % order.length];
+            tone = b.dataset.tone = right ? 'good' : 'bad';
+            says = right ? `Yes, with ${most} × ${most} = ${(most * most).toLocaleString('en-US')} pixels` : 'No. Take some more pixels';
+            b.disabled = !right;
+            if (right) {
+              if (!buttons.some((x) => x.dataset.tone === 'bad')) best = best ? Math.min(best, most) : most;
+              buttons.forEach((x) => (x.disabled = true));
+              next.hidden = false;
+              set('n', 96);
+            }
+            redraw();
+          }),
+        );
+        next.addEventListener('click', () => {
+          at++;
+          [says, tone, most] = ['Waiting for you', '', 4];
+          buttons.forEach((x) => {
+            x.disabled = false;
+            delete x.dataset.tone;
+          });
+          next.hidden = true;
+          set('n', 4);
+          redraw();
+        });
+      },
+    },
+  );
+</script>

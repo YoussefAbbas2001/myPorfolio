@@ -1,0 +1,35 @@
+---
+/** What a camera does to its numbers before you get a picture. Every step can be switched off. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="cam-kitchen" title="The kitchen behind the sensor" hint="This is a picture as the sensor measures it. Cook it: switch the steps on, from top to bottom. Then change the lamp." alt="A desk with a white paper, a cat, a cup and a colour chart. It starts dark, green and full of small squares, and gets better with every step." ratio={1.6}>
+  <Seg k="black" label="1. Take away the black level" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Seg k="fill" label="2. Fill in the colours" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Seg k="white" label="3. White balance" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Seg k="gamma" label="4. Gamma" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Seg k="sharpen" label="5. Sharpen" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Seg k="lamp" label="The lamp" options={[['day', 'Daylight'], ['bulb', 'Light bulb'], ['shade', 'Shade']]} value="day" />
+  <Out slot="outs" k="says" label="The cook says" />
+</Lab>
+
+<script>
+  import { drawKitchen, lamps } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  defineLab('cam-kitchen', ({ ctx, w, h, s, out }) => {
+    const on = (k: string) => s[k] === 'on';
+    drawKitchen(ctx, { x: 0, y: 0, w, h }, { lamp: s.lamp as keyof typeof lamps, black: on('black'), fill: on('fill'), white: on('white'), gamma: on('gamma'), sharpen: on('sharpen') });
+    out(
+      'says',
+      !on('fill') ? 'Every pixel still has one colour only'
+      : !on('white') ? 'White paper isn\'t white yet'
+      : !on('gamma') ? 'Too dark for your eyes, right for a computer'
+      : !on('black') ? 'Black isn\'t black: there is a haze'
+      : on('sharpen') ? 'Crisp for people. A robot can do without it'
+      : 'Dinner is ready',
+      on('fill') && on('white') && on('gamma') && on('black') ? 'good' : '',
+    );
+  });
+</script>

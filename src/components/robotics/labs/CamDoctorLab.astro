@@ -1,0 +1,104 @@
+---
+/** Failure diagnosis: seven sick pictures and seven causes. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import { sickPictures } from '@/lib/robotics/camera-cases';
+// The causes stand in another order than the pictures.
+const causes = [3, 6, 0, 5, 2, 4, 1].map((i) => sickPictures[i]!);
+---
+
+<Lab id="cam-doctor" title="The picture doctor" hint="Seven pictures of the same desk, and each has one illness. Look closely, and name the cause." alt="A sick picture of a desk with a white paper, a cat, a cup and a striped shirt." ratio={1.6}>
+  <Seg k="i" label="Patient" options={sickPictures.map((_, i) => [String(i), String(i + 1)] as [string, string])} value="0" />
+  <div class="causes" role="group" aria-label="What is wrong?">
+    {causes.map((k) => <button type="button" data-cause={k.id}>{k.cause}</button>)}
+  </div>
+  <p data-says aria-live="polite">Compare edges that stand with edges that lie flat.</p>
+  <Out slot="outs" k="score" label="Healed" />
+</Lab>
+
+<style>
+  .causes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.25;
+    text-align: start;
+    cursor: pointer;
+  }
+  button[data-tone='good'] {
+    border-color: var(--r-good);
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  button[data-tone='bad'] {
+    border-color: var(--r-bad);
+    color: var(--r-bad);
+    text-decoration: line-through;
+  }
+  p {
+    min-height: 7em;
+    margin: 0;
+  }
+</style>
+
+<script>
+  import { sickPictures } from '@/lib/robotics/camera-cases';
+  import { drawSick } from '@/lib/robotics/camera-figures';
+  import { defineLab } from '@/lib/robotics/lab';
+  let healed = new Map<number, boolean>();
+  defineLab(
+    'cam-doctor',
+    ({ ctx, w, h, s, out }) => {
+      drawSick(ctx, { x: 0, y: 0, w, h }, sickPictures[Number(s.i)]!.id);
+      const first = [...healed.values()].filter(Boolean).length;
+      out('score', `${healed.size} of ${sickPictures.length}${healed.size ? `, ${first} at the first try` : ''}`, healed.size === sickPictures.length ? 'good' : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        healed = new Map();
+        const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-cause]')];
+        const says = root.querySelector('[data-says]')!;
+        let at = 0;
+        let clean = true;
+        const told = () => `${sickPictures[at]!.why} The cure: ${sickPictures[at]!.cure[0]!.toLowerCase()}${sickPictures[at]!.cure.slice(1)}`;
+        root.addEventListener('choice', (e) => {
+          at = Number((e as CustomEvent<{ value: string }>).detail.value);
+          clean = true;
+          const done = healed.has(at);
+          buttons.forEach((b) => {
+            b.disabled = done;
+            if (done && b.dataset.cause === sickPictures[at]!.id) b.dataset.tone = 'good';
+            else delete b.dataset.tone;
+          });
+          says.textContent = done ? told() : 'What is wrong with this one?';
+        });
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            used();
+            const right = b.dataset.cause === sickPictures[at]!.id;
+            b.dataset.tone = right ? 'good' : 'bad';
+            b.disabled = true;
+            if (right) {
+              healed.set(at, clean);
+              buttons.forEach((x) => (x.disabled = true));
+              says.textContent = told();
+            } else {
+              clean = false;
+              says.textContent = `No. ${sickPictures.find((k) => k.id === b.dataset.cause)!.no}`;
+            }
+            redraw();
+          }),
+        );
+      },
+    },
+  );
+</script>
