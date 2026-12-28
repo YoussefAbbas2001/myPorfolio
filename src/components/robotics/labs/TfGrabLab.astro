@@ -1,0 +1,153 @@
+---
+/** The camera sees the cup, and the hand reaches for it. With the camera's numbers taken as its own, it grabs air. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-grab" title="Grab the cup" hint="The camera measures perfectly. Tell the hand how to use its numbers, then push the cup around." alt="The rover from the side, with a tilted camera on its mast and an arm in front. The hand reaches for a cup on a table and may miss it." ratio={1.62}>
+  <Seg k="how" label="The hand takes the camera's numbers and …" options={[['raw', 'uses them as they are'], ['shift', 'moves them'], ['both', 'turns and moves them']]} value="raw" />
+  <Slider k="cup" label="The cup stands at" min={0.8} max={1.15} value={0.98} step={0.01} unit=" m" digits={2} />
+  <Out slot="outs" k="sees" label="The camera says" />
+  <Out slot="outs" k="goes" label="The hand reaches for" />
+  <Out slot="outs" k="miss" label="It misses by" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-grab'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+  :global([data-lab='tf-grab'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { drawRover } from '@/lib/robotics/crew';
+  import { apply3, inverse3, pose3, rad } from '@/lib/robotics/frames';
+  import { axisColour, drawCupSide, say, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawArrow } from '@/lib/robotics/maths-scene';
+
+  /** From the side: x is ahead and y is up, in metres. */
+  const camera = { x: 0.1, y: 0.92, a: rad(-32) };
+  const shoulder = { x: 0.3, y: 0.42, a: 0 };
+  const table = 0.3;
+  const [upper, lower] = [0.5, 0.48];
+  let hand = { x: 0.6, y: 0.7 };
+  let before = 0;
+  defineLab(
+    'tf-grab',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out } = f;
+      const k = Math.min(w / 1.85, h / 1.2);
+      const [left, ground] = [(w - 1.5 * k) / 2 - 0.02 * k, h - 0.09 * h];
+      const v = { X: (x: number) => left + (x + 0.12) * k, Y: (y: number) => ground - y * k, k };
+      const cup = { x: n.cup!, y: table + 0.05 };
+      const seen = apply3(inverse3(pose3(camera)), cup);
+      // What the hand believes, in the world of the picture.
+      const goal =
+        s.how === 'both' ? cup
+        : s.how === 'shift' ? { x: camera.x + seen.x, y: camera.y + seen.y }
+        : { x: shoulder.x + seen.x, y: shoulder.y + seen.y };
+      const reach = Math.hypot(goal.x - shoulder.x, goal.y - shoulder.y);
+      const most = upper + lower - 0.01;
+      const shown = reach > most ? { x: shoulder.x + ((goal.x - shoulder.x) * most) / reach, y: shoulder.y + ((goal.y - shoulder.y) * most) / reach } : goal;
+      const dt = Math.max(0, Math.min(0.05, t - before));
+      before = t;
+      const calm = dt === 0 ? 1 : 1 - Math.exp(-dt * 6);
+      hand = { x: hand.x + (shown.x - hand.x) * calm, y: hand.y + (shown.y - hand.y) * calm };
+
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, ground);
+      ctx.lineTo(w, ground);
+      ctx.stroke();
+      // Table and cup
+      ctx.fillStyle = '#a8703c';
+      ctx.fillRect(v.X(1.22), v.Y(table), 0.04 * k, table * k);
+      ctx.fillRect(v.X(0.78), v.Y(table), 0.03 * k, table * k);
+      ctx.fillStyle = '#d9a066';
+      ctx.beginPath();
+      ctx.roundRect(v.X(0.72), v.Y(table), 0.6 * k, 0.04 * k, 4);
+      ctx.fill();
+      drawCupSide(f, v.X(cup.x), v.Y(table), 0.1 * k);
+      // The rover with a mast
+      ctx.strokeStyle = '#9db0bf';
+      ctx.lineWidth = 0.028 * k;
+      ctx.beginPath();
+      ctx.moveTo(v.X(camera.x - 0.05), v.Y(0.5));
+      ctx.lineTo(v.X(camera.x - 0.05), v.Y(camera.y));
+      ctx.stroke();
+      drawRover(ctx, v.X(0.09), v.Y(0), (0.62 * k) / 237, { h: 0.12, t, look: [0.6, 0.2] });
+      // What the camera sees
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = '#5db2f7';
+      ctx.beginPath();
+      ctx.moveTo(v.X(camera.x), v.Y(camera.y));
+      for (const a of [-0.36, 0.36]) ctx.lineTo(v.X(camera.x + Math.cos(camera.a + a) * 1.35), v.Y(camera.y + Math.sin(camera.a + a) * 1.35));
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(v.X(camera.x), v.Y(camera.y));
+      ctx.rotate(-camera.a);
+      ctx.fillStyle = '#10202f';
+      ctx.beginPath();
+      ctx.roundRect(-0.09 * k, -0.045 * k, 0.13 * k, 0.09 * k, 5);
+      ctx.fill();
+      ctx.fillStyle = '#5db2f7';
+      ctx.beginPath();
+      ctx.arc(0.035 * k, 0, 0.032 * k, 0, 7);
+      ctx.fill();
+      ctx.restore();
+      // The camera's way to the cup, and the same arrows where the hand puts them
+      const steps = (from: { x: number; y: number; a: number }, alpha: number) => {
+        const corner = apply3(pose3(from), { x: seen.x, y: 0 });
+        drawArrow(f, v, from, corner, axisColour.x, { width: 3.5, dash: [7, 5], alpha });
+        drawArrow(f, v, corner, apply3(pose3(from), seen), axisColour.y, { width: 3.5, dash: [7, 5], alpha });
+      };
+      steps(camera, 1);
+      if (s.how === 'raw') steps(shoulder, 0.6);
+      if (s.how === 'shift') steps({ ...camera, a: 0 }, 0.6);
+      // The arm
+      const d = Math.max(0.1, Math.min(upper + lower - 0.005, Math.hypot(hand.x - shoulder.x, hand.y - shoulder.y)));
+      const to = Math.atan2(hand.y - shoulder.y, hand.x - shoulder.x);
+      const bend = Math.acos(Math.max(-1, Math.min(1, (upper * upper + d * d - lower * lower) / (2 * upper * d))));
+      const elbow = { x: shoulder.x + Math.cos(to + bend) * upper, y: shoulder.y + Math.sin(to + bend) * upper };
+      const wrist = { x: shoulder.x + Math.cos(to) * d, y: shoulder.y + Math.sin(to) * d };
+      ctx.lineCap = 'round';
+      for (const [a, b, color, wide] of [[shoulder, elbow, '#9db0bf', 0.055], [elbow, wrist, '#c9d6e0', 0.045]] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide * k;
+        ctx.beginPath();
+        ctx.moveTo(v.X(a.x), v.Y(a.y));
+        ctx.lineTo(v.X(b.x), v.Y(b.y));
+        ctx.stroke();
+      }
+      for (const p of [shoulder, elbow]) {
+        ctx.fillStyle = '#ff6b1a';
+        ctx.beginPath();
+        ctx.arc(v.X(p.x), v.Y(p.y), 0.036 * k, 0, 7);
+        ctx.fill();
+      }
+      const miss = Math.hypot(goal.x - cup.x, goal.y - cup.y);
+      ctx.strokeStyle = miss < 0.01 ? c.good : c.bad;
+      ctx.lineWidth = 0.02 * k;
+      ctx.beginPath();
+      ctx.arc(v.X(wrist.x), v.Y(wrist.y), 0.062 * k, 0.6, Math.PI * 2 - 0.6);
+      ctx.stroke();
+      sign(f, 'camera', v.X(camera.x), v.Y(camera.y) - 0.1 * k);
+      const settled = Math.hypot(hand.x - shown.x, hand.y - shown.y) < 0.02;
+      if (settled) sign(f, miss < 0.01 ? 'Got it!' : 'Air!', v.X(wrist.x) + 0.02 * k, v.Y(wrist.y) - 0.13 * k, { color: miss < 0.01 ? c.good : c.bad, size: 17 });
+      const words = (a: number, b: number) => `${say(a)} m ahead, ${say(Math.abs(b))} m ${b < 0 ? 'down' : 'up'}`;
+      out('sees', words(seen.x, seen.y));
+      out('goes', words(goal.x - shoulder.x, goal.y - shoulder.y));
+      out('miss', miss < 0.01 ? 'Nothing. The cup is in the hand' : `${Math.round(miss * 100)} cm`, miss < 0.01 ? 'good' : 'bad');
+    },
+    { animate: true, still: 1 },
+  );
+</script>

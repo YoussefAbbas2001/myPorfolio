@@ -1,0 +1,54 @@
+---
+/** The same turn and the same step in a different order end in different places. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-order" title="Order matters" hint="Both rovers get the same two orders: turn, and drive 2 m ahead. The pink way turns first, the violet way drives first." alt="Two rovers start at the same place. One turns and then drives, the other drives and then turns. They end in different places." ratio={1.3}>
+  <Slider k="deg" label="Turn left by" min={-180} max={180} value={90} step={5} unit="°" />
+  <Slider k="far" label="Drive ahead by" min={0} max={2.5} value={2} step={0.1} unit=" m" digits={1} />
+  <Slider k="go" label="Play it by hand" min={0} max={100} value={100} unit="%" />
+  <Out slot="outs" k="a" label="Turn × Move: ends at" />
+  <Out slot="outs" k="b" label="Move × Turn: ends at" />
+  <Out slot="outs" k="gap" label="They are apart by" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-order'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { rad, type Pose } from '@/lib/robotics/frames';
+  import { axisColour, drawFrame, drawRoverAt, pair, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawArrow, drawFloor } from '@/lib/robotics/maths-scene';
+  const room = { w: 6, h: 5 };
+  const start = { x: 2.9, y: 2.3 };
+  const ease = (u: number) => u * u * (3 - 2 * u);
+  defineLab('tf-order', (f) => {
+    const { n, out } = f;
+    const v = drawFloor(f, room);
+    const [first, second] = [ease(Math.min(1, n.go! / 50)), ease(Math.max(0, n.go! / 50 - 1))];
+    const a = rad(n.deg!);
+    const far = n.far!;
+    const turnFirst: Pose = { a: a * first, x: start.x + Math.cos(a) * far * second, y: start.y + Math.sin(a) * far * second };
+    const driveFirst: Pose = { a: a * second, x: start.x + far * first, y: start.y };
+    drawFrame(f, v, { ...start, a: 0 }, { size: 0.7, width: 4, alpha: 0.45 });
+    drawArrow(f, v, start, turnFirst, axisColour.place, { width: 4, dash: [8, 6] });
+    drawArrow(f, v, start, driveFirst, '#8b5cf6', { width: 4, dash: [8, 6] });
+    for (const [p, name, color] of [[driveFirst, 'drives first', '#8b5cf6'], [turnFirst, 'turns first', axisColour.place]] as const) {
+      drawRoverAt(f, v, p, 0.95);
+      drawFrame(f, v, p, { size: 0.62, width: 4 });
+      sign(f, name, v.X(p.x), v.Y(p.y) + 0.45 * v.k, { color });
+    }
+    const end = (x: number, y: number) => `${pair({ x, y }, 1)}, looks to ${Math.round(n.deg!)}°`;
+    out('a', end(Math.cos(a) * far, Math.sin(a) * far));
+    out('b', end(far, 0));
+    const gap = 2 * far * Math.abs(Math.sin(a / 2));
+    out('gap', `${gap.toFixed(2)} m`, gap < 0.01 ? 'good' : 'bad');
+  });
+</script>

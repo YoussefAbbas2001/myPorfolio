@@ -1,0 +1,50 @@
+---
+/** The average of 350° and 10° isn't 180°. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-mix" title="The seam at 360°" hint="Two compasses look almost to the same side. Now move one of them over the 0° line, and watch the average." alt="A round dial with two thin arrows for the compasses and two thick arrows for two ways to average them." ratio={1.35}>
+  <Slider k="a" label="Compass 1" min={0} max={359} value={350} unit="°" />
+  <Slider k="b" label="Compass 2" min={0} max={359} value={10} unit="°" />
+  <Out slot="outs" k="bad" label="(a + b) ÷ 2" />
+  <Out slot="outs" k="good" label="Average of the arrows" />
+  <Out slot="outs" k="err" label="The simple average is wrong by" />
+</Lab>
+
+<script>
+  import { deg, middleOf, rad, wrap } from '@/lib/robotics/frames';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawArrow } from '@/lib/robotics/maths-scene';
+  defineLab('tf-mix', (f) => {
+    const { ctx, w, h, n, c, out, text } = f;
+    const r = Math.min(w, h) * 0.4;
+    const v = { X: (x: number) => w / 2 + x * r, Y: (y: number) => h / 2 - y * r, k: r };
+    ctx.fillStyle = c.raised;
+    ctx.beginPath();
+    ctx.arc(w / 2, h / 2, r, 0, 7);
+    ctx.fill();
+    ctx.strokeStyle = c.ink3;
+    ctx.lineWidth = 2;
+    for (let d = 0; d < 360; d += 15) {
+      const [x, y] = [Math.cos(rad(d)), Math.sin(rad(d))];
+      const from = d % 90 ? 0.95 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(v.X(x * from), v.Y(y * from));
+      ctx.lineTo(v.X(x), v.Y(y));
+      ctx.stroke();
+      if (d % 90 === 0) text(`${d}°`, v.X(x * 1.13), v.Y(y * 1.1), { align: 'center', base: 'middle', weight: 700, size: 15 });
+    }
+    const [plain, right] = [(n.a! + n.b!) / 2, (deg(middleOf([rad(n.a!), rad(n.b!)])) + 360) % 360];
+    const to = (d: number, long: number) => ({ x: Math.cos(rad(d)) * long, y: Math.sin(rad(d)) * long });
+    const err = Math.abs(deg(wrap(rad(plain - right))));
+    if (err > 1) drawArrow(f, v, { x: 0, y: 0 }, to(plain, 0.6), c.bad, { width: 9 });
+    drawArrow(f, v, { x: 0, y: 0 }, to(right, 0.6), c.good, { width: 9 });
+    for (const d of [n.a!, n.b!]) drawArrow(f, v, { x: 0, y: 0 }, to(d, 0.86), c.measure, { width: 3.5 });
+    const apart = Math.abs(deg(wrap(rad(n.a! - n.b!))));
+    out('bad', `${plain.toFixed(1)}°`, err > 1 ? 'bad' : 'good');
+    out('good', apart > 179.5 ? 'No answer: they point against each other' : `${right.toFixed(1)}°`, apart > 179.5 ? 'bad' : 'good');
+    out('err', err > 1 ? `${Math.round(err)}°. It looks backwards!` : 'Nothing', err > 1 ? 'bad' : 'good');
+  });
+</script>

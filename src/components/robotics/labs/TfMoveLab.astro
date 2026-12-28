@@ -1,0 +1,105 @@
+---
+/** The pose of a robot as nine numbers. Move the robot and the matrix follows. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Matrix from '../Matrix.astro';
+---
+
+<Lab id="tf-move" title="Nine numbers for one pose" hint="Drag the rover, and turn it. Then look at one part of the matrix after the other." alt="A room from above with a rover, its orange and blue arrow, and a cup that it sees. The matrix beside it follows every movement." ratio={1.25}>
+  <Slider k="deg" label="Turned to the left by" min={-180} max={180} value={90} step={5} unit="°" />
+  <div class="eqn">
+    <Matrix rows={[['', '', ''], ['', '', ''], ['0', '0', '1']]} live="m" name="room ← rover" /> × <Matrix rows={[[''], [''], ['1']]} kind="point" live="p" name="seen" /> = <Matrix rows={[[''], [''], ['1']]} kind="point" live="q" name="room" />
+  </div>
+  <Seg k="part" label="Explain" options={[['x', 'orange'], ['y', 'blue'], ['place', 'pink'], ['one', 'bottom row']]} value="place" />
+  <p data-tell aria-live="polite"></p>
+  <Out slot="outs" k="sum" label="How the first number is made" />
+</Lab>
+
+<style>
+  .eqn {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem 0.5rem;
+    padding: 0.7rem 0.2rem;
+    border-radius: 0.8rem;
+    background: var(--r-bg);
+  }
+  .eqn :global(b) {
+    min-width: 2.4rem;
+    padding-inline: 0.1rem;
+    font-size: 0.98rem;
+  }
+  p {
+    min-height: 4.5em;
+    margin: 0;
+  }
+  :global([data-lab='tf-move'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+  }
+  :global([data-lab='tf-move'] dd) {
+    font-size: 1.1rem;
+  }
+</style>
+
+<script>
+  import { apply3, pose3, rad } from '@/lib/robotics/frames';
+  import { axisColour, drawCupTop, drawFrame, drawOwnGrid, drawRoverAt, drawWayTo, pair, say, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawArrow, drawFloor } from '@/lib/robotics/maths-scene';
+  import type { View } from '@/lib/robotics/rover-scene';
+  const room = { w: 6, h: 5 };
+  const seen = { x: 2, y: 1 };
+  const at = { x: 3, y: 1.5 };
+  let view: View;
+  let tell: HTMLElement;
+  const words: Record<string, string> = {
+    x: 'Orange, first column: where the rover\'s x arrow (ahead) points in the room. Its length is always 1.',
+    y: 'Blue, second column: where the rover\'s y arrow (left) points in the room. It always stands at a right angle to the first one.',
+    place: 'Pink, last column: where the rover stands in the room. Only this column changes when it drives without turning.',
+    one: 'The bottom row is always 0, 0, 1. It does nothing to the place, but it lets one single multiplication turn and move. That is its whole job.',
+  };
+  defineLab(
+    'tf-move',
+    (f) => {
+      const { n, s, out } = f;
+      const v = (view = drawFloor(f, room));
+      const pose = { ...at, a: rad(n.deg!) };
+      const m = pose3(pose);
+      const q = apply3(m, seen);
+      drawOwnGrid(f, v, pose, room, { n: 7, alpha: 0.22 });
+      drawArrow(f, v, { x: 0, y: 0 }, at, axisColour.place, { width: s.part === 'place' ? 7 : 4, alpha: s.part === 'place' ? 1 : 0.6 });
+      drawRoverAt(f, v, pose);
+      drawWayTo(f, v, pose, seen, { width: 3.5 });
+      drawFrame(f, v, pose, { size: 1, width: 6 });
+      if (s.part === 'x' || s.part === 'y') drawArrow(f, v, at, apply3(m, s.part === 'x' ? { x: 1, y: 0 } : { x: 0, y: 1 }), axisColour[s.part], { width: 10 });
+      drawCupTop(f, v.X(q.x), v.Y(q.y), Math.max(9, 0.14 * v.k));
+      if (q.x > 0 && q.y > 0 && q.x < room.w && q.y < room.h) sign(f, pair(q, 1), v.X(q.x), v.Y(q.y) - 0.32 * v.k);
+      m.forEach((value, i) => i < 6 && out(`m${Math.floor(i / 3)}${i % 3}`, say(value, i % 3 === 2 ? 1 : 2)));
+      out('p00', say(seen.x, 0));
+      out('p10', say(seen.y, 0));
+      out('q00', say(q.x, 1));
+      out('q10', say(q.y, 1));
+      out('sum', `${say(m[0])} × 2 + ${say(m[1])} × 1 + ${say(m[2], 1)} × 1 = ${say(q.x)}`);
+      if (tell.textContent !== words[s.part!]) tell.textContent = words[s.part!]!;
+    },
+    {
+      setup: ({ root, canvas, redraw, used }) => {
+        tell = root.querySelector('[data-tell]')!;
+        dragging(
+          canvas,
+          (x, y) => Math.hypot(view.X(at.x) - x, view.Y(at.y) - y) < 44,
+          (x, y) => {
+            at.x = Math.round(Math.max(0.3, Math.min(room.w - 0.3, (x - view.X(0)) / view.k)) * 10) / 10;
+            at.y = Math.round(Math.max(0.3, Math.min(room.h - 0.3, (view.Y(0) - y) / view.k)) * 10) / 10;
+            used();
+            redraw();
+          },
+        );
+      },
+    },
+  );
+</script>

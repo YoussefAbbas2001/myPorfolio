@@ -1,0 +1,159 @@
+---
+/** Exercises with fresh numbers, a picture, and the way to the answer. Whole numbers and quarter turns only. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-drill" title="The practice bench" hint="Take a pencil. Solve it on paper first, and then type your answer. The numbers never run out." alt="A map with a rover, its two arrows, and the place that has to be found." ratio={1.25}>
+  <Seg k="kind" label="Exercise" options={[['shift', '1 shift'], ['turn', '2 turn'], ['both', '3 both'], ['back', '4 back'], ['chain', '5 chain']]} value="shift" />
+  <p class="ask" data-ask aria-live="polite"></p>
+  <form data-answer>
+    <label>x <input type="number" step="any" inputmode="text" data-x aria-label="Your x" /></label>
+    <label>y <input type="number" step="any" inputmode="text" data-y aria-label="Your y" /></label>
+    <button type="submit" class="go">Check</button>
+  </form>
+  <div class="row"><button type="button" data-show>Show me how</button><button type="button" data-new>New numbers</button></div>
+  <ol data-steps hidden></ol>
+  <Out slot="outs" k="verdict" label="Verdict" />
+  <Out slot="outs" k="row" label="Right in a row" />
+</Lab>
+
+<style>
+  .ask {
+    min-height: 5em;
+    margin: 0;
+  }
+  form,
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  input {
+    width: 4.6rem;
+    padding: 0.45rem 0.6rem;
+    border: 1.5px solid var(--r-ink-3);
+    border-radius: 0.5rem;
+    background: var(--r-bg);
+    color: var(--r-ink);
+    font: inherit;
+    font-weight: 700;
+  }
+  button {
+    min-height: 2.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .go {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+  }
+  ol {
+    margin: 0;
+    padding-left: 1.3rem;
+  }
+</style>
+
+<script>
+  import { apply3, exercise, mul3, pose3, poseOf, type Drill, type Exercise } from '@/lib/robotics/frames';
+  import { drawCupTop, drawFrame, drawRoverAt, pair, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import type { View } from '@/lib/robotics/rover-scene';
+  let job: Exercise = exercise('shift', () => 0.4);
+  let kind: Drill = 'shift';
+  let state: 'open' | 'right' | 'wrong' = 'open';
+  let row = 0;
+  const n = (v: number) => String(v).replace('-', '−');
+  const p0 = (p: { x: number; y: number }) => `(${n(p.x)}, ${n(p.y)})`;
+  defineLab(
+    'tf-drill',
+    (f) => {
+      const { ctx, w, h, c, out, text } = f;
+      const camera = job.camera && poseOf(mul3(pose3(job.robot), pose3(job.camera)));
+      const goal = kind === 'back' ? apply3(pose3(job.robot), job.answer) : job.answer;
+      // The map shows as much as this exercise needs.
+      const all = [{ x: 0, y: 0 }, job.robot, goal, ...(camera ? [camera] : [])];
+      const [x0, x1, y0, y1] = [Math.min(...all.map((p) => p.x)) - 1.2, Math.max(...all.map((p) => p.x)) + 1.2, Math.min(...all.map((p) => p.y)) - 1.2, Math.max(...all.map((p) => p.y)) + 1.2];
+      const k = Math.min(w / (x1 - x0), h / (y1 - y0));
+      const v: View = { X: (x) => w / 2 + (x - (x0 + x1) / 2) * k, Y: (y) => h / 2 - (y - (y0 + y1) / 2) * k, k };
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = -14; i <= 14; i++) {
+        ctx.moveTo(v.X(i), 0);
+        ctx.lineTo(v.X(i), h);
+        ctx.moveTo(0, v.Y(i));
+        ctx.lineTo(w, v.Y(i));
+      }
+      ctx.stroke();
+      drawFrame(f, v, { x: 0, y: 0, a: 0 }, { size: 0.9, width: 4.5, name: 'room', letters: true });
+      const big = Math.min(1.6, 34 / (k * 0.24));
+      drawRoverAt(f, { ...v, k: k * Math.max(1, big) }, job.robot);
+      drawFrame(f, v, job.robot, { size: 0.9, width: 5 });
+      if (camera) drawFrame(f, v, camera, { size: 0.65, width: 5, name: 'camera' });
+      if (kind === 'back' || state === 'right') {
+        drawCupTop(f, v.X(goal.x), v.Y(goal.y), Math.max(9, 0.16 * k));
+        sign(f, kind === 'back' ? `room ${p0(job.given)}` : pair(goal, 0), v.X(goal.x), v.Y(goal.y) - Math.max(24, 0.35 * k));
+      } else text('Where is the cup?', w / 2, 20, { align: 'center', weight: 700, color: c.ink });
+      out('verdict', state === 'open' ? 'Waiting for you' : state === 'right' ? 'Right!' : 'Not yet. Which sign, or which order?', state === 'open' ? '' : state === 'right' ? 'good' : 'bad');
+      out('row', String(row), row > 2 ? 'good' : '');
+    },
+    {
+      setup: ({ root, redraw, used }) => {
+        const [x, y] = ['x', 'y'].map((k) => root.querySelector<HTMLInputElement>(`[data-${k}]`)!) as [HTMLInputElement, HTMLInputElement];
+        const steps = root.querySelector<HTMLElement>('[data-steps]')!;
+        let counted = false;
+        const ask = () => {
+          const r = job.robot;
+          const turned = `turned left by ${Math.round((r.a * 180) / Math.PI)}°`;
+          root.querySelector('[data-ask]')!.textContent =
+            kind === 'back' ? `The rover stands at ${p0(r)} and is ${turned}. The cup is at ${p0(job.given)} in the room. Where does the rover see it (ahead, left)?`
+            : kind === 'chain' ? `The rover stands at ${p0(r)}, ${turned}. Its camera sits 1 m ahead of its middle, turned left by ${Math.round((job.camera!.a * 180) / Math.PI)}°. The camera sees the cup at ${p0(job.given)}. Where is it in the room?`
+            : `The rover stands at ${p0(r)}${r.a ? ` and is ${turned}` : ' and looks along x'}. It sees the cup at ${p0(job.given)}: ahead, left. Where is it in the room?`;
+        };
+        const fresh = () => {
+          job = exercise(kind);
+          state = 'open';
+          counted = false;
+          x.value = y.value = '';
+          steps.hidden = true;
+          steps.innerHTML = job.steps.map((s) => `<li>${s}</li>`).join('');
+          ask();
+          redraw();
+        };
+        kind = 'shift';
+        row = 0;
+        fresh();
+        root.addEventListener('choice', (e) => {
+          kind = (e as CustomEvent<{ value: Drill }>).detail.value;
+          fresh();
+        });
+        root.querySelector('[data-answer]')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!x.value || !y.value) return (x.value ? y : x).focus();
+          used();
+          const ok = Math.hypot(Number(x.value) - job.answer.x, Number(y.value) - job.answer.y) < 0.02;
+          state = ok ? 'right' : 'wrong';
+          if (!ok) row = 0;
+          else if (!counted) row++;
+          counted ||= ok;
+          redraw();
+        });
+        root.querySelector('[data-show]')!.addEventListener('click', () => {
+          used();
+          steps.hidden = false;
+          counted = true;
+        });
+        root.querySelector('[data-new]')!.addEventListener('click', fresh);
+      },
+    },
+  );
+</script>

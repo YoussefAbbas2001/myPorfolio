@@ -1,0 +1,56 @@
+---
+/** A small angle error grows with the distance. A place error doesn't. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-lever" title="One small degree" hint="Leave the camera 1° crooked and look farther away. Then compare it with a camera that sits 1 cm beside its place." alt="A robot and a target, with two lines that open slowly. The gap between them at the target is the error." ratio={1.8}>
+  <Slider k="deg" label="The camera is crooked by" min={0} max={10} value={1} step={0.1} unit="°" digits={1} />
+  <Slider k="cm" label="and sits beside its place by" min={0} max={5} value={1} step={0.5} unit=" cm" digits={1} />
+  <Slider k="far" label="It looks at something at" min={0.3} max={100} value={2} unit=" m" digits={1} log />
+  <Out slot="outs" k="a" label="Error from the angle" />
+  <Out slot="outs" k="p" label="Error from the place" />
+  <Out slot="outs" k="say" label="That is" />
+</Lab>
+
+<script>
+  import { missBy, rad } from '@/lib/robotics/frames';
+  import { drawCupTop, drawRoverAt, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const long = (m: number) => (m < 0.0995 ? `${(m * 100).toFixed(1)} cm` : m < 1 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`);
+  defineLab('tf-lever', (f) => {
+    const { ctx, w, h, n, c, out, text } = f;
+    const y = h * 0.72;
+    const [x0, x1] = [58, w - 46];
+    // The picture always shows the whole distance, so the angle is drawn as it is.
+    const v = { X: (x: number) => x0 + x, Y: (q: number) => y - q, k: 80 };
+    drawRoverAt(f, v, { x: -14, y: 0, a: 0 });
+    const a = rad(n.deg!);
+    const reach = x1 - x0;
+    ctx.fillStyle = 'rgb(214 64 159 / 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(x0, y);
+    ctx.lineTo(x1, y);
+    ctx.lineTo(x0 + reach * Math.cos(a), y - reach * Math.sin(a));
+    ctx.fill();
+    for (const [q, color, dash] of [[0, c.good, []], [a, '#d6409f', [8, 6]]] as [number, string, number[]][]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x0 + reach * Math.cos(q), y - reach * Math.sin(q));
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    drawCupTop(f, x1, y, 13);
+    drawCupTop(f, x0 + reach * Math.cos(a), y - reach * Math.sin(a), 13, { ghost: true, color: '#d6409f' });
+    const [e, p] = [missBy(n.deg!, n.far!), n.cm! / 100];
+    text(`${n.far! < 10 ? n.far!.toFixed(1) : Math.round(n.far!)} m`, (x0 + x1) / 2, y + 26, { align: 'center', weight: 700, size: 16 });
+    sign(f, long(e), Math.min(w - 40, x1 + 4), y - (reach * Math.sin(a)) / 2 - 30, { color: '#d6409f', size: 16 });
+    out('a', long(e), e > 0.05 ? 'bad' : e > 0.015 ? '' : 'good');
+    out('p', `${long(p)}, at every distance`);
+    out('say', e < 0.002 ? 'nothing' : e < 0.01 ? 'less than a finger' : e < 0.04 ? 'as wide as a finger or two' : e < 0.1 ? 'a whole cup beside the cup' : e < 0.9 ? 'enough to miss a door handle' : e < 2.4 ? 'enough to miss a door' : 'enough to miss the car');
+  });
+</script>

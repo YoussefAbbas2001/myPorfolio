@@ -1,0 +1,48 @@
+---
+/** One place, three habits: the letters x, y and z point somewhere else in each family of robots. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-axes" title="Same place, other letters" hint="The pink ball stays where it is. Change the family and see how its three numbers move to other places. Drag the picture to walk around it." alt="A robot in space with three arrows for x, y and z, and a ball in front of it." ratio={1.25}>
+  <Seg k="who" label="Whose habit?" options={[['body', 'ROS body'], ['camera', 'camera'], ['pilot', 'drone and diver']]} value="body" />
+  <Slider k="a" label="The ball is ahead by" min={0} max={2} value={1.5} step={0.1} unit=" m" digits={1} />
+  <Slider k="l" label="to the left by" min={-1.5} max={1.5} value={0.8} step={0.1} unit=" m" digits={1} />
+  <Slider k="u" label="and up by" min={-1} max={1.5} value={0.6} step={0.1} unit=" m" digits={1} />
+  <Out slot="outs" k="x" label="x points …" />
+  <Out slot="outs" k="y" label="y points …" />
+  <Out slot="outs" k="z" label="z points …" />
+  <Out slot="outs" k="xyz" label="The ball: (x, y, z)" />
+</Lab>
+
+<script>
+  import { habits, type Habit, type V3 } from '@/lib/robotics/frames';
+  import { arrow3, drawAxes3, drawGround, drawModel, eyeAt, models, still4 } from '@/lib/robotics/frames-3d';
+  import { axisColour, orbit, say } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const look = { azimuth: -0.75, height: 0.5 };
+  defineLab(
+    'tf-axes',
+    ({ ctx, w, h, n, s, c, out, text }) => {
+      const eye = eyeAt(w * 0.46, h * 0.6, Math.min(w, h) * 0.27, look.azimuth, look.height, [0.5, 0, 0]);
+      const habit = habits[s.who as Habit];
+      const ball: V3 = [n.a!, n.l!, n.u!];
+      drawGround(ctx, eye, c.line, { n: 4, z: -0.55 });
+      drawModel(ctx, eye, still4, models[({ body: 'rover', camera: 'camera', pilot: 'diver' } as const)[s.who as Habit]], 0.8);
+      // The way: ahead, then left, then up
+      const [p1, p2]: V3[] = [[ball[0], 0, 0], [ball[0], ball[1], 0]];
+      for (const [a, b] of [[[0, 0, 0], p1], [p1, p2], [p2, ball]] as [V3, V3][]) arrow3(ctx, eye, a, b, axisColour.place, { width: 2.5, dash: [5, 5], alpha: 0.75 });
+      drawAxes3(ctx, eye, still4, { size: 1.15, width: 6, axes: habit.axes, say: (t, x, y, color) => text(t, x, y, { size: 19, weight: 700, color, align: 'center', base: 'middle' }) });
+      const [x, y] = eye.P(ball);
+      ctx.fillStyle = axisColour.place;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, 7);
+      ctx.fill();
+      for (const k of ['x', 'y', 'z'] as const) out(k, habit[k]);
+      out('xyz', `(${habit.from(...ball).map((v) => say(v, 1)).join(', ')})`);
+    },
+    { setup: (handle) => orbit(handle, look) },
+  );
+</script>

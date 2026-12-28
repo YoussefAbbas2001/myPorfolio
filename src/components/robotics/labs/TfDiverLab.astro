@@ -1,0 +1,89 @@
+---
+/** In the water: the sonar looks ahead of the diver, and the diver leans. Without the turn, the wreck is at the wrong depth. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-diver" title="Under water: how deep is the box?" hint="The sonar has a good echo from the box. Let the diver lean, and compare the depth with and without its frame." alt="The diver from the side in the sea. A sound beam goes from its nose to a box. A dashed box shows where the program believes it is." ratio={1.35}>
+  <Slider k="lean" label="Nose down by" min={-10} max={45} value={25} step={1} unit="°" />
+  <Slider k="range" label="The echo says" min={3} max={12} value={9} step={0.5} unit=" m" digits={1} />
+  <Slider k="deep" label="The pressure sensor says" min={2} max={10} value={5} step={0.5} unit=" m deep" digits={1} />
+  <Seg k="how" label="The program uses" options={[['no', 'only the numbers'], ['yes', 'the frames']]} value="no" />
+  <Out slot="outs" k="real" label="The box really is at" />
+  <Out slot="outs" k="told" label="The program says" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-diver'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { apply4, chain4, rad, turn4 } from '@/lib/robotics/frames';
+  import { drawAxes3, drawModel, eyeAt, models } from '@/lib/robotics/frames-3d';
+  import { sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  /** The sonar sits half a metre ahead of the middle, and looks 10° down. */
+  const mount = turn4(0, rad(10), 0, [0.5, 0, 0]);
+  defineLab(
+    'tf-diver',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const k = Math.min(w / 14.5, h / 20.5 * 1.15);
+      const top = 22;
+      const water = ctx.createLinearGradient(0, top, 0, h);
+      water.addColorStop(0, '#2b7fae');
+      water.addColorStop(1, '#0c2c46');
+      ctx.fillStyle = water;
+      ctx.beginPath();
+      ctx.roundRect(0, top, w, h - top, 12);
+      ctx.fill();
+      // Seen from the right side: x goes to the right, z up. The surface is z = 0.
+      const eye = eyeAt(k * 1.4, top, k, -Math.PI / 2, 0);
+      ctx.strokeStyle = 'rgb(255 255 255 / 0.18)';
+      ctx.lineWidth = 1;
+      for (let d = 2; top + d * k < h - 8; d += 2) {
+        ctx.beginPath();
+        ctx.moveTo(38, top + d * k);
+        ctx.lineTo(w, top + d * k);
+        ctx.stroke();
+        text(`${d} m`, 7, top + d * k, { color: '#cfe6f5', base: 'middle', size: 13 });
+      }
+      const body = turn4(0, rad(n.lean!), 0, [0, 0, -n.deep!]);
+      const sonar = chain4(body, mount);
+      const real = apply4(sonar, [n.range!, 0, 0]);
+      const told = s.how === 'yes' ? real : ([n.range! + 0.5, 0, -n.deep!] as const);
+      const [o, e, g] = [eye.P(apply4(sonar, [0.3, 0, 0])), eye.P(real), eye.P([told[0], 0, told[2]])];
+      ctx.strokeStyle = '#7cf0d0';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([3, 9]);
+      ctx.lineDashOffset = -t * 40;
+      ctx.beginPath();
+      ctx.moveTo(o[0], o[1]);
+      ctx.lineTo(e[0], e[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawModel(ctx, eye, body, models.diver, 1.25);
+      drawAxes3(ctx, eye, body, { size: 1.7, width: 4 });
+      const half = 0.42 * k;
+      ctx.fillStyle = '#b8783f';
+      ctx.fillRect(e[0] - half, e[1] - half, half * 2, half * 2);
+      ctx.strokeStyle = '#7d4d22';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(e[0] - half, e[1] - half, half * 2, half * 2);
+      const off = Math.hypot(told[0] - real[0], told[2] - real[2]);
+      ctx.strokeStyle = off < 0.05 ? '#63e6a5' : '#ff9ea1';
+      ctx.setLineDash([6, 5]);
+      ctx.strokeRect(g[0] - half - 5, g[1] - half - 5, half * 2 + 10, half * 2 + 10);
+      ctx.setLineDash([]);
+      sign(f, off < 0.05 ? 'found' : 'the program looks here', Math.min(w - 90, g[0]), g[1] - half - 22, { color: off < 0.05 ? c.good : c.bad });
+      out('real', `${(-real[2]).toFixed(1)} m deep, ${real[0].toFixed(1)} m ahead`);
+      out('told', `${(-told[2]).toFixed(1)} m deep, ${told[0].toFixed(1)} m ahead${off < 0.05 ? '' : `. Off by ${off.toFixed(1)} m`}`, off < 0.05 ? 'good' : 'bad');
+    },
+    { animate: true },
+  );
+</script>

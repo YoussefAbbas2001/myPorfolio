@@ -1,0 +1,107 @@
+---
+/** Where cos and sin in the matrix come from: the shadows of two arrows on a circle. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Matrix from '../Matrix.astro';
+---
+
+<Lab id="tf-circle" title="The matrix is two arrows" hint="Turn the frame. The thick lines on the edges are the shadows of the arrows, and these four shadows are the four numbers." alt="A circle with a radius of one metre. An orange and a blue arrow turn in it, and their shadows fall on the two axes." ratio={1.12}>
+  <Slider k="deg" label="Turned to the left by" min={-180} max={180} value={30} step={1} unit="°" />
+  <div class="mid"><Matrix rows={[['', ''], ['', '']]} kind="turn" live="m" name="the turn" /></div>
+  <Out slot="outs" k="x" label="Orange arrow, x" />
+  <Out slot="outs" k="y" label="Blue arrow, y" />
+</Lab>
+
+<style>
+  .mid {
+    display: grid;
+    justify-items: center;
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { rad } from '@/lib/robotics/frames';
+  import { axisColour, pair, say, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging, drawArrow, drawGrip } from '@/lib/robotics/maths-scene';
+  let middle: [number, number] = [0, 0];
+  defineLab(
+    'tf-circle',
+    (f) => {
+      const { ctx, w, h, n, c, out, text } = f;
+      const k = Math.min(w, h) / 2.9;
+      const [cx, cy] = (middle = [w / 2, h / 2]);
+      const v = { X: (x: number) => cx + x * k, Y: (y: number) => cy - y * k, k };
+      const a = rad(n.deg!);
+      const [cos, sin] = [Math.cos(a), Math.sin(a)];
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, k, 0, Math.PI * 2);
+      ctx.moveTo(v.X(-1.3), cy);
+      ctx.lineTo(v.X(1.3), cy);
+      ctx.moveTo(cx, v.Y(-1.3));
+      ctx.lineTo(cx, v.Y(1.3));
+      ctx.stroke();
+      text('x of the room', v.X(1.32), cy + 20, { align: 'right', size: 13, color: c.ink3 });
+      text('y of the room', cx + 9, v.Y(1.28), { size: 13, color: c.ink3 });
+      ctx.fillStyle = c.signal;
+      ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, k * 0.34, 0, -a, a > 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      // Shadows: thick lines on the axes, with thin lines to the tips
+      const shadow = (px: number, py: number, color: string, off: number) => {
+        ctx.strokeStyle = color;
+        ctx.setLineDash([4, 5]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(v.X(px), cy);
+        ctx.lineTo(v.X(px), v.Y(py));
+        ctx.lineTo(cx, v.Y(py));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'butt';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy + off);
+        ctx.lineTo(v.X(px), cy + off);
+        ctx.moveTo(cx - off, cy);
+        ctx.lineTo(cx - off, v.Y(py));
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      };
+      shadow(cos, sin, axisColour.x, 6);
+      shadow(-sin, cos, axisColour.y, -6);
+      drawArrow(f, v, { x: 0, y: 0 }, { x: -sin, y: cos }, axisColour.y, { width: 8 });
+      drawArrow(f, v, { x: 0, y: 0 }, { x: cos, y: sin }, axisColour.x, { width: 8 });
+      drawGrip(f, v.X(cos), v.Y(sin), axisColour.x, 9);
+      sign(f, `x arrow ${pair({ x: cos, y: sin })}`, v.X(cos * 1.02) + (cos >= 0 ? -10 : 10), v.Y(sin * 1.24), { color: axisColour.x });
+      sign(f, `y arrow ${pair({ x: -sin, y: cos })}`, v.X(-sin * 1.02), v.Y(cos * 1.24), { color: axisColour.y });
+      out('m00', say(cos));
+      out('m10', say(sin));
+      out('m01', say(-sin));
+      out('m11', say(cos));
+      out('x', `(cos, sin) = ${pair({ x: cos, y: sin })}`);
+      out('y', `(−sin, cos) = ${pair({ x: -sin, y: cos })}`);
+    },
+    {
+      setup: ({ canvas, redraw, set, used }) =>
+        dragging(
+          canvas,
+          (x, y) => Math.hypot(x - middle[0], y - middle[1]) > 24,
+          (x, y) => {
+            set('deg', Math.round((Math.atan2(middle[1] - y, x - middle[0]) * 180) / Math.PI));
+            used();
+            redraw();
+          },
+        ),
+    },
+  );
+</script>

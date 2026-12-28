@@ -1,0 +1,86 @@
+---
+/** Three rings. At a pitch of 90° two of them turn around the same line. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-gimbal" title="Lock the gimbal" hint="Set the pitch to 90°. Then move roll, and then yaw. Look at the robot: can you still tell them apart?" alt="A robot inside three rings, a green one for yaw, a blue one for pitch and an orange one for roll." ratio={1.15}>
+  <Slider k="pitch" label="Pitch, the blue ring" min={-90} max={90} value={20} step={1} unit="°" />
+  <Slider k="roll" label="Roll, the orange ring" min={-180} max={180} value={0} step={5} unit="°" />
+  <Slider k="yaw" label="Yaw, the green ring" min={-180} max={180} value={30} step={5} unit="°" />
+  <Out slot="outs" k="gap" label="Between the roll line and the yaw line" />
+  <Out slot="outs" k="free" label="Ways left to turn" />
+  <Out slot="outs" k="same" label="Other angles, same pose" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-gimbal'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { apply4, rad, turn4, type M4, type V3 } from '@/lib/robotics/frames';
+  import { drawModel, eyeAt, models } from '@/lib/robotics/frames-3d';
+  import { axisColour, orbit } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const look = { azimuth: -0.85, height: 0.35 };
+  const wrapDeg = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
+  defineLab(
+    'tf-gimbal',
+    ({ ctx, w, h, n, out }) => {
+      const eye = eyeAt(w / 2, h / 2, Math.min(w, h) * 0.36, look.azimuth, look.height);
+      const [r, p, y] = [rad(n.roll!), rad(n.pitch!), rad(n.yaw!)];
+      const [outer, middle, inner] = [turn4(0, 0, y), turn4(0, p, y), turn4(r, p, y)];
+      const path = (m: M4, radius: number, plane: (a: number, b: number) => V3) => Array.from({ length: 73 }, (_, i) => eye.P(apply4(m, plane(Math.cos((i / 36) * Math.PI) * radius, Math.sin((i / 36) * Math.PI) * radius))));
+      const rings: [ReturnType<typeof path>, string][] = [
+        [path(outer, 1.25, (a, b) => [0, a, b]), axisColour.z],
+        [path(middle, 1.06, (a, b) => [a, b, 0]), axisColour.y],
+        [path(inner, 0.87, (a, b) => [0, a, b]), axisColour.x],
+      ];
+      const axles: [V3, V3, string][] = [
+        [[0, 0, 1.25], [0, 0, 1.42], axisColour.z],
+        [apply4(outer, [0, 1.06, 0]), apply4(outer, [0, 1.25, 0]), axisColour.y],
+        [apply4(middle, [0.87, 0, 0]), apply4(middle, [1.06, 0, 0]), axisColour.x],
+      ];
+      const half = (front: boolean) => {
+        for (const [line, color] of rings) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = front ? 8 : 5;
+          ctx.globalAlpha = front ? 1 : 0.4;
+          ctx.beginPath();
+          line.forEach((q, i) => {
+            const next = line[i + 1];
+            if (!next || q[2] + next[2] > 0 !== front) return;
+            ctx.moveTo(q[0], q[1]);
+            ctx.lineTo(next[0], next[1]);
+          });
+          ctx.stroke();
+        }
+        for (const [a, b, color] of axles) {
+          for (const s of [1, -1]) {
+            const [q, e] = [a, b].map((v) => eye.P([v[0] * s, v[1] * s, v[2] * s])) as [[number, number, number], [number, number, number]];
+            if (q[2] > 0 !== front) continue;
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 11;
+            ctx.beginPath();
+            ctx.moveTo(q[0], q[1]);
+            ctx.lineTo(e[0], e[1]);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      };
+      half(false);
+      drawModel(ctx, eye, inner, models.drone, 1.05);
+      half(true);
+      const gap = 90 - Math.abs(n.pitch!);
+      out('gap', `${Math.round(gap)}°`, gap < 1 ? 'bad' : gap < 20 ? '' : 'good');
+      out('free', gap < 1 ? 'Only 2. Roll and yaw are the same turn now' : gap < 20 ? '3, but one of them is almost lost' : 'All 3', gap < 1 ? 'bad' : gap < 20 ? '' : 'good');
+      out('same', gap < 1 ? `roll ${wrapDeg(n.roll! + 40)}° and yaw ${wrapDeg(n.yaw! + 40 * Math.sign(n.pitch!))}°, and endless others` : 'Only one more, the long way round');
+    },
+    { setup: (handle) => orbit(handle, look) },
+  );
+</script>

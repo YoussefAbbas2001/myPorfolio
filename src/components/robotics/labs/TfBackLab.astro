@@ -1,0 +1,81 @@
+---
+/** The inverse: if I see you there, where do you see me? A minus sign alone is the wrong answer. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Matrix from '../Matrix.astro';
+---
+
+<Lab id="tf-back" title="I see you. Where do you see me?" hint="The rover sees the dock. Now ask the dock where the rover is. Try the quick answer first, the one with only a minus sign." alt="A rover and a charging dock from above, each with its own frame. A dashed way shows where the dock believes the rover is." ratio={1.25}>
+  <Slider k="x" label="The dock is ahead by" min={0.5} max={3.5} value={2.5} step={0.1} unit=" m" digits={1} />
+  <Slider k="y" label="and to the left by" min={-1.6} max={1.6} value={1} step={0.1} unit=" m" digits={1} />
+  <Slider k="deg" label="The dock is turned by" min={-180} max={180} value={120} step={5} unit="°" />
+  <Seg k="how" label="The way back" options={[['minus', 'only a minus'], ['right', 'turn back, then minus']]} value="minus" />
+  <div class="mid"><Matrix rows={[['', '', ''], ['', '', ''], ['0', '0', '1']]} live="i" name="dock ← rover" /></div>
+  <Out slot="outs" k="says" label="The dock says: the rover is at" />
+  <Out slot="outs" k="off" label="Off by" />
+</Lab>
+
+<style>
+  .mid {
+    display: grid;
+    justify-items: center;
+  }
+  :global([data-lab='tf-back'] dl.lab__outs) {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+</style>
+
+<script>
+  import { apply3, inverse3, pose3, rad, type Pose } from '@/lib/robotics/frames';
+  import { axisColour, drawFrame, drawOwnGrid, drawRoverAt, drawWayTo, pair, say, sign } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { drawArrow, drawFloor } from '@/lib/robotics/maths-scene';
+  const room = { w: 6, h: 5 };
+  const robot: Pose = { x: 1.2, y: 2.4, a: 0 };
+  defineLab('tf-back', (f) => {
+    const { ctx, n, s, c, out } = f;
+    const v = drawFloor(f, room, false);
+    const inRobot = { x: n.x!, y: n.y!, a: rad(n.deg!) };
+    const dock: Pose = { x: robot.x + inRobot.x, y: robot.y + inRobot.y, a: inRobot.a };
+    const back = inverse3(pose3(inRobot));
+    const real = { x: back[2], y: back[5] };
+    const told = s.how === 'minus' ? { x: -inRobot.x, y: -inRobot.y } : real;
+    const there = apply3(pose3(dock), told);
+    drawOwnGrid(f, v, dock, room, { n: 7, alpha: 0.24 });
+    // The dock: a green mat with a post
+    ctx.save();
+    ctx.translate(v.X(dock.x), v.Y(dock.y));
+    ctx.rotate(-dock.a);
+    ctx.fillStyle = '#2c9c74';
+    ctx.beginPath();
+    ctx.roundRect(-0.34 * v.k, -0.3 * v.k, 0.68 * v.k, 0.6 * v.k, 8);
+    ctx.fill();
+    ctx.fillStyle = '#e9f1f5';
+    ctx.beginPath();
+    ctx.roundRect(-0.42 * v.k, -0.26 * v.k, 0.14 * v.k, 0.52 * v.k, 5);
+    ctx.fill();
+    ctx.restore();
+    drawArrow(f, v, robot, dock, axisColour.place, { width: 4 });
+    drawRoverAt(f, v, robot);
+    drawFrame(f, v, robot, { size: 0.75, width: 5 });
+    drawWayTo(f, v, dock, told, { width: 4 });
+    drawFrame(f, v, dock, { size: 0.75, width: 5 });
+    const off = Math.hypot(there.x - robot.x, there.y - robot.y);
+    ctx.strokeStyle = off < 0.02 ? c.good : c.bad;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.arc(v.X(there.x), v.Y(there.y), 0.36 * v.k, 0, 7);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    sign(f, off < 0.02 ? 'Here!' : 'Here?', Math.max(30, Math.min(f.w - 30, v.X(there.x))), Math.max(16, Math.min(f.h - 16, v.Y(there.y) - 0.52 * v.k)), { color: off < 0.02 ? c.good : c.bad });
+    sign(f, 'dock', v.X(dock.x), v.Y(dock.y) + 0.5 * v.k);
+    const m = s.how === 'minus' ? [1, 0, told.x, 0, 1, told.y] : back;
+    for (let i = 0; i < 6; i++) out(`i${Math.floor(i / 3)}${i % 3}`, say(m[i]!));
+    out('says', pair(told), off < 0.02 ? 'good' : 'bad');
+    out('off', off < 0.02 ? 'Nothing' : `${off.toFixed(2)} m`, off < 0.02 ? 'good' : 'bad');
+  });
+</script>

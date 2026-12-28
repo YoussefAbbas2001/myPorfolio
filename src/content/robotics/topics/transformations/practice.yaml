@@ -1,0 +1,217 @@
+checks:
+  - id: who-moved
+    q: "The rover has turned on the spot. Now its laser gives new numbers for the leg of the table. What has moved?"
+    options: ["The table", "Only the frame that counts", "The laser is broken"]
+    correct: 2
+    why: "The leg stands where it stood. The arrows of the rover have turned, so the same place has a new address."
+  - id: quarter
+    q: "The rover stands in the corner of the room, turned to the left by 90°. It sees a cup at (3, 0): straight ahead. Where is the cup in the room?"
+    options: ["(3, 0)", "(0, 3)", "(0, −3)"]
+    correct: 2
+    why: "Its orange arrow points up the room, along y. Three times this arrow is (0, 3)."
+  - id: read-matrix
+    q: "The first column of a 3 × 3 pose is (0, 1, 0), the last one is (4, 2, 1). What do you read?"
+    options: ["It stands at (4, 2) and looks along the y of the room", "It stands at (0, 1) and looks to (4, 2)", "It stands at (4, 2) and looks along the x of the room"]
+    correct: 1
+    why: "The first column is where its x arrow points: along the room's y. The last one is its place."
+  - id: names-touch
+    q: "You have room_from_robot and camera_from_robot, and you want room_from_camera. What do you write?"
+    options: ["room_from_robot @ camera_from_robot", "room_from_robot @ back(camera_from_robot)", "camera_from_robot @ room_from_robot"]
+    correct: 2
+    why: "robot must touch robot. The way back of camera_from_robot is robot_from_camera, and then it fits."
+  - id: order
+    q: "The pose of the robot is T. It drives 1 m ahead, along its own nose. What is its new pose?"
+    options: ["step @ T", "T @ step", "T + step"]
+    correct: 2
+    why: "A move in the robot's own frame goes on the right. On the left, it would drive along the x of the room."
+  - id: shoes
+    q: "What is the way back of room_from_robot @ robot_from_camera?"
+    options: ["back(room_from_robot) @ back(robot_from_camera)", "back(robot_from_camera) @ back(room_from_robot)", "−room_from_robot @ robot_from_camera"]
+    correct: 2
+    why: "Shoes off first, then socks. The names agree: camera_from_robot @ robot_from_room."
+  - id: tree-moves
+    q: "Somebody turns the shoulder of the arm. How many links in the tree change?"
+    options: ["One", "All links below the shoulder", "All links of the robot"]
+    correct: 1
+    why: "Each link only knows its pose on its parent. The hand still sits on the forearm as before, and yet it moves in the room."
+  - id: optical
+    q: "OpenCV says that a ball is at (0, 0.5, 3). Where is it?"
+    options: ["3 m above the camera", "3 m ahead and half a metre below the middle of the view", "3 m ahead and half a metre to the left"]
+    correct: 2
+    why: "For a camera, z looks ahead and y points down."
+  - id: pitch-sign
+    q: "x ahead, y left, z up. A drone has a pitch of +15°. Where does its nose point?"
+    options: ["Up", "Down", "To the left"]
+    correct: 2
+    why: "Thumb along y, to the left: the fingers turn from z over x to down. In the frame of a pilot, y points to the right, and plus is nose up."
+  - id: gimbal
+    q: "Which of these robots can live with roll, pitch and yaw inside its program?"
+    options: ["A hand that reaches straight down into boxes", "A lawn mower on a flat lawn", "A drone that flies loops"]
+    correct: 2
+    why: "It never comes near a pitch of 90°. The other two go through the hole every day."
+  - id: average-angle
+    q: "Three compasses say 358°, 2° and 3°. What is the middle?"
+    options: ["121°", "1°", "183°"]
+    correct: 2
+    why: "358° is the same as −2°, and (−2 + 2 + 3) ÷ 3 = 1. The plain average is 121° and points somewhere else entirely."
+  - id: which-form
+    q: "A drawing says: \"The camera is tilted down by 30°.\" What do you do with it?"
+    options: ["Type the angle, and let the program keep a quaternion or a matrix", "Keep three angles everywhere, because people understand them", "Calculate a quaternion by hand and type four numbers"]
+    correct: 1
+    why: "Angles for people, quaternions for the wire, matrices for the work."
+  - id: one-parent
+    q: "The hand has picked up the cup, and the arm swings to the other side. Where should the cup hang in the tree now?"
+    options: ["On the map, because it stood on a table", "On the hand", "On the camera, because it was seen by it"]
+    correct: 2
+    why: "Hang a thing on the frame in which it stands still. In the grip, it stands still in the hand."
+  - id: map-odom
+    q: "The robot sees a marker and learns that it is 20 cm further left than it thought. Which link takes the jump?"
+    options: ["odom → base_link", "map → odom", "base_link → camera_link"]
+    correct: 2
+    why: "So odom → base_link stays smooth, and the wheels don't jerk."
+  - id: frame-id
+    q: "A message says: x = 2.0, y = 0.1, z = 0. What is missing?"
+    options: ["Nothing, a point has three numbers", "The frame that it belongs to, and the time", "The angle of the point"]
+    correct: 2
+    why: "Without its owner, a number means nothing. A point has no angle."
+  - id: old-picture
+    q: "A robot turns by 90° per second, and its pictures are 100 ms old. It uses the newest pose. By how much does it turn its measurements wrongly?"
+    options: ["0.9°", "9°", "90°"]
+    correct: 2
+    why: "90 × 0.1 = 9°. At 5 m, that is almost 80 cm."
+  - id: speed-is-direction
+    q: "You carry a speed from the sensor's frame to the robot's frame. The robot doesn't turn. What do you use?"
+    options: ["The whole 4 × 4, with a 1 at the end", "Only the turn: a 0 at the end", "Only the place"]
+    correct: 2
+    why: "Going north is going north, wherever the sensor sits. Only its arrows matter."
+  - id: near-far
+    q: "At 1 m, the hand misses by 2 cm. At 3 m, by 6 cm. What do you look for?"
+    options: ["A place that is wrong by 2 cm", "An angle that is wrong by a bit more than 1°", "An old picture"]
+    correct: 2
+    why: "Three times as far, three times as wrong: an angle. 2 cm per metre are 1.15°."
+  - id: sheet
+    q: "A colleague gives you a matrix called T_cam, and goes on holiday. What is the quickest safe test of its direction?"
+    options: ["Put (0, 0, 0) into it: you must get the place of the camera on the robot", "Check if its determinant is 1", "Use it and see what the robot does"]
+    correct: 1
+    why: "If you get the place of the camera, it is robot ← camera. If you get something strange, it is the other way round. The determinant is 1 for both."
+quiz:
+  - id: two-parts
+    q: "What are the two parts of a frame?"
+    options: ["A name and a colour", "A place where the counting starts, and directions to count along", "A camera and a robot"]
+    correct: 2
+    why: "The origin and the axes."
+  - id: shift
+    q: "The rover stands at (4, 2) and looks along the x of the room. It sees a box at (1, −1). Where is the box?"
+    options: ["(5, 1)", "(3, 3)", "(5, 3)"]
+    correct: 1
+    why: "No turn, so just add: (4 + 1, 2 − 1)."
+  - id: half-turn
+    q: "The rover stands at (4, 2), turned by 180°. It sees a box at (1, −1). Where is it now?"
+    options: ["(5, 1)", "(3, 3)", "(3, 1)"]
+    correct: 2
+    why: "Half a turn makes (1, −1) into (−1, 1). Plus (4, 2) is (3, 3)."
+  - id: real-matrix
+    q: "Which one is a real rotation matrix?"
+    options: ["[[1, 1], [0, 1]]", "[[0, 1], [−1, 0]]", "[[2, 0], [0, 2]]"]
+    correct: 2
+    why: "Its columns have the length 1 and stand at right angles: a quarter turn to the right. The first one skews, the last one makes everything bigger."
+  - id: mirror
+    q: "The determinant of your R is −1. What has happened?"
+    options: ["It turns to the right", "Two axes were swapped: it is a mirror", "It turns by 180°"]
+    correct: 2
+    why: "A turn always has +1. With −1, left has become right."
+  - id: last-row
+    q: "What is the last row of a 4 × 4 pose for?"
+    options: ["It stores the time", "It makes the sizes fit, so that one multiplication can turn and shift", "It stores the scale of the robot"]
+    correct: 2
+    why: "0 0 0 1. It carries no news about the pose."
+  - id: cancel
+    q: "camera_from_base @ base_from_tag gives …"
+    options: ["camera_from_tag", "tag_from_camera", "base_from_base"]
+    correct: 1
+    why: "base touches base and cancels out."
+  - id: two-robots
+    q: "You know map_from_a and map_from_b. How do you get what robot A sees into the frame of robot B?"
+    options: ["map_from_b @ map_from_a", "back(map_from_b) @ map_from_a", "back(map_from_a) @ map_from_b"]
+    correct: 2
+    why: "b_from_map @ map_from_a = b_from_a."
+  - id: inverse
+    q: "T has the turn R and the place t. What is the place in its inverse?"
+    options: ["−t", "−Rᵀ × t", "Rᵀ × t"]
+    correct: 2
+    why: "Take it away, and see it with the arrows of the other side."
+  - id: short-way
+    q: "The camera and the hand sit on the same rover. The map is wrong by 2 m. By how much does the hand miss the cup?"
+    options: ["By 2 m", "Not at all because of the map", "By 1 m"]
+    correct: 2
+    why: "The way from the camera to the hand doesn't go through the map."
+  - id: two-cameras
+    q: "Why does a ROS camera have two frames in the same place?"
+    options: ["One for each eye", "One looks along x like a robot, the other one along z like OpenCV", "One is a backup"]
+    correct: 2
+    why: "camera_link and camera_optical_frame differ only by a fixed turn."
+  - id: pilot-habit
+    q: "A point is at (2, −1, 0.5) for ROS: ahead, left, up. How does a pilot's frame say it (ahead, right, down)?"
+    options: ["(2, −1, 0.5)", "(2, 1, −0.5)", "(−2, 1, 0.5)"]
+    correct: 2
+    why: "y and z change their sign."
+  - id: rpy-order
+    q: "In which order does ROS build a turn from the three angles?"
+    options: ["yaw × pitch × roll", "roll × pitch × yaw", "The order doesn't matter"]
+    correct: 1
+    why: "Rz × Ry × Rx: around arrows that stand still, first roll, then pitch, then yaw."
+  - id: lock
+    q: "What is lost in gimbal lock?"
+    options: ["The place of the robot", "One of three directions to turn, because two axes lie on one line", "The connection to the sensor"]
+    correct: 2
+    why: "At a pitch of 90°, roll and yaw do the same."
+  - id: read-quat
+    q: "Quaternion x = 0, y = 0, z = 0.383, w = 0.924. What does it say?"
+    options: ["45° to the left", "22.5° to the left", "45° nose down"]
+    correct: 1
+    why: "The line is z. 0.383 is the sine of 22.5°, and that is half of the turn."
+  - id: both-signs
+    q: "Two quaternions have exactly opposite signs in all four numbers. The poses are …"
+    options: ["opposite", "the same", "mirrored"]
+    correct: 2
+    why: "q and −q are the same turn. Think of it before you compare."
+  - id: short-turn
+    q: "Your robot is at 350° and should look to 10°. Your program turns it by 340° to the right. What did you forget?"
+    options: ["The radians", "To bring the difference back to between −180° and 180°", "The quaternion"]
+    correct: 2
+    why: "10 − 350 = −340. The short way is +20."
+  - id: radians
+    q: "What does np.cos(90) give?"
+    options: ["0", "−0.448, because NumPy counts in radians", "An error"]
+    correct: 2
+    why: "It doesn't warn you. Write np.cos(np.radians(90))."
+  - id: two-senders
+    q: "Two programs both send the link odom → base_link. What do you see?"
+    options: ["The average of both", "The robot flickers between two places", "Nothing special"]
+    correct: 2
+    why: "The last one always wins. Every link needs exactly one sender."
+  - id: which-world
+    q: "In which frame should the wheels follow a short path, without jerks?"
+    options: ["map", "odom", "camera_link"]
+    correct: 2
+    why: "odom drifts, but it never jumps."
+  - id: future
+    q: "tf2 says: \"Lookup would require extrapolation into the future.\" What does it mean?"
+    options: ["The transform is wrong", "You ask for a moment that hasn't arrived in the tree yet", "The robot drives too fast"]
+    correct: 2
+    why: "Give it a short timeout. If it stays, compare the clocks of the computers."
+  - id: lean
+    q: "A drone leans by 10°, and its fixed camera sees the landing mark in the middle of the picture. Where is the mark?"
+    options: ["Right below the drone", "To the side: the camera leans as well", "Nobody can say it"]
+    correct: 2
+    why: "At a height of 10 m, it is 10 × tan 10° = 1.8 m to the side."
+  - id: dvl
+    q: "A DVL under a diver is mounted turned by 45°, and nobody told the program. The diver goes straight. What does it believe?"
+    options: ["It goes diagonally", "It goes twice as fast", "It stands still"]
+    correct: 1
+    why: "The speed is right in the frame of the sensor. Half of it goes ahead, half of it to the side, for a program that doesn't know the angle."
+  - id: first-step
+    q: "What is the best first step when frames go wrong?"
+    options: ["Change signs until it looks good", "Draw the tree, and test with places that you know", "Buy a better sensor"]
+    correct: 2
+    why: "Two wrong signs can look like a right one, until the robot turns."

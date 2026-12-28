@@ -1,0 +1,58 @@
+---
+/** A quaternion is an axis and an angle, packed into four numbers. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="tf-quat" title="Four numbers for one turn" hint="Pick a line to turn around, and an angle. Find w = 0, and find the turn after which all four numbers have changed their sign." alt="A robot that turns around a line through its middle." ratio={1.2}>
+  <Seg k="axis" label="Turn around" options={[['z', 'z'], ['y', 'y'], ['x', 'x'], ['mix', 'a slanted line']]} value="z" />
+  <Slider k="deg" label="by" min={-360} max={360} value={90} step={5} unit="°" />
+  <Out slot="outs" k="w" label="w" />
+  <Out slot="outs" k="x" label="x" />
+  <Out slot="outs" k="y" label="y" />
+  <Out slot="outs" k="z" label="z" />
+  <Out slot="outs" k="sum" label="w² + x² + y² + z²" />
+  <Out slot="outs" k="say" label="In words" />
+</Lab>
+
+<style>
+  :global([data-lab='tf-quat'] dl.lab__outs) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  :global([data-lab='tf-quat'] dl.lab__outs > :nth-child(n + 5)) {
+    grid-column: 1 / -1;
+  }
+</style>
+
+<script>
+  import { quatOn, quatTurn, rad, unit, type V3 } from '@/lib/robotics/frames';
+  import { arrow3, drawAxes3, drawGround, drawModel, eyeAt, models } from '@/lib/robotics/frames-3d';
+  import { axisColour, orbit, say } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const look = { azimuth: -0.8, height: 0.45 };
+  const lines: Record<string, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1], mix: unit([1, 1, 1]) };
+  defineLab(
+    'tf-quat',
+    ({ ctx, w, h, n, s, c, out, text }) => {
+      const eye = eyeAt(w / 2, h * 0.55, Math.min(w, h) * 0.32, look.azimuth, look.height);
+      const axis = lines[s.axis!]!;
+      const q = quatOn(axis, rad(n.deg!));
+      const m = quatTurn(q);
+      drawGround(ctx, eye, c.line, { n: 3, z: -0.75 });
+      const long = (k: number): V3 => [axis[0] * k, axis[1] * k, axis[2] * k];
+      arrow3(ctx, eye, long(-1.35), [0, 0, 0], axisColour.place, { width: 3, dash: [8, 6] });
+      drawModel(ctx, eye, m, models.rover, 0.9);
+      drawAxes3(ctx, eye, m, { size: 1.05, width: 6 });
+      arrow3(ctx, eye, [0, 0, 0], long(1.5), axisColour.place, { width: 3.5, dash: [8, 6] });
+      const tip = eye.P(long(1.5));
+      text('axis', tip[0] + 12, tip[1] + 4, { size: 15, weight: 700, color: axisColour.place });
+      ['w', 'x', 'y', 'z'].forEach((k, i) => out(k, say(q[i]!, 3)));
+      out('sum', say(q.reduce((a, v) => a + v * v, 0), 3), 'good');
+      const d = Math.abs(n.deg!);
+      out('say', d === 0 ? 'No turn at all: w is 1' : d === 360 ? 'All the way round. All signs are flipped, but the pose is the same!' : d === 180 ? 'Half a turn: w is 0' : `cos of ${say(n.deg! / 2, 1)}° goes into w, sin of it into the axis`, d === 360 ? 'good' : '');
+    },
+    { setup: (handle) => orbit(handle, look) },
+  );
+</script>
