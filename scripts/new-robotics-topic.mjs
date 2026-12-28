@@ -30,7 +30,8 @@ for (const m of modules) {
   if (i < 0) continue;
   home = m;
   planned = topics.items[i].toJSON();
-  topics.items[i] = m.doc.createNode({ slug });
+  // The section stays: it is about the module, not about the topic.
+  topics.items[i] = m.doc.createNode({ slug, ...(planned.section ? { section: planned.section } : {}) });
 }
 if (!home) {
   home = modules.find((m) => m.name === moduleSlug);
@@ -38,7 +39,10 @@ if (!home) {
     stop(`No module lists "${slug}". Add its module and title:\n  npm run new:topic ${slug} -- <module> "Title"\nModules: ${modules.map((m) => m.name).join(', ')}`);
   }
   planned = { title: words.join(' ') };
-  home.doc.get('topics').add(home.doc.createNode({ slug }));
+  // A module with sections needs one for every topic. Start in the last one, and move it by hand.
+  const section = home.doc.toJSON().sections?.at(-1)?.id;
+  home.doc.get('topics').add(home.doc.createNode({ slug, ...(section ? { section } : {}) }));
+  if (section) console.log(`Put it in the section "${section}". To change that, edit ${home.path}`);
 }
 
 const front = {

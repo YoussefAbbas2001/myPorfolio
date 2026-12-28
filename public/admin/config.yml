@@ -846,6 +846,18 @@ collections:
           - { label: Arm, value: arm }
           - { label: Connections, value: network }
       - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears under its topics.' }
+      - name: sections
+        label: Sections (only for a long module)
+        label_singular: Section
+        widget: list
+        required: false
+        collapsed: true
+        hint: 'Headings inside the module. When there are any, every topic must name one.'
+        summary: '{{fields.title}}'
+        fields:
+          - { name: id, label: Short name, widget: string, hint: 'Small letters, numbers and dashes. Topics use it, and it is in the link to the section.' }
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
       - name: topics
         label: Topics
         label_singular: Topic
@@ -854,6 +866,7 @@ collections:
         summary: '{{fields.slug}} {{fields.title}}'
         fields:
           - { name: slug, label: Address, widget: string, hint: 'Small letters, numbers and dashes. For a written topic, exactly the name of its folder.' }
+          - { name: section, label: Section, widget: string, required: false, hint: 'The short name of a section above. Leave it empty when the module has no sections.' }
           - { name: title, label: Title, widget: string, required: false, hint: 'Only for a planned topic. A written topic brings its own.' }
           - { name: summary, label: One line about it, widget: text, required: false }
           - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }

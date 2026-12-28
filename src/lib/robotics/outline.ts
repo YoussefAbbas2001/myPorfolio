@@ -12,6 +12,12 @@ export interface Video {
   title: string;
   url: string;
 }
+/** A heading inside a long module. A module has none, or every one of its topics names one. */
+export interface SectionFile {
+  id: string;
+  title: string;
+  summary: string;
+}
 export interface ModuleFile {
   slug: string;
   title: string;
@@ -19,7 +25,8 @@ export interface ModuleFile {
   order: number;
   part: RobotPart;
   video?: string;
-  topics: { slug: string; title?: string; summary?: string; video?: string; videos: Video[] }[];
+  sections?: SectionFile[];
+  topics: { slug: string; section?: string; title?: string; summary?: string; video?: string; videos: Video[] }[];
 }
 export interface TopicFile {
   slug: string;
@@ -35,6 +42,7 @@ export interface OutlineTopic {
   title: string;
   summary: string;
   module: string;
+  section?: string;
   /** Written topics have a page. Planned ones are only listed, with their videos. */
   written: boolean;
   minutes?: number;
@@ -43,13 +51,19 @@ export interface OutlineTopic {
   /** Recorded sessions of the training team, shown beside it. */
   videos: Video[];
 }
+export interface OutlineSection extends SectionFile {
+  topics: OutlineTopic[];
+}
 export interface OutlineModule {
   slug: string;
   title: string;
   summary: string;
   part: RobotPart;
   video?: string;
+  /** All its topics, in the order of the sections. */
   topics: OutlineTopic[];
+  /** The same topics by section. Empty for a short module. */
+  sections: OutlineSection[];
 }
 
 /** Every reason the outline can't be built, each as a sentence that names the file to fix. */
@@ -63,7 +77,14 @@ export function outlineProblems(modules: ModuleFile[], topics: TopicFile[]): str
     orders.set(m.order, m.slug);
   }
   for (const m of modules) {
+    const sections = (m.sections ?? []).map((s) => s.id);
+    for (const id of new Set(sections)) {
+      if (sections.indexOf(id) !== sections.lastIndexOf(id)) out.push(`section "${id}" is in "${m.slug}" twice`);
+      if (!m.topics.some((t) => t.section === id)) out.push(`section "${id}" in "${m.slug}" has no topics`);
+    }
     for (const t of m.topics) {
+      if (t.section && !sections.includes(t.section)) out.push(`topic "${t.slug}" names the section "${t.section}", which "${m.slug}" doesn't have`);
+      if (!t.section && sections.length) out.push(`topic "${t.slug}" in "${m.slug}" needs a section: ${sections.join(', ')}`);
       if (seen.has(t.slug)) out.push(`topic "${t.slug}" is listed in both "${seen.get(t.slug)}" and "${m.slug}"`);
       seen.set(t.slug, m.slug);
       if (modules.some((x) => x.slug === t.slug)) out.push(`"${t.slug}" is both a module and a topic, and they would share one address`);
@@ -79,17 +100,13 @@ export function buildOutline(modules: ModuleFile[], topics: TopicFile[], showDra
   const files = new Map(topics.map((t) => [t.slug, t]));
   return [...modules]
     .sort((a, b) => a.order - b.order)
-    .map((m) => ({
-      slug: m.slug,
-      title: m.title,
-      summary: m.summary,
-      part: m.part,
-      video: m.video,
-      topics: m.topics.map((t): OutlineTopic => {
+    .map((m) => {
+      const topics = m.topics.map((t): OutlineTopic => {
         const file = files.get(t.slug);
         return {
           slug: t.slug,
           module: m.slug,
+          section: t.section,
           title: file?.title ?? t.title ?? t.slug,
           summary: file?.summary ?? t.summary ?? '',
           written: !!file && (showDrafts || !file.draft),
@@ -97,6 +114,16 @@ export function buildOutline(modules: ModuleFile[], topics: TopicFile[], showDra
           video: file?.video ?? t.video,
           videos: file?.videos.length ? file.videos : t.videos,
         };
-      }),
-    }));
+      });
+      const sections = (m.sections ?? []).map((s) => ({ ...s, topics: topics.filter((t) => t.section === s.id) }));
+      return {
+        slug: m.slug,
+        title: m.title,
+        summary: m.summary,
+        part: m.part,
+        video: m.video,
+        topics: sections.length ? sections.flatMap((s) => s.topics) : topics,
+        sections,
+      };
+    });
 }

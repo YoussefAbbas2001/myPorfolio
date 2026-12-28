@@ -306,6 +306,14 @@ The command moves the title, the summary and the videos out of the module file i
 `draft: true`. Until then its card says "Lesson coming soon", and its page shows the summary, its videos and lessons that are ready. To move a topic to another module, move its
 line in the module files. Its address stays the same.
 
+### Sections in a long module
+
+A module with many topics can have `sections:`, each with an `id`, a `title` and a `summary`. Then every topic names one with `section: <id>`,
+and the build stops if one is missing. The module's page shows a heading and a link for each, and the front page shows a list of topics by section
+instead of pictures. `modules/body.yaml` (Mechanical design) is the example. Its first four sections are for every robot, in the order you
+build one: design, parts, fabrication, sealing. The last three apply them on the ground, under water and in the air. A topic that
+is true for every robot goes in the first four, so it isn't explained three times.
+
 ### The picture on a topic's card
 
 Each topic has a 640 × 400 picture named after it in `src/content/robotics/thumbs/`. The name is the topic's slug, so the picture follows

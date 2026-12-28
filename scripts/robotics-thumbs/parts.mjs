@@ -154,3 +154,29 @@ export function plane([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
     return [((x1 - x0 + g * x1) * u + (x3 - x0 + h * x3) * v + x0) / w, ((y1 - y0 + g * y1) * u + (y3 - y0 + h * y3) * v + y0) / w];
   };
 }
+
+/** A gear with its hub hole. `turn` (degrees) moves its teeth into the gaps of the next one. */
+export function gear(x, y, r, teeth, fill, { turn = 0, hole = r * 0.2, hub = C.ink } = {}) {
+  const depth = Math.min(20, r * 0.22);
+  const at = (a, k) => [x + k * Math.cos(a), y + k * Math.sin(a)];
+  const points = range(teeth, (i) => {
+    const a = ((i + turn / (360 / teeth)) * 2 * Math.PI) / teeth;
+    const s = (2 * Math.PI) / teeth;
+    return [at(a - s * 0.3, r - depth), at(a - s * 0.17, r), at(a + s * 0.17, r), at(a + s * 0.3, r - depth)];
+  }).flat();
+  return poly(points, fill, { stroke: fill, 'stroke-width': 4, 'stroke-linejoin': 'round' }) + ring(x, y, r * 0.62, C.ink, r * 0.06, { opacity: 0.18 }) + circle(x, y, hole * 1.6, hub) + circle(x, y, hole * 0.8, C.steel);
+}
+/** A screw from the side: its head at x, y and its thread pointing down. Turn it with a group. */
+export const screw = (x, y, length, s = 1, fill = C.steel) =>
+  group(`translate(${n(x)} ${n(y)}) scale(${s})`, rect(-9, 0, 18, length, 3, fill), many(Math.floor((length - 14) / 11), (i) => line(`M-10 ${16 + i * 11}L10 ${11 + i * 11}`, C.slate, 4)), rect(-20, -20, 40, 22, 5, C.slate), rect(-20, -20, 40, 8, 4, C.grey));
+/** The sea from y down, with a wavy surface. */
+export const sea = (y, fill, o) => path(`M0 ${y}${many(8, (i) => `q20 ${i % 2 ? 16 : -16} 40 0t40 0`)}V${H}H0Z`, fill, o);
+export const bubbles = (list) => list.map(([x, y, r]) => ring(x, y, r, C.white, 4, { opacity: 0.75 })).join('');
+/** A drop of water with its tip at x, y. */
+export const drop = (x, y, s = 1, fill = C.sky) => group(`translate(${n(x)} ${n(y)}) scale(${s})`, path('M0 0C10 18 22 30 22 45A22 22 0 0 1 -22 45C-22 30 -10 18 0 0Z', fill), path('M-11 44A11 11 0 0 0 -2 55', 'none', { stroke: C.white, 'stroke-width': 5, 'stroke-linecap': 'round' }));
+/** A propeller from above, with a faint disc where it turns. */
+export const propeller = (x, y, r, angle = 0, fill = C.ink, disc = C.white) =>
+  circle(x, y, r, disc, { opacity: 0.28 }) + group(`translate(${n(x)} ${n(y)}) rotate(${angle}) scale(${r / 60})`, path('M0 -7C-18 -16 -46 -12 -60 -2C-46 8 -20 8 0 7C18 16 46 12 60 2C46 -8 20 -8 0 -7Z', fill), circle(0, 0, 9, C.steel));
+/** A thruster from the side that pushes water to the left. */
+export const thruster = (x, y, s = 1, angle = 0, fill = C.ink) =>
+  group(`translate(${n(x)} ${n(y)}) rotate(${angle}) scale(${s})`, rect(-34, -40, 68, 80, 14, fill), rect(-26, -31, 52, 62, 8, C.slate), oval(0, -16, 9, 17, C.sky), oval(0, 16, 9, 17, C.sky), path('M-40 -9H22Q38 -9 38 0T22 9H-40Z', C.steel));

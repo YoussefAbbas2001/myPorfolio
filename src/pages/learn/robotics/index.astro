@@ -3,6 +3,7 @@
 import RoboticsLayout from '@/layouts/RoboticsLayout.astro';
 import Icon from '@/components/Icon.astro';
 import RobotCloud from '@/components/robotics/RobotCloud.astro';
+import SectionMap from '@/components/robotics/SectionMap.astro';
 import TopicCard from '@/components/robotics/TopicCard.astro';
 import { partIcons } from '@/config/icons';
 import { url } from '@/utils';
@@ -19,7 +20,7 @@ const status = (m: (typeof modules)[number]) => {
 };
 ---
 
-<RoboticsLayout title="Robotics, one topic at a time" description="A robotics reference in short, interactive topics: how robots move, electronics, embedded systems, sensors, cameras and computer vision, control and ROS." thanks>
+<RoboticsLayout title="Robotics, one topic at a time" description="A robotics reference in short, interactive topics: how robots move, mechanical design, electronics, embedded systems, sensors, cameras and computer vision, control and ROS." thanks>
   <section class="hero r-wrap">
     <RobotCloud part={ready.part} />
     <div class="hero__text">
@@ -60,7 +61,7 @@ const status = (m: (typeof modules)[number]) => {
             <h3><a href={url(roboticsPath(m.slug))}>{m.title}</a></h3>
             <p>{m.summary}</p>
           </div>
-          <ul class="cards" data-count={m.topics.length}>{m.topics.map((t) => <TopicCard topic={t} />)}</ul>
+          {m.sections.length ? <SectionMap module={m} /> : <ul class="cards" data-count={m.topics.length}>{m.topics.map((t) => <TopicCard topic={t} />)}</ul>}
         </section>
       ))
     }
@@ -249,30 +250,30 @@ const status = (m: (typeof modules)[number]) => {
     line-height: 1.5;
     text-wrap: balance;
   }
-  .mod ul {
+  .mod > ul {
     --gap: 1.6rem;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   @media (min-width: 640px) {
-    .mod ul {
+    .mod > ul {
       --cols: 2;
     }
   }
   @media (min-width: 1000px) {
-    .mod ul {
+    .mod > ul {
       --cols: 3;
     }
   }
   /* Four cards fill one row, instead of leaving one alone under three. */
   @media (min-width: 1240px) {
-    .mod ul[data-count='4'] {
+    .mod > ul[data-count='4'] {
       --cols: 4;
     }
   }
   @media (min-width: 1700px) {
-    .mod ul {
+    .mod > ul {
       --cols: 4;
     }
   }
@@ -294,6 +295,7 @@ const status = (m: (typeof modules)[number]) => {
         const lines = [...block.querySelectorAll<HTMLElement>('[data-search]')];
         const name = block.querySelector('h3')!.textContent!.toLowerCase();
         for (const line of lines) line.hidden = !words.every((x) => line.dataset.search!.includes(x) || name.includes(x));
+        for (const s of block.querySelectorAll<HTMLElement>('[data-section-block]')) s.hidden = !s.querySelector('[data-search]:not([hidden])');
         block.hidden = lines.every((l) => l.hidden);
       }
       none.hidden = !blocks.every((b) => b.hidden);

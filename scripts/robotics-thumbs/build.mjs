@@ -7,13 +7,16 @@ import { join } from 'node:path';
 import { H, W } from './parts.mjs';
 import foundations from './scenes/foundations.mjs';
 import body from './scenes/body.mjs';
+import mechanics from './scenes/mechanics.mjs';
+import workshop from './scenes/workshop.mjs';
+import worlds from './scenes/worlds.mjs';
 import electronics from './scenes/electronics.mjs';
 import computers from './scenes/computers.mjs';
 import sensing from './scenes/sensing.mjs';
 import vision from './scenes/vision.mjs';
 import motion from './scenes/motion.mjs';
 
-const scenes = { ...foundations, ...body, ...electronics, ...computers, ...sensing, ...vision, ...motion };
+const scenes = { ...foundations, ...body, ...mechanics, ...workshop, ...worlds, ...electronics, ...computers, ...sensing, ...vision, ...motion };
 const only = process.argv.slice(2);
 const out = join(import.meta.dirname, '..', '..', 'src', 'content', 'robotics', 'thumbs');
 mkdirSync(out, { recursive: true });
