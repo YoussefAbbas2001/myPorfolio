@@ -60,12 +60,12 @@ The library page filters by shelf (and by topic inside a shelf), can group by sh
 
 | Shelf | Group | Topics (`topic:` value) |
 | --- | --- | --- |
-| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++), `networking` |
+| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++), `networking`, `systems` (operating systems) |
 | AI & data | Tech | `ai`, `vision` |
 | Robotics & embedded | Tech | `robotics`, `embedded` |
 | Math & science | Tech | `signals`, `math` |
 | Stock market & investing | Beyond tech | `fundamental`, `technical`, `finance` (investing & personal finance), `economics` |
-| Beyond tech | Beyond tech | `growth`, `business`, `history`, `fiction`, `other` |
+| Beyond tech | Beyond tech | `popsci`, `design` (design & usability), `growth`, `business`, `history`, `fiction`, `other` |
 
 To add a topic or a shelf, edit `src/data/taxonomy.json`, then run `npm run admin:sync` so `/admin` offers it too.
 

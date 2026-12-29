@@ -251,6 +251,7 @@ collections:
           - { label: "Software engineering › Design patterns & clean code", value: craft }
           - { label: "Software engineering › Languages & C++", value: programming }
           - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "Software engineering › Operating systems", value: systems }
           - { label: "AI & data › AI & machine learning", value: ai }
           - { label: "AI & data › Computer vision", value: vision }
           - { label: "Robotics & embedded › Robotics & control", value: robotics }
@@ -262,6 +263,7 @@ collections:
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
           - { label: "Beyond tech › Popular science", value: popsci }
+          - { label: "Beyond tech › Design & usability", value: design }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -373,6 +375,7 @@ collections:
           - { label: "Software engineering › Design patterns & clean code", value: craft }
           - { label: "Software engineering › Languages & C++", value: programming }
           - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "Software engineering › Operating systems", value: systems }
           - { label: "AI & data › AI & machine learning", value: ai }
           - { label: "AI & data › Computer vision", value: vision }
           - { label: "Robotics & embedded › Robotics & control", value: robotics }
@@ -384,6 +387,7 @@ collections:
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
           - { label: "Beyond tech › Popular science", value: popsci }
+          - { label: "Beyond tech › Design & usability", value: design }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -462,6 +466,7 @@ collections:
           - { label: "Software engineering › Design patterns & clean code", value: craft }
           - { label: "Software engineering › Languages & C++", value: programming }
           - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "Software engineering › Operating systems", value: systems }
           - { label: "AI & data › AI & machine learning", value: ai }
           - { label: "AI & data › Computer vision", value: vision }
           - { label: "Robotics & embedded › Robotics & control", value: robotics }
@@ -473,6 +478,7 @@ collections:
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
           - { label: "Beyond tech › Popular science", value: popsci }
+          - { label: "Beyond tech › Design & usability", value: design }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
@@ -551,6 +557,7 @@ collections:
           - { label: "Software engineering › Design patterns & clean code", value: craft }
           - { label: "Software engineering › Languages & C++", value: programming }
           - { label: "Software engineering › Computer networks", value: networking }
+          - { label: "Software engineering › Operating systems", value: systems }
           - { label: "AI & data › AI & machine learning", value: ai }
           - { label: "AI & data › Computer vision", value: vision }
           - { label: "Robotics & embedded › Robotics & control", value: robotics }
@@ -562,6 +569,7 @@ collections:
           - { label: "Stock market & investing › Investing & personal finance", value: finance }
           - { label: "Stock market & investing › Economics", value: economics }
           - { label: "Beyond tech › Popular science", value: popsci }
+          - { label: "Beyond tech › Design & usability", value: design }
           - { label: "Beyond tech › Career & personal growth", value: growth }
           - { label: "Beyond tech › Business & management", value: business }
           - { label: "Beyond tech › History & biography", value: history }
