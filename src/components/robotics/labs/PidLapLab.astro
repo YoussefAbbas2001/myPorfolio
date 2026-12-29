@@ -1,0 +1,91 @@
+---
+/** Iterative learning: the same way again and again, and every lap learns from the last one. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-lap" title="Every lap a bit better" hint="The arm repeats one movement. PID makes the same mistake every time. Press for more laps, and look at the violet curve: that is what it has learned." alt="The curve of an arm that follows a wished movement, a chart of what it has learned, and bars of the error of every lap." ratio={1.15} tall>
+  <Slider k="learn" label="How much it learns from a lap" min={0} max={2.5} value={0.8} step={0.1} digits={1} />
+  <Do k="lap" label="One more lap" main />
+  <Do k="ten" label="Ten laps" />
+  <Do k="again" label="Forget everything" />
+  <Out slot="outs" k="lap" label="Lap" />
+  <Out slot="outs" k="error" label="Average error of this lap" />
+  <Out slot="outs" k="better" label="Better than PID alone" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, run, type Run } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { curves, pidColour } from '@/lib/robotics/pid-scene';
+  const time = 4;
+  const deg = 180 / Math.PI;
+  const wish = (t: number) => 0.5 * Math.sin(1.57 * t) + 0.3 * Math.sin(4.71 * t);
+  const points = 400;
+  const dt = time / points;
+  let learned = new Array<number>(points + 1).fill(0);
+  let errors: number[] = [];
+  let r: Run;
+  const lap = () => {
+    r = run(plants.arm, { kp: 1.4, ki: 0.6, kd: 0.2 }, { time, target: wish, start: [0, 1.4, 0.31], extra: (_, _y, t) => learned[Math.min(points, Math.round(t / dt))]! });
+    errors.push((r.y.reduce((s, y, k) => s + Math.abs(y - r.target[k]!), 0) / r.y.length) * deg);
+  };
+  /** Takes the error of this lap, looks a bit ahead because the arm answers late, smooths it, and adds it. */
+  const learn = (much: number) => {
+    const e = r.y.map((y, k) => r.target[k]! - y);
+    const ahead = 9;
+    const get = (a: readonly number[], k: number) => a[Math.max(0, Math.min(points, k))]!;
+    const sum = learned.map((v, k) => v + much * (1.6 * get(e, k + ahead) + 0.28 * ((get(e, k + ahead + 3) - get(e, k + ahead - 3)) / (6 * dt))));
+    learned = sum.map((_, k) => (get(sum, k - 4) + get(sum, k - 2) + get(sum, k) * 2 + get(sum, k + 2) + get(sum, k + 4)) / 6);
+    learned = learned.map((v) => Math.max(-1.5, Math.min(1.5, v)));
+  };
+  defineLab(
+    'pid-lap',
+    (f) => {
+      const { ctx, c, out, text } = f;
+      const third = f.h * 0.42;
+      curves(f, { x: 4, y: 4, w: f.w - 8, h: third }, [{ name: 'Arm', values: r.y.map((v) => v * deg), color: pidColour.y }, { name: 'Wish', values: r.target.map((v) => v * deg), color: pidColour.target, mark: 'dash' }], r.dt, { y: [-60, 60], yUnit: '°' });
+      curves(f, { x: 4, y: third + 6, w: f.w - 8, h: f.h * 0.3 }, [{ name: 'Learned, for each moment of the lap', values: learned, color: pidColour.i }, { name: 'Left for PID', values: r.u.map((u, k) => u - learned[k]!), color: pidColour.u, width: 2 }], dt, { y: [-1.2, 1.2] });
+      const [x0, y0, w, h] = [46, f.h - 18, f.w - 62, f.h * 0.28 - 44];
+      const show = errors.slice(-24);
+      const most = Math.max(...errors.slice(0, 1), ...show);
+      text('Error of every lap', x0 - 32, y0 - h - 12, { size: 13.5, weight: 700, color: c.ink2 });
+      show.forEach((e, i) => {
+        const bw = Math.min(26, w / 24);
+        const tall = (e / most) * h;
+        ctx.fillStyle = i === show.length - 1 ? pidColour.y : c.ink3;
+        ctx.beginPath();
+        ctx.roundRect(x0 + i * (w / 24), y0 - tall, bw - 5, tall, 3);
+        ctx.fill();
+        if (errors.length - show.length + i === 0 || i % 5 === 4) text(String(errors.length - show.length + i + 1), x0 + i * (w / 24) + bw / 2 - 2, y0 + 13, { size: 12, align: 'center', color: c.ink3 });
+      });
+      const [first, now] = [errors[0]!, errors.at(-1)!];
+      out('lap', String(errors.length));
+      out('error', `${now.toFixed(2)}°`, now < 0.6 ? 'good' : now > first * 1.05 ? 'bad' : '');
+      out('better', errors.length < 2 ? '–' : now < first ? `${(first / now).toFixed(1)} times` : 'No, worse!', now < first * 0.7 ? 'good' : now > first ? 'bad' : '');
+    },
+    {
+      setup: (h) => {
+        const much = () => Number(h.root.querySelector<HTMLInputElement>('[data-k="learn"]')!.value);
+        const reset = () => {
+          learned = new Array<number>(points + 1).fill(0);
+          errors = [];
+          lap();
+        };
+        reset();
+        const go = (n: number) => {
+          for (let j = 0; j < n; j++) {
+            learn(much());
+            lap();
+          }
+        };
+        press(h, 'lap', () => go(1));
+        press(h, 'ten', () => go(10));
+        press(h, 'again', reset);
+      },
+    },
+  );
+</script>

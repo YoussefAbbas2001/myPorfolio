@@ -1,0 +1,105 @@
+---
+/** Two balls that spin around a rod steer the steam of an engine. The oldest P controller, with its oldest weakness. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-governor" title="Two iron balls hold the speed" hint="Give the engine more work, and watch the balls and the steam. Then make the lever longer. When does it start to hunt?" alt="A rod with two balls on hinged arms spins. A lever goes from the balls to the valve of a steam pipe. A curve shows the speed." ratio={1.35} tall>
+  <Slider k="load" label="Work for the engine" min={0} max={100} value={30} unit=" %" />
+  <Slider k="gain" label="How strongly the lever moves the valve" min={1} max={12} value={3} step={0.5} digits={1} log />
+  <Out slot="outs" k="speed" label="Speed (60 is the wish)" />
+  <Out slot="outs" k="steam" label="Steam valve open" />
+  <Out slot="outs" k="say" label="So" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { clamp } from '@/lib/robotics/pid';
+  import { clock, Trace } from '@/lib/robotics/pid-live';
+  import { curves, pidColour, split } from '@/lib/robotics/pid-scene';
+  let [speed, ball, valve, turn] = [60, 60, 0.5, 0];
+  const trace = new Trace(['speed', 'goal'], 14, 0.05);
+  const tick = clock();
+  defineLab(
+    'pid-governor',
+    (f) => {
+      const { ctx, c, n, out, text } = f;
+      tick(f.t, (dt) => {
+        // The balls are heavy, so they answer late. The valve does, too.
+        ball += ((speed - ball) / 0.35) * dt;
+        const wish = clamp(0.45 + (n.gain! * (60 - ball)) / 60, 0, 1);
+        valve += ((wish - valve) / 0.3) * dt;
+        speed += ((150 * valve - 90 * (n.load! / 100) - speed * 0.68) / 1.1) * dt;
+        speed = clamp(speed, 0, 140);
+        turn += speed * 0.05 * dt;
+        trace.add(dt, () => ({ speed, goal: 60 }));
+      });
+      const [a, b] = split(f, 0.6);
+      const s = Math.min(a.h / 250, a.w / 420);
+      ctx.save();
+      ctx.translate(a.x + a.w / 2 - 76 * s, a.y + a.h);
+      ctx.scale(s, s);
+      const bar = (x1: number, y1: number, x2: number, y2: number, color: string, wide: number) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+      const lean = clamp(0.35 + (ball - 40) * 0.016, 0.22, 1.25);
+      const [bx, by] = [Math.sin(lean) * 105, -222 + Math.cos(lean) * 105];
+      const side = Math.cos(turn * 6);
+      const sleeve = -222 + Math.cos(lean) * 122;
+      bar(-100, -10, -100, -236, c.ink3, 14);
+      const lever = (sleeve + 140) * 0.9;
+      // The steam pipe with its flap, on the right.
+      ctx.fillStyle = c.line;
+      ctx.beginPath();
+      ctx.roundRect(110, -96, 150, 42, 6);
+      ctx.fill();
+      for (let i = 0; i < 9; i++) {
+        if (i / 9 > valve + 0.05) continue;
+        const q = (f.t * (30 + 90 * valve) + i * 17) % 150;
+        ctx.fillStyle = `rgb(140 175 200 / ${0.25 + 0.5 * valve})`;
+        ctx.beginPath();
+        ctx.arc(110 + q, -75 + Math.sin(i * 3) * 11, 7, 0, 7);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(184, -75);
+      ctx.rotate((1 - valve) * 1.45);
+      bar(-20, 0, 20, 0, pidColour.y, 8);
+      ctx.restore();
+      bar(4, sleeve, 100, sleeve - lever * 0.4, c.ink2, 7);
+      bar(100, sleeve - lever * 0.4, 184, -75, c.ink2, 5);
+      bar(0, -10, 0, -236, '#7f93a6', 9);
+      for (const way of [-1, 1]) {
+        bar(0, -222, way * side * bx, by, '#33475a', 6);
+        bar(way * side * bx * 0.62, -222 + (by + 222) * 0.62, 0, sleeve, '#33475a', 4);
+      }
+      for (const way of side > 0 ? [-1, 1] : [1, -1]) {
+        ctx.fillStyle = way === 1 ? '#d9a441' : '#c08b2c';
+        ctx.beginPath();
+        ctx.arc(way * side * bx, by, 21, 0, 7);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#33475a';
+      ctx.beginPath();
+      ctx.roundRect(-16, sleeve - 9, 32, 18, 4);
+      ctx.fill();
+      ctx.restore();
+      text('steam →', a.x + a.w / 2 + 109 * s, a.y + a.h - 108 * s, { size: 13, align: 'center', color: c.ink2 });
+      const values = trace.full('speed');
+      curves(f, b, [{ name: 'Speed', values, color: pidColour.y }, { name: 'Wish', values: trace.full('goal'), color: pidColour.target, mark: 'dash' }], trace.every, { y: [0, 120], xUnit: ' s' });
+      const late = values.slice(-80).filter((v) => !Number.isNaN(v));
+      const swing = Math.max(...late) - Math.min(...late);
+      const hunts = late.length > 70 && swing > 14;
+      out('speed', `${speed.toFixed(0)} turns/min`, Math.abs(speed - 60) < 4 && !hunts ? 'good' : 'bad');
+      out('steam', `${(valve * 100).toFixed(0)} %`);
+      out('say', hunts ? 'It hunts' : Math.abs(speed - 60) < 4 ? 'Close' : speed < 60 ? 'Too slow, and it stays' : 'Too fast, and it stays', hunts ? 'bad' : '');
+    },
+    { animate: true },
+  );
+</script>

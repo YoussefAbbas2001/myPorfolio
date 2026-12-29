@@ -1,0 +1,175 @@
+---
+/** Failure diagnosis: a sick robot, three tests to order, four causes. Fewer tests give a better doctor. */
+import Tool from '../Tool.astro';
+import { cases } from '@/lib/robotics/pid-cases';
+---
+
+<Tool id="pid-doctor" title="The PID doctor" hint="Eight robots with a sick loop. Order as few tests as you can, and then name the cause." icon="search">
+  <div class="tabs" role="group" aria-label="Robots">
+    {cases.map((k, i) => <button type="button" data-case={i} aria-pressed={i === 0 ? 'true' : 'false'}>{i + 1}. {k.name}</button>)}
+  </div>
+  {
+    cases.map((k, i) => (
+      <div class="case" data-panel={i} hidden={i > 0}>
+        <p class="story">{k.story}</p>
+        <div class="two">
+          <div>
+            <h4>Order a test</h4>
+            {k.clues.map(([ask, says]) => (
+              <details>
+                <summary>{ask}</summary>
+                <p>{says}</p>
+              </details>
+            ))}
+          </div>
+          <div>
+            <h4>What is it?</h4>
+            <div class="causes">
+              {k.causes.map((_, j) => {
+                // The right answer must not always be the first one.
+                const at = (j + i + 1) % k.causes.length;
+                return <button type="button" data-cause={at === k.right ? 'right' : 'wrong'}>{k.causes[at]}</button>;
+              })}
+            </div>
+          </div>
+        </div>
+        <div class="cure" hidden aria-live="polite">
+          <p><strong>Yes.</strong> {k.why}</p>
+          <p><strong>The cure:</strong> {k.cure}</p>
+        </div>
+      </div>
+    ))
+  }
+  <p class="score" data-score aria-live="polite">0 of {cases.length} healed</p>
+</Tool>
+
+<style>
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.2rem;
+  }
+  button {
+    min-height: 2.6rem;
+    padding: 0.4rem 0.9rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    line-height: 1.3;
+    text-align: start;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--r-ink-3);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-signal);
+    background: color-mix(in oklab, var(--r-signal-fill) 14%, transparent);
+  }
+  button[data-healed]::after {
+    content: ' ✓';
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  .story {
+    margin: 0 0 1.2rem;
+    font-size: 1.12rem;
+  }
+  .two {
+    display: grid;
+    gap: 1.2rem clamp(1.2rem, 3vw, 2.4rem);
+  }
+  @container (min-width: 44rem) {
+    .two {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  h4 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+  details,
+  .causes {
+    display: grid;
+    gap: 0.4rem;
+  }
+  details {
+    margin-bottom: 0.4rem;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.5rem;
+    background: var(--r-raised);
+  }
+  summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  details p {
+    margin: 0.5rem 0 0;
+  }
+  .causes button[data-tone='good'] {
+    border-color: var(--r-good);
+    color: var(--r-good);
+    font-weight: 700;
+  }
+  .causes button[data-tone='bad'] {
+    border-color: var(--r-bad);
+    color: var(--r-bad);
+    text-decoration: line-through;
+  }
+  .cure {
+    margin-top: 1.2rem;
+    padding: 1rem 1.3rem;
+    border-radius: 0.7rem;
+    background: color-mix(in oklab, var(--r-good) 12%, var(--r-surface));
+  }
+  .cure p {
+    margin: 0.3rem 0;
+  }
+  .score {
+    margin: 1.2rem 0 0;
+    font-weight: 700;
+    text-align: center;
+  }
+</style>
+
+<script>
+  import { emit, onPageLoad } from '@/lib/robotics/browser';
+  onPageLoad(() =>
+    document.querySelectorAll<HTMLElement>('[data-tool="pid-doctor"]').forEach((root) => {
+      const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-case]')];
+      const panels = [...root.querySelectorAll<HTMLElement>('[data-panel]')];
+      let [healed, first, tests] = [0, 0, 0];
+      root.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => d.open && !d.dataset.used && ((d.dataset.used = ''), tests++)));
+      tabs.forEach((tab, i) =>
+        tab.addEventListener('click', () => {
+          tabs.forEach((b) => b.setAttribute('aria-pressed', String(b === tab)));
+          panels.forEach((p, j) => (p.hidden = i !== j));
+        }),
+      );
+      panels.forEach((panel, i) => {
+        let clean = true;
+        const buttons = [...panel.querySelectorAll<HTMLButtonElement>('[data-cause]')];
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            emit('figure', { id: 'pid-doctor' });
+            if (b.dataset.cause === 'wrong') {
+              clean = false;
+              b.dataset.tone = 'bad';
+              b.disabled = true;
+              return;
+            }
+            b.dataset.tone = 'good';
+            buttons.forEach((x) => (x.disabled = true));
+            panel.querySelector<HTMLElement>('.cure')!.hidden = false;
+            tabs[i]!.dataset.healed = '';
+            healed++;
+            if (clean) first++;
+            root.querySelector('[data-score]')!.textContent = `${healed} of ${panels.length} healed, ${first} at the first try, with ${tests} ${tests === 1 ? 'test' : 'tests'}`;
+          }),
+        );
+      });
+    }),
+  );
+</script>

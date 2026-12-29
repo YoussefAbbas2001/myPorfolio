@@ -1,0 +1,73 @@
+---
+/** Somebody holds the drone down. The sum of I grows and grows, and then the hand lets go. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-windup" title="The hand that holds the drone down" hint="A hand holds the drone on the ground, and then lets go. Hold it longer, and look at the violet curve. Then switch the protection on." alt="A drone, a hand that holds it on the ground, and curves of its height and of the I part." ratio={1.2} tall>
+  <Seg k="guard" label="I" options={[['off', 'Always adds up'], ['on', 'Waits at the limit']]} value="off" />
+  <Slider k="held" label="Held for" min={0} max={8} value={4} step={0.5} unit=" s" digits={1} />
+  <Out slot="outs" k="max" label="Highest point (wish: 1.5 m)" />
+  <Out slot="outs" k="sum" label="I at the moment of letting go" />
+  <Out slot="outs" k="calm" label="Calm after" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { moment, Pid, plants, type Plant, run } from '@/lib/robotics/pid';
+  import { curves, lookAt, minus, pidColour, playing, sceneDrone, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const time = 20;
+  defineLab(
+    'pid-windup',
+    (f) => {
+      const { ctx, n, s, out } = f;
+      const held = n.held!;
+      const r = keep(`${s.guard} ${held}`, () => {
+        let t = 0;
+        const plant: Plant = {
+          ...plants.drone,
+          step(x, u, dt, d) {
+            plants.drone.step(x, u, dt, d);
+            t += dt;
+            if (t < held) [x[0], x[1]] = [0, 0];
+          },
+        };
+        return run(plant, new Pid({ kp: 0.4, ki: 0.3, kd: 0.35 }, { min: 0, max: 1, windup: s.guard === 'off' }), { time, target: 1.5, save: 0.05 });
+      });
+      const now = playing(f.t * 1.6, time, 3);
+      const [a, b] = split(f, 0.5);
+      const top = Math.max(3, Math.ceil(Math.max(...r.y)));
+      const look = lookAt(r, now, { top, t: f.t });
+      sceneDrone(f, a, look);
+      if (now < held) {
+        const size = Math.min(a.h * 0.0017, a.w * 0.0026);
+        const [x, y] = [a.x + a.w * 0.55, a.y + a.h * 0.88 - 42 * size - 34 * size];
+        ctx.fillStyle = '#e8b48c';
+        ctx.strokeStyle = '#a56a42';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - 20, a.y - 10, 40, y - a.y - 8, 14);
+        ctx.fill();
+        ctx.stroke();
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.roundRect(x - 27 + i * 14, y - 38, 12, 36, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      curves(f, b, [{ name: 'Height', values: r.y, color: pidColour.y }, { name: 'Wish', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, { name: 'I part (1 = full motor)', values: r.i, color: pidColour.i }], r.dt, { y: [0, top], yUnit: ' m', now });
+      const max = Math.max(...r.y);
+      let k = r.y.length - 1;
+      while (k > 0 && Math.abs(r.y[k]! - 1.5) < 0.06) k--;
+      out('max', `${max.toFixed(1)} m`, max < 1.8 ? 'good' : 'bad');
+      out('sum', minus(r.i[moment(r, held)]!, 2), r.i[moment(r, held)]! > 1 ? 'bad' : 'good');
+      out('calm', k >= r.y.length - 2 ? `more than ${time - held} s` : `${Math.max(0, k * r.dt - held).toFixed(1)} s`);
+    },
+    { animate: true, still: 8 },
+  );
+</script>

@@ -1,0 +1,58 @@
+---
+/** D looks along the tangent: where will we be, if it goes on like this? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-d" title="D: a look into the future" hint="P is strong now, and the rover would crash. Give it some D. The green line shows what D is looking at." alt="The rover drives to the line. On the curve of its place, a short green line points ahead from the present moment." ratio={1.3} tall>
+  <Slider k="kd" label="D: brake for each m/s" min={0} max={6} value={0} step={0.05} digits={2} />
+  <Slider k="kp" label="P" min={0.4} max={6} value={3} step={0.1} digits={1} />
+  <Out slot="outs" k="sight" label="D looks ahead by" />
+  <Out slot="outs" k="over" label="Past the line by" />
+  <Out slot="outs" k="time" label="Calm after" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { moment, plants, run, score } from '@/lib/robotics/pid';
+  import { curves, lookAt, partBars, pidColour, playing, sceneRover, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<{ r: ReturnType<typeof run>; hit: number }>();
+  defineLab(
+    'pid-d',
+    (f) => {
+      const { ctx, n, out } = f;
+      const { r, hit } = keep(`${n.kp} ${n.kd}`, () => {
+        const made = run(plants.rover, { kp: n.kp!, ki: 0, kd: n.kd! }, { time: 9, target: 3 });
+        const k = made.y.findIndex((v) => v >= 3.3);
+        return { r: made, hit: k < 0 ? Infinity : k * made.dt };
+      });
+      const now = Math.min(hit, playing(f.t, Math.min(9, hit + 1.5)));
+      const [a, rest] = split(f, 0.38);
+      const b = { ...rest, h: rest.h - 92 };
+      sceneRover(f, a, lookAt(r, now, { top: 3.3, mood: now >= hit ? 'lost' : '' }));
+      const p = curves(f, b, [{ name: 'Rover', values: r.y.map((v, k) => (k * r.dt > hit ? NaN : v)), color: pidColour.y }, { name: 'Line', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, { name: 'What D expects', values: [], color: pidColour.d }], r.dt, { y: [0, 3.6], yUnit: ' m', now });
+      const k = moment(r, now);
+      const sight = n.kd! / n.kp!;
+      const [y, v] = [r.y[k]!, r.x[k]![1]!];
+      ctx.strokeStyle = ctx.fillStyle = pidColour.d;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(p.X(now), p.Y(y));
+      const [tx, ty] = [p.X(Math.min(9, now + sight)), p.Y(Math.min(3.6, y + v * sight))];
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tx, ty, 6, 0, 7);
+      ctx.fill();
+      partBars(f, { x: b.x, y: b.y + b.h + 4, w: b.w, h: 88 }, { p: r.p[k]!, i: 0, d: r.d[k]!, u: r.u[k]! }, 4);
+      const q = score(r, { band: 0.03 });
+      const crash = hit < Infinity;
+      out('sight', n.kd ? `${sight.toFixed(2)} s` : 'It is off');
+      out('over', crash ? 'crash' : `${(q.over * 300).toFixed(0)} cm`, crash ? 'bad' : q.over < 0.015 ? 'good' : '');
+      out('time', crash || Number.isNaN(q.settle) ? 'never' : `${q.settle.toFixed(1)} s`, crash || Number.isNaN(q.settle) ? 'bad' : '');
+    },
+    { animate: true, still: 1.5 },
+  );
+</script>

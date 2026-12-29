@@ -1,0 +1,97 @@
+---
+/** A robot on two wheels. Without a controller it falls. With only the lean it runs away. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-balance" title="Keep it on its feet" hint="Take P only and push it. Add D. Then look how far it rolls away, and switch the outer loop on." alt="A robot on two wheels, from the side, and a curve of its lean." ratio={1.2} tall>
+  <Slider k="kp" label="P on the lean" min={0} max={120} value={0} />
+  <Slider k="kd" label="D on the lean" min={0} max={20} value={0} step={0.5} digits={1} />
+  <Seg k="outer" label="A second loop for the place" options={[['off', 'Off'], ['on', 'On']]} value="off" />
+  <Do k="left" label="← Push" /><Do k="right" label="Push →" />
+  <Do k="up" label="Stand it up again" main />
+  <Out slot="outs" k="time" label="On its feet for" />
+  <Out slot="outs" k="lean" label="Lean" />
+  <Out slot="outs" k="far" label="Rolled away" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-balance'] .lab__controls) {
+    grid-template-columns: 1fr 1fr;
+  }
+  :global([data-lab='pid-balance'] .lab__controls > :not([data-do='left'], [data-do='right'])) {
+    grid-column: 1 / -1;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { clamp } from '@/lib/robotics/pid';
+  import { newBalancer, stepBalancer } from '@/lib/robotics/pid-robots';
+  import { clock, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, drawBalancer, minus, pidColour, split } from '@/lib/robotics/pid-scene';
+  let b = newBalancer(0.03);
+  let [push, up, pull] = [0, 0, 0];
+  const trace = new Trace(['a', 'goal'], 8);
+  const tick = clock(0.004);
+  const deg = (v: number) => (v * 180) / Math.PI;
+  defineLab(
+    'pid-balance',
+    (f) => {
+      const { ctx, c, n, s, out, text } = f;
+      let wish = 0;
+      tick(f.t, (dt) => {
+        // To come back, it must first lean back. So the place asks for a lean.
+        wish = s.outer === 'on' ? clamp(-0.09 * b.x - 0.11 * b.v, -0.18, 0.18) : 0;
+        const want = n.kp! * (b.a - wish) + n.kd! * b.w;
+        pull += (clamp(want, -14, 14) - pull) * (dt / 0.015);
+        stepBalancer(b, pull, push, dt);
+        push *= 1 - dt * 14;
+        if (Math.abs(b.a) < 1) up += dt;
+        trace.add(dt, () => ({ a: deg(b.a), goal: deg(wish) }));
+      });
+      const [a, low] = split(f, 0.6);
+      const k = Math.min(a.h / 0.78, a.w / 1.6);
+      const floor = a.y + a.h - 24;
+      const see = b.x;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(a.x, a.y, a.w, a.h, 10);
+      ctx.clip();
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(a.x, a.y, a.w, a.h);
+      ctx.fillStyle = c.line;
+      ctx.fillRect(a.x, floor, a.w, 40);
+      // The floor moves, the robot stays in the middle.
+      for (let i = Math.floor(see / 0.25) - 8; i < see / 0.25 + 8; i++) {
+        const x = a.x + a.w / 2 + (i * 0.25 - see) * k;
+        ctx.fillStyle = i === 0 ? pidColour.target : c.ink3;
+        ctx.fillRect(x - (i === 0 ? 4 : 1), floor, i === 0 ? 8 : 2, i % 4 ? 8 : 14);
+        if (i % 4 === 0) text(`${minus(i / 4, 0)} m`, x, floor + 14, { size: 11.5, align: 'center', base: 'middle', color: c.ink3 });
+      }
+      drawBalancer(f, a.x + a.w / 2, floor, k, b, f.t);
+      ctx.restore();
+      curves(f, low, [{ name: 'Lean', values: trace.full('a'), color: pidColour.y }, { name: 'Wished lean', values: trace.full('goal'), color: pidColour.target, mark: 'dash' }], trace.every, { y: [-20, 20], yUnit: '°' });
+      const down = Math.abs(b.a) > 1;
+      out('time', down ? 'It fell' : `${up.toFixed(0)} s`, down ? 'bad' : up > 10 ? 'good' : '');
+      out('lean', `${minus(deg(b.a))}°`);
+      out('far', `${minus(b.x)} m`, Math.abs(b.x) > 2 ? 'bad' : '');
+    },
+    {
+      animate: true,
+      setup: (h) => {
+        const stand = () => {
+          b = newBalancer(0.03);
+          [push, up, pull] = [0, 0, 0];
+        };
+        stand();
+        press(h, 'up', stand);
+        press(h, 'left', () => (push = -16));
+        press(h, 'right', () => (push = 16));
+      },
+    },
+  );
+</script>

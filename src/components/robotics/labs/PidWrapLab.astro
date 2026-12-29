@@ -1,0 +1,99 @@
+---
+/** Headings are a circle: 179° and −179° are neighbours. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-wrap" title="The robot that turns the wrong way round" hint="Drag the pink arrow around the circle, and cross the bottom. Then switch the short way on." alt="A robot from above in a circle of degrees, with a pink arrow for the wished heading." ratio={1.25}>
+  <Seg k="how" label="error =" options={[['plain', 'target − heading'], ['short', 'the short way of it']]} value="plain" />
+  <p data-line><code>error = target - heading</code></p>
+  <Out slot="outs" k="target" label="Wish" />
+  <Out slot="outs" k="heading" label="Heading" />
+  <Out slot="outs" k="error" label="Error" />
+</Lab>
+
+<style>
+  p {
+    margin: 0;
+    overflow-x: auto;
+  }
+  code {
+    white-space: nowrap;
+  }
+  :global([data-lab='pid-wrap'] canvas) {
+    touch-action: none;
+    cursor: grab;
+  }
+</style>
+
+<script>
+  import { drawRoverAt } from '@/lib/robotics/frames-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging } from '@/lib/robotics/maths-scene';
+  import { clamp, wrap } from '@/lib/robotics/pid';
+  import { clock } from '@/lib/robotics/pid-live';
+  import { minus, pidColour, pointer } from '@/lib/robotics/pid-scene';
+  const rad = Math.PI / 180;
+  let [a, w, goal] = [150 * rad, 0, 170 * rad];
+  let middle = { x: 1, y: 1 };
+  const tick = clock();
+  defineLab(
+    'pid-wrap',
+    (f) => {
+      const { ctx, w: wide, h, c, s, out, text } = f;
+      const e = s.how === 'short' ? wrap(goal - a) : goal - a;
+      tick(f.t, (dt) => {
+        const error = s.how === 'short' ? wrap(goal - a) : goal - a;
+        w += (clamp(6 * error, -2.4, 2.4) - w) * dt * 9;
+        a = wrap(a + w * dt);
+      });
+      middle = { x: wide / 2, y: h / 2 };
+      const r = Math.min(wide, h) * 0.38;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(middle.x, middle.y, r, 0, 7);
+      ctx.stroke();
+      for (let d = -150; d <= 180; d += 30) {
+        const [x, y] = [Math.cos(d * rad), -Math.sin(d * rad)];
+        ctx.beginPath();
+        ctx.moveTo(middle.x + x * r * 0.95, middle.y + y * r * 0.95);
+        ctx.lineTo(middle.x + x * r, middle.y + y * r);
+        ctx.stroke();
+        text(d === 180 ? '±180°' : `${minus(d, 0)}°`, middle.x + x * r * 1.17, middle.y + y * r * 1.13, { size: 13.5, align: 'center', base: 'middle', color: d === 180 ? c.bad : c.ink3, weight: d === 180 ? 700 : 500 });
+      }
+      // The way that it is going to take.
+      if (Math.abs(e) > 0.03) {
+        ctx.strokeStyle = s.how === 'short' || Math.abs(e) <= Math.PI ? c.good : c.bad;
+        ctx.globalAlpha = 0.6;
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.arc(middle.x, middle.y, r * 0.8, -a, -a - e, e > 0);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      pointer(ctx, middle.x, middle.y, middle.x + Math.cos(goal) * r * 0.93, middle.y - Math.sin(goal) * r * 0.93, pidColour.target, 7);
+      drawRoverAt(f, { X: (x) => middle.x + x * r, Y: (y) => middle.y - y * r, k: r }, { x: 0, y: 0, a });
+      out('target', `${minus(goal / rad, 0)}°`);
+      out('heading', `${minus(a / rad, 0)}°`);
+      out('error', `${minus(e / rad, 0)}°`, Math.abs(e) > Math.PI ? 'bad' : Math.abs(e) < 0.04 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: ({ root, canvas, redraw, used }) => {
+        const point = (x: number, y: number) => {
+          goal = Math.atan2(middle.y - y, x - middle.x);
+          used();
+          redraw();
+          return true;
+        };
+        dragging(canvas, point, (x, y) => void point(x, y));
+        root.addEventListener('choice', (e) => {
+          const short = (e as CustomEvent<{ value: string }>).detail.value === 'short';
+          root.querySelector('[data-line]')!.innerHTML = short ? '<code>error = atan2(sin(target - heading), cos(target - heading))</code>' : '<code>error = target - heading</code>';
+        });
+      },
+    },
+  );
+</script>

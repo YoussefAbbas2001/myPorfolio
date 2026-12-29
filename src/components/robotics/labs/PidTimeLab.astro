@@ -1,0 +1,40 @@
+---
+/** How often the loop runs, and how old its measurement is. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-time" title="Slow eyes, late news" hint="The gains stay the same. First look less often. Then make the news old. What does more harm?" alt="A curve of the angle of an arm. With a slow loop the motor moves in big steps, and with old measurements the arm begins to swing." ratio={1.3} tall>
+  <Slider k="hz" label="Rounds of the loop in a second" min={5} max={500} value={200} unit=" Hz" log />
+  <Slider k="delay" label="The measurement is old by" min={0} max={120} value={0} step={2} unit=" ms" />
+  <Out slot="outs" k="late" label="News is old by, on average" />
+  <Out slot="outs" k="over" label="Shoots over by" />
+  <Out slot="outs" k="say" label="The arm" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, run, score } from '@/lib/robotics/pid';
+  import { curves, pidColour, playing } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const deg = (v: number) => (v * 180) / Math.PI;
+  defineLab(
+    'pid-time',
+    (f) => {
+      const { n, out } = f;
+      const r = keep(`${n.hz} ${n.delay}`, () => run(plants.arm, { kp: 3, ki: 2.5, kd: 0.4 }, { time: 3, target: 0.6, dt: 1 / n.hz!, delay: n.delay! / 1000, start: [0, 0, 0.31], save: 0.005 }));
+      const now = playing(f.t, 3);
+      const a = { x: 4, y: 4, w: f.w - 8, h: f.h * 0.56 - 4 };
+      const b = { x: 4, y: f.h * 0.56 + 4, w: f.w - 8, h: f.h * 0.44 - 8 };
+      curves(f, a, [{ name: 'Arm', values: r.y.map(deg), color: pidColour.y }, { name: 'What the loop sees', values: r.seen.map(deg), color: pidColour.p, width: 2 }, { name: 'Wish', values: r.target.map(deg), color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [-20, 90], yUnit: '°', now });
+      curves(f, b, [{ name: 'Motor', values: r.u, color: pidColour.u, width: 2.5 }], r.dt, { y: [-1.1, 1.1], now });
+      const q = score(r);
+      out('late', `${(n.delay! + 500 / n.hz!).toFixed(0)} ms`);
+      out('over', `${(q.over * deg(0.6)).toFixed(0)}°`, q.over < 0.1 ? 'good' : 'bad');
+      out('say', q.swings ? 'swings for ever' : q.over > 0.3 ? 'is nervous' : 'stands', q.swings ? 'bad' : q.over > 0.3 ? '' : 'good');
+    },
+    { animate: true, still: 3 },
+  );
+</script>

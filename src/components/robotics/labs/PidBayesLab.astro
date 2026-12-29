@@ -1,0 +1,105 @@
+---
+/** Bayesian optimisation: guess the whole landscape from a few drives, and choose the next drive where it could pay off. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-bayes" title="Learn from every drive" hint="Each drive on the real robot costs time and may break it. Press for the next drive, and watch the grey cloud of doubt shrink. Then try it the careful way." alt="A chart of the bill of a run against the gain P. Dots are drives that were done, a line is the guess, a grey band is the doubt." ratio={1.4} tall>
+  <Seg k="how" label="The next drive goes" options={[['bold', 'Where it could be best'], ['safe', 'Only where it is safe']]} value="bold" />
+  <Do k="next" label="Next drive" main />
+  <Do k="again" label="Forget everything" />
+  <Out slot="outs" k="drives" label="Drives" />
+  <Out slot="outs" k="best" label="Best drive so far" />
+  <Out slot="outs" k="crash" label="Dangerous drives" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { guess, plants, run, score } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { pidColour } from '@/lib/robotics/pid-scene';
+  import { legend, plot } from '@/lib/robotics/plot';
+  const most = 16;
+  const steps = 160;
+  const line = Array.from({ length: steps + 1 }, (_, i) => 0.4 + ((most - 0.4) * i) / steps);
+  /** The bill of one drive: error and shaking. Above `limit` the arm hits hard. */
+  const bill = (kp: number): number => {
+    const r = run(plants.arm, { kp, ki: 2, kd: 0.42 }, { time: 2.5, target: 0.6, delay: 0.022, start: [0, 0, 0.31], filter: 0.006, dt: 0.004, save: 0.00625 });
+    const q = score(r);
+    return Math.min(3, 1.2 * q.total / 0.6 + 3 * q.over + 0.05 * q.nervous);
+  };
+  const limit = 1.6;
+  let truth: number[] = [];
+  let drives: { kp: number; v: number }[] = [];
+  let timer = 0;
+  let fresh = 0;
+  const think = () => {
+    const d = drives.slice(0);
+    return guess(d.map((x) => x.kp), d.map((x) => x.v), line, 1.7, 0.75, 4e-4);
+  };
+  defineLab(
+    'pid-bayes',
+    (f) => {
+      const { ctx, c, out } = f;
+      truth = truth.length ? truth : line.map(bill);
+      const top = legend(f, [['Drives', pidColour.y, 'dots'], ['Its guess', pidColour.p, 'line'], ['Its doubt', pidColour.u, 'band'], ['The truth, which it never sees', c.ink3, 'dash'], ['Dangerous', pidColour.push, 'line']]);
+      const p = plot(f, { box: { x: 4, y: top, w: f.w - 8, h: f.h - top - 4 }, x: [0.4, most], y: [0, 3], xTicks: [2, 4, 6, 8, 10, 12, 14, 16], yTicks: [0, 1, 2, 3] });
+      f.text('P →', p.X(15), p.inner.y + p.inner.h - 10, { size: 14, weight: 700, align: 'center', color: pidColour.p });
+      f.text('bill of the drive', p.X(2.2), p.Y(2.85), { size: 13, color: c.ink3, base: 'middle' });
+      const dx = (most - 0.4) / steps;
+      const { mean, doubt } = think();
+      p.band(mean.map((m, i) => m - 2 * doubt[i]!), mean.map((m, i) => m + 2 * doubt[i]!), dx, pidColour.u, 0.28);
+      p.line(truth, dx, { color: c.ink3, width: 2, dash: [3, 5] });
+      p.line(mean, dx, { color: pidColour.p });
+      p.line(line.map(() => limit), dx, { color: pidColour.push, width: 1.5 });
+      drives.forEach((d, i) => {
+        ctx.fillStyle = d.v > limit ? pidColour.push : pidColour.y;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.X(d.kp), p.Y(d.v), i === drives.length - 1 && fresh ? 10 : 7, 0, 7);
+        ctx.fill();
+        ctx.stroke();
+        f.text(String(i + 1), p.X(d.kp), p.Y(d.v) - 18, { size: 13, weight: 700, align: 'center', color: c.ink });
+      });
+      const best = drives.reduce((a, b) => (b.v < a.v ? b : a));
+      const least = Math.min(...truth);
+      out('drives', String(drives.length));
+      out('best', `P ${best.kp.toFixed(1)}, bill ${best.v.toFixed(2)}`, best.v < least + 0.02 ? 'good' : '');
+      const bad = drives.filter((d) => d.v > limit).length;
+      out('crash', String(bad), bad ? 'bad' : 'good');
+    },
+    {
+      setup: (h) => {
+        const reset = () => {
+          drives = [{ kp: 1.2, v: bill(1.2) }, { kp: 1.6, v: bill(1.6) }];
+          fresh = 0;
+        };
+        reset();
+        clearTimeout(timer);
+        press(h, 'again', reset);
+        h.root.addEventListener('choice', () => {
+          reset();
+          h.redraw();
+        });
+        press(h, 'next', () => {
+          const safe = h.root.querySelector<HTMLButtonElement>('[data-seg="how"] [aria-pressed="true"]')!.value === 'safe';
+          const { mean, doubt } = think();
+          let [k, value] = [-1, Infinity];
+          line.forEach((x, i) => {
+            if (safe && mean[i]! + 3 * doubt[i]! > limit) return;
+            // The careful one stays connected to what it knows.
+            if (drives.some((d) => Math.abs(d.kp - x) < 0.12)) return;
+            const v = mean[i]! - 2 * doubt[i]!;
+            if (v < value) [k, value] = [i, v];
+          });
+          if (k < 0) return;
+          drives.push({ kp: line[k]!, v: bill(line[k]!) });
+          fresh = 1;
+        });
+      },
+    },
+  );
+</script>

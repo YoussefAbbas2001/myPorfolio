@@ -1,0 +1,61 @@
+---
+/** Gain scheduling: the robot changes, so the gains change with it. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-schedule" title="The gains change with the robot" hint="Move the load from empty to full with fixed gains. Then switch the table on. The table has only three rows, and everything between is mixed." alt="The curve of a carriage under different loads, and a chart of the gains against the load." ratio={1.3} tall>
+  <Seg k="kind" label="Gains" options={[['light', 'Fixed, for the empty cart'], ['heavy', 'Fixed, for the full cart'], ['table', 'From a table']]} value="light" />
+  <Slider k="m" label="Weight of the cart" min={1} max={8} value={1} step={0.25} unit=" × empty" digits={2} />
+  <Out slot="outs" k="over" label="Shoots over by" />
+  <Out slot="outs" k="time" label="Calm after" />
+  <Out slot="outs" k="gains" label="P, D" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { run, score, type Gains } from '@/lib/robotics/pid';
+  import { loaded } from '@/lib/robotics/pid-others';
+  import { curves, pidColour, playing } from '@/lib/robotics/pid-scene';
+  import { latest, plot } from '@/lib/robotics/plot';
+  const table = [[1, 1.4, 0.45], [4, 5.6, 2.4], [8, 11.2, 5.1]] as const;
+  const at = (m: number): Gains => {
+    const i = m < 4 ? 0 : 1;
+    const [a, b] = [table[i]!, table[i + 1]!];
+    const part = (m - a[0]) / (b[0] - a[0]);
+    return { kp: a[1] + (b[1] - a[1]) * part, ki: 0, kd: a[2] + (b[2] - a[2]) * part };
+  };
+  const keep = latest<ReturnType<typeof run>>();
+  defineLab(
+    'pid-schedule',
+    (f) => {
+      const { ctx, n, s, out } = f;
+      const g = at(s.kind === 'light' ? 1 : s.kind === 'heavy' ? 8 : n.m!);
+      // A small delay, as every real robot has one.
+      const r = keep(`${s.kind} ${n.m}`, () => run(loaded(n.m!), g, { time: 6, target: 0.5, delay: 0.07, filter: 0.02 }));
+      const now = playing(f.t, 6);
+      const w = f.w * 0.62;
+      curves(f, { x: 4, y: 4, w: w - 6, h: f.h - 8 }, [{ name: 'Cart', values: r.y, color: pidColour.y, width: 4 }, { name: 'Wish', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, { name: 'Motor', values: r.u.map((u) => u * 0.15), color: pidColour.u, width: 2 }], r.dt, { y: [-0.2, 1], yUnit: ' m', now });
+      const box = { x: w + 4, y: 30, w: f.w - w - 8, h: f.h - 34 };
+      f.text('Gains and weight', box.x + box.w / 2, 18, { size: 14, weight: 700, align: 'center', color: f.c.ink });
+      const p = plot(f, { box, x: [1, 8], y: [0, 12], xTicks: [1, 4, 8], xUnit: '×' });
+      const steps = 28;
+      p.line(Array.from({ length: steps + 1 }, (_, i) => at(1 + (7 * i) / steps).kp), 7 / steps, { color: pidColour.p, alpha: s.kind === 'table' ? 1 : 0.25 });
+      p.line(Array.from({ length: steps + 1 }, (_, i) => at(1 + (7 * i) / steps).kd), 7 / steps, { color: pidColour.d, alpha: s.kind === 'table' ? 1 : 0.25 });
+      for (const [v, color, name] of [[g.kp, pidColour.p, 'P'], [g.kd, pidColour.d, 'D']] as const) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(p.X(n.m!), p.Y(v), 7, 0, 7);
+        ctx.fill();
+        f.text(name, p.X(n.m!) + (n.m! > 6 ? -14 : 14), p.Y(v) - 9, { size: 15, weight: 700, align: 'center', color });
+      }
+      const q = score(r, { band: 0.04 });
+      out('over', `${(q.over * 50).toFixed(0)} cm`, q.over > 0.15 ? 'bad' : q.over < 0.06 ? 'good' : '');
+      out('time', Number.isNaN(q.settle) || q.swings ? 'never' : `${q.settle.toFixed(1)} s`, Number.isNaN(q.settle) || q.swings ? 'bad' : '');
+      out('gains', `${g.kp.toFixed(1)}, ${g.kd.toFixed(1)}`);
+    },
+    { animate: true, still: 6 },
+  );
+</script>

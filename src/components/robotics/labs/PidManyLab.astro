@@ -1,0 +1,47 @@
+---
+/** Twenty robots of one type are never the same. Good gains must work for all of them. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-many" title="Twenty robots, one set of gains" hint="Every thin line is another robot of the same type. Which gains would you ship? Make the robots more different." alt="Twenty curves of arms that differ in weight, motor and delay. With sharp gains some of them swing." ratio={1.4} tall>
+  <Seg k="set" label="Gains" options={[['sharp', 'Sharp: perfect for robot 1'], ['calm', 'Calm']]} value="sharp" />
+  <Slider k="spread" label="The robots differ by up to" min={0} max={60} value={0} step={5} unit=" %" />
+  <Out slot="outs" k="good" label="Do their job" />
+  <Out slot="outs" k="swing" label="Swing for ever" />
+  <Out slot="outs" k="first" label="Robot 1 is calm after" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, random, run, score, type Plant } from '@/lib/robotics/pid';
+  import { curves, pidColour } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<{ r: ReturnType<typeof run>; ok: boolean; swings: boolean }[]>();
+  const sets = { sharp: { kp: 4, ki: 2.8, kd: 0.65 }, calm: { kp: 2, ki: 1.4, kd: 0.45 } };
+  const deg = 180 / Math.PI;
+  defineLab('pid-many', (f) => {
+    const { n, s, out } = f;
+    const all = keep(`${s.set} ${n.spread}`, () => {
+      const rnd = random(8);
+      return Array.from({ length: 20 }, (_, k) => {
+        const by = () => (k ? 1 + (rnd() * 2 - 1) * (n.spread! / 100) : 1);
+        const [motor, load, late] = [by(), by() - 1, by()];
+        const plant: Plant = { ...plants.arm, step: (x, u, dt) => plants.arm.step(x, u * motor, dt, load) };
+        const r = run(plant, sets[s.set as keyof typeof sets], { time: 3, target: 0.6, delay: 0.022 * late, filter: 0.005, dt: 0.004, start: [0, 0, 0.31] });
+        const q = score(r, { band: 0.05 });
+        return { r, swings: q.swings, ok: !q.swings && q.over < 0.12 && q.settle < 2 };
+      });
+    });
+    const one = all[0]!.r;
+    curves(f, { x: 4, y: 6, w: f.w - 8, h: f.h - 12 }, [...all.slice(1).map((a) => ({ name: '', values: a.r.y.map((v) => v * deg), color: a.swings ? pidColour.push : a.ok ? pidColour.d : '#d9a441', width: 1.6, alpha: 0.7 })), { name: 'Robot 1', values: one.y.map((v) => v * deg), color: pidColour.y, width: 4 }, { name: 'Wish', values: one.target.map((v) => v * deg), color: pidColour.target, mark: 'dash' }], one.dt, { y: [-10, 70], yUnit: '°' });
+    const good = all.filter((a) => a.ok).length;
+    const swings = all.filter((a) => a.swings).length;
+    out('good', `${good} of 20`, good === 20 ? 'good' : good < 14 ? 'bad' : '');
+    out('swing', String(swings), swings ? 'bad' : 'good');
+    const calm = score(one, { band: 0.05 }).settle;
+    out('first', Number.isNaN(calm) ? 'never' : `${calm.toFixed(2)} s`);
+  });
+</script>

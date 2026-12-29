@@ -1,0 +1,74 @@
+---
+/** A line follower with PD on its steering. Faster needs other gains. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-line" title="Follow the line" hint="First slowly. Then faster and faster, until it loses the line. Which knob saves it?" alt="A small orange robot follows a black line on a light floor, seen from above. A curve shows its distance from the line." ratio={1.15} tall>
+  <Slider k="v" label="Speed" min={0.2} max={2} value={0.5} step={0.05} unit=" m/s" digits={2} />
+  <Slider k="kp" label="P" min={5} max={120} value={25} />
+  <Slider k="kd" label="D" min={0} max={10} value={0} step={0.2} digits={1} />
+  <Do k="again" label="Put it back on the line" />
+  <Out slot="outs" k="off" label="Average distance" />
+  <Out slot="outs" k="lap" label="Last lap" />
+  <Out slot="outs" k="best" label="Best lap" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { Pid } from '@/lib/robotics/pid';
+  import { circuit, newRunner, nose, stepRunner, type Point } from '@/lib/robotics/pid-robots';
+  import { clock, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, pidColour, sceneTrack, split } from '@/lib/robotics/pid-scene';
+  let r = newRunner();
+  let [lost, lap, last, best, laps, mean] = [0, 0, NaN, NaN, 0, 0];
+  let trail: Point[] = [];
+  const pid = new Pid({ kp: 0, ki: 0, kd: 0 }, { min: -9, max: 9, filter: 0.02 });
+  const trace = new Trace(['off'], 8);
+  const tick = clock(0.01);
+  const again = () => {
+    r = newRunner();
+    [lost, lap, laps, mean] = [0, 0, 0, 0];
+    trail = [];
+    pid.reset();
+  };
+  defineLab(
+    'pid-line',
+    (f) => {
+      const { n, out } = f;
+      pid.gains = { kp: n.kp!, ki: 0, kd: n.kd! };
+      tick(f.t, (dt) => {
+        if (lost > 1.2) return;
+        stepRunner(r, -pid.step(0, r.off, dt).u, n.v!, dt);
+        lost = r.lost ? lost + dt : 0;
+        lap += dt;
+        mean += (Math.abs(r.off) - mean) * Math.min(1, dt / 1.5);
+        if (r.far >= (laps + 1) * circuit.length) {
+          laps++;
+          last = lap;
+          best = Math.min(Number.isNaN(best) ? Infinity : best, lap);
+          lap = 0;
+        }
+        trail.push({ x: r.x, y: r.y });
+        if (trail.length > 900) trail.shift();
+        trace.add(dt, () => ({ off: r.off * 100 }));
+      });
+      const [a, b] = split(f, 0.68);
+      sceneTrack(f, a, circuit, r, trail);
+      curves(f, b, [{ name: 'Beside the line', values: trace.full('off'), color: pidColour.y }], trace.every, { y: [-nose.half * 100, nose.half * 100], yUnit: ' cm', yTicks: [-10, 0, 10] });
+      out('off', lost > 1.2 ? 'It is lost' : `${(mean * 100).toFixed(1)} cm`, lost > 1.2 ? 'bad' : mean < 0.015 ? 'good' : '');
+      out('lap', Number.isNaN(last) ? '–' : `${last.toFixed(1)} s`);
+      out('best', Number.isNaN(best) ? '–' : `${best.toFixed(1)} s`, Number.isNaN(best) ? '' : 'good');
+    },
+    {
+      animate: true,
+      setup: (h) => {
+        again();
+        [last, best] = [NaN, NaN];
+        press(h, 'again', again);
+      },
+    },
+  );
+</script>

@@ -1,0 +1,88 @@
+---
+/** Four loops in a row fly a drone. The reader gives the place, the wind and the load, and can spoil the innermost loop. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-drone" title="Fly the drone" hint="Click into the sky: it flies there. Send some wind. Then make the innermost loop weaker and stronger, and see who suffers." alt="A drone from the side in the sky, with a pink cross where it should go." ratio={1.15} tall>
+  <Slider k="kp" label="P of the innermost loop (turning)" min={0.004} max={0.6} value={0.05} digits={3} log />
+  <Slider k="wind" label="Wind" min={-8} max={8} value={0} step={0.5} unit=" m/s" digits={1} />
+  <Slider k="load" label="Load" min={0} max={0.6} value={0} step={0.05} unit=" kg" digits={2} />
+  <Do k="again" label="Start again" />
+  <Out slot="outs" k="place" label="1. Place asks for a speed" />
+  <Out slot="outs" k="speed" label="2. Speed asks for a lean" />
+  <Out slot="outs" k="lean" label="3. Lean asks for a turning" />
+  <Out slot="outs" k="turn" label="4. Turning asks the motors" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-drone'] canvas) {
+    cursor: crosshair;
+  }
+  :global([data-lab='pid-drone'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { DroneBrain, flyDrone, newDrone } from '@/lib/robotics/pid-robots';
+  import { clock, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, minus, pidColour, sceneDroneFree, split } from '@/lib/robotics/pid-scene';
+  let d = newDrone();
+  let brain = new DroneBrain();
+  let motors = { l: 0.5, r: 0.5 };
+  let goal = { x: 1.2, z: 2.2 };
+  let crashed = false;
+  let view = { k: 1, x0: 0, z0: 0, low: 0 };
+  const trace = new Trace(['lean', 'wish'], 6);
+  const tick = clock(0.002);
+  const deg = (v: number) => (v * 180) / Math.PI;
+  const again = () => {
+    d = newDrone();
+    brain = new DroneBrain();
+    motors = { l: 0.5, r: 0.5 };
+    crashed = false;
+  };
+  defineLab(
+    'pid-drone',
+    (f) => {
+      const { n, out, text, c } = f;
+      brain.rate.gains = { kp: n.kp!, ki: n.kp!, kd: 0 };
+      tick(f.t, (dt) => {
+        if (crashed) return;
+        brain.step(d, goal, dt);
+        flyDrone(d, dt, { wind: n.wind!, load: n.load! }, motors);
+        if (Math.abs(d.a) > 1.9 || Math.abs(d.x) > 4.5) crashed = true;
+        trace.add(dt, () => ({ lean: deg(d.a), wish: deg(brain.asked.lean) }));
+      });
+      const [a, b] = split(f, 0.68);
+      const v = sceneDroneFree(f, a, d, goal, { t: f.t, wind: n.wind, load: n.load });
+      view = { k: v.k, x0: v.X(0), z0: v.Z(0), low: a.y + a.h };
+      if (crashed) text('It has lost itself. Start again!', a.x + a.w / 2, a.y + 28, { size: 17, weight: 700, align: 'center', color: c.bad });
+      curves(f, b, [{ name: 'Lean', values: trace.full('lean'), color: pidColour.y }, { name: 'Wished lean', values: trace.full('wish'), color: pidColour.target, mark: 'dash' }], trace.every, { y: [-40, 40], yUnit: '°' });
+      out('place', `${minus(goal.x - d.x)} m → ${minus(brain.asked.speed)} m/s`);
+      out('speed', `${minus(d.vx)} m/s → ${minus(deg(brain.asked.lean), 0)}°`);
+      out('lean', `${minus(deg(d.a), 0)}° → ${minus(deg(brain.asked.turning), 0)}°/s`);
+      out('turn', `${(d.left * 100).toFixed(0)} % | ${(d.right * 100).toFixed(0)} %`);
+    },
+    {
+      animate: true,
+      setup: (h) => {
+        again();
+        goal = { x: 1.2, z: 2.2 };
+        press(h, 'again', again);
+        h.canvas.addEventListener('click', (e) => {
+          const box = h.canvas.getBoundingClientRect();
+          const [x, y] = [e.clientX - box.left, e.clientY - box.top];
+          if (y > view.low) return;
+          goal = { x: Math.max(-2.7, Math.min(2.7, (x - view.x0) / view.k)), z: Math.max(0.3, Math.min(3.8, (view.z0 - y) / view.k)) };
+          h.used();
+          h.redraw();
+        });
+      },
+    },
+  );
+</script>
