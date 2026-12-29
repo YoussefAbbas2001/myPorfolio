@@ -1,0 +1,140 @@
+---
+/** The big bench: six robots, three gains, and a hand that disturbs them. Everything runs live. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-all" title="The bench: three knobs, six robots" hint="Click into the curves to give a new wish, at that height. Start with I and D at zero. Each robot remembers its knobs." alt="A robot, the live curve of the last seconds, and four bars for P, I, D and the motor." ratio={1.05} tall>
+  <Seg k="robot" label="Robot" options={[['rover', 'Rover'], ['wheel', 'Wheel speed'], ['arm', 'Arm'], ['diver', 'Diver'], ['drone', 'Drone'], ['gripper', 'Gripper']]} value="arm" />
+  <Slider k="p" label="P, now" min={0} max={100} value={25} unit=" %" />
+  <Slider k="i" label="I, past" min={0} max={100} value={0} unit=" %" />
+  <Slider k="d" label="D, future" min={0} max={100} value={0} unit=" %" />
+  <div class="row"><Do k="push" label="Disturb it" /><Do k="good" label="Show good gains" /></div>
+  <Out slot="outs" k="gains" label="In real units" />
+  <Out slot="outs" k="error" label="Error now" />
+</Lab>
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  :global([data-lab='pid-all'] dd) {
+    font-size: 1.1rem;
+  }
+  :global([data-lab='pid-all'] canvas) {
+    cursor: crosshair;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { Pid, plants, type Parts, type RobotName } from '@/lib/robotics/pid';
+  import { clock, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, drawRobot, minus, partBars, pidColour, split } from '@/lib/robotics/pid-scene';
+  interface Kind {
+    top: [number, number, number];
+    good: [number, number, number];
+    goal: number;
+    range: [number, number];
+    unit: string;
+    push: number;
+    long: number;
+    view: number;
+    /** From the unit of the simulation to the one on the screen. */
+    show?: number;
+  }
+  /** `top` is what 100 % on the slider means. */
+  const kinds: Partial<Record<RobotName, Kind>> = {
+    rover: { top: [8, 3, 8], good: [35, 6, 45], goal: 2.5, range: [0, 4], unit: ' m', push: 0.45, long: 2, view: 4 },
+    wheel: { top: [1, 6, 0.1], good: [15, 25, 0], goal: 4, range: [0, 8], unit: ' /s', push: 0.3, long: 2, view: 8 },
+    arm: { top: [8, 10, 1], good: [50, 35, 45], goal: 0.5, range: [-1.6, 1.6], unit: '°', push: 0.8, long: 3, view: 2, show: 180 / Math.PI },
+    diver: { top: [8, 4, 8], good: [45, 25, 45], goal: 3, range: [0, 5], unit: ' m', push: 0.4, long: 4, view: 5 },
+    drone: { top: [1.6, 1, 1], good: [35, 30, 35], goal: 2, range: [0, 4], unit: ' m', push: 0.35, long: 4, view: 4 },
+    gripper: { top: [1, 2, 0.1], good: [15, 5, 0], goal: 4, range: [0, 10], unit: ' N', push: 0.8, long: 3, view: 10 },
+  };
+  let name: RobotName = 'arm';
+  let kind = kinds.arm!;
+  let x = plants.arm.start();
+  let goal = kind.goal;
+  let pushed = 0;
+  let [spin, wall] = [0, false];
+  let parts: Parts = { u: 0, p: 0, i: 0, d: 0, wish: 0, error: 0 };
+  const pid = new Pid({ kp: 0, ki: 0, kd: 0 }, { filter: 0.015 });
+  const trace = new Trace(['y', 'goal'], 10);
+  const tick = clock();
+  const knobs: Partial<Record<RobotName, [number, number, number]>> = {};
+  let area = { x: 0, y: 0, w: 1, h: 1, plot: undefined as ReturnType<typeof curves> | undefined };
+  const begin = (n: RobotName) => {
+    name = n;
+    kind = kinds[n]!;
+    x = plants[n].start();
+    goal = kind.goal;
+    pushed = 0;
+    pid.reset();
+    pid.options = { ...pid.options, min: plants[n].min, max: plants[n].max };
+    trace.clear();
+  };
+  const cut = (v: number) => Math.max(kind.range[0], Math.min(kind.range[1], v));
+  defineLab(
+    'pid-all',
+    (f) => {
+      const { n, out } = f;
+      knobs[name] = [n.p!, n.i!, n.d!];
+      const [kp, ki, kd] = kind.top.map((t, j) => (t * [n.p!, n.i!, n.d!][j]!) / 100) as [number, number, number];
+      pid.gains = { kp, ki, kd };
+      tick(f.t, (dt) => {
+        pushed = Math.max(0, pushed - dt);
+        const world = pushed > 0 ? kind.push : 0;
+        parts = pid.step(goal, plants[name].read(x), dt);
+        plants[name].step(x, parts.u, dt, world);
+        if (name === 'rover') {
+          wall = x[0]! >= 4;
+          if (wall) [x[0], x[1]] = [4, Math.min(0, x[1]!)];
+        }
+        if (name === 'wheel') spin += x[0]! * dt;
+        trace.add(dt, () => ({ y: plants[name].read(x), goal }));
+      });
+      const world = pushed > 0 ? kind.push : 0;
+      const [a, rest] = split(f, 0.44);
+      const b = { ...rest, h: rest.h - 96 };
+      drawRobot(f, name, a, { x, target: goal, u: parts.u, world, top: kind.view, t: name === 'wheel' ? spin : f.t, mood: wall && name === 'rover' ? 'lost' : '' });
+      const down = (name === 'diver' ? -1 : 1) * (kind.show ?? 1);
+      area = { ...b, plot: curves(f, b, [{ name: name === 'wheel' ? 'Speed' : name === 'gripper' ? 'Force' : name === 'arm' ? 'Angle' : 'Place', values: trace.full('y').map((v) => v * down), color: pidColour.y }, { name: 'Wish', values: trace.full('goal').map((v) => v * down), color: pidColour.target, mark: 'dash' }], trace.every, { y: down < 0 ? [-kind.range[1], 0] : [kind.range[0] * down, kind.range[1] * down], yUnit: kind.unit }) };
+      partBars(f, { x: b.x, y: b.y + b.h + 4, w: b.w, h: 90 }, parts, 1.2);
+      const short = (v: number) => (v >= 1 ? v.toFixed(1) : v.toFixed(2));
+      out('gains', `P ${short(kp)}  I ${short(ki)}  D ${short(kd)}`);
+      const e = goal - plants[name].read(x);
+      out('error', `${minus(e * (kind.show ?? 1), kind.show ? 1 : 2)}${kind.unit}`, Math.abs(e) < (kind.range[1] - kind.range[0]) * 0.01 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: (h) => {
+        for (const k in knobs) delete knobs[k as RobotName];
+        begin('arm');
+        h.root.addEventListener('choice', (e) => {
+          begin((e as CustomEvent<{ value: RobotName }>).detail.value);
+          const mine = knobs[name] ?? [25, 0, 0];
+          (['p', 'i', 'd'] as const).forEach((k, j) => h.set(k, mine[j]!));
+        });
+        press(h, 'push', () => (pushed = kind.long));
+        press(h, 'good', () => (['p', 'i', 'd'] as const).forEach((k, j) => h.set(k, kind.good[j]!)));
+        h.canvas.addEventListener('click', (e) => {
+          const box = h.canvas.getBoundingClientRect();
+          const y = e.clientY - box.top;
+          const p = area.plot;
+          if (!p || y < area.y || y > area.y + area.h) return;
+          const [lo, hi] = [p.Y(0), p.Y(1)];
+          const v = (y - lo) / (hi - lo);
+          goal = cut((name === 'diver' ? -v : v) / (kind.show ?? 1));
+          h.used();
+          h.redraw();
+        });
+      },
+    },
+  );
+</script>

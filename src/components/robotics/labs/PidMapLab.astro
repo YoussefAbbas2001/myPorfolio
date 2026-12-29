@@ -1,0 +1,133 @@
+---
+/** The landscape of gains: every point is a whole run. Robots that search walk downhill in it. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-map" title="The map of all gains" hint="Every point on the map is one drive of the arm. Click into it. Then let the walker search, and make the news older: what happens to the good land?" alt="A coloured map with P to the right and D upwards. Dark green is good, red is unstable. Beside it, the curve of the chosen point." ratio={1.15} tall>
+  <Slider k="delay" label="The measurement is old by" min={5} max={60} value={20} step={5} unit=" ms" />
+  <Do k="walk" label="Let the walker search" main />
+  <Out slot="outs" k="at" label="You are at" />
+  <Out slot="outs" k="cost" label="Bill of this run" />
+  <Out slot="outs" k="tries" label="Drives of the walker" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-map'] canvas) {
+    cursor: crosshair;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { cost, plants, run, score, type Run } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { curves, pidColour, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const top = { kp: 12, kd: 1.2 };
+  const [across, up] = [44, 30];
+  const go = (kp: number, kd: number, delay: number, fast = false): Run => run(plants.arm, { kp, ki: 2 + kp * 0.4, kd }, { time: 2.6, target: 0.6, delay: delay / 1000, start: [0, 0, 0.31], filter: 0.006, dt: fast ? 0.005 : 0.004, save: 0.0065 });
+  const bill = (r: Run) => Math.min(3, cost(r, 2.2) * 2.2);
+  const keepMap = latest<number[]>();
+  const keep = latest<Run>();
+  let here = { kp: 2, kd: 0.1 };
+  let path: { kp: number; kd: number }[] = [];
+  let tries = 0;
+  let timer = 0;
+  let area = { x: 0, y: 0, w: 1, h: 1 };
+  const shade = (c: number): string => {
+    const t = Math.max(0, Math.min(1, (c - 0.45) / 1.5));
+    return t < 0.5 ? `hsl(${150 - t * 190} ${55 + t * 40}% ${32 + t * 44}%)` : `hsl(${55 - (t - 0.5) * 110} 80% ${54 - (t - 0.5) * 22}%)`;
+  };
+  defineLab(
+    'pid-map',
+    (f) => {
+      const { ctx, c, n, out, text } = f;
+      const map = keepMap(String(n.delay), () => Array.from({ length: across * up }, (_, k) => bill(go((((k % across) + 0.5) / across) * top.kp, ((Math.floor(k / across) + 0.5) / up) * top.kd, n.delay!, true))));
+      const [a, b] = split(f, 0.64);
+      area = { x: a.x + 38, y: a.y + 4, w: a.w - 46, h: a.h - 34 };
+      const [w, h] = [area.w / across, area.h / up];
+      map.forEach((v, k) => {
+        ctx.fillStyle = shade(v);
+        ctx.fillRect(area.x + (k % across) * w, area.y + area.h - (Math.floor(k / across) + 1) * h, w + 0.7, h + 0.7);
+      });
+      const X = (kp: number) => area.x + (kp / top.kp) * area.w;
+      const Y = (kd: number) => area.y + area.h - (kd / top.kd) * area.h;
+      for (const v of [0, 4, 8, 12]) text(String(v), X(v), area.y + area.h + 15, { size: 12.5, align: 'center', color: c.ink3 });
+      text('P →', X(10), area.y + area.h + 16, { size: 14, weight: 700, align: 'center', color: pidColour.p });
+      for (const v of [0, 0.4, 0.8, 1.2]) text(String(v), area.x - 7, Y(v), { size: 12.5, align: 'right', base: 'middle', color: c.ink3 });
+      text('D ↑', area.x - 8, Y(1), { size: 14, weight: 700, align: 'right', base: 'middle', color: pidColour.d });
+      if (path.length) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        path.forEach((p, i) => (i ? ctx.lineTo(X(p.kp), Y(p.kd)) : ctx.moveTo(X(p.kp), Y(p.kd))));
+        ctx.stroke();
+        for (const p of path) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(X(p.kp), Y(p.kd), 3.5, 0, 7);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = pidColour.y;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(X(here.kp), Y(here.kd), 9, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      const r = keep(`${here.kp} ${here.kd} ${n.delay}`, () => go(here.kp, here.kd, n.delay!));
+      const deg = 180 / Math.PI;
+      curves(f, b, [{ name: 'The arm at this point', values: r.y.map((v) => v * deg), color: pidColour.y }, { name: 'Wish', values: r.target.map((v) => v * deg), color: pidColour.target, mark: 'dash' }], r.dt, { y: [-10, 70], yUnit: '°' });
+      const v = bill(r);
+      out('at', `P ${here.kp.toFixed(1)}, D ${here.kd.toFixed(2)}`);
+      out('cost', score(r).swings ? 'It swings for ever' : v.toFixed(2), v < 0.7 ? 'good' : v > 1.3 ? 'bad' : '');
+      out('tries', String(tries));
+    },
+    {
+      setup: (h) => {
+        here = { kp: 2, kd: 0.1 };
+        path = [];
+        tries = 0;
+        clearTimeout(timer);
+        h.canvas.addEventListener('click', (e) => {
+          const box = h.canvas.getBoundingClientRect();
+          const [x, y] = [(e.clientX - box.left - area.x) / area.w, (area.y + area.h - e.clientY + box.top) / area.h];
+          if (x < 0 || x > 1 || y < 0 || y > 1) return;
+          clearTimeout(timer);
+          here = { kp: x * top.kp, kd: y * top.kd };
+          path = [];
+          h.used();
+          h.redraw();
+        });
+        press(h, 'walk', () => {
+          clearTimeout(timer);
+          const delay = Number(h.root.querySelector<HTMLInputElement>('[data-k="delay"]')!.value);
+          tries = 1;
+          path = [{ ...here }];
+          let best = bill(go(here.kp, here.kd, delay));
+          let size = 0.13;
+          // Looks in eight directions, goes to the best one, and takes smaller steps when nothing is better.
+          const step = () => {
+            let next: typeof here | undefined;
+            for (let j = 0; j < 8; j++) {
+              const a = (j * Math.PI) / 4;
+              const p = { kp: Math.max(0, Math.min(top.kp, here.kp + Math.cos(a) * size * top.kp)), kd: Math.max(0, Math.min(top.kd, here.kd + Math.sin(a) * size * top.kd)) };
+              const v = bill(go(p.kp, p.kd, delay));
+              tries++;
+              if (v < best - 1e-4) [best, next] = [v, p];
+            }
+            if (next) path.push((here = next));
+            else size /= 2;
+            h.redraw();
+            if (size > 0.008) timer = window.setTimeout(step, 260);
+          };
+          step();
+        });
+      },
+    },
+  );
+</script>

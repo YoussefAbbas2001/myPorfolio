@@ -1,0 +1,102 @@
+---
+/** The reader is the controller: hold the diver at its depth with two buttons, for twenty seconds. Then let PID do it. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-hand" title="You are the controller" hint="Keep the diver on the pink line. Hold the buttons, or use the arrow keys ↑ and ↓ on them. A current comes after 8 seconds." alt="An underwater robot, a pink line at 3 metres, and a curve of its depth over the last seconds." ratio={1.25} tall>
+  <Seg k="who" label="Who steers?" options={[['you', 'You'], ['pid', 'PID']]} value="you" />
+  <div class="two"><Do k="up" label="↑ Up" /><Do k="down" label="↓ Down" /></div>
+  <Do k="again" label="Start again" main />
+  <Out slot="outs" k="time" label="Time" />
+  <Out slot="outs" k="off" label="Average distance from the line" />
+  <Out slot="outs" k="best" label="Your best, and PID" />
+</Lab>
+
+<style>
+  .two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+  .two :global(.do) {
+    min-height: 4rem;
+    font-size: 1.15rem;
+    touch-action: none;
+  }
+  :global([data-lab='pid-hand'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { Pid, plants } from '@/lib/robotics/pid';
+  import { clock, hold, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, pidColour, sceneDiver, split } from '@/lib/robotics/pid-scene';
+  const long = 20;
+  let x = plants.diver.start();
+  let [time, sum, best, robot, way, who, u] = [0, 0, NaN, NaN, 0, 'you', 0];
+  let pid = new Pid({ kp: 3, ki: 0.8, kd: 2.5 }, { filter: 0.03 });
+  const trace = new Trace(['depth', 'goal'], 10);
+  const tick = clock();
+  const again = () => {
+    x = plants.diver.start();
+    [time, sum, u] = [0, 0, 0];
+    pid.reset();
+    trace.clear();
+  };
+  defineLab(
+    'pid-hand',
+    (f) => {
+      if (f.s.who !== who) {
+        who = f.s.who!;
+        again();
+      }
+      const world = time > 8 && time < 13 ? 0.35 : 0;
+      tick(f.t, (dt) => {
+        if (time >= long) return;
+        u = who === 'pid' ? pid.step(3, x[0]!, dt).u : way;
+        plants.diver.step(x, u, dt, world);
+        x[0] = Math.max(-0.1, x[0]!);
+        time += dt;
+        if (time > 4) sum += Math.abs(3 - x[0]!) * dt;
+        trace.add(dt, () => ({ depth: x[0]!, goal: 3 }));
+        if (time >= long) {
+          const mean = sum / (long - 4);
+          if (who === 'pid') robot = mean;
+          else best = Math.min(Number.isNaN(best) ? Infinity : best, mean);
+        }
+      });
+      const [a, b] = split(f, 0.58);
+      sceneDiver(f, a, { x, target: 3, u, world, t: f.t, mood: time >= long && sum / (long - 4) < 0.15 ? 'happy' : '' });
+      curves(f, b, [{ name: 'Depth', values: trace.full('depth').map((v) => -v), color: pidColour.y }, { name: 'Wish', values: trace.full('goal').map((v) => -v), color: pidColour.target, mark: 'dash' }], trace.every, { y: [-5, 0], yUnit: ' m' });
+      const cm = (v: number) => (Number.isNaN(v) ? '–' : `${(v * 100).toFixed(0)} cm`);
+      f.out('time', time >= long ? 'Done!' : `${time.toFixed(0)} of ${long} s`, time >= long ? 'good' : '');
+      f.out('off', time > 4.2 ? cm(sum / (Math.min(time, long) - 4)) : 'from second 4');
+      f.out('best', `You ${cm(best)}, PID ${cm(robot)}`);
+    },
+    {
+      animate: true,
+      setup: (h) => {
+        again();
+        way = 0;
+        pid = new Pid({ kp: 3, ki: 0.8, kd: 2.5 }, { filter: 0.03 });
+        hold(h, 'up', (on) => (way = on ? -1 : 0));
+        hold(h, 'down', (on) => (way = on ? 1 : 0));
+        press(h, 'again', again);
+        h.root.querySelectorAll<HTMLElement>('.two button').forEach((b) => {
+          b.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            h.used();
+            way = e.key === 'ArrowUp' ? -1 : 1;
+          });
+          b.addEventListener('keyup', (e) => e.key.startsWith('Arrow') && (way = 0));
+        });
+      },
+    },
+  );
+</script>

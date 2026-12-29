@@ -1,0 +1,83 @@
+---
+/** MPC makes a plan in every moment, does its first step, and throws the rest away. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-plan" title="Look at the plan" hint="The green line is the plan of this very moment. Shorten the look ahead, and put a wall right behind the wish. Compare it with PID." alt="A carriage on a rail, its curve, and at the present moment a green curve of the planned future that ends at the wish." ratio={1.3} tall>
+  <Slider k="n" label="Looks ahead" min={4} max={36} value={24} unit=" steps of 50 ms" />
+  <Slider k="top" label="Motor limit" min={20} max={100} value={60} step={5} unit=" %" />
+  <Seg k="wall" label="A wall 3 cm behind the wish" options={[['no', 'No'], ['yes', 'Yes, and MPC knows it']]} value="no" />
+  <Out slot="outs" k="mpc" label="MPC goes past by" />
+  <Out slot="outs" k="pid" label="PID goes past by" />
+  <Out slot="outs" k="time" label="There after: MPC, PID" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { run, score, type Brain, type Run } from '@/lib/robotics/pid';
+  import { carriage, mpcBrain, rail, type Plan } from '@/lib/robotics/pid-others';
+  import { curves, pidColour, playing, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<{ r: Run; pid: Run; plans: Plan[] }>();
+  defineLab(
+    'pid-plan',
+    (f) => {
+      const { ctx, n, s, out } = f;
+      const time = 2.6;
+      const top = n.top! / 100;
+      const { r, pid, plans } = keep(`${n.n} ${n.top} ${s.wall}`, () => {
+        const plans: Plan[] = [];
+        const m = mpcBrain(carriage, { n: n.n!, top, wall: s.wall === 'yes' ? 1.03 : Infinity });
+        let seen: Plan | undefined;
+        const spy: Brain = {
+          step(goal, y, dt) {
+            const u = m.step(goal, y, dt);
+            if (m.last !== seen) plans.push((seen = m.last!));
+            return u;
+          },
+        };
+        return { r: run({ ...rail, min: -top, max: top }, spy, { time, target: 1 }), pid: run({ ...rail, min: -top, max: top }, { kp: 4, ki: 0, kd: 0.8 }, { time, target: 1 }), plans };
+      });
+      const now = playing(f.t * 0.4, time, 0.8);
+      const [a, b] = split(f, 0.72);
+      const p = curves(f, a, [{ name: 'MPC', values: r.y, color: pidColour.y, width: 4 }, { name: 'PID', values: pid.y, color: pidColour.u, width: 2.5 }, { name: 'The plan', values: [], color: '#46c98b' }, { name: 'Wish', values: r.target, color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [0, 1.3], yUnit: ' m', now });
+      if (s.wall === 'yes') {
+        ctx.fillStyle = '#8b5a44';
+        ctx.globalAlpha = 0.5;
+        ctx.fillRect(p.inner.x, p.inner.y, p.inner.w, p.Y(1.03) - p.inner.y);
+        ctx.globalAlpha = 1;
+      }
+      const q = plans[Math.min(plans.length - 1, Math.floor(now / 0.05))];
+      if (q && now < time) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(p.inner.x, p.inner.y - 4, p.inner.w, p.inner.h + 8);
+        ctx.clip();
+        ctx.strokeStyle = ctx.fillStyle = '#46c98b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const from = Math.floor(now / 0.05) * 0.05;
+        q.y.forEach((y, i) => (i ? ctx.lineTo(p.X(from + i * 0.05), p.Y(y)) : ctx.moveTo(p.X(from), p.Y(y))));
+        ctx.stroke();
+        q.y.forEach((y, i) => {
+          ctx.beginPath();
+          ctx.arc(p.X(from + i * 0.05), p.Y(y), i === 1 ? 6 : 3, 0, 7);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+      curves(f, b, [{ name: '', values: r.u, color: pidColour.y, width: 2.5 }, { name: '', values: pid.u, color: pidColour.u, width: 2 }], r.dt, { y: [-1.1, 1.1], now, names: false });
+      f.text('Motor', b.x + b.w / 2, b.y + 6, { size: 13.5, weight: 700, align: 'center', color: f.c.ink3 });
+      const [x, y] = [score(r, { band: 0.03 }), score(pid, { band: 0.03 })];
+      const cm = (v: number) => `${(v * 100).toFixed(1)} cm`;
+      out('mpc', cm(x.over), x.over > 0.03 ? 'bad' : 'good');
+      out('pid', cm(y.over), y.over > 0.03 ? 'bad' : 'good');
+      const t = (v: number) => (Number.isNaN(v) ? 'never' : `${v.toFixed(2)} s`);
+      out('time', `${t(x.settle)}, ${t(y.settle)}`);
+    },
+    { animate: true, still: 1 },
+  );
+</script>

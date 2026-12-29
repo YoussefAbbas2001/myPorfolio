@@ -1,0 +1,43 @@
+---
+/** A button inside a <Lab> that does something now: push the robot, start a test. The figure connects it with press() from pid-live.ts. */
+interface Props {
+  k: string;
+  label: string;
+  main?: boolean;
+}
+const { k, label, main = false } = Astro.props;
+---
+
+<button type="button" class:list={['do', main && 'do--main']} data-do={k}>{label}</button>
+
+<style>
+  .do {
+    min-height: 2.75rem;
+    padding: 0.4rem 1.1rem;
+    border: 1.5px solid var(--r-ink-3);
+    border-radius: 0.6rem;
+    background: transparent;
+    color: var(--r-ink);
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .do:hover,
+  .do[data-held] {
+    border-color: var(--r-signal);
+    color: var(--r-signal);
+  }
+  .do--main {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+  }
+  .do--main:hover {
+    color: #1d0b00;
+    filter: brightness(1.07);
+  }
+  .do:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+</style>

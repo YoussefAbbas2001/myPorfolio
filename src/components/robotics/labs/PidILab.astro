@@ -1,0 +1,60 @@
+---
+/** The diver floats up a little. P alone gives in, I remembers. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-i" title="I: the memory" hint="First only P: how far above the line does it stay? Then give it a little I, and then too much." alt="The underwater robot below a pink line, a curve of its depth, and a violet area for the error that has been added up." ratio={1.2} tall>
+  <Slider k="ki" label="I" min={0} max={3} value={0} step={0.05} digits={2} />
+  <Slider k="kp" label="P" min={0.5} max={6} value={1.5} step={0.1} digits={1} />
+  <Slider k="lift" label="Float glued to it (lift, share of full thrust)" min={0} max={0.6} value={0.15} step={0.05} digits={2} />
+  <Out slot="outs" k="left" label="Left over at the end" />
+  <Out slot="outs" k="sum" label="Who holds it down now?" />
+  <Out slot="outs" k="over" label="Past the line by" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-i'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { moment, plants, run, score } from '@/lib/robotics/pid';
+  import { curves, lookAt, partBars, pidColour, playing, sceneDiver, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  defineLab(
+    'pid-i',
+    (f) => {
+      const { ctx, n, out } = f;
+      const time = 24;
+      const r = keep(`${n.ki} ${n.kp} ${n.lift}`, () => run(plants.diver, { kp: n.kp!, ki: n.ki!, kd: n.kp! * 0.9 }, { time, target: 3, world: n.lift! }));
+      const now = playing(f.t * 2, time, 4);
+      const [a, rest] = split(f, 0.44);
+      const b = { ...rest, h: rest.h - 88 };
+      sceneDiver(f, a, lookAt(r, now, { world: n.lift, t: f.t }));
+      const p = curves(f, b, [{ name: 'Depth', values: r.y.map((v) => -v), color: pidColour.y }, { name: 'Wish', values: r.y.map(() => -3), color: pidColour.target, mark: 'dash', whole: true }, { name: 'Added up by I', values: [], color: pidColour.i, mark: 'band' }], r.dt, { y: [-4.5, 0], yUnit: ' m', now });
+      const k = moment(r, now);
+      if (n.ki) {
+        ctx.fillStyle = pidColour.i;
+        ctx.globalAlpha = 0.28;
+        ctx.beginPath();
+        ctx.moveTo(p.X(0), p.Y(-3));
+        for (let j = 0; j <= k; j++) ctx.lineTo(p.X(j * r.dt), p.Y(Math.max(-4.5, -r.y[j]!)));
+        ctx.lineTo(p.X(now), p.Y(-3));
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      partBars(f, { x: b.x, y: b.y + b.h + 4, w: b.w, h: 84 }, { p: r.p[k]!, i: r.i[k]!, d: r.d[k]!, u: r.u[k]! }, 1.5);
+      const q = score(r);
+      out('left', `${(Math.abs(q.left) * 100).toFixed(0)} cm`, Math.abs(q.left) < 0.02 ? 'good' : 'bad');
+      const [mine, total] = [Math.abs(r.i.at(-1)!), Math.abs(r.i.at(-1)!) + Math.abs(r.p.at(-1)!)];
+      out('sum', `At the end: P ${((1 - mine / total) * 100).toFixed(0)} %, I ${((mine / total) * 100).toFixed(0)} %`);
+      out('over', `${(q.over * 300).toFixed(0)} cm`, q.over > 0.1 ? 'bad' : '');
+    },
+    { animate: true, still: 12 },
+  );
+</script>

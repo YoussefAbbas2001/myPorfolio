@@ -1,0 +1,69 @@
+---
+/** The relay autotuner: swing the robot on purpose, measure the swing, calculate the gains. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-relay" title="Autotune: swing it, measure it, done" hint="Above, the machine swings the robot around the wish. It reads two numbers, and the curve below uses them. Try all three robots and all rules." alt="Two curves. In the first one, a robot swings around the wish while the motor switches up and down. In the second, the tuned controller." ratio={1.35} tall>
+  <Seg k="robot" label="Robot" options={[['arm', 'Arm'], ['heater', 'Hot end'], ['diver', 'Diver']]} value="heater" />
+  <Slider k="step" label="Size of the kicks" min={10} max={50} value={50} step={5} unit=" %" />
+  <Seg k="rule" label="Recipe" options={[['zn', 'Ziegler–Nichols PID'], ['znpi', 'Ziegler–Nichols PI'], ['tl', 'Tyreus–Luyben'], ['calm', 'No overshoot']]} value="zn" />
+  <Out slot="outs" k="tu" label="One swing takes Tu" />
+  <Out slot="outs" k="ku" label="Limit gain Ku = 4h ÷ πa" />
+  <Out slot="outs" k="gains" label="The recipe says" />
+  <Out slot="outs" k="over" label="Shoots over by" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-relay'] dd) {
+    font-size: 1.12rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, relay, rules, run, score, type RuleName, type Run, type Swing } from '@/lib/robotics/pid';
+  import { curves, pidColour, playing, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const deg = 180 / Math.PI;
+  const setups = {
+    arm: { goal: 0.6, middle: 0.26, test: 6, time: 5, dt: 0.01, delay: 0.02, start: [0.5, 0, 0.26], from: [0, 0, 0.31], y: [0, 60], unit: '°', z: deg, speed: 1 },
+    heater: { goal: 210, middle: 0.5, test: 260, time: 200, dt: 0.1, delay: 3, start: [22, 22], from: [22, 22], y: [0, 260], unit: ' °C', z: 1, speed: 45 },
+    diver: { goal: 3, middle: 0.21, test: 40, time: 30, dt: 0.02, delay: 0.1, start: [2.5, 0, 0], from: [0, 0, 0], y: [-5, 0], unit: ' m', z: -1, speed: 7 },
+  } as const;
+  const keep = latest<{ swing: Swing; r: Run }>();
+  defineLab(
+    'pid-relay',
+    (f) => {
+      const { n, s, out } = f;
+      const k = setups[s.robot as keyof typeof setups];
+      const plant = plants[s.robot as keyof typeof setups];
+      const step = n.step! / 100;
+      const { swing, r } = keep(`${s.robot} ${s.rule} ${step}`, () => {
+        const swing = relay(plant, { target: k.goal, step, middle: k.middle, time: k.test, dt: k.dt, delay: k.delay, start: [...k.start] });
+        const g = rules[s.rule as RuleName].of(swing.ku, swing.tu);
+        return { swing, r: run(plant, Number.isFinite(g.kp) ? g : { kp: 0, ki: 0, kd: 0 }, { time: k.time, target: k.goal, dt: k.dt, delay: k.delay, start: [...k.from], filter: k.dt * 2 }) };
+      });
+      const total = k.test + k.time;
+      const now = playing(f.t * k.speed, total, 4 * k.speed);
+      const [a, b] = split(f, 0.5);
+      const [lo, hi] = k.y;
+      const z = (v: readonly number[]) => v.map((x) => x * k.z);
+      const g = rules[s.rule as RuleName].of(swing.ku, swing.tu);
+      curves(f, a, [{ name: 'Test: the robot swings', values: z(swing.run.y), color: pidColour.y }, { name: 'Wish', values: z(swing.run.target), color: pidColour.target, mark: 'dash', whole: true }, { name: 'Motor', values: swing.run.u.map((u) => lo + (hi - lo) * (0.1 + 0.14 * u)), color: pidColour.u, width: 2 }], swing.run.dt, { y: [lo, hi], yUnit: k.unit, now: Math.min(now, k.test) });
+      if (now >= k.test * 0.999 || f.t === 0) curves(f, b, [{ name: 'With the new gains', values: z(r.y), color: pidColour.y }, { name: 'Wish', values: z(r.target), color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [lo, hi], yUnit: k.unit, now: Math.max(0, now - k.test) });
+      else f.text('The machine is measuring …', b.x + b.w / 2, b.y + b.h / 2, { size: 17, weight: 700, align: 'center', color: f.c.ink3 });
+      const q = score(r);
+      const bad = !Number.isFinite(swing.tu);
+      const short = (v: number) => (v >= 10 ? v.toFixed(0) : v >= 0.1 ? v.toFixed(2) : v.toPrecision(2));
+      out('tu', bad ? 'It never crossed the wish' : `${swing.tu.toFixed(swing.tu < 5 ? 2 : 1)} s`, bad ? 'bad' : '');
+      out('ku', bad ? '–' : short(swing.ku));
+      out('gains', bad ? '–' : `P ${short(g.kp)}, I ${short(g.ki)}, D ${short(g.kd)}`);
+      const span = Math.abs(r.target.at(-1)! - r.y[0]!) * Math.abs(k.z);
+      out('over', bad ? '–' : `${(q.over * span).toFixed(span < 10 ? 1 : 0)}${k.unit}`, q.over < 0.05 ? 'good' : 'bad');
+    },
+    { animate: true, still: 20 },
+  );
+</script>

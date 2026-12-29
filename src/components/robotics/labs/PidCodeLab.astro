@@ -1,0 +1,163 @@
+---
+/** The reader writes the line of the controller. Read by a small calculator, never run as code. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-code" title="Write the controller yourself" hint="The last line is yours. The loop runs 100 times in a second and steers an arm of 1 kg. Can you hold it at 30°?" alt="An arm with its wish, and a curve of its angle." ratio={1.35} tall>
+  <form class="code" data-code slot="stage">
+    <p>error = target - angle<br />total = total + error * dt<br />speed = (angle - last) / dt</p>
+    <label><span>motor =</span><input type="text" value="2 * error" data-line autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
+    <p class="err" data-error role="alert" hidden></p>
+    <div class="row">
+      <button type="submit" class="run">Run</button>
+      <button type="button" data-try="4 * error - 0.5 * speed">Add a brake</button>
+      <button type="button" data-try="4 * error + 4 * total - 0.5 * speed">Add a memory</button>
+      <button type="button" data-try="2 * error + 0.31 * cos">Think ahead</button>
+    </div>
+  </form>
+  <p>You can use <b>error</b>, <b>total</b>, <b>speed</b>, <b>target</b>, <b>angle</b>, <b>cos</b> (the cosine of the angle), numbers, + − * / and brackets.</p>
+  <Out slot="outs" k="left" label="Left over" />
+  <Out slot="outs" k="over" label="Too far by" />
+  <Out slot="outs" k="say" label="Verdict" />
+</Lab>
+
+<style>
+  .code {
+    display: grid;
+    gap: 0.45rem;
+    margin: 1rem 0 0;
+    padding: 0.9rem;
+    border-radius: 0.8rem;
+    background: #10202f;
+    color: #e8eef4;
+    font-family: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+    font-size: 1rem;
+  }
+  .code p {
+    margin: 0;
+    color: #a9bccb;
+  }
+  label {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  input {
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.4rem;
+    background: #1b3145;
+    color: #ffffff;
+    font: inherit;
+  }
+  input[aria-invalid='true'] {
+    border-color: #ff8a8d;
+  }
+  .code .err {
+    color: #ffb3b5;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.3rem;
+  }
+  .row button {
+    min-height: 2.6rem;
+    padding: 0.35rem 0.9rem;
+    border: 1.5px solid #4d6377;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: #e8eef4;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .row .run {
+    border-color: transparent;
+    background: var(--r-signal-fill);
+    color: #1d0b00;
+    font-weight: 700;
+  }
+  :global([data-lab='pid-code'] dd) {
+    font-size: 1.12rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { clamp, plants, run, score, type Brain, type Run } from '@/lib/robotics/pid';
+  import { curves, lookAt, pidColour, playing, sceneArm, split } from '@/lib/robotics/pid-scene';
+  import { readFormula } from '@/lib/robotics/wheels';
+  const names = ['error', 'total', 'speed', 'target', 'angle', 'cos'];
+  const goal = Math.PI / 6;
+  const go = (source: string): Run => {
+    const line = readFormula(source, names);
+    let [total, last] = [0, -Math.PI / 2];
+    const brain: Brain = {
+      step(target, angle, dt) {
+        const error = target - angle;
+        total += error * dt;
+        const speed = (angle - last) / dt;
+        last = angle;
+        const u = line({ error, total, speed, target, angle, cos: Math.cos(angle) });
+        return { u: clamp(Number.isFinite(u) ? u : 0, -1, 1) };
+      },
+    };
+    return run(plants.arm, brain, { time: 5, target: goal });
+  };
+  let r = go('2 * error');
+  let from = 0;
+  let last = 0;
+  defineLab(
+    'pid-code',
+    (f) => {
+      last = f.t;
+      const now = playing(Math.max(0, f.t - from), 5);
+      const [a, b] = split(f, 0.5);
+      sceneArm(f, a, lookAt(r, now));
+      const deg = (v: number) => (v * 180) / Math.PI;
+      curves(f, b, [{ name: 'Angle', values: r.y.map(deg), color: pidColour.y }, { name: 'Wish', values: r.target.map(deg), color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [-100, 100], yUnit: '°', now });
+      const q = score(r);
+      const wild = q.swings;
+      f.out('left', wild ? 'It swings' : `${Math.abs(deg(q.left)).toFixed(1)}°`, !wild && Math.abs(deg(q.left)) < 1 ? 'good' : 'bad');
+      f.out('over', `${(q.over * deg(goal + Math.PI / 2)).toFixed(0)}°`, q.over < 0.05 ? 'good' : 'bad');
+      const good = !wild && Math.abs(deg(q.left)) < 1 && q.over < 0.05;
+      f.out('say', good ? 'A controller!' : wild ? 'It needs a brake' : Math.abs(deg(q.left)) >= 1 ? 'Who carries the weight?' : 'Fine, but it shoots over', good ? 'good' : '');
+    },
+    {
+      animate: true,
+      still: 5,
+      setup: ({ root, redraw, used }) => {
+        const input = root.querySelector<HTMLInputElement>('[data-line]')!;
+        const error = root.querySelector<HTMLElement>('[data-error]')!;
+        const start = () => {
+          used();
+          try {
+            r = go(input.value);
+            from = last;
+            error.hidden = true;
+            input.removeAttribute('aria-invalid');
+          } catch (e) {
+            error.textContent = `${(e as Error).message}.`;
+            error.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+          }
+          redraw();
+        };
+        root.querySelector('[data-code]')!.addEventListener('submit', (e) => {
+          e.preventDefault();
+          start();
+        });
+        root.querySelectorAll<HTMLElement>('[data-try]').forEach((b) =>
+          b.addEventListener('click', () => {
+            input.value = b.dataset.try!;
+            start();
+          }),
+        );
+      },
+    },
+  );
+</script>

@@ -87,7 +87,16 @@
     { "id": "nist", "names": ["National Bureau of Standards"], "website": "https://www.nist.gov/" },
     { "id": "kodak", "names": ["Kodak"], "website": "https://www.kodak.com/" },
     { "id": "bell-labs", "names": ["Bell Labs"], "website": "https://www.nokia.com/bell-labs/" },
-    { "id": "harry-ransom-center", "names": ["Harry Ransom Center"], "website": "https://www.hrc.utexas.edu/" }
+    { "id": "harry-ransom-center", "names": ["Harry Ransom Center"], "website": "https://www.hrc.utexas.edu/" },
+    { "id": "px4", "names": ["PX4"], "website": "https://px4.io/" },
+    { "id": "ardupilot", "names": ["ArduPilot"], "website": "https://ardupilot.org/" },
+    { "id": "betaflight", "names": ["Betaflight"], "website": "https://betaflight.com/" },
+    { "id": "hitachi", "names": ["Hitachi"], "website": "https://www.hitachi.com/" },
+    { "id": "lund-university", "names": ["Lund University"], "website": "https://www.lunduniversity.lu.se/" },
+    { "id": "uc-berkeley", "names": ["UC Berkeley"], "website": "https://www.berkeley.edu/" },
+    { "id": "uzh", "names": ["University of Zurich"], "website": "https://www.uzh.ch/en.html" },
+    { "id": "klipper", "names": ["Klipper"], "website": "https://www.klipper3d.org/" },
+    { "id": "marlin", "names": ["Marlin"], "website": "https://marlinfw.org/" }
   ],
   "withoutPage": ["Dearborn Financial Publishing"]
 }

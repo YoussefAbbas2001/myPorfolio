@@ -1,0 +1,45 @@
+---
+/** Only P: the rover drives to a line in front of a wall. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-p" title="P: the farther, the harder" hint="Find the largest P that doesn't touch the wall, 30 cm behind the line. Is the rover fast then?" alt="The orange rover drives towards a pink line in front of a brick wall. Below, a curve of its place." ratio={1.35} tall>
+  <Slider k="kp" label="P: power for each metre" min={0.1} max={4} value={0.8} digits={2} log />
+  <Out slot="outs" k="over" label="Past the line by" />
+  <Out slot="outs" k="time" label="There, and calm, after" />
+  <Out slot="outs" k="wall" label="The wall" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { moment, plants, run, score } from '@/lib/robotics/pid';
+  import { curves, lookAt, pidColour, playing, sceneRover, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<{ r: ReturnType<typeof run>; hit: number }>();
+  defineLab(
+    'pid-p',
+    (f) => {
+      const { n, out } = f;
+      const { r, hit } = keep(String(n.kp), () => {
+        const made = run(plants.rover, { kp: n.kp!, ki: 0, kd: 0 }, { time: 10, target: 3 });
+        // At the wall, the drive is over.
+        const k = made.y.findIndex((v) => v >= 3.3);
+        return { r: made, hit: k < 0 ? Infinity : k * made.dt };
+      });
+      const time = Math.min(10, hit);
+      const now = Math.min(time, playing(f.t, Math.min(10, hit + 1.5)));
+      const [a, b] = split(f, 0.46);
+      sceneRover(f, a, lookAt(r, now, { top: 3.3, mood: now >= hit ? 'lost' : '' }));
+      const y = r.y.map((v, k) => (k * r.dt > hit ? NaN : v));
+      curves(f, b, [{ name: 'Rover', values: y, color: pidColour.y }, { name: 'Line', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, { name: 'Wall', values: r.y.map(() => 3.3), color: '#8b5a44', whole: true, width: 4 }], r.dt, { y: [0, 3.6], yUnit: ' m', now });
+      const q = score(r, { band: 0.03 });
+      const crash = hit < Infinity;
+      out('over', crash ? 'crash' : `${(q.over * 300).toFixed(0)} cm`, crash ? 'bad' : q.over < 0.02 ? 'good' : '');
+      out('time', crash || Number.isNaN(q.settle) ? 'never' : `${q.settle.toFixed(1)} s`, crash || Number.isNaN(q.settle) ? 'bad' : '');
+      out('wall', crash ? `Hit with ${(r.x[moment(r, hit)]![1]! * 3.6).toFixed(1)} km/h` : 'Safe', crash ? 'bad' : 'good');
+    },
+    { animate: true, still: 10 },
+  );
+</script>

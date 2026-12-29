@@ -1,0 +1,1407 @@
+---
+title: "PID control"
+summary: "Three small knobs hold drones in the air and ships on course. Tune them on ten machines, let machines tune themselves, and meet what comes after: fuzzy logic, LQR, MPC, ADRC and learning."
+minutes: 120
+updated: 2026-12-29
+goals:
+  - "Say what P, I and D each do, only by looking at a curve"
+  - "Write a PID controller that survives real motors, real sensors and slow computers"
+  - "Choose the right terms for a position, a speed, a force, a temperature or a heading, and put loops inside loops"
+  - "Tune by hand in ten minutes, and know four ways to let a machine do it"
+  - "Explain fuzzy logic, LQR, MPC, sliding mode, ADRC and learning control, and say when each one is worth it"
+  - "Heal a robot that swings, creeps, hisses or shoots over"
+sources:
+  - title: "Stuart Bennett: a brief history of automatic control, and the development of the PID controller"
+    url: https://skoge.folk.ntnu.no/puublications_others/1993_Bennett_Development_of_the_PID_controller.pdf
+  - title: "Stuart Bennett: Nicholas Minorsky and the automatic steering of ships"
+    url: https://skoge.folk.ntnu.no/puublications_others/1984_Bennett-PID%20history.pdf
+  - title: "Tore Hägglund: autotuning, from an idea to a product (slides)"
+    url: https://npcw2026.compute.dtu.dk/Hagglund_slides.pdf
+  - title: "Marlin: M303, the PID autotune of 3D printers"
+    url: https://marlinfw.org/docs/gcode/M303.html
+  - title: "PX4: autotune of a multicopter in flight"
+    url: https://docs.px4.io/v1.16/en/config/autotune_mc.html
+  - title: "ArduPilot: automatic tuning of planes"
+    url: https://ardupilot.org/plane/docs/automatic-tuning-with-autotune.html
+  - title: "ros2_control: all parameters of the PID controller"
+    url: https://control.ros.org/master/doc/ros2_controllers/pid_controller/doc/userdoc.html
+  - title: "Brett Beauregard: Improving the Beginner's PID"
+    url: http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/
+  - title: "Fuzzy control: ideas and history"
+    url: https://en.wikipedia.org/wiki/Fuzzy_control_system
+  - title: "Jingqing Han: From PID to Active Disturbance Rejection Control"
+    url: https://ieeexplore.ieee.org/document/4796887
+  - title: "Berkenkamp, Schoellig, Krause: safe controller optimization for quadrotors with Gaussian processes"
+    url: https://arxiv.org/abs/1509.01066
+  - title: "DiffTune: auto-tuning through auto-differentiation"
+    url: https://arxiv.org/abs/2209.10021
+  - title: "Champion-level drone racing using deep reinforcement learning (Nature, 2023)"
+    url: https://pmc.ncbi.nlm.nih.gov/articles/PMC10468397/
+---
+
+A small yellow diver hangs in the water. Its only job is to stay on a line, three metres deep. It has a good depth sensor and strong thrusters. What it doesn't have yet is a pilot. So for the next twenty seconds, the pilot is you.
+
+<PidHandLab />
+
+Be honest: how was it? You pushed down, and it came. You let go, and it kept going. You pushed back, too much, and it rose. Then you got better. You started to let go **before** the line. And when the current came, you kept a finger half on the button, without thinking about it.
+
+Without a single formula, your hands have found the three ideas of this whole lesson:
+
+- **How far is it still?** The farther, the harder you push. This is **P**.
+- **How fast is it coming?** If it comes fast, let go early. This is **D**.
+- **Is something pulling at it all the time?** Then keep on pushing a bit. This is **I**.
+
+Now switch to PID and look who wins. These three thoughts, written as one line of code, keep drones in the air and ships on course. They hold the nozzle of a 3D printer at 210 °C, and they close the fingers of a robot around an egg. The idea is more than a hundred years old, and it is still in nearly every robot that you have ever seen, also in those that dance on the internet.
+
+This lesson takes you all the way: from your thumb on a button to robots that tune themselves.
+
+<Table>
+
+| | You learn | You can do it when |
+| --- | --- | --- |
+| **Level 1: Three thoughts** | The loop, the switch, P, D and I, one at a time | you can look at a curve and name the missing letter |
+| **Level 2: The real world** | Motors with limits, noisy sensors, slow computers, knowledge that you already have | your controller survives a hand that holds the drone down |
+| **Level 3: Ten machines** | Position, speed, force, heading, balance, flight, and loops inside loops | you know which letters a new mechanism needs, before you build it |
+| **Level 4: Tuning** | Reading curves, tuning by hand, autotune, the step test, searching, twenty robots at once | you beat the machine, or you let it work for you |
+| **Level 5: The relatives and the frontier** | Fuzzy logic, LQR, MPC, sliding mode, ADRC, gain tables, learning | you can say in one sentence when PID is not enough |
+
+</Table>
+
+Nobody reads two hours in one go. Take one level a day. Every figure on this page is a small simulated machine: touch it, break it, repair it. There are no wounded robots here.
+
+<Rule title="Get the code of this lesson">
+
+Everything runs in plain Python, without any library. The controller that we build in level 2 is in one small file: [pid.py](/code/pid.py). Put it into an empty folder. Some of the later programs import it. If you have no Python, [Online Python](https://www.online-python.com/) runs the first programs in your browser.
+
+</Rule>
+
+## Level 1: Three thoughts
+
+### A loop is a question that never ends
+
+A light switch doesn't care if it is dark. You press it, and it does its job. This is called **open loop**: the command goes out, and nobody looks at what comes of it.
+
+A thermostat does look. It measures, compares, acts, and measures again. This is **closed loop**, or **feedback**. Every loop in this lesson has the same five words:
+
+<Table>
+
+| Word | Meaning | The diver |
+| --- | --- | --- |
+| **Target** (or setpoint) | What you wish for | 3 m deep |
+| **Measured** | What the sensor says | 2.4 m deep |
+| **Error** | Target minus measured | 0.6 m still to go |
+| **Command** | What the controller asks of the motor | 40 % thrust down |
+| **Disturbance** | Everything that nobody asked for | The current, a wave, a fish |
+
+</Table>
+
+Then the world answers, the sensor looks again, and the next round begins. Ten times in a second for a boat, a thousand times for a drone. **The controller doesn't need to know the way. It only needs to look often, and to correct a bit each time.** That is why it works in a world that nobody can calculate.
+
+<Rule title="Remember one direction">
+
+error = **target − measured**. Always in this order. If you swap them, the controller pushes away from the target, and it does so with full power. It is the most common first bug of all, and it is the reason to test with the wheels in the air.
+
+</Rule>
+
+### Iron balls, and an oven for eggs
+
+Feedback is older than electricity. Around 1620 the Dutch inventor [Cornelis Drebbel](https://en.wikipedia.org/wiki/Cornelis_Drebbel), who also rowed the first submarine under the Thames, built [an oven that kept its own temperature](https://nautil.us/the-vulgar-mechanic-and-his-magical-oven-234872/). A glass tube with alcohol and mercury sat in the heat. When it got too warm, the liquid grew, lifted a rod, and closed the air flap of the fire. He wanted to hatch eggs with it. No human hand, no computer: a machine that looks and corrects.
+
+In 1788, [James Watt](https://en.wikipedia.org/wiki/James_Watt) needed the same trick for steam engines. When a mill stops grinding, the engine has less work, and it runs away. His **governor** let two iron balls spin with the engine. Faster means that they fly out. Flying out pulls a lever, and the lever closes the steam.
+
+<PidGovernorLab />
+
+Play with it, because it shows both big troubles of control in one brass toy:
+
+1. **It never quite gets there.** Without work, this engine runs at 64 turns instead of 60. With full work, at 54. The balls can only hold the valve open by hanging a bit too low. *The controller needs an error to do its work.*
+2. **It starts to hunt.** So make the lever longer, and the error gets smaller. Longer still, and the engine rushes and slows down, on and on. The balls are late, and late corrections make it worse.
+
+Engineers of that time added weights and oil dampers, and prayed. In 1868, [James Clerk Maxwell](https://en.wikipedia.org/wiki/James_Clerk_Maxwell), the same who explained light, wrote a paper called ["On Governors"](https://en.wikipedia.org/wiki/On_Governors) and calculated for the first time **when a loop becomes unstable**. Control theory was born from the trembling of a steam engine.
+
+Keep these two troubles in mind. **I** is going to cure the first, and **D** the second.
+
+<Check id="governor" />
+
+### The simplest controller has one bit
+
+What is the cheapest thing that could work? Too cold: on. Too hot: off.
+
+<PidSwitchLab />
+
+That is a **switch** (or *bang-bang*, or *on-off control*). Your fridge and your iron work like this. The nozzle of our 3D printer swings by about 21 °C around its wish, and never comes to rest. The heater is off, but the metal still holds heat, and the sensor sees all of it late.
+
+For a fridge that is fine. For a printer it makes ugly lines on the wall, and for an arm it would be a jackhammer.
+
+So take the second idea: don't ask *if*, ask **how much**. Far away, push hard. Near, push softly. Choose P in the figure. The swinging is gone! But look where it ends: at **187 °C**, with a wish of 210. The heater needs power to hold the heat, and P only gives power for an error. It's Watt's engine again.
+
+### P: the farther, the harder
+
+<Formula of="command = P × error" where={{ P: 'how hard to push for each metre (or degree, or °C) of error', error: 'target − measured' }} />
+
+Read P like a price: "80 % motor for each metre that is missing." At one metre, this is 80 %. At ten centimetres, 8 %.
+
+Our rover has to stop on the line. Thirty centimetres behind it stands a wall.
+
+<PidPLab />
+
+With P at 0.2, it creeps to the line in eight seconds, like somebody who is looking for his glasses. With 0.3 it needs less than five. With 0.6 it slides 28 cm over the line, and the wall feels its breath. With 0.8, it crashes.
+
+Why does it shoot over at all, when P says "zero power" exactly on the line? Because zero power is not zero **speed**. The rover has mass. On the line, P is satisfied, and the rover is still rolling. P is like a driver who only looks at the kilometre stone, and never at the speedometer.
+
+<Rule title="Think of a spring">
+
+P is a rubber band between the robot and its target. Pull it farther, and it pulls back harder. A stronger band is faster. And like every spring with a weight on it, it likes to **swing**.
+
+</Rule>
+
+<Check id="p-line" />
+
+### D: a look into the future
+
+A good driver brakes *before* the line. How does he know when? He sees two things: how far it is, and how fast he comes. **D is the part that looks at the speed.**
+
+<PidDLab />
+
+The green line shows what D sees: the place where the rover will be in a moment if it goes on like this. With P = 3 and D = 1, it looks a third of a second ahead (D ÷ P). When this *future* place is over the line, the controller already brakes, although the rover hasn't arrived.
+
+<Formula of="command = P × error − D × speed" where={{ D: 'how hard to brake for each metre per second', speed: 'how fast the measured value changes' }} />
+
+Move D up slowly and watch three worlds go by:
+
+- **D = 0.** Crash.
+- **D between 1 and 1.5.** The line is nearly perfect: 1 to 8 cm over, and calm after 3 seconds. This is as good as it gets.
+- **D = 5.** No danger anywhere, and no life either. It wades through honey, and needs almost seven seconds.
+
+If P is the spring, then D is the **shock absorber**. A car with springs and no absorbers bounces down the street after every bump. And now comes the nice part: with a good D you may use a much larger P. A rover with P = 6 and D = 3 doesn't shoot over at all. Brakes make you *faster*, because you dare more.
+
+<Note title="Where does the speed come from?">
+
+Often there is no speedometer. You take the place of now minus the place of the last round, and divide it by the time between them. That is all that the word **derivative** means here, and it gave the D its name. This subtraction loves noise, and we'll pay for it in level 2. A drone has it easier: its gyro measures the turning speed directly.
+
+</Note>
+
+<Check id="d-brake" />
+
+### I: the memory
+
+Back into the water. Somebody has glued a float to our diver, and now it wants to rise, all the time.
+
+<PidILab />
+
+With P alone, the diver stops **24 cm above** its line. And it stays there. Not because P is lazy: at exactly 24 cm, the push of P is as strong as the pull of the float. A tie. A stronger P makes the gap smaller (with P = 4 it is 9 cm), and it never becomes zero. P needs an error to do any work at all, just like the iron balls.
+
+What did *your* thumb do about it, when the current came? It remembered. "I'm always a bit too high, so I'll push a bit more. Still too high? More." You added up the error over time. That is **I**:
+
+<Formula of="memory = memory + I × error × dt" where={{ memory: 'the part of the command that stays, even when the error is zero', dt: 'the time of one round, in seconds' }} />
+
+Give it I = 0.2. The violet area grows as long as the diver hangs too high. When the error is gone, it stops growing, **and it stays**. Look at the bars: in the end, P does 1 % of the work, and I does 99 %. The memory holds the float down, and P is free for the next surprise.
+
+Too much of it, and the memory becomes a grudge. With I = 1, the diver falls 39 cm through its line: the memory has collected so much on the way that it needs an equally large error on the other side to forget it.
+
+<Table>
+
+| | Looks at | It is like | Too little | Too much |
+| --- | --- | --- | --- | --- |
+| **P** | Now | A spring | Slow, weak | Swings |
+| **I** | The past | A memory | Stops beside the target | Swings slowly, falls through |
+| **D** | The future | A shock absorber | Shoots over | Hisses, trembles, or wades through honey |
+
+</Table>
+
+**Now, past, future.** There isn't a fourth time to look at. That may be why nobody has replaced these three in a hundred years.
+
+<Check id="i-float" />
+
+### The bench
+
+All three together:
+
+<Formula of="command = P × error + memory − D × speed" where={{ P: 'answers the error of now', memory: 'grows with the errors of the past: this is I', D: 'brakes for the future' }} />
+
+Here are six machines and three knobs. Every machine has a different scale, so the sliders go from "nothing" to "far too much". Click into the curves to give a new wish. Press *Disturb it* to be mean.
+
+<PidAllLab />
+
+Try this order on the arm: P up until it swings. D up until it is calm. Now look closely: it hangs too low, because the arm has weight. Then I, slowly, until it stands on the line. Do the same with the drone, the wheel and the gripper. *Show good gains* is there when you are lost.
+
+You'll notice something strange: **the wheel doesn't want any D, and the diver begs for it.** Why? Hold on to that question. Level 3 answers it.
+
+### Write it yourself
+
+Now, without knobs. The arm below is steered by one line of code, and that line is yours. It starts as pure P. Can you make it stand still at 30°?
+
+<PidCodeLab />
+
+If you have added a brake and a memory, you have written a PID controller. If you have also found *Think ahead*, you have seen a trick that comes at the end of level 2.
+
+And here is the same thing in Python, on your own computer. A rover starts at zero, and the target is at 3 metres:
+
+```python
+target, place, speed = 3.0, 0.0, 0.0      # metres, metres, metres per second
+kp, ki, kd = 3.0, 0.0, 0.0                # your three knobs
+total, last, dt, farthest = 0.0, 0.0, 0.01, 0.0
+
+for step in range(600):                   # 6 seconds, 100 rounds each
+    error = target - place
+    total = total + error * dt
+    speed_seen = (place - last) / dt
+    last = place
+
+    motor = kp * error + ki * total - kd * speed_seen
+    motor = max(-1, min(1, motor))        # a motor has a limit
+
+    # The world answers. On a real robot, delete these two lines.
+    speed = speed + (1.6 * motor - speed) / 0.8 * dt
+    place = place + speed * dt
+
+    farthest = max(farthest, place)
+    if step % 100 == 99:
+        print(f"{(step + 1) / 100:.0f} s   {place:.2f} m")
+
+print(f"farthest: {farthest:.2f} m")
+```
+
+```text
+1 s   0.70 m
+2 s   2.04 m
+3 s   3.33 m
+4 s   3.01 m
+5 s   2.91 m
+6 s   3.07 m
+farthest: 3.39 m
+```
+
+It shoots 39 cm over the line and swings. Now change the second line to `3.0, 0.0, 2.0` and run it again: it lands on 3.00 m, and the farthest point is 3.00, too.
+
+<Rule title="Try it: three experiments, two minutes">
+
+1. Set the knobs to `3.0, 0.0, 6.0`. After six seconds it is still at 2.78 m. That's honey.
+2. Set them to `3.0, 1.0, 2.0`. There is no float here, so I has nothing to do. What does it do anyway? It rolls out to **4.24 m**. Write down your guess why, before you read on.
+3. Change `target - place` to `place - target`. Don't do it on a real robot.
+
+</Rule>
+
+<Check id="now-past-future" />
+
+## Level 2: The real world bites
+
+The formula fits on a T-shirt. The distance between the T-shirt and a robot that works is five problems long. Each of them has a cure of one or two lines, and each has cost somebody a weekend.
+
+### The hand that holds the drone down
+
+A drone should fly to 1.5 metres. But a hand holds it on the ground, for four seconds. Then the hand lets go.
+
+<PidWindupLab />
+
+It doesn't fly to 1.5 metres. It shoots up to **3.9**. In a normal room, that is the ceiling.
+
+What happened inside? For four seconds there was an error, so the memory grew, and grew. The motors had long been at 100 %. More than that they cannot give, so the growing had no effect on anything, and nobody noticed. When the hand opens, the drone reaches its height, and the memory still shouts "UP!" with 1.8 times the full power. It only forgets by being too high for a long time.
+
+This is **windup**, and a hand is not needed for it. A long way to the target does the same, because the motor is at its limit all the way. That was the answer to experiment 2 above: the rover collected three metres of error on its way, and had to pay them back.
+
+The cure is one sentence: **the memory waits while the motor is at its limit.** Switch it on in the figure. Now the drone rises to 1.8 m and settles. Every good PID library has this (*anti-windup*). Many short examples on the internet don't.
+
+<Check id="windup" />
+
+### The kick of a new wish
+
+Until now, D has braked. Look at what happens when somebody gives a new wish:
+
+<PidKickLab />
+
+At one second, the wish jumps by 52° within a single round. If D is calculated from the *error*, it sees a jump of 52° in a hundredth of a second and believes in a disaster. For one moment, it asks for **25 times** the full power of the motor. You hear it as a "clack" in the gears, and one day the gears answer.
+
+Two cures:
+
+- **Let D look at the measurement, not at the error.** The arm itself can't jump. The kick is gone, and otherwise the two do the same. Our Python line from above already does it: it uses `place`, not `error`.
+- **Don't let the wish jump.** Lead it there on a soft ramp. The motor doesn't reach its limit for a single moment, and the arm is never far behind. It's how good arms and good lifts move. This is called a **motion profile**, and it is the cheapest luxury in robotics.
+
+### D hears every whisper
+
+A sensor never says 30.0°. It says 30.1, 29.8, 30.3. For P, this is nothing. For D, it is an earthquake: 0.4° within 5 milliseconds looks like a speed of 80° per second.
+
+<PidNoiseLab />
+
+The arm is fine. Look at the motor: it jumps by a third of its full power, all the time. On a real robot, you'd *hear* it: a hiss, or a sound like frying bacon. And the motors get hot, although nothing moves.
+
+Move the filter up to 20 ms. The hiss drops to a third. A **low-pass filter** believes each new number only a bit, and so it swallows the jumps. ([Digital filters](/learn/robotics/digital-filters/) shows how it works.) Now move it on, to 120 ms. The arm begins to swing like a pendulum! The filter has made D slow, and **a brake that comes late pushes**.
+
+That is the deal, and there is no way around it: *quiet* or *quick*. Take as much filter as your ears demand, and not more. A better sensor buys you both.
+
+### Slow eyes, late news
+
+This one is the quiet killer. The gains stay the same, the arm stays the same. Only the news gets old.
+
+<PidTimeLab />
+
+At 200 rounds per second, the arm stands like a rock. At 25, it still does. At 15 rounds, it swings for ever. And the same happens at 200 rounds when each measurement is 60 milliseconds old: a camera, a wireless link, a filter, a long cable to a computer on land.
+
+Imagine a shower with a long pipe. You turn the knob to hot, and nothing happens. More. Still nothing. More! And then you jump out. The shower isn't broken. Your news is ten seconds old. The cure for the shower is the cure for the robot: **shorten the pipe, or be patient** (smaller gains).
+
+<Table>
+
+| Loop | Rounds in a second, as a rule of thumb |
+| --- | --- |
+| Temperature of a nozzle | 5 to 10 |
+| Heading of a boat, depth of a diver | 10 to 50 |
+| Speed of a wheel | 100 to 500 |
+| Joint of an arm | 500 to 1,000 |
+| Turning of a racing drone | 2,000 to 8,000 |
+
+</Table>
+
+A simple test for your own robot: measure how long it needs for its first answer to a kick, up to about two thirds of the way. Your loop should run **ten to twenty times** in this time.
+
+<Rule title="The time of a round must be true">
+
+`dt` stands in the formula of I and of D. If your loop sometimes takes 10 ms and sometimes 40, then the same gains are sometimes good and sometimes wild. Run the loop on a timer, never "as fast as it can". And don't `print` in every round: printing takes longer than all the rest.
+
+</Rule>
+
+<Check id="old-news" />
+
+### Don't wait for the mistake
+
+Feedback is a wonderful thing with one weakness: **it needs an error first.** But often you know beforehand what will be needed.
+
+<PidForwardLab />
+
+The arm should follow a wave. With PID alone, it is late all the time: 9.9° on average. Now give it knowledge, one piece after the other:
+
+- **The weight.** At each angle, we know what it costs to hold the arm. We add that to the command. The error is hardly smaller, but PID has less than half of the work left.
+- **The movement.** We also know where the wish goes next, and so how hard the motor must push to follow it. The error falls to **0.3°**, and PID does 4 % of the work.
+
+This is called **feedforward**, and it's the best bargain in this lesson: no danger of swinging, because it doesn't look at the sensor. Then put a kilogram into the hand that nobody told it about. The error grows a little, and PID takes the rest.
+
+<Rule title="Share the work">
+
+**Feedforward for what you know. Feedback for what you don't.** If your I part is always large, it is telling you that there is something you could have known.
+
+</Rule>
+
+You do it every day. You lift a full bottle, and your arm gets ready *before* you touch it. If somebody has secretly emptied the bottle, your hand flies up. That was your feedforward. The rest of the correction was feedback.
+
+<Check id="feedforward" />
+
+### The controller for grown-ups
+
+Now we put all the cures into one class. Twenty lines, and it is the whole of level 2. This is the heart of [pid.py](/code/pid.py):
+
+```python
+class Pid:
+    def __init__(self, kp, ki, kd, low=-1.0, high=1.0, smooth=0.02):
+        self.kp, self.ki, self.kd = kp, ki, kd
+        self.low, self.high, self.smooth = low, high, smooth
+        self.memory, self.last, self.speed = 0.0, None, 0.0
+
+    def step(self, target, measured, dt, known=0.0):
+        error = target - measured
+        if self.last is None:                          # first round: no jump from nowhere
+            self.last = measured
+        raw = (measured - self.last) / dt              # D looks at the measurement ...
+        self.speed += (raw - self.speed) * dt / (self.smooth + dt)   # ... through a filter
+        self.last = measured
+
+        more = self.ki * error * dt
+        wish = known + self.kp * error + self.memory + more - self.kd * self.speed
+        out = max(self.low, min(self.high, wish))      # the limit of the motor
+        if wish == out or more * wish < 0:             # I waits while the motor is at its limit
+            self.memory += more
+        return out
+```
+
+Read it once from top to bottom, and find the five bites: the limit, the memory that waits, D on the measurement, the filter, and `known`, the door for feedforward. What about `more * wish < 0`? When the motor is at its limit but the new error points the *other* way, the memory may already shrink. So it only waits as long as it must.
+
+Does it help? Here is the drone with the hand again. Save this beside `pid.py`:
+
+```python
+from pid import Pid
+
+def drone(pid, held=4.0):
+    height, speed, thrust, top = 0.0, 0.0, 0.0, 0.0
+    for step in range(2000):                           # 20 seconds
+        thrust += (pid.step(1.5, height, 0.01) - thrust) / 0.08 * 0.01
+        speed += (19.62 * thrust - 9.81 - 0.4 * speed) * 0.01
+        height += speed * 0.01
+        if step * 0.01 < held or height < 0:           # the hand, and the floor
+            height, speed = 0.0, 0.0
+        top = max(top, height)
+    return top
+
+careful = Pid(0.5, 0.3, 0.35, low=0, high=1)
+naive = Pid(0.5, 0.3, 0.35, low=-99, high=99)          # never knows about the limit
+class Cut:                                             # the motor cuts it silently
+    def step(self, *a): return max(0, min(1, naive.step(*a)))
+
+print(f"careful: up to {drone(careful):.1f} m")
+print(f"naive:   up to {drone(Cut()):.1f} m")
+```
+
+```text
+careful: up to 1.6 m
+naive:   up to 3.6 m
+```
+
+Same gains, same drone, two metres difference.
+
+<Note title="P, I and D, or Kp, Ti and Td?">
+
+There are two ways to write the same controller. In this lesson, and in most robots, the three gains stand side by side: `kp`, `ki`, `kd`. In factories, you often find **Kc, Ti, Td**: one strength for all, and two *times*. Ti is how fast the memory works, and Td is how far D looks ahead. You change between them like this: `ki = Kc ÷ Ti` and `kd = Kc × Td`.
+
+Check it before you type in gains from a book or from a friend. A Ti of 0.5 typed in as `ki` is not a small mistake.
+
+</Note>
+
+<Check id="class" />
+
+## Level 3: Ten machines, three letters
+
+Why does the wheel want no D, and the diver so much? There is one question that answers it, for every machine that you will ever build:
+
+> **If I hold the command still, what keeps on changing?**
+
+- Hold the power of a **wheel motor** still, and the *speed* settles. Friction does the braking. It's a machine with its own brake.
+- Hold the thrust of a **diver** still, and it goes on and on: the *place* runs away. Worse, when you switch the thrust off, it still glides. Nobody brakes for you.
+- Hold the wheels of a **balancing robot** still, and it falls, faster and faster.
+
+The less the machine brakes by itself, the more it needs D. And the more something pulls at it all the time, such as weight, wind or friction, the more it needs I. Let's meet them.
+
+### Speed: a wheel that keeps its word
+
+"Drive with 4 turns per second." The obvious way is a table: 4 turns need 50 % power. Done?
+
+<PidWheelLab />
+
+With the full battery, the table is perfect. At 70 % battery, the same 50 % give only 2.8 turns. Hold the brake for a second, and it gets worse. Power isn't speed.
+
+Now go through the controllers. **P** alone misses by 1.3 turns, because a wheel needs power to keep turning, and P only pays for errors. **PI** gets 4.0, whatever you do to it. With the weak battery, it simply gives 71 % instead of 50. **Table + PI** is the best of both: the table jumps to nearly the right power at once, and PI pays the difference.
+
+And D? It would measure the change of a speed that is itself measured from [encoder](/learn/robotics/encoders/) steps: noise of noise. The wheel brakes by itself. Leave D out.
+
+<Rule title="For speeds: PI plus a table">
+
+It holds for wheels, propellers, pumps, conveyor belts and the shaft of a drill. It's the most common loop in the whole of robotics, and the first one that you should build. The code for an Arduino is at the end of this lesson.
+
+</Rule>
+
+### Position: a loop in a loop
+
+Now the rover has to drive to a *place*. You could take one PID from the place directly to the motor. Many people do. Look at what it can't do:
+
+<PidCascadeLab />
+
+"Drive there, but never faster than 0.7 m/s." One single PID has no idea what a speed is. It rushes with 1.27 m/s and slides 21 cm over the line.
+
+So put **two loops into each other**:
+
+1. The **outer** loop looks at the place. It doesn't touch the motor. It only says: "I'd like 0.7 m/s now." P is enough for that.
+2. The **inner** loop is our wheel from above. It hears "0.7 m/s" and makes it true, with hills, with an empty battery, with sand.
+
+This is a **cascade**. It drives with 0.70 m/s up a hill of 30 % and stops within one centimetre. The speed limit is one `min()` between the loops. Motor drivers for arms do it with three layers: position, speed, current.
+
+```python
+wished_speed = max(-0.7, min(0.7, 1.5 * (target - place)))      # the outer loop: P, and a limit
+command = speed_loop.step(wished_speed, speed, dt, known=wished_speed / 1.6)      # the inner one
+```
+
+<Rule title="Two laws of the cascade">
+
+**The inner loop must be faster**, three to five times at least. A boss who gives new orders before the old ones are done gets chaos.
+
+**Tune from the inside out.** First the inner loop alone, with the outer one switched off. Then the next. Never both at once.
+
+</Rule>
+
+<Check id="cascade" />
+
+### Heading: the robot that turned the wrong way
+
+A rover drives at 170° and should turn to −170°. That's a small turn of 20°. Watch it:
+
+<PidWrapLab />
+
+It turns by **340°, the long way round**. The controller is innocent. Somebody has given it `target − heading = −340`. Angles live on a circle, and minus lives on a line. At ±180° there is a seam, and one day every robot crosses it.
+
+```python
+from math import atan2, cos, sin, degrees, radians
+
+def short_way(target, heading):
+    e = target - heading
+    return atan2(sin(e), cos(e))
+
+for target, heading in [(90, 80), (-170, 170), (170, -170), (10, 350)]:
+    plain = target - heading
+    short = degrees(short_way(radians(target), radians(heading)))
+    print(f"from {heading:4} to {target:4}:  plain {plain:5}   short {short:4.0f}")
+```
+
+```text
+from   80 to   90:  plain    10   short   10
+from  170 to -170:  plain  -340   short   20
+from -170 to  170:  plain   340   short  -20
+from  350 to   10:  plain  -340   short   20
+```
+
+One line, and it belongs into every heading loop from the first day. (Sine and cosine don't know about the seam, and `atan2` gives back an angle between −180 and 180.) If you have ever seen a robot vacuum spin around itself for no reason, you may have seen this bug at work.
+
+### A line on the floor
+
+The classic first race of robotics. A row of light sensors under the nose tells how far the line is to the left or to the right. The target is zero.
+
+<PidLineLab />
+
+At 0.5 m/s, a P of 25 does it. Now go to 1.2 m/s: the robot loses the line by more than 8 cm in the curves. With P = 60 and D = 4 it sticks to it with 1.6 cm and does the lap in 8.8 seconds. The best that I have found is 2 m/s, with P = 110 and D = 8: a lap in 5.8 seconds. Take D away at this speed, and it swings from edge to edge.
+
+**Faster means that the same gains become weaker.** In the time of one correction, the robot has covered more floor. So don't tune at walking speed and race at full speed.
+
+And who needs I here? Nobody. The line pulls to the left in one curve and to the right in the next. The memory of the last curve is exactly wrong in the next one.
+
+### Balance: P holds, D saves
+
+This one can't wait. A stick on two wheels falls as soon as you look away.
+
+<PidBalanceLab />
+
+If it leans to the right, drive to the right, *under* it. That's how you balance a broom on your hand. With P alone (40), it stands up, swings, swings wider, and lies down. Add D = 5, and it stands. It's the clearest example that I know: **without D, this machine cannot live.**
+
+But push it now. It doesn't fall, it catches itself, and then it rolls away through the room, 3.5 metres and counting. The controller was asked to stay upright, and it does. Nobody has told it to stay *here*. Switch on the second loop: it looks at the place, and asks the inner one for a small lean back. It returns, like a waiter with a tray.
+
+<Note title="Why does it drive the wrong way first?">
+
+Look closely when it returns to its place. To go left, it first rolls a bit to the **right**. It has to lean left before it can drive left, and to lean left, the wheels must run out from under it. You do the same on a bicycle, without knowing it. Such machines have a natural speed limit for their control, and no controller in the world can cheat it.
+
+</Note>
+
+<Check id="balance" />
+
+### Flight: four loops, one inside the other
+
+A drone can't push itself sideways. It can only lean, and let its own thrust carry it there. So the wish "go there" has a long way to the motors:
+
+<PidDroneLab />
+
+Click into the sky, and read the four lines below the figure from top to bottom, like a chain of command:
+
+1. **Place** says: "1.5 m to the left, so I want this speed."
+2. **Speed** says: "Then I want this lean."
+3. **Lean** says: "Then I want to turn this fast."
+4. **Turning** (the *rate* loop) says: "Then the left motor gets this, and the right one that."
+
+The innermost loop listens to the gyro, up to thousands of times in a second. **Everything stands on it.** Give it a P of 0.004: the three others are perfect, and the drone still tumbles out of the sky. Give it 0.3: the drone stays where it is, but its motors jump between 16 % and 86 %, and it shakes. This is why every manual says: *tune the rate loop first.*
+
+Now send some wind. The drone leans into it and stays. Who holds the lean? The I of the speed loop. You can read the wind from it: a memory that is never zero is a **sensor for free**.
+
+Your diver is the same animal in slow motion. An underwater robot has the same chain (place, speed, attitude, turning), only slower, with more D for its long glide and more I for the float that is never cut quite right.
+
+### Force: an egg and a sponge
+
+Until now, we have controlled where something is. A gripper must control **how hard it presses**.
+
+<PidGripLab />
+
+Tune it on the sponge. P = 1 is wonderful: quick, soft, 5.0 newtons. Now change to the egg, with the same gains.
+
+I'm sorry about your breakfast. The sponge gives way by centimetres, the egg by hairs. Close the fingers by the same tiny step, and the force jumps by sixteen times as much. **For the controller, a hard thing is a loud thing: it multiplies your P.**
+
+Three ways to save the egg:
+
+- A small P (0.1). It holds the egg with 5.2 N, and with the sponge it falls asleep.
+- P = 0.3 with a bit of D (0.02). It feels the force rising, and eases off early. It works for both.
+- A soft fingertip. A piece of rubber makes the egg feel like a sponge. **Mechanics is also a controller**, the fastest one there is.
+
+You may think that closing slowly helps. Try it: with P = 1 and a fifth of the closing speed, the egg still breaks. Not the arrival kills it, but the loop that starts afterwards.
+
+### A battleship, and the man who watched the helmsman
+
+In 1922, a Russian engineer in America, [Nicolas Minorsky](https://en.wikipedia.org/wiki/Nicolas_Minorsky), wanted to steer ships automatically. He didn't start with mathematics. He watched **how a good helmsman turns the wheel**.
+
+A bad one looks only at the compass: "10° off, so rudder to the right." The ship turns slowly, like a sleepy whale, and by the time it is on course, it is turning much too fast to stop. A good one eases the wheel *before* the course is reached, and he keeps a bit of rudder against a steady wind. In Minorsky's own words, an efficient helmsman keeps the ship on her course by "exerting a properly timed" action on the rudder.
+
+How far off, how fast does it turn, what pulls all the time. He wrote it down as a formula. It was the first complete theory of **P, I and D**, made from watching a human being.
+
+<PidShipLab />
+
+Be the good helmsman. Start with P alone, then add D, and wait for the wind at 200 seconds. Without I, the ship sails 3.8° beside its course for ever.
+
+In 1923 the system was tested on the battleship [USS New Mexico](https://en.wikipedia.org/wiki/USS_New_Mexico_(BB-40)). It steered as well as a good human. And then it was taken off the ship again: the report says that the crew was "very definitely and strenuously opposed to automatic steering". Minorsky sold his patents. Twelve years later, [Taylor Instruments](https://en.wikipedia.org/wiki/Taylor_Instruments) added a D to their pneumatic controllers, discovered it a second time, and called it "pre-act". A good idea may have to be born twice.
+
+<Rule title="Try it: be Minorsky">
+
+Fill a bowl with water, put a small bottle upright into it, and hold its neck with two fingers. Or take a broom and balance it on your palm. Now watch your own hand for one minute, and say aloud what it answers to: *how far*, *how fast*, *what pulls all the time*? Then try it with one eye closed and your hand slowed down by a rubber band around the wrist. That's delay.
+
+</Rule>
+
+### Which letters does my machine need?
+
+<Table>
+
+| You control | On | Take | Because |
+| --- | --- | --- | --- |
+| **Speed** | Wheel, propeller, pump | PI + table | Friction already brakes. The load changes |
+| **Position** | Rover, lift, slide | P outside, PI on the speed inside | The speed gets a limit |
+| **Position with weight** | Arm, camera mast | PD + weight known + a little I | D for the swing, knowledge for the weight |
+| **Heading** | Rover, boat | PD, plus I in wind, and **wrap it** | It keeps turning by itself |
+| **Balance** | Two wheels, broom | PD, and a slow loop for the place | Without D it falls |
+| **Lean and turning** | Drone | P on the lean, PID on the turning | The gyro gives a clean speed |
+| **Depth, height** | Diver, drone | PID + thrust that carries it | Nothing brakes, and something always pulls |
+| **Force** | Gripper, grinder | PI with small gains, a bit of D | Hard things multiply P |
+| **Temperature** | Nozzle, battery warmer | PID or PI, protected against windup | Slow, late, and it can't cool actively |
+| **A line, a wall** | Line follower | PD | Every curve pulls to another side |
+| **Water level, tank** | Ballast tank | P, or P with a very small I | Often nobody needs it exact |
+
+</Table>
+
+These are starting points, not laws. But they save you from the most common mistake: switching all three on because the name has three letters.
+
+<Check id="which-letters" />
+
+## Level 4: Tuning
+
+Tuning has a bad name. People turn knobs for a night, go to bed at four, and say "it was better before". It's not a dark art. It is a small number of moves in the right order, and before the first one, you need to be able to see.
+
+### First learn to read
+
+A doctor looks at a heartbeat, and you look at a **step response**: a sudden new wish, and the curve that follows. Four questions, always in this order:
+
+1. **Does it swing for ever?** Then nothing else matters. Less P, or less I.
+2. **Does it shoot over?** By how much, and how often?
+3. **How long until it is calm?**
+4. **Is something left over at the end?**
+
+And one look at the motor: is it calm, or does it tremble?
+
+<PidReadLab />
+
+Do at least eight of them. After that, you'll look at the curves of a real robot and feel the answer before you can say it. That feeling is what "experience" means here, and you can get it in five minutes.
+
+<Rule title="No curve, no tuning">
+
+You can't tune with your eyes on the robot. **Plot target, measured and command**, all three. On an Arduino, the Serial Plotter does it. In ROS 2, use [PlotJuggler](https://plotjuggler.io/) or `rqt_plot`. A phone that films in slow motion is better than nothing.
+
+</Rule>
+
+<Check id="read" />
+
+### By hand, in ten minutes
+
+This recipe works on nearly every robot. Read it through once, then use it on the arm:
+
+1. **Make it safe.** Wheels in the air, a small limit for the motor, a hand on the off switch.
+2. **I and D to zero. P small.** Give a small new wish. Does it move the right way? If not, change the sign.
+3. **Double P** until it swings a few times. Then take back a third.
+4. **Add D** until the swinging is gone. If the motor starts to hiss, go back a bit, or filter.
+5. **Now try more P again.** D has made room for it. Repeat steps 3 and 4 once or twice.
+6. **Add I last**, and only as much as the leftover needs. If a slow swing begins, that's too much.
+7. **Disturb it.** Push it, load it, empty the battery. A loop that is only good at new wishes is only half tuned.
+
+<PidTuneLab />
+
+Each move gives you points for the error, for shooting over, and for a nervous motor. Less is better. P = 1 alone costs 273 points. P = 3 with D = 0.4 costs 127. P = 4, I = 6, D = 0.45 brings you down to 80. Then press the button and let the machine try 150 times. It finds something near **68**. Can you beat it?
+
+<Note title="Why always doubling?">
+
+Because gains are like loudness: from 1 to 2 is as far as from 10 to 20. If you go from 1.0 to 1.1 to 1.2, you'll never see a difference, and you will be old before you arrive. Double it, halve it, and only at the end take small steps.
+
+</Note>
+
+<Check id="hand-order" />
+
+### Autotune, the trick with the swing
+
+In 1942, John Ziegler and Nathaniel Nichols of [Taylor Instruments](https://en.wikipedia.org/wiki/Taylor_Instruments) had a simple thought. To know a machine, bring it **to the edge**. Use only P, and turn it up until the machine swings evenly, neither growing nor fading. Then two numbers tell you nearly all:
+
+- **Ku**, the P at which this happens (*ultimate gain*). How much can it bear?
+- **Tu**, the time of one swing. How quick is it?
+
+Then you look into their table: P = 0.6 × Ku, and so on. It has been printed in every textbook since.
+
+But who wants to bring a chemical plant to the edge of madness, by hand? In the 1980s, [Karl Johan Åström](https://en.wikipedia.org/wiki/Karl_Johan_%C3%85str%C3%B6m) and Tore Hägglund at Lund University in Sweden found the elegant way. **Take the stupid switch from the beginning of this lesson.** Full on, full off. The machine begins to swing all by itself, *at just the right speed*, and it can't get any wilder, because the kicks are limited. They tried it at a sugar factory in Arlöv in 1982. Soon a controller had a button with one word on it: *Tune*.
+
+<PidRelayLab />
+
+Above, the machine is being kicked. You can count the swings yourself: about 27 seconds each. Below, the new gains go to work.
+
+<Formula of="Ku = 4 × h ÷ (π × a)" where={{ h: 'size of the kick, up and down', a: 'height of the swing, from the middle' }} />
+
+Now be suspicious, and try all recipes on all robots. On the nozzle, the classic one shoots over by 6 °C, and Tyreus-Luyben by nothing. And the one that calls itself "No overshoot" shoots over by 29 °C! It isn't wrong. It was made for another family of machines. **A recipe is a good first guess and never the last word.** The classic one is brave on purpose: it was chosen for a quick answer to disturbances, and it accepts a big first wave.
+
+Here is the whole trick in Python, with a small nozzle that has less delay than the one in the figure:
+
+```python
+from math import pi
+
+class Heater:                                  # a 3D printer nozzle, sluggish as in real life
+    def __init__(self): self.block = self.sensor = 20.0
+    def step(self, power, dt):
+        self.block += (4.7 * power - 0.01 * (self.block - 20)) * dt
+        self.sensor += (self.block - self.sensor) / 5 * dt
+
+def relay_test(plant, target, middle, kick, dt=0.1, seconds=600):
+    power, highs, lows, ups = middle + kick, [], [], []
+    high = low = plant.sensor
+    for k in range(int(seconds / dt)):
+        t, y = k * dt, plant.sensor
+        high, low = max(high, y), min(low, y)
+        if power > middle and y > target + 0.5:       # too hot: kick down
+            power = middle - kick
+            lows.append(low); high = y
+        elif power < middle and y < target - 0.5:     # too cold: kick up
+            power = middle + kick
+            highs.append(high); low = y; ups.append(t)
+        plant.step(power, dt)
+    swing = (sum(highs[-4:]) - sum(lows[-4:])) / 8    # half of top to bottom
+    tu = (ups[-1] - ups[-5]) / 4                      # seconds for one swing
+    return 4 * kick / (pi * swing), tu
+
+ku, tu = relay_test(Heater(), 210, middle=0.45, kick=0.4)
+print(f"limit gain Ku = {ku:.3f}, one swing takes Tu = {tu:.1f} s")
+print(f"Ziegler-Nichols PID:  kp {0.6 * ku:.3f}   ki {1.2 * ku / tu:.4f}   kd {0.075 * ku * tu:.2f}")
+print(f"Tyreus-Luyben PID:    kp {0.45 * ku:.3f}   ki {0.45 * ku / (2.2 * tu):.4f}   kd {0.45 * ku * tu / 6.3:.2f}")
+```
+
+```text
+limit gain Ku = 0.363, one swing takes Tu = 11.2 s
+Ziegler-Nichols PID:  kp 0.218   ki 0.0388   kd 0.30
+Tyreus-Luyben PID:    kp 0.163   ki 0.0066   kd 0.29
+```
+
+<Rule title="Try it on a real machine: your 3D printer">
+
+If you or a friend have a 3D printer, the button is already in it. With Marlin firmware, send `M303 E0 S210 C8` over the USB cable. The nozzle swings eight times around 210 °C, exactly as in the figure, and the printer answers with `Ku`, `Tu`, `Kp`, `Ki` and `Kd`. In [Marlin's own description](https://marlinfw.org/docs/gcode/M303.html), you find all the letters. Store the result with `M301` and `M500`. In Klipper, the command is `PID_CALIBRATE HEATER=extruder TARGET=210`.
+
+Stay beside it while it heats, and keep your fingers away from the nozzle.
+
+</Rule>
+
+<Check id="relay" />
+
+### One kick tells you everything
+
+Some machines mustn't swing at all. For them, there is an even simpler test: give it **one** step of power, wait, and look at the curve.
+
+<PidStepLab />
+
+Almost every slow machine draws the same S. You read three numbers from it:
+
+- **k**: how far it goes in the end, for each unit of power.
+- **L**: how long nothing happens. The *delay*.
+- **T**: from there, how long it takes to 63 % of the way. The *inertia*.
+
+Move the marks until the violet model lies on the measured dots. L = 8 s and T = 90 s misses by 0.6 °C on average. That is your nozzle, squeezed into three numbers.
+
+From there, a rule from Norway does the rest. Its author, Sigurd Skogestad, calls it **SIMC**, and he has a nice explanation for the letters: "Simple Control". Its beauty is that there's only one knob left, and it has a meaning: **how fast do you want it?** (It's called τc.)
+
+```python
+def simc(k, late, slow, tc):
+    kp = slow / (k * (tc + late))
+    ti = min(slow, 4 * (tc + late))
+    return kp, kp / ti
+
+# from the step test: 40 % power, 188 degrees in the end, L = 8 s, T = 90 s
+k = 188 / 0.40
+for tc in (4, 8, 30):
+    kp, ki = simc(k, 8, 90, tc)
+    print(f"tc {tc:2} s:  kp {kp:.4f}  ki {ki:.6f}")
+```
+
+```text
+tc  4 s:  kp 0.0160  ki 0.000332
+tc  8 s:  kp 0.0120  ki 0.000187
+tc 30 s:  kp 0.0050  ki 0.000056
+```
+
+With a small τc, a sudden draught from the fan costs 15 °C. With a lazy one, 34 °C. But below about the size of L, you buy speed with trembling. Skogestad's advice for a tight loop is simple: **take τc = L.**
+
+<Note title="What the big number is telling you">
+
+Look at L ÷ T. If the delay is small beside the inertia (less than a tenth), any controller will do. If L is as large as T, then PID gets tired, D hardly helps, and you need patience, or a controller that knows the delay beforehand. So the most honest tuning tip isn't a gain at all: **move the sensor closer.**
+
+</Note>
+
+### Let the machine search
+
+A computer never gets tired. It could simply try. For that, you need only one thing, and it is the most important decision of all: a **bill**. One number for one drive. So much for the error, so much for shooting over, so much for a nervous motor.
+
+<PidMapLab />
+
+Every little square of this map is one drive of the arm. Green is cheap, red is expensive or swings for ever. Click around. Then let the *walker* search: it stands somewhere, tries a step, and goes on if the bill gets smaller. It finds the green valley in about 65 drives. (Its big brothers have names like *Nelder-Mead*, *Twiddle* or *evolution*.)
+
+Now make the measurement older, and look at the green land. **It shrinks.** At 50 ms, there is hardly a place left to stand. Delay doesn't move the best gains. It takes away the ground around them.
+
+```python
+import random
+from pid import Pid, Arm
+
+def bill(gains):                               # one drive, one number
+    arm, pid, total, last = Arm(), Pid(*gains), 0.0, 0.0
+    for k in range(400):                       # 4 seconds
+        u = pid.step(0.7, arm.angle, 0.01)
+        arm.step(u, 0.01, push=0.6 if k > 250 else 0.0)
+        total += abs(0.7 - arm.angle) + 0.1 * abs(u - last)
+        last = u
+    return total
+
+random.seed(1)
+best, points = [1.0, 0.0, 0.0], bill([1.0, 0.0, 0.0])
+print(f"start  {points:6.1f}")
+for attempt in range(1, 301):
+    try_it = [max(0, g + random.gauss(0, s)) for g, s in zip(best, (0.6, 1.0, 0.08))]
+    p = bill(try_it)
+    if p < points:
+        best, points = try_it, p
+    if attempt in (10, 50, 300):
+        print(f"{attempt:3}    {points:6.1f}   kp {best[0]:.2f}  ki {best[1]:.2f}  kd {best[2]:.2f}")
+```
+
+```text
+start   142.7
+ 10      20.4   kp 1.89  ki 2.61  kd 0.23
+ 50      17.1   kp 4.08  ki 8.42  kd 0.40
+300      16.8   kp 4.27  ki 11.37  kd 0.43
+```
+
+It takes less than a second, and it finds gains that are eight times as cheap as the first ones. Change the bill, for example `2.0 * abs(u - last)`, and the computer builds another robot: softer, slower, quieter. **You don't tune the gains any more. You tune what you want.**
+
+<Rule title="Be careful what you wish for">
+
+A computer finds exactly what the bill asks for, and not what you meant. If you forget the nervous motor, you'll get a robot that is perfect on paper and hot to the touch. Always look at the curve, too.
+
+</Rule>
+
+<Check id="bill" />
+
+### Twenty robots at once
+
+It's done. Your robot is perfectly tuned. Now somebody builds nineteen more of them. The motors differ a bit. One has a heavier arm, another one has a slower cable.
+
+<PidManyLab />
+
+The sharp gains are great for robot 1: calm after 0.67 s. When the robots differ by 40 %, two of the twenty swing for ever. The calm gains need 0.98 s, and **all twenty do their job**.
+
+That is **robustness**, and it's what separates a robot in a film from a robot in a factory. Your own robot is also twenty robots: with a full battery and an empty one, in summer and in winter, before and after the first year. So when your tuning is done, take a third of P away. You lose a tenth of a second, and you gain a quiet life.
+
+### The buttons that others have built
+
+You don't have to do it all yourself. What do the real autotuners do?
+
+<Table>
+
+| Who | How it learns | Good to know |
+| --- | --- | --- |
+| **3D printers** (Marlin, Klipper) | The switch, some swings, Ziegler-Nichols | Tune at the temperature, and with the fan, that you print with |
+| **PX4** drones | In flight. It shakes each axis softly, builds a small model from it, and calculates the gains. About 40 seconds | It needs to fly halfway well before. Move a stick, and it stops |
+| **ArduPilot** drones | Quick twitches of up to 20°. It raises D and P until the drone bounces back a bit, and then reduces them | A calm day and a full battery |
+| **ArduPilot** planes | It watches while the pilot flies hard turns, and learns from them | You are the test signal |
+| **Factories** | The switch, or one step. Then a rule like SIMC | A stuck valve swings, too, and no gain can heal it |
+
+</Table>
+
+Look at the middle column. It's always the same three steps: **disturb it a bit, build a small picture of the machine, calculate.** You know them all now. And the last line in the table is worth gold. Hägglund tells that about a third of the bad loops in factories are not badly tuned at all: the valve sticks. **Before you tune, look for the loose screw.**
+
+<Check id="autotuners" />
+
+## Level 5: The relatives, and the frontier
+
+PID knows nothing about the robot. That's its charm, and its limit. Now you meet its relatives. Each of them asks one question that PID doesn't ask. You don't need to master them today. You should know their names, their idea, and the day when you will need them.
+
+### Fuzzy logic: control with words
+
+Ask an old captain how he parks a ship. He won't say "2.4 times the error". He says: *"If we're close and still fast, hard back. If we're close and slow, just let her glide."* That is knowledge, too! Can a computer use it?
+
+The trouble is with "close". With a normal `if`, 1.00 m is close and 1.01 m is far, and the ship jerks at the border. In 1965, [Lotfi Zadeh](https://en.wikipedia.org/wiki/Lotfi_A._Zadeh) at UC Berkeley had a disrespectful idea: let a thing be **a bit true**. At 30 cm, the ship is 40 % "there" and 60 % "before the wish". Then *all* rules speak at the same time, each as loudly as it is true, and the command is the mixture of their voices.
+
+<PidFuzzyLab />
+
+Look at the bright rules while the carriage drives. First "before the wish, standing: hard on". Then "going on" gets louder, and its rule says "nothing". Near the wish, "there, going on: hard back" takes over. It brakes, and nobody has written down a D.
+
+Now be the captain and change the words. What happens if "there, going on" says "nothing"? You've just taken away its shock absorber.
+
+```python
+def belongs(value, wide):                      # how much is it "minus", "zero", "plus"?
+    x = max(-1, min(1, value / wide))
+    return {"minus": max(0, -x), "zero": 1 - abs(x), "plus": max(0, x)}
+
+push = {"hard back": -1, "softly back": -0.45, "nothing": 0, "softly on": 0.45, "hard on": 1}
+rules = {                                      # (error, speed): what to do
+    ("plus", "minus"): "hard on",   ("plus", "zero"): "hard on",    ("plus", "plus"): "nothing",
+    ("zero", "minus"): "hard on",   ("zero", "zero"): "nothing",    ("zero", "plus"): "hard back",
+    ("minus", "minus"): "nothing",  ("minus", "zero"): "hard back", ("minus", "plus"): "hard back",
+}
+
+def fuzzy(error, speed):
+    e, v = belongs(error, 0.5), belongs(speed, 1.7)
+    voice = {r: min(e[r[0]], v[r[1]]) for r in rules}          # how loudly each rule speaks
+    return sum(voice[r] * push[rules[r]] for r in rules) / sum(voice.values())
+
+place, speed = 0.0, 0.0
+for k in range(301):
+    u = fuzzy(1.0 - place, speed)
+    if k % 50 == 0:
+        print(f"{k / 100:.1f} s   place {place:.2f} m   motor {u:+.2f}")
+    speed += (6 * u - speed) * 0.01
+    place += speed * 0.01
+```
+
+```text
+0.0 s   place 0.00 m   motor +1.00
+0.5 s   place 0.41 m   motor +0.30
+1.0 s   place 0.94 m   motor -0.22
+1.5 s   place 1.05 m   motor -0.07
+2.0 s   place 1.01 m   motor +0.01
+2.5 s   place 1.00 m   motor +0.01
+3.0 s   place 1.00 m   motor +0.00
+```
+
+Four steps, and every fuzzy controller in the world has them: **number to words, words to rules, rules to voices, voices to one number.**
+
+In 1974, Ebrahim Mamdani in London steered a small steam engine with such rules (a steam engine, again!). From 1987, the subway of [Sendai](https://en.wikipedia.org/wiki/Sendai_Subway_Namboku_Line) in Japan was driven by a fuzzy controller from Hitachi, and it became famous for its soft stops. Then there were fuzzy washing machines, fuzzy cameras, and fuzzy rice cookers.
+
+**When is it worth it?** When people have the knowledge, and nobody has the model: cement kilns, cleaning, parking, cooking. Often it isn't used *instead* of PID but **above** it: a few rules in words that change the gains. "If the error is large, more P. If it's nearly there, more D and less P." That's called *fuzzy PID*. And when is it not? When a simple PD does the same. Nine rules and six triangles are many more knobs than two.
+
+<Check id="fuzzy" />
+
+### The race
+
+Here they all are, on the same carriage, before you meet them one by one. Switch them on, and then make their life hard. They all have the tuning for the light carriage without wind. Nobody may tune again.
+
+<PidRaceLab />
+
+<Table>
+
+| Goes past / still missing | As planned | A steady push | Three times as heavy |
+| --- | --- | --- | --- |
+| **On-off** | 52 cm / never rests | never rests | 67 cm / never rests |
+| **PID** | 7 cm / 2 cm | 0 / 0 | 22 cm / 1 cm |
+| **Fuzzy** | 5 cm / 0 | 0 / **15 cm** | 23 cm / 2 cm |
+| **LQR** | 0 / 0 | 0 / **9 cm** | 13 cm / 0 |
+| **MPC** | 1 cm / 0 | 0 / **7 cm** | 24 cm / 0 |
+| **Sliding mode** | 0 / 0 | 0 / 0 | **0 / 0** |
+| **ADRC** | 0 / 0 | 0 / 0 | 13 cm / 0 |
+
+</Table>
+
+Read it from left to right. On its home ground, almost everybody is better than PID. MPC is calm after 0.75 seconds, LQR after 1.15, PID after 3.4. But with a steady push, the clever ones miss their target, because they have **no memory**. Each of them can be given one, and in practice one does. PID has had it from the first day. *That* is why it's still here.
+
+### LQR: say what you care about
+
+For our carriage, we need two gains: one for the place, one for the speed. (This is PD!) For a balancing robot with an arm there are six, for a walking one there are fifty. Nobody turns fifty knobs.
+
+**LQR** (linear quadratic regulator) turns the question around. You don't say the gains. You say the **prices**: "One metre of error costs 12. One unit of motor power costs 1." You also give it a model, a few lines about how the machine moves. Then a computer calculates the *best possible* gains, once, before the drive. In Python, it is a single line with the free [Python Control library](https://python-control.readthedocs.io/):
+
+```python
+import control                        # pip install control
+A = [[0, 1], [0, -1]]                 # the place grows with the speed, friction eats the speed
+B = [[0], [6]]                        # the motor pushes
+K, _, _ = control.lqr(A, B, [[12, 0], [0, 0.6]], [[1]])
+print(K)                              # the P and the D
+```
+
+```text
+[[3.46410162 1.1684282 ]]
+```
+
+3.46 for the place and 1.17 for the speed: a PD controller, designed by a price list. Many balancing robots and rockets that stand on their own flame use this idea. **It's worth it** when many things hang together and you have a model that is halfway right.
+
+### MPC: think ahead, like a chess player
+
+PID sees now. LQR has thought once, before the start. **MPC** (model predictive control) thinks all the time. In every moment, it plays the next second in its head, with many possible moves of the motor. It takes the best plan, does **only its first step**, looks at the real world again, throws the plan away, and starts anew.
+
+<PidPlanLab />
+
+The green line is the plan. Watch how it always ends at the wish, and how it is drawn again and again. Now put a wall right behind the wish. PID would go 6.5 cm past it, straight into the wall. MPC *knows* the wall. It stays 1.4 cm behind the wish and never touches it.
+
+That is its real strength: **it knows limits before it gets there.** The motor can do no more than this. The knee can't bend further. The road ends there. Cars that drive themselves, legged robots and chemical plants use it.
+
+What does it cost? Computing, and a model. Here is a small one that thinks by simple trial and error, 300 plans in each round:
+
+```python
+import random
+random.seed(2)
+
+def bill(place, speed, plan):                  # drive the plan in the head
+    total = 0.0
+    for u in plan:
+        speed += (6 * u - speed) * 0.05
+        place += speed * 0.05
+        total += (1 - place) ** 2 + 0.02 * u * u + (100 if place > 1.03 else 0)   # the wall
+    return total + 3 * (1 - place) ** 2 + 0.3 * speed ** 2
+
+place, speed, plan, farthest = 0.0, 0.0, [0.0] * 20, 0.0
+for k in range(60):                            # 3 seconds, 20 rounds each
+    best = bill(place, speed, plan)
+    for _ in range(300):                       # try 300 changed plans
+        size, a = random.choice((0.5, 0.1)), random.randrange(20)
+        new = [max(-1, min(1, u + random.gauss(0, size))) if i >= a else u for i, u in enumerate(plan)]
+        b = bill(place, speed, new)
+        if b < best:
+            best, plan = b, new
+    speed += (6 * plan[0] - speed) * 0.05      # do only the first step ...
+    place += speed * 0.05
+    farthest = max(farthest, place)
+    plan = plan[1:] + [0.0]                    # ... and shift the rest
+    if k % 10 == 9:
+        print(f"{(k + 1) * 0.05:.1f} s   {place:.2f} m")
+print(f"farthest: {farthest:.3f} m, the wall is at 1.030 m")
+```
+
+```text
+0.5 s   0.54 m
+1.0 s   1.03 m
+1.5 s   1.00 m
+2.0 s   1.00 m
+2.5 s   1.00 m
+3.0 s   1.00 m
+farthest: 1.028 m, the wall is at 1.030 m
+```
+
+2.8 cm behind the wish, and the wall is at 3. It dares to go to the very edge because it can calculate. (Real MPC uses cleverer mathematics than guessing. But a famous kind, *MPPI*, does work with thousands of guesses at once, on a graphics card.)
+
+Take 4 steps of looking ahead in the figure, and it gets shy and slow. Take 8, and it shoots over by 4 cm, because it notices too late that it must brake. **You need to see at least as far as your braking distance.** It's true for headlights, too.
+
+<Check id="mpc" />
+
+### Sliding mode: the stubborn one
+
+"I don't know your weight, and I don't want to know it." **Sliding mode control** draws a line in its head: *for every distance to the wish there is a right speed.* Too fast? Full brake. Too slow? Full power. It forces the robot onto this line, and then lets it slide along it to the wish.
+
+Look at the race with the triple weight: 0 cm too far, and calm after 1.3 seconds. Nobody else does it. The price is on the motor chart. With a noisy sensor, it chatters between plus and minus like teeth in winter. A soft zone around the line helps, and we have used one. **It's worth it** for power electronics, and for machines whose load changes wildly and whose motor can bear it.
+
+### ADRC: guess the enemy
+
+This one is my favourite, because its idea is so cheeky. Take everything that you don't know: wind, friction, weight, a wrong model, a child that pulls at the robot. **Put it all into one single number.** You can calculate this number in every round: "I pushed so much, and it should have moved so much. It moved less. So something is pulling with so much." And then you simply push against it.
+
+It's called **active disturbance rejection control**, and it comes from the Chinese scientist Jingqing Han. The title of his famous paper says it all: *From PID to Active Disturbance Rejection Control*. In the race it stands on the wish under the steady push, as quickly as PID, and without an I. The guess *is* its memory, and it doesn't wind up in the same way.
+
+You need only to know roughly how strongly your motor pushes, and how fast the guesser may be. Too fast, and it believes the noise of the sensor. You know that song. **It's worth it** when PID is nearly good enough, but disturbances come often and hard. Today it's in motor drivers, in drones, and in power plants.
+
+### Gain tables: different robot, different gains
+
+A plane at take-off and the same plane at full speed are two different machines. A cart when it is empty, and full. An arm when it is stretched out, and folded.
+
+<PidScheduleLab />
+
+The gains for the empty cart make the full one swing for ever. And the gains for the full cart? The empty one shakes with them, without an end. So write down the good gains for three or four situations, and **mix between them**. This is **gain scheduling**. It isn't exciting, and it flies almost every plane that you've ever sat in.
+
+The only rule: the number that you look up (the speed, the weight, the angle) must change *slowly*, compared to the loop.
+
+### Learning from every drive
+
+Searching like our walker needs 65 drives. In a simulation, that's a second. With a real robot, it's a whole day, and some of these drives end at a wall. Can one choose the next try more cleverly?
+
+<PidBayesLab />
+
+This is **Bayesian optimisation**. After each drive, it draws a guess of the *whole* landscape (blue), and also **how unsure it is** (grey). Then it goes where the bill could be lowest. That's either near the best one, or where it knows nothing. After about five drives it's nearly there.
+
+But count the dangerous drives. The bold one jumps into the unknown, and on a real robot, that is a broken gear. Choose the careful way: it only tries what is safe *even if its guess is wrong*. It walks outwards from the known land, step by step, and it finds the same valley without a single dangerous drive. This is the idea of **SafeOpt**, which [tuned a flying quadrotor](https://arxiv.org/abs/1509.01066) in 2015, without crashing it.
+
+<Check id="bayes" />
+
+### Practice makes perfect
+
+A robot in a factory makes the same movement ten thousand times. PID makes the same mistake ten thousand times. What a waste!
+
+<PidLapLab />
+
+**Iterative learning control** keeps a diary for each moment of the lap: "Here I was 3° too late." In the next lap, it pushes there a bit earlier. After one more lap, the error is a third. After ten, it's **64 times smaller** than with PID alone. The violet curve is what it has learned, and nobody had to explain the arm to it.
+
+Then move the learning rate to 1.5. A pupil who overreacts to each mistake gets worse with every lap.
+
+```python
+from math import sin
+from pid import Pid, Arm
+
+def wish(t): return 0.5 * sin(1.57 * t) + 0.3 * sin(4.71 * t)
+
+learned = [0.0] * 401
+for lap in range(1, 9):
+    arm, pid, errors = Arm(angle=0.0, speed=1.4), Pid(1.4, 0.6, 0.2), []
+    for k in range(401):                               # one lap: 4 seconds
+        e = wish(k * 0.01) - arm.angle
+        errors.append(e)
+        arm.step(pid.step(wish(k * 0.01), arm.angle, 0.01, known=learned[k]), 0.01)
+    print(f"lap {lap}: average error {sum(map(abs, errors)) / 401 * 57.3:5.2f} degrees")
+    ahead = [errors[min(400, k + 9)] for k in range(401)]            # the arm answers late
+    learned = [learned[k] + 0.8 * ahead[k] for k in range(401)]
+    learned = [sum(learned[max(0, k - 6):k + 7]) / len(learned[max(0, k - 6):k + 7]) for k in range(401)]
+```
+
+```text
+lap 1: average error 10.40 degrees
+lap 2: average error  6.20 degrees
+lap 3: average error  4.06 degrees
+lap 4: average error  2.88 degrees
+lap 5: average error  2.08 degrees
+lap 6: average error  1.49 degrees
+lap 7: average error  1.12 degrees
+lap 8: average error  0.88 degrees
+```
+
+It is feedforward again, only found by practice instead of physics. Machines that make chips do it, and so do robots that weld.
+
+### Where the frontier is today
+
+You're now able to read the news of this field. Four directions, and you know the heart of each of them:
+
+**1. Gains by calculus.** If your simulation can tell you not only *how bad* a drive was, but also *in which direction* each gain should move, you don't need to search. You roll downhill. [DiffTune](https://arxiv.org/abs/2209.10021) does this with a drone: twelve gains at once, ten tries, and an error that is 3.5 times smaller. It's the same mathematics that trains neural networks.
+
+**2. Networks that turn the knobs.** A neural network watches the robot and changes the gains of a PID while it moves. In [a study from 2025](https://arxiv.org/abs/2511.06500), fuzzy rules, learning from many robots and reinforcement learning worked together, and on one joint, the error went down by up to 80 %. That was in simulation. The good thing about it: if the network talks nonsense, there's still a PID with limits below it.
+
+**3. Networks on top.** How do legged robots run over rocks today? A network, trained for years of simulated time, decides about 50 times in a second where each joint should be. And who moves the joint there? **A tiny PD controller**, hundreds of times in a second: `torque = Kp × (wish − angle) − Kd × speed`. The most modern robots in the world stand on the formula from level 1. Newer works even let the network choose Kp, too, [between 20 and 60](https://arxiv.org/pdf/2502.09436): stiff on ice, soft on a jump.
+
+**4. Faster than the champions.** In 2023, a drone named Swift from the University of Zurich beat three human champions in a race, in 15 of 25 flights. A network looked through the camera and decided. It asked for a thrust and three turning speeds, and [a PID in the flight controller](https://pmc.ncbi.nlm.nih.gov/articles/PMC10468397/), Betaflight, made them true. The outer three loops of our drone were learned. The innermost one stayed.
+
+<Rule title="Learning goes on top. PID stays below">
+
+A cascade needs a fast, dependable loop at the bottom, one that can be tested and never gets strange ideas. That job is hard to take away from it. If you want to work at the frontier, the way there goes through level 1.
+
+</Rule>
+
+### Which one do I take?
+
+<Table>
+
+| Your problem | Try first | Then |
+| --- | --- | --- |
+| One thing to control, no model | PID | Fuzzy rules, if people know how |
+| You know the forces | PID + feedforward | |
+| A limit for the speed | A cascade | MPC |
+| Many things that hang together | A cascade | LQR |
+| Hard limits, and it must see ahead | MPC | Learning on top |
+| The load changes, and you know how | Gain table | |
+| The load changes, and nobody knows how | PID with calm gains | ADRC, sliding mode |
+| The same movement again and again | PID + iterative learning | |
+| Twelve gains, and each try is expensive | Bayesian optimisation | DiffTune, if you have a good simulation |
+| The rules can't be written down (rocks, cameras) | Learning, with PD below | |
+
+</Table>
+
+And before all of them, there is a step that no paper tells you about: **a better sensor, a stiffer gear, a shorter delay.** Half an hour with a screwdriver often beats a month of mathematics.
+
+<Check id="which-relative" />
+
+## The PID doctor
+
+Eight robots are waiting outside. Each has a sick loop, and all of these illnesses exist in real life. Order as few tests as you can.
+
+<PidDoctorLab />
+
+And here is the short list for your workshop wall:
+
+<Table>
+
+| It does this | Probably | Do this |
+| --- | --- | --- |
+| Runs away at full power at once | Wrong sign | Swap the motor or the sensor. Never "minus P" |
+| Swings quickly, for ever | P too large, or old news | Halve P. Measure the delay |
+| Swings slowly, for ever | I too large | Halve I |
+| Shoots over once, after a long way | Windup | Anti-windup, and a soft ramp |
+| Stops beside the target, always equally far | No I, or the weight isn't known | Feedforward, then a little I |
+| Hisses, gets hot | D and noise | Filter, less D, a better speed |
+| Clacks at every new wish | D on the error | D on the measurement, a ramp |
+| Waits, jumps, waits, jumps | Sticking gears and I | A deadband, better mechanics |
+| Good in the morning, bad in the evening | Battery | Divide by the voltage, close the speed loop |
+| Turns the long way round | Angles | Wrap the error |
+
+</Table>
+
+<Check id="doctor" />
+
+## On your real robot
+
+### A wheel that keeps its word, on an Arduino
+
+You need an Arduino Uno, a motor with an encoder, and a motor driver with a PWM and a DIR pin. (Without the parts, [Wokwi](https://wokwi.com/) lets you try the code in the browser.) This is the loop from level 3: a table plus PI.
+
+```cpp
+const int PWM = 5, DIR = 4, ENC_A = 2, ENC_B = 3;
+const float TICKS = 1200.0;              // ticks for one turn of the wheel: measure yours
+const float KP = 40, KI = 250, FULL = 8; // FULL: turns per second at full power
+volatile long ticks = 0;
+long last = 0;
+float target = 2.0, memory = 0, speed = 0;
+unsigned long next = 0;
+
+void count() { ticks += digitalRead(ENC_B) ? 1 : -1; }
+
+void setup() {
+  pinMode(PWM, OUTPUT); pinMode(DIR, OUTPUT);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), count, RISING);
+  Serial.begin(115200);
+}
+
+void loop() {
+  if (micros() - next < 10000) return;   // 100 rounds in a second, never more, never less
+  next += 10000;
+  if (Serial.available()) target = Serial.parseFloat(SKIP_WHITESPACE, '\n');
+
+  noInterrupts(); long now = ticks; interrupts();
+  float seen = (now - last) / TICKS / 0.01;
+  last = now;
+  speed += 0.3 * (seen - speed);         // a soft filter
+
+  float error = target - speed;
+  float wish = 255 * target / FULL + KP * error + memory;   // the table, P, and I
+  float out = constrain(wish, -255, 255);
+  if (wish == out || error * wish < 0) memory += KI * error * 0.01;
+
+  digitalWrite(DIR, out >= 0);
+  analogWrite(PWM, abs(out));
+  Serial.print(target); Serial.print(' '); Serial.println(speed);
+}
+```
+
+Open the Serial Plotter, type `3`, and watch two lines meet. I have tested this program on a simulated motor that is 30 % weaker than its table says: it shoots over a bit, and stands on 2.00 after one second.
+
+Four places to look at:
+
+1. `next += 10000` keeps the beat. `delay(10)` would be 10 ms *plus* the time of your code.
+2. `noInterrupts()` for a blink, because the four bytes of `ticks` must not change while we read them.
+3. The `if` before `memory` is the anti-windup from level 2.
+4. **Measure `TICKS` yourself.** Turn the wheel by hand ten times, and divide.
+
+<Rule title="Safe first steps">
+
+Put the robot on a box, with its wheels in the air. Start with half the battery voltage or a small limit. If it runs away at once, one sign is wrong: swap the two motor wires. Keep one hand at the switch.
+
+</Rule>
+
+### In ROS 2
+
+You don't have to write it there. [ros2_control](https://control.ros.org/) has a finished PID controller, and now you can read every line of its settings:
+
+```yaml
+wheel_controller:
+  ros__parameters:
+    dof_names: ["left_wheel"]
+    command_interface: "effort"
+    reference_and_state_interfaces: ["velocity"]
+    gains:
+      left_wheel:
+        p: 0.4
+        i: 2.5
+        d: 0.0                                          # a speed: no D
+        feedforward_gain: 1.2                           # the table
+        u_clamp_max: 10.0                               # the limit of the motor
+        u_clamp_min: -10.0
+        antiwindup_strategy: "conditional_integration"  # the memory waits
+        # angle_wraparound: true                        # for headings
+```
+
+And in plain Python there is [simple-pid](https://simple-pid.readthedocs.io/), a small library with the same cures: `PID(1, 0.1, 0.05, setpoint=3, output_limits=(-1, 1))`.
+
+<Check id="ros" />
+
+## Seven missions
+
+**1. Thirty seconds with a broom.** Balance it on your palm. Then look at your hand instead of the tip. Then do it with a pencil. Which one is harder, and why?
+
+<Note title="The answer">
+
+At the tip, you see the lean early and large. At the hand, you see it late and small: a bad sensor. And the pencil falls much faster than the broom, but your delay (about 0.2 s) stays the same. It's too short for your loop.
+
+</Note>
+
+**2. The first program, better.** Take the first Python program and find the smallest D with which P = 8 goes less than 5 cm past the line. Then put a hill into the world: `speed = speed + (1.6 * (motor - 0.1) - speed) / 0.8 * dt`. Which letter do you need now?
+
+<Note title="The answer">
+
+```python
+def drive(kp, kd, hill=0.0, known=0.0):
+    place = speed = farthest = 0.0
+    for step in range(1000):
+        motor = max(-1, min(1, kp * (3 - place) - kd * speed + known))
+        speed += (1.6 * (motor - hill) - speed) / 0.8 * 0.01
+        place += speed * 0.01
+        farthest = max(farthest, place)
+    return farthest, place
+
+for kd in (1, 2, 3, 4):
+    print(f"P 8, D {kd}: farthest {drive(8, kd)[0]:.2f} m")
+print(f"on the hill:       {drive(3, 2, hill=0.1)[1]:.2f} m")
+print(f"with knowledge:    {drive(3, 2, hill=0.1, known=0.1)[1]:.2f} m")
+```
+
+```text
+P 8, D 1: farthest 3.19 m
+P 8, D 2: farthest 3.05 m
+P 8, D 3: farthest 3.00 m
+P 8, D 4: farthest 3.00 m
+on the hill:       2.97 m
+with knowledge:    3.00 m
+```
+
+The hill pulls all the time, so P alone stops a bit too early. You need I, or a `+ 0.1` as knowledge.
+
+</Note>
+
+**3. Steal the gains.** Open the configuration of a 3D printer, a drone or a robot vacuum on the internet, and find its P, I and D. Which loops have no D? Which have a feedforward? Explain each zero to somebody.
+
+**4. The honest bill.** In the search program, change the price of `abs(u - last)` from 0.1 to 2. Before you start it: which of the three gains will shrink?
+
+<Note title="The answer">
+
+```text
+start   149.0
+ 10      27.5   kp 1.66  ki 2.74  kd 0.22
+ 50      25.1   kp 2.52  ki 5.08  kd 0.31
+300      24.9   kp 2.76  ki 6.16  kd 0.30
+```
+
+Everything becomes softer, and the memory shrinks most. The machine now avoids quick moves of the motor.
+
+</Note>
+
+**5. Break the egg on paper.** The egg is sixteen times as hard as the sponge. A gripper is perfect on the sponge with P = 1. Which P would *feel* the same on the egg?
+
+<Note title="The answer">
+
+About 0.06. What counts is P × hardness. In the figure, the egg is held after 0.6 s with P = 0.1, and nobody has to clean the floor.
+
+</Note>
+
+**6. Your own autotuner.** Take `relay_test`, and put the `Arm` from `pid.py` in the place of the heater. What must change? Think of the middle, the size of the kick, the ± 0.5 °C, and `dt`.
+
+<Note title="A hint">
+
+`middle` is what holds the arm at the target: `0.31 * cos(target)`. A kick of 0.2 is enough, the switching zone is about 0.01 rad, and `dt` has to be 0.002. And give your arm a property `sensor` that returns the angle.
+
+</Note>
+
+**7. The tuning sheet.** Before you tune your next robot, fill in this sheet. When you have finished, you'll have the only thing that really helps you next year: a memory.
+
+```yaml
+loop: "left wheel, speed"
+letters: "PI + table"            # and why: friction brakes, no D
+rate_hz: 100
+delay_ms: 12                     # measured, not guessed
+limits: [-255, 255]
+antiwindup: yes
+step_response: {over: "4 %", calm_after_s: 0.35, left_over: 0}
+gains: {kp: 40, ki: 250, kd: 0, table: "255 / 8 per turn/s"}
+tested_with: [full battery, empty battery, 2 kg load, carpet]
+date: 2026-12-29
+```
+
+## What you take with you
+
+- A loop asks a question that never ends: **what do I want, what do I have?**
+- **P is now, I is the past, D is the future.** Spring, memory, shock absorber.
+- P pushes, D dares, I finishes the job. Add them in this order, and only if they're needed.
+- The memory must **wait** while the motor is at its limit.
+- **Old news** kills more loops than bad gains do.
+- **Feedforward for what you know, feedback for what you don't.**
+- Put loops into loops, the fast one inside, and tune from the inside out.
+- Every autotuner does the same: **disturb, build a small picture, calculate.**
+- Fuzzy logic speaks, LQR weighs, MPC looks ahead, sliding mode insists, ADRC guesses, learning remembers.
+- And below the cleverest of them, there is nearly always a small, fast PID.
+
+## Where to go next
+
+- **Give your loop good eyes:** [Encoders](/learn/robotics/encoders/) for speeds, [Digital filters](/learn/robotics/digital-filters/) for calm numbers.
+- **Give it good wishes:** [Wheeled robot kinematics](/learn/robotics/wheeled-robot-kinematics/) turns "drive this curve" into two wheel speeds.
+- **The frames of a drone, before you tune it:** [Frames and transformations](/learn/robotics/transformations/).
+- **A second opinion:** Brett Beauregard's series [Improving the Beginner's PID](http://brettbeauregard.com/blog/2011/04/improving-the-beginners-pid-introduction/), the story behind the Arduino library.
+- **The whole theory, free:** [Feedback Systems](https://fbswiki.org/) by Karl Johan Åström and Richard Murray, when you want to know *why*.
+
+The little yellow diver is hanging in the water again, three metres deep. A current comes. It leans into it a bit, its thrusters hum, and the needle doesn't move. Nobody touches a button. Somewhere inside, a hundred times in a second, somebody asks: *How far? How fast? What pulls?* You know this somebody now. You were it.

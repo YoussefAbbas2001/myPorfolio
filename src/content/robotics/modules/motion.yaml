@@ -9,8 +9,6 @@ topics:
     title: "Arm kinematics"
     summary: "Set the joint angles and find where the gripper ends up. Then turn the question around: which angles bring it to the cup?"
   - slug: pid-control
-    title: "PID control"
-    summary: "Reach the target quickly without shooting past it. See what P, I and D each do to the motion, and how to tune them by looking."
   - slug: localization-and-navigation
     title: "Localization and navigation"
     summary: "Where am I, and how do I get there? Narrow a cloud of guesses down to one position on the map, then plan a path around the walls."

@@ -1,0 +1,97 @@
+---
+/** Tune against the machine: one number for a whole run, and a search program as the opponent. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-tune" title="Tune it by hand, and beat the machine" hint="Follow the recipe: P up until it swings, D until it is calm, then a bit of I. At 2.5 seconds a hand pushes the arm. Less points are better." alt="The curve of an arm that is lifted and then pushed. A second, thin curve shows the run of a search program." ratio={1.35} tall>
+  <Slider k="kp" label="P" min={0} max={12} value={1} step={0.1} digits={1} />
+  <Slider k="ki" label="I" min={0} max={25} value={0} step={0.1} digits={1} />
+  <Slider k="kd" label="D" min={0} max={1.5} value={0} step={0.01} digits={2} />
+  <Do k="machine" label="Let the machine try 150 times" main />
+  <Out slot="outs" k="points" label="Your points now" />
+  <Out slot="outs" k="best" label="Your best" />
+  <Out slot="outs" k="machine" label="The machine" />
+</Lab>
+
+<style>
+  :global([data-lab='pid-tune'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, random, run, type Gains, type Run } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { curves, pidColour, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<Run>();
+  const deg = 180 / Math.PI;
+  const top = { kp: 12, ki: 25, kd: 1.5 };
+  const go = (g: Gains): Run => run(plants.arm, g, { time: 5, target: 0.7, noise: 0.002, filter: 0.008, delay: 0.012, start: [0, 0, 0.31], world: (t) => (t > 2.5 && t < 3.3 ? 1.2 : 0), save: 0.0125 });
+  /** Error, overshoot and a shaking motor all cost. */
+  const points = (r: Run): number => {
+    const size = 0.7;
+    const error = r.y.reduce((s, y, k) => s + (Math.abs(r.target[k]! - y) / size) * r.dt, 0);
+    const over = Math.max(0, Math.max(...r.y.slice(0, 200)) / size - 1);
+    let shake = 0;
+    for (let k = 1; k < r.u.length; k++) shake += Math.abs(r.u[k]! - r.u[k - 1]!);
+    return 100 * (error + 1.5 * over + 0.012 * shake);
+  };
+  let best = NaN;
+  let rival: { g: Gains; r: Run; points: number } | undefined;
+  let tried = 0;
+  let working = 0;
+  defineLab(
+    'pid-tune',
+    (f) => {
+      const { n, out } = f;
+      const mine = { kp: n.kp!, ki: n.ki!, kd: n.kd! };
+      const r = keep(JSON.stringify(mine), () => go(mine));
+      const now = points(r);
+      if (mine.kp !== 1 || mine.ki || mine.kd) best = Math.min(Number.isNaN(best) ? Infinity : best, now);
+      const [a, b] = split(f, 0.62);
+      const p = curves(f, a, [...(rival ? [{ name: 'The machine', values: rival.r.y.map((v) => v * deg), color: pidColour.i, width: 2 }] : []), { name: 'You', values: r.y.map((v) => v * deg), color: pidColour.y, width: 4 }, { name: 'Wish', values: r.target.map((v) => v * deg), color: pidColour.target, mark: 'dash' as const }], r.dt, { y: [-10, 70], yUnit: '°' });
+      f.ctx.fillStyle = pidColour.push;
+      f.ctx.globalAlpha = 0.1;
+      f.ctx.fillRect(p.X(2.5), p.inner.y, p.X(3.3) - p.X(2.5), p.inner.h);
+      f.ctx.globalAlpha = 1;
+      f.text('push', p.X(2.9), p.inner.y + p.inner.h - 8, { size: 13, weight: 700, align: 'center', color: pidColour.push });
+      curves(f, b, [{ name: 'Your motor', values: r.u, color: pidColour.u, width: 2 }], r.dt, { y: [-1.1, 1.1] });
+      out('points', now.toFixed(1), rival && now <= rival.points ? 'good' : '');
+      out('best', Number.isNaN(best) ? '–' : best.toFixed(1), rival && best <= rival.points ? 'good' : '');
+      out('machine', rival ? `${rival.points.toFixed(1)} after ${tried} tries (P ${rival.g.kp.toFixed(1)}, I ${rival.g.ki.toFixed(1)}, D ${rival.g.kd.toFixed(2)})` : 'waits');
+    },
+    {
+      setup: (h) => {
+        [best, rival, tried] = [NaN, undefined, 0];
+        clearTimeout(working);
+        press(h, 'machine', () => {
+          [rival, tried] = [undefined, 0];
+          const rnd = random(11);
+          const b = h.root.querySelector<HTMLButtonElement>('[data-do="machine"]')!;
+          b.disabled = true;
+          // First it guesses anywhere, then nearer and nearer to the best so far.
+          const some = () => {
+            for (let j = 0; j < 5; j++) {
+              const near = tried < 40 || !rival ? 1 : 0.35 * 0.975 ** (tried - 40);
+              const pick = (k: keyof Gains) => Math.max(0, Math.min(top[k], near === 1 ? rnd() * top[k] : rival!.g[k] + (rnd() * 2 - 1) * near * top[k]));
+              const g = { kp: pick('kp'), ki: pick('ki'), kd: pick('kd') };
+              const r = go(g);
+              const p = points(r);
+              if (!rival || p < rival.points) rival = { g, r, points: p };
+              tried++;
+            }
+            h.redraw();
+            if (tried < 150) working = window.setTimeout(some, 30);
+            else b.disabled = false;
+          };
+          some();
+        });
+      },
+    },
+  );
+</script>

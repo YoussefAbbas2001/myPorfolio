@@ -1,0 +1,237 @@
+checks:
+  - id: governor
+    q: "Watt's engine has more work than usual. Where does it settle?"
+    options: ["Exactly at the wished speed", "A bit too slow, for as long as the work lasts", "It stops"]
+    correct: 2
+    why: "The valve can only be further open if the balls hang lower, and they only hang lower when the engine is too slow. The controller needs an error to do its work."
+  - id: p-line
+    q: "The rover is exactly on the line. P gives zero power. Why does it go on?"
+    options: ["It still has speed", "P is too small", "The sensor is late"]
+    correct: 1
+    why: "Zero power isn't zero speed. P only knows how far it is, not how fast it comes."
+  - id: d-brake
+    q: "The rover is 20 cm before the line and still fast. P says 'forwards'. What may D say?"
+    options: ["Forwards, too", "Backwards, although the line isn't reached", "Nothing, because there is still an error"]
+    correct: 2
+    why: "D looks at the speed. If the place of the next moment is over the line, it already brakes."
+  - id: i-float
+    q: "The diver with the float stands perfectly on its line. The error is zero. Who holds it down?"
+    options: ["P", "I", "D"]
+    correct: 2
+    why: "P gives nothing without an error, and D gives nothing without a speed. Only the memory still pushes."
+  - id: now-past-future
+    q: "A robot stops 5 cm beside its target and stays there for ever. Which letter is missing?"
+    options: ["P", "I", "D"]
+    correct: 2
+    why: "Something pulls at it with a constant force, and P is in a tie with it. The memory of the past breaks the tie."
+  - id: windup
+    q: "A diver has a way of 20 m ahead, with full thrust from the first second. Why does it shoot far past the target?"
+    options: ["The memory has grown all the way, without any effect", "D was too strong", "The water carries it"]
+    correct: 1
+    why: "The motor was at its limit all the time, so a larger wish changed nothing. The memory grew anyway, and has to be paid back."
+  - id: old-news
+    q: "Your loop works perfectly on the cable. Over the radio it swings. What do you do first?"
+    options: ["More P", "More I", "Smaller gains, or a faster way for the news"]
+    correct: 3
+    why: "The news is older now, and a late correction pushes in the wrong direction. Be patient, or move the loop into the robot."
+  - id: feedforward
+    q: "Your arm has a large I part all day long, always the same at the same angle. What is it telling you?"
+    options: ["I is too large", "It carries a weight that you could have calculated", "The motor is broken"]
+    correct: 2
+    why: "A memory that is always the same is knowledge. Give it to the motor beforehand, and the memory is free for surprises."
+  - id: class
+    q: "What does 'known' do in our class?"
+    options: ["It adds what you already know will be needed", "It stores the last error", "It limits the motor"]
+    correct: 1
+    why: "It is the door for feedforward: the weight of an arm, the table of a wheel, the hover thrust of a drone."
+  - id: cascade
+    q: "A cascade swings. Which loop do you check first?"
+    options: ["The outer one, because it gives the orders", "The inner one, with the outer one switched off", "Both at the same time"]
+    correct: 2
+    why: "Everything stands on the inner loop. If it doesn't do what it is told, no order from above can be good."
+  - id: balance
+    q: "A balancing robot stands, but it slowly rolls through the room. What is missing?"
+    options: ["More D", "A slower outer loop that looks at the place", "A stronger motor"]
+    correct: 2
+    why: "The inner loop was only asked to stay upright. Somebody has to ask it for a small lean back home."
+  - id: which-letters
+    q: "You build the speed loop of a propeller. What do you start with?"
+    options: ["PD", "PI and a table", "Only I"]
+    correct: 2
+    why: "The water already brakes, so there's nothing for D to do. The table jumps near, and I pays the difference."
+  - id: read
+    q: "A curve goes quickly to the target, shoots over three times, gets calm, and stands exactly on it. The motor is quiet. What do you try?"
+    options: ["More I", "A bit more D, or a bit less P", "A filter"]
+    correct: 2
+    why: "Nothing is left over, so I is fine. It swings before it gets calm: it needs a better shock absorber, or a softer spring."
+  - id: hand-order
+    q: "You tune by hand. What do you do right after D has made the arm calm?"
+    options: ["Add I at once", "Try more P, because now there is room for it", "Take D away again"]
+    correct: 2
+    why: "D lets you dare more. P and D climb together, and I comes last."
+  - id: relay
+    q: "The machine is kicked with ± 0.2, and it swings by ± 0.1 around the middle. How large is Ku?"
+    options: ["About 2.5", "About 0.5", "About 25"]
+    correct: 1
+    why: "4 × 0.2 ÷ (3.14 × 0.1) = 2.5. It's the P at which it would swing by itself."
+  - id: bill
+    q: "A search has found gains. The arm is very exact, and its motor is hot. What was wrong?"
+    options: ["The search was too short", "The bill didn't contain the motor", "There is no best P"]
+    correct: 2
+    why: "The computer finds what you pay for. If a nervous motor costs nothing, you'll get one."
+  - id: autotuners
+    q: "What do nearly all autotuners have in common?"
+    options: ["They know the robot beforehand", "They disturb it, build a small picture of it, and calculate", "They need a neural network"]
+    correct: 2
+    why: "Swings, one step or twitches: it's always a small question to the machine, and a calculation from its answer."
+  - id: fuzzy
+    q: "What does 'a bit true' give you, that a normal 'if' doesn't?"
+    options: ["Soft changes from one rule to the next", "Fewer rules", "A model of the robot"]
+    correct: 1
+    why: "There's no border where the command jumps. Neighbouring rules speak together, each as loudly as it is true."
+  - id: mpc
+    q: "Why can MPC stop before a wall that PID hits?"
+    options: ["It is faster", "It tries its plans in its head, and throws away those that touch the wall", "It has more P"]
+    correct: 2
+    why: "PID only sees the error of now. MPC sees the wall a second before it gets there."
+  - id: bayes
+    q: "What does the careful search do differently?"
+    options: ["It only tries gains that are safe even if its guess is a bit wrong", "It tries fewer gains", "It uses smaller motors"]
+    correct: 1
+    why: "It adds its doubt to its guess. Only if that is still below the limit does it dare to go there."
+  - id: which-relative
+    q: "A cart carries a new load every time, and nobody weighs it. PID with calm gains is too slow for you. What do you try?"
+    options: ["A gain table", "ADRC", "More I"]
+    correct: 2
+    why: "A gain table needs to know the load. ADRC guesses in every round what is pulling, and pushes against it."
+  - id: doctor
+    q: "An arm hisses while it stands still, and its motor gets hot. What do you do first?"
+    options: ["Look at D and its filter", "Double I", "Buy a larger motor"]
+    correct: 1
+    why: "The hiss is sensor noise that D has multiplied. Filter it, take less D, or find a better speed signal."
+  - id: ros
+    q: "In the YAML file, which line cures the drone that was held down by a hand?"
+    options: ["d: 0.0", "antiwindup_strategy", "feedforward_gain"]
+    correct: 2
+    why: "The memory waits while the command is at its limit."
+quiz:
+  - id: error-sign
+    q: "A robot runs away from its target, at full power, right after the start. What is the most likely reason?"
+    options: ["A wrong sign in the loop", "P is too small", "The battery is empty"]
+    correct: 1
+    why: "It corrects in the wrong direction, so the error grows, and so does the push."
+  - id: open-loop
+    q: "Which of these is a closed loop?"
+    options: ["A toaster with a clock", "A fridge with a thermostat", "A light switch"]
+    correct: 2
+    why: "Only the fridge measures its result and acts on it."
+  - id: p-double
+    q: "With P alone, a lift hangs 8 cm too low. You double P, and nothing swings. Where does it hang?"
+    options: ["At about 4 cm", "Exactly right", "At 16 cm"]
+    correct: 1
+    why: "The weight needs the same push. With twice the price per centimetre, half of the centimetres are enough. It never becomes zero."
+  - id: d-honey
+    q: "A robot arrives without shooting over, but it takes for ever. P is large. What do you change?"
+    options: ["Less D", "More D", "More I"]
+    correct: 1
+    why: "It wades through honey: the brake is stronger than the drive."
+  - id: i-slow-swing
+    q: "A diver swings around its depth, slowly and without an end. It has worked before you changed one number. Which one?"
+    options: ["I is too large now", "D is too large now", "The filter is too fast"]
+    correct: 1
+    why: "A slow, long swing is the sign of a memory that collects too much and forgets too late."
+  - id: spring
+    q: "Which picture is right?"
+    options: ["P is a spring, D is a shock absorber", "P is a shock absorber, I is a spring", "D is a memory"]
+    correct: 1
+    why: "P pulls harder the farther you are, D acts against speed, and I remembers."
+  - id: limit-memory
+    q: "The command is 1.7, the motor can do 1.0. What should happen to the memory?"
+    options: ["It goes on growing", "It waits, or it shrinks", "It is set to 1.7"]
+    correct: 2
+    why: "More memory has no effect now, and it would have to be paid back later."
+  - id: kick
+    q: "At each new wish the gears clack, and otherwise everything is fine. Where do you look?"
+    options: ["D is calculated from the error", "I is missing", "The loop is too slow"]
+    correct: 1
+    why: "The error jumps with the wish, and D sees an enormous speed. Let it look at the measurement."
+  - id: filter-late
+    q: "You filter D more and more. The hiss is gone, but now the arm begins to swing. Why?"
+    options: ["The filter makes D late", "The filter makes P larger", "The sensor is broken"]
+    correct: 1
+    why: "A brake that comes late pushes. Quiet and quick pull in opposite directions."
+  - id: dt
+    q: "Your loop sometimes takes 10 ms and sometimes 40 ms. What suffers?"
+    options: ["Only P", "I and D, because dt is in their formulas", "Nothing, on average"]
+    correct: 2
+    why: "The memory adds error × dt, and D divides by dt. If dt is wrong, the gains are wrong."
+  - id: brake-itself
+    q: "'If I hold the command still, what keeps on changing?' For a heading, the answer is: the heading itself. What does that tell you?"
+    options: ["It will want D", "It needs no sensor", "It needs no P"]
+    correct: 1
+    why: "The machine doesn't brake for you, so somebody has to do it."
+  - id: wheel-d
+    q: "Why does a wheel speed loop usually have no D?"
+    options: ["Friction already brakes, and the change of a measured speed is mostly noise", "D is forbidden for motors", "Because encoders are too slow"]
+    correct: 1
+    why: "There's little to damp, and much to disturb."
+  - id: cascade-limit
+    q: "Your rover should never drive faster than 0.5 m/s. Which structure makes that easy?"
+    options: ["One PID on the place", "Place outside, speed inside, and a limit between them", "More D"]
+    correct: 2
+    why: "The outer loop asks for a speed, and you cut its wish."
+  - id: wrap-number
+    q: "The heading is −175°, the wish is 175°. What is the right error?"
+    options: ["350°", "−10°", "10°"]
+    correct: 2
+    why: "The short way goes over the seam, 10° in the negative direction."
+  - id: egg
+    q: "A gripper is perfect on foam. On a glass bottle it hammers. Why?"
+    options: ["A hard thing multiplies the P", "The glass is too heavy", "I is missing"]
+    correct: 1
+    why: "The same small movement makes a much larger force. For the loop, this is a larger gain."
+  - id: drone-first
+    q: "Which loop of a drone do you tune first?"
+    options: ["Place", "Lean", "The turning speed, right at the gyro"]
+    correct: 3
+    why: "It is the innermost one, and all the others stand on it."
+  - id: minorsky
+    q: "How did Minorsky find his three terms?"
+    options: ["He watched how a good helmsman steers", "He tried all gains", "He copied a thermostat"]
+    correct: 1
+    why: "How far, how fast, and what pulls all the time: he wrote down what a human being does."
+  - id: ziegler
+    q: "What do Ku and Tu tell you?"
+    options: ["How much P the machine can bear before it swings, and how long one swing takes", "How large and how heavy it is", "The best P and the best D"]
+    correct: 1
+    why: "They're a tiny picture of the machine. The recipes turn it into gains."
+  - id: simc-l
+    q: "In the step test, L is as long as T. What helps most?"
+    options: ["More D", "Bringing the sensor closer, so that L gets shorter", "A larger heater"]
+    correct: 2
+    why: "With so much delay, every controller has to be patient. Shorten the pipe."
+  - id: robust
+    q: "Your gains are perfect for one robot. You sell a hundred of them. What do you do?"
+    options: ["Use the same gains", "Take calmer gains, and try them on robots that differ", "Tune each one again, every day"]
+    correct: 2
+    why: "Batteries, motors and loads differ. Calm gains lose a tenth of a second, and keep all of them standing."
+  - id: lqr
+    q: "What do you tell an LQR?"
+    options: ["The gains", "A model, and the price of errors and of motor power", "Rules in words"]
+    correct: 2
+    why: "It calculates the best gains for these prices, once, before the drive."
+  - id: mpc-first
+    q: "MPC has found the best plan for the next second. How much of it does it carry out?"
+    options: ["All of it", "Half of it", "Only the first step. Then it plans again"]
+    correct: 3
+    why: "The world has moved in the meantime. A new look makes a better plan."
+  - id: adrc
+    q: "What does ADRC put into one single number?"
+    options: ["All that it doesn't know: wind, friction, weight, a wrong model", "The three gains", "The battery"]
+    correct: 1
+    why: "It guesses this number in every round, and pushes against it."
+  - id: rl
+    q: "A legged robot is steered by a neural network. What often sits between the network and the motors?"
+    options: ["A fuzzy controller", "A small, fast PD loop at each joint", "Nothing"]
+    correct: 2
+    why: "The network says where the joint should be, and the PD loop turns that into a torque, many hundreds of times in a second."

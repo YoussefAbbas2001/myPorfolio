@@ -1,0 +1,71 @@
+---
+/** One loop inside another: the place asks for a speed, the speed asks for power. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-cascade" title="A loop in a loop" hint="Send the rover back and forth, and change the speed limit. Then try the same with one single loop. Which one can obey a limit?" alt="A rover on a floor, a curve of its place, and a curve of its speed with the wished speed." ratio={1.05} tall>
+  <Seg k="kind" label="Controller" options={[['one', 'One PID on the place'], ['two', 'Place → speed → motor']]} value="two" />
+  <Slider k="limit" label="Speed limit" min={0.2} max={1.4} value={0.7} step={0.1} unit=" m/s" digits={1} />
+  <Slider k="hill" label="Hill" min={0} max={40} value={0} unit=" %" />
+  <Do k="go" label="Drive to the other end" main />
+  <Out slot="outs" k="top" label="Fastest, this trip" />
+  <Out slot="outs" k="over" label="Past the line by" />
+  <Out slot="outs" k="left" label="Missing now" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { clamp, Pid, plants } from '@/lib/robotics/pid';
+  import { clock, press, Trace } from '@/lib/robotics/pid-live';
+  import { curves, minus, pidColour, sceneRover } from '@/lib/robotics/pid-scene';
+  const [near, far] = [0.4, 3.2];
+  let [x, goal, u, asked, top, over] = [[near, 0], far, 0, 0, 0, 0];
+  const one = new Pid({ kp: 2.6, ki: 0.5, kd: 2.6 }, { filter: 0.02 });
+  const inner = new Pid({ kp: 1.6, ki: 3, kd: 0 });
+  const trace = new Trace(['y', 'goal', 'v', 'asked'], 9);
+  const tick = clock();
+  defineLab(
+    'pid-cascade',
+    (f) => {
+      const { n, s, out } = f;
+      tick(f.t, (dt) => {
+        if (s.kind === 'two') {
+          asked = clamp(1.6 * (goal - x[0]!), -n.limit!, n.limit!);
+          u = inner.step(asked, x[1]!, dt).u;
+          one.reset();
+        } else {
+          asked = NaN;
+          u = one.step(goal, x[0]!, dt).u;
+          inner.reset();
+        }
+        plants.rover.step(x, u, dt, n.hill! / 100);
+        top = Math.max(top, Math.abs(x[1]!));
+        over = Math.max(over, (x[0]! - goal) * (goal === far ? 1 : -1));
+        trace.add(dt, () => ({ y: x[0]!, goal, v: x[1]!, asked }));
+      });
+      const third = f.h / 3;
+      sceneRover(f, { x: 6, y: 6, w: f.w - 12, h: third - 6 }, { x, target: goal, u, world: n.hill! / 100, top: 4, t: f.t });
+      curves(f, { x: 4, y: third + 6, w: f.w - 8, h: third - 6 }, [{ name: 'Place', values: trace.full('y'), color: pidColour.y }, { name: 'Wish', values: trace.full('goal'), color: pidColour.target, mark: 'dash' }], trace.every, { y: [0, 4], yUnit: ' m' });
+      const p = curves(f, { x: 4, y: third * 2 + 6, w: f.w - 8, h: third - 8 }, [{ name: 'Speed', values: trace.full('v'), color: pidColour.p }, { name: 'Asked for by the outer loop', values: trace.full('asked'), color: pidColour.target, mark: 'dash' }], trace.every, { y: [-1.6, 1.6], yUnit: ' m/s' });
+      f.ctx.fillStyle = f.c.good;
+      f.ctx.globalAlpha = 0.1;
+      f.ctx.fillRect(p.inner.x, p.Y(n.limit!), p.inner.w, p.Y(-n.limit!) - p.Y(n.limit!));
+      f.ctx.globalAlpha = 1;
+      out('top', `${top.toFixed(2)} m/s`, top > n.limit! + 0.06 ? 'bad' : 'good');
+      out('over', `${(over * 100).toFixed(0)} cm`, over > 0.05 ? 'bad' : 'good');
+      out('left', `${minus((goal - x[0]!) * 100, 0)} cm`);
+    },
+    {
+      animate: true,
+      setup: (h) =>
+        press(h, 'go', () => {
+          goal = goal === far ? near : far;
+          [top, over] = [0, 0];
+        }),
+    },
+  );
+</script>

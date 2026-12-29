@@ -1,0 +1,133 @@
+---
+/** Endless training: which knob is wrong? The curves are made fresh every time. */
+import Lab from '../Lab.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+---
+
+<Lab id="pid-read" title="Read the curve" hint="This is all that a real robot shows you. What would you change first?" alt="A curve of a robot with one wrong gain." ratio={1.5}>
+  <div class="choices">
+    <Do k="p-up" label="More P" /><Do k="p-down" label="Less P" />
+    <Do k="i-up" label="More I" /><Do k="i-down" label="Less I" />
+    <Do k="d-up" label="More D" /><Do k="d-down" label="Less D, or a filter" />
+  </div>
+  <p data-say aria-live="polite">Look at three things: is it slow, does it shoot over, and what is left at the end?</p>
+  <Do k="next" label="Next curve" main />
+  <Out slot="outs" k="score" label="Right at the first try" />
+  <Out slot="outs" k="robot" label="Robot" />
+</Lab>
+
+<style>
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+  p {
+    margin: 0;
+    min-height: 4.4em;
+  }
+  .choices :global([data-tone='good']) {
+    border-color: var(--r-good);
+    color: var(--r-good);
+  }
+  .choices :global([data-tone='bad']) {
+    border-color: var(--r-bad);
+    color: var(--r-bad);
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, random, run, type Gains, type RobotName, type Run } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { curves, pidColour } from '@/lib/robotics/pid-scene';
+  interface Sick {
+    robot: RobotName;
+    what: string;
+    unit: string;
+    y: [number, number];
+    goal: number;
+    time: number;
+    gains: Gains;
+    more?: Partial<Parameters<typeof run>[2]>;
+    right: string[];
+    why: string;
+    scale?: number;
+  }
+  const deg = 180 / Math.PI;
+  const arm = { robot: 'arm', what: 'An arm, lifted to 34°', unit: '°', y: [-20, 70], goal: 0.6, time: 4, scale: deg, more: { start: [0, 0, 0.31] } } as const;
+  const wheel = { robot: 'wheel', what: 'A wheel, 4 turns/s', unit: ' /s', y: [0, 7], goal: 4, time: 2.5 } as const;
+  const diver = { robot: 'diver', what: 'The diver, height against 3 m of depth', unit: ' m', y: [-5, 0], goal: 3, time: 25, scale: -1 } as const;
+  const make = (base: typeof arm | typeof wheel | typeof diver, gains: Gains, right: string[], why: string, more: Sick['more'] = {}): Sick => ({ ...base, y: [...base.y] as [number, number], gains, right, why, more: { ...('more' in base ? { ...base.more, start: [...base.more.start] } : {}), ...more } });
+  const all: Sick[] = [
+    make(arm, { kp: 4, ki: 3, kd: 0.05 }, ['d-up', 'p-down'], 'It is quick, but it swings around the wish. That is the picture of a missing brake: more D. Less P helps too, and costs speed.'),
+    make(arm, { kp: 1.4, ki: 0, kd: 0.3 }, ['i-up'], 'It is calm, and it stops too early, for ever. P has nothing left to give. Somebody has to carry the weight: I, or a feedforward.'),
+    make(arm, { kp: 0.7, ki: 3.2, kd: 0.3 }, ['i-down', 'p-up'], 'Slow, big waves around the wish. The memory is stronger than the present. Less I, or more P beside it.'),
+    make(arm, { kp: 4, ki: 3, kd: 0.6 }, ['d-down'], 'The curve is good, but the grey motor line is a hedgehog. D multiplies the noise. Filter it, or take less.', { noise: 0.008 }),
+    make(wheel, { kp: 0.02, ki: 0.15, kd: 0 }, ['i-up', 'p-up'], 'It creeps to the right value. Nothing is wrong with its manners, it is only weak. More I and more P.'),
+    make(wheel, { kp: 0.02, ki: 3, kd: 0 }, ['i-down', 'p-up'], 'It shoots over and swings slowly. For a wheel, I does the main work, and here it does too much of it.'),
+    make(wheel, { kp: 0.3, ki: 0, kd: 0 }, ['i-up'], 'It stands still below the wish. For speed, P alone always loses: at zero error, P gives zero power.'),
+    make(diver, { kp: 6, ki: 0.6, kd: 0.6 }, ['d-up', 'p-down'], 'It swings through the depth like a yo-yo. Water brakes it a bit, but not enough. More D.'),
+    make(diver, { kp: 1.6, ki: 0, kd: 1.6 }, ['i-up'], 'It hangs a bit too high. The float lifts it, and P only answers to an error, so an error stays.'),
+    make(diver, { kp: 1.2, ki: 1, kd: 1.2 }, ['i-down'], 'Far too deep, back up, and too deep again, slowly. I had collected a lot on the long way down.'),
+    make(diver, { kp: 0.35, ki: 0.03, kd: 1.4 }, ['p-up', 'd-down'], 'It is afraid of moving. Much brake, little drive. Give it more P first.'),
+  ];
+  let [at, right, tries, first] = [0, 0, 0, true];
+  let r: Run;
+  let order: number[] = [];
+  const load = () => {
+    const k = all[order[at % order.length]!]!;
+    r = run(plants[k.robot], k.gains, { time: k.time, target: k.goal, ...k.more });
+  };
+  defineLab(
+    'pid-read',
+    (f) => {
+      const k = all[order[at % order.length]!]!;
+      const z = k.scale ?? 1;
+      const span = k.y[1] - k.y[0];
+      curves(f, { x: 4, y: 6, w: f.w - 8, h: f.h - 12 }, [{ name: 'Robot', values: r.y.map((v) => v * z), color: pidColour.y, width: 4 }, { name: 'Wish', values: r.target.map((v) => v * z), color: pidColour.target, mark: 'dash' }, { name: 'Motor', values: r.u.map((u) => k.y[0] + span * (0.13 + 0.1 * u)), color: pidColour.u, width: 1.5 }], r.dt, { y: k.y, yUnit: k.unit });
+      f.out('robot', k.what);
+      f.out('score', `${right} of ${tries}`);
+    },
+    {
+      setup: (h) => {
+        const rnd = random(Date.now() & 0xffff);
+        order = all.map((_, i) => i).sort(() => rnd() - 0.5);
+        [at, right, tries, first] = [0, 0, 0, true];
+        load();
+        const say = h.root.querySelector<HTMLElement>('[data-say]')!;
+        const buttons = [...h.root.querySelectorAll<HTMLButtonElement>('.choices [data-do]')];
+        buttons.forEach((b) =>
+          b.addEventListener('click', () => {
+            const k = all[order[at % order.length]!]!;
+            h.used();
+            const good = k.right.includes(b.dataset.do!);
+            b.dataset.tone = good ? 'good' : 'bad';
+            if (first) tries++;
+            if (first && good) right++;
+            first = false;
+            if (good) {
+              say.textContent = `Yes. ${k.why}`;
+              buttons.forEach((x) => (x.disabled = true));
+            } else {
+              b.disabled = true;
+              say.textContent = 'Not this one. It would make it worse, or change nothing. Look again.';
+            }
+            h.redraw();
+          }),
+        );
+        press(h, 'next', () => {
+          at++;
+          first = true;
+          load();
+          say.textContent = 'What would you change first?';
+          buttons.forEach((b) => {
+            b.disabled = false;
+            delete b.dataset.tone;
+          });
+        });
+      },
+    },
+  );
+</script>

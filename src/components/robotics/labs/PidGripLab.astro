@@ -1,0 +1,57 @@
+---
+/** Force control: the same gains on a sponge and on an egg. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-grip" title="An egg and a sponge" hint="Tune it on the sponge until it is quick. Then give it the egg. This one breaks at 6.5 newtons." alt="Two fingers close around an egg or a sponge, and a curve of the force." ratio={1.2} tall>
+  <Seg k="thing" label="In the gripper" options={[['sponge', 'A sponge'], ['egg', 'An egg']]} value="sponge" />
+  <Slider k="kp" label="P: closing speed for each newton" min={0.01} max={1.5} value={0.1} digits={2} log />
+  <Slider k="kd" label="D" min={0} max={0.08} value={0} step={0.002} digits={3} />
+  <Slider k="slow" label="Speed until the first touch" min={5} max={100} value={100} unit=" %" />
+  <Out slot="outs" k="most" label="Largest force (wish: 5 N)" />
+  <Out slot="outs" k="time" label="Safe in the hand after" />
+  <Out slot="outs" k="say" label="The thing" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { clamp, moment, Pid, plants, run } from '@/lib/robotics/pid';
+  import { curves, lookAt, pidColour, playing, sceneGripper, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const time = 4;
+  defineLab(
+    'pid-grip',
+    (f) => {
+      const { n, s, out } = f;
+      const soft = s.thing === 'sponge' ? 3 : -0.75;
+      const r = keep(`${s.thing} ${n.kp} ${n.kd} ${n.slow}`, () => {
+        const pid = new Pid({ kp: n.kp!, ki: 0, kd: n.kd! }, { filter: 0.01 });
+        return run(plants.gripper, { step: (goal, y, dt) => {
+          const p = pid.step(goal, y, dt);
+          return y < 0.15 ? { ...p, u: clamp(p.u, -1, n.slow! / 100) } : p;
+        } }, { time, target: 5, world: soft, delay: 0.01, start: [5, 0], save: 0.01 });
+      });
+      const limit = s.thing === 'egg' ? 6.5 : 99;
+      const k = r.y.findIndex((v) => v > limit);
+      const crack = k < 0 ? Infinity : k * r.dt;
+      const now = playing(f.t, time);
+      const [a, b] = split(f, 0.5);
+      const look = lookAt(r, Math.min(now, crack), { world: Math.max(0, soft) });
+      sceneGripper(f, a, { ...look, broken: now >= crack });
+      curves(f, b, [{ name: 'Force', values: r.y.map((v, j) => (j * r.dt > crack + 0.02 ? NaN : v)), color: pidColour.y }, { name: 'Wish', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, ...(limit < 50 ? [{ name: 'It breaks here', values: r.y.map(() => limit), color: pidColour.push, whole: true, width: 2 }] : [])], r.dt, { y: [0, 9], yUnit: ' N', now });
+      const most = Math.max(...r.y);
+      const tail = r.y.slice(moment(r, 3));
+      const calm = Math.max(...tail) - Math.min(...tail) < 0.5 && Math.abs(tail.at(-1)! - 5) < 0.4;
+      let j = r.y.length - 1;
+      while (j > 0 && Math.abs(r.y[j]! - 5) < 0.4) j--;
+      out('most', `${Math.min(most, 99).toFixed(1)} N`, most > 6 ? 'bad' : 'good');
+      out('time', crack < Infinity ? 'never' : calm ? `${(j * r.dt).toFixed(2)} s` : 'more than 4 s', crack < Infinity || !calm ? 'bad' : 'good');
+      out('say', crack < Infinity ? 'Scrambled egg' : !calm && Math.max(...tail) - Math.min(...tail) >= 0.5 ? 'It rattles' : calm ? 'Held' : 'Not yet held', crack < Infinity ? 'bad' : calm ? 'good' : '');
+    },
+    { animate: true, still: 4 },
+  );
+</script>

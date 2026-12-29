@@ -1,0 +1,44 @@
+---
+/** D multiplies the noise of the sensor. A low-pass calms it down, and costs time. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-noise" title="D hears every whisper" hint="Give the sensor a little noise and look at the motor. Then filter D: a little, and too much." alt="A smooth curve of an arm with a noisy sensor, and below it a motor command that jumps wildly." ratio={1.3} tall>
+  <Slider k="noise" label="Noise of the sensor" min={0} max={1.5} value={0.4} step={0.05} unit="°" digits={2} />
+  <Slider k="kd" label="D" min={0} max={0.8} value={0.35} step={0.01} digits={2} />
+  <Slider k="filter" label="Filter on D (time constant)" min={0} max={200} value={0} step={2} unit=" ms" />
+  <Out slot="outs" k="nervous" label="The motor shakes by" />
+  <Out slot="outs" k="over" label="The arm shoots over by" />
+  <Out slot="outs" k="say" label="It sounds like" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, run, score } from '@/lib/robotics/pid';
+  import { curves, pidColour, playing } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const deg = (v: number) => (v * 180) / Math.PI;
+  defineLab(
+    'pid-noise',
+    (f) => {
+      const { n, out } = f;
+      const r = keep(`${n.noise} ${n.kd} ${n.filter}`, () => run(plants.arm, { kp: 4, ki: 3, kd: n.kd! }, { time: 3, target: 0.6, noise: (n.noise! * Math.PI) / 180, filter: n.filter! / 1000, start: [0, 0, 0.31], save: 0.01 }));
+      const now = playing(f.t, 3);
+      const a = { x: 4, y: 4, w: f.w - 8, h: f.h * 0.5 - 4 };
+      const b = { x: 4, y: f.h * 0.5 + 4, w: f.w - 8, h: f.h * 0.5 - 8 };
+      curves(f, a, [{ name: 'Sensor', values: r.seen.map(deg), color: f.c.ink3, mark: 'dots' }, { name: 'Arm', values: r.y.map(deg), color: pidColour.y }, { name: 'Wish', values: r.target.map(deg), color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [-5, 55], yUnit: '°', now });
+      curves(f, b, [{ name: 'Motor', values: r.u, color: pidColour.u, width: 2 }, { name: 'D part', values: r.d, color: pidColour.d, width: 1.5, alpha: 0.7 }], r.dt, { y: [-1.5, 1.5], now });
+      const tail = r.u.slice(180);
+      const mean = tail.reduce((x, y) => x + y, 0) / tail.length;
+      const shake = Math.sqrt(tail.reduce((x, y) => x + (y - mean) ** 2, 0) / tail.length);
+      const q = score(r);
+      out('nervous', `${(shake * 100).toFixed(0)} %`, shake < 0.08 ? 'good' : 'bad');
+      out('over', `${(q.over * deg(0.6)).toFixed(1)}°`, q.over < 0.12 ? 'good' : 'bad');
+      out('say', q.swings ? 'A pendulum' : shake < 0.03 ? 'Nothing' : shake < 0.12 ? 'A soft hum' : shake < 0.35 ? 'A hiss, and warm motors' : 'A coffee grinder', shake < 0.12 && !q.swings ? 'good' : 'bad');
+    },
+    { animate: true, still: 3 },
+  );
+</script>

@@ -1,0 +1,48 @@
+---
+/** Feedforward: tell the motor what you already know, and leave the rest to PID. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-forward" title="Don't wait for the mistake" hint="The arm follows a moving wish. Switch the knowledge on, one piece after the other. Then put a weight into the hand that nobody told it about." alt="An arm that follows a moving target, and the curve of its error." ratio={1.2} tall>
+  <Seg k="know" label="The motor already gets" options={[['nothing', 'Nothing'], ['weight', 'The weight of the arm'], ['all', 'Weight and movement']]} value="nothing" />
+  <Slider k="load" label="A weight that nobody told it about" min={0} max={2} value={0} step={0.1} unit=" kg" digits={1} />
+  <Out slot="outs" k="mean" label="Average error" />
+  <Out slot="outs" k="work" label="Work that is left for PID" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, run } from '@/lib/robotics/pid';
+  import { curves, lookAt, pidColour, playing, sceneArm, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const w = 2.2;
+  const wish = (t: number) => 0.8 * Math.sin(w * t);
+  const deg = (v: number) => (v * 180) / Math.PI;
+  defineLab(
+    'pid-forward',
+    (f) => {
+      const { n, s, out } = f;
+      const r = keep(`${s.know} ${n.load}`, () =>
+        run(plants.arm, { kp: 1.6, ki: 0.8, kd: 0.15 }, {
+          time: 6, target: wish, world: n.load! / 2, start: [0, 0.8 * w, 0.31],
+          extra: (_, y, t) => (s.know === 'nothing' ? 0 : (13 * Math.cos(y)) / 42) + (s.know === 'all' ? (-0.8 * w * w * Math.sin(w * t) + 3 * 0.8 * w * Math.cos(w * t)) / 42 + 0.15 * 0.8 * w * Math.cos(w * t) : 0),
+        }),
+      );
+      const now = playing(f.t, 6);
+      const [a, b] = split(f, 0.52);
+      sceneArm(f, a, lookAt(r, now, { world: n.load! / 2 }));
+      curves(f, b, [{ name: 'Arm', values: r.y.map(deg), color: pidColour.y }, { name: 'Wish', values: r.target.map(deg), color: pidColour.target, mark: 'dash', whole: true }], r.dt, { y: [-60, 60], yUnit: '°', now });
+      const mean = r.y.reduce((x, y, k) => x + Math.abs(y - r.target[k]!), 0) / r.y.length;
+      // D looks at the measurement. With the wished speed known, it only answers to the difference.
+      const known = (k: number) => (s.know === 'all' ? 0.15 * 0.8 * w * Math.cos(w * k * r.dt) : 0);
+      const mine = r.u.reduce((x, _, k) => x + Math.abs(r.p[k]! + r.i[k]! + r.d[k]! + known(k)), 0) / r.u.reduce((x, u) => x + Math.abs(u), 0);
+      out('mean', `${deg(mean).toFixed(1)}°`, deg(mean) < 2 ? 'good' : deg(mean) > 8 ? 'bad' : '');
+      out('work', `${Math.min(100, mine * 100).toFixed(0)} %`);
+    },
+    { animate: true, still: 6 },
+  );
+</script>

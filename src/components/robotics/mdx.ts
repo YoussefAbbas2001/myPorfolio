@@ -209,6 +209,40 @@ import TfTimeLab from './labs/TfTimeLab.astro';
 import TfMapLab from './labs/TfMapLab.astro';
 import TfTreeLab from './labs/TfTreeLab.astro';
 import TfDoctorLab from './labs/TfDoctorLab.astro';
+import PidHandLab from './labs/PidHandLab.astro';
+import PidGovernorLab from './labs/PidGovernorLab.astro';
+import PidSwitchLab from './labs/PidSwitchLab.astro';
+import PidPLab from './labs/PidPLab.astro';
+import PidDLab from './labs/PidDLab.astro';
+import PidILab from './labs/PidILab.astro';
+import PidAllLab from './labs/PidAllLab.astro';
+import PidCodeLab from './labs/PidCodeLab.astro';
+import PidWindupLab from './labs/PidWindupLab.astro';
+import PidKickLab from './labs/PidKickLab.astro';
+import PidNoiseLab from './labs/PidNoiseLab.astro';
+import PidTimeLab from './labs/PidTimeLab.astro';
+import PidForwardLab from './labs/PidForwardLab.astro';
+import PidWheelLab from './labs/PidWheelLab.astro';
+import PidCascadeLab from './labs/PidCascadeLab.astro';
+import PidWrapLab from './labs/PidWrapLab.astro';
+import PidLineLab from './labs/PidLineLab.astro';
+import PidBalanceLab from './labs/PidBalanceLab.astro';
+import PidDroneLab from './labs/PidDroneLab.astro';
+import PidGripLab from './labs/PidGripLab.astro';
+import PidShipLab from './labs/PidShipLab.astro';
+import PidReadLab from './labs/PidReadLab.astro';
+import PidTuneLab from './labs/PidTuneLab.astro';
+import PidRelayLab from './labs/PidRelayLab.astro';
+import PidStepLab from './labs/PidStepLab.astro';
+import PidMapLab from './labs/PidMapLab.astro';
+import PidManyLab from './labs/PidManyLab.astro';
+import PidFuzzyLab from './labs/PidFuzzyLab.astro';
+import PidRaceLab from './labs/PidRaceLab.astro';
+import PidPlanLab from './labs/PidPlanLab.astro';
+import PidScheduleLab from './labs/PidScheduleLab.astro';
+import PidBayesLab from './labs/PidBayesLab.astro';
+import PidLapLab from './labs/PidLapLab.astro';
+import PidDoctorLab from './labs/PidDoctorLab.astro';
 import Matrix from './Matrix.astro';
 import Equation from './Equation.astro';
 import SensorFinder from './SensorFinder.astro';
@@ -422,6 +456,40 @@ export const topicComponents = {
   TfMapLab,
   TfTreeLab,
   TfDoctorLab,
+  PidHandLab,
+  PidGovernorLab,
+  PidSwitchLab,
+  PidPLab,
+  PidDLab,
+  PidILab,
+  PidAllLab,
+  PidCodeLab,
+  PidWindupLab,
+  PidKickLab,
+  PidNoiseLab,
+  PidTimeLab,
+  PidForwardLab,
+  PidWheelLab,
+  PidCascadeLab,
+  PidWrapLab,
+  PidLineLab,
+  PidBalanceLab,
+  PidDroneLab,
+  PidGripLab,
+  PidShipLab,
+  PidReadLab,
+  PidTuneLab,
+  PidRelayLab,
+  PidStepLab,
+  PidMapLab,
+  PidManyLab,
+  PidFuzzyLab,
+  PidRaceLab,
+  PidPlanLab,
+  PidScheduleLab,
+  PidBayesLab,
+  PidLapLab,
+  PidDoctorLab,
   Matrix,
   Equation,
   SensorFinder,

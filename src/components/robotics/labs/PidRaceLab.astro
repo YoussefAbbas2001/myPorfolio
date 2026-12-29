@@ -1,0 +1,123 @@
+---
+/** Seven controllers, the same carriage, three tests. */
+import Lab from '../Lab.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+const all = [['onoff', 'On-off'], ['pid', 'PID'], ['fuzzy', 'Fuzzy'], ['lqr', 'LQR'], ['mpc', 'MPC'], ['slide', 'Sliding mode'], ['adrc', 'ADRC']];
+---
+
+<Lab id="pid-race" title="Seven controllers, one robot" hint="Switch controllers on and off. Then change the test. Nobody gets new gains for it." alt="Curves of a carriage that drives to a line, one for each controller, and below them the commands of the motor." ratio={1.2} tall>
+  <Seg k="test" label="Test" options={[['plain', 'As planned'], ['push', 'A steady push'], ['load', 'Three times as heavy'], ['noise', 'A noisy sensor']]} value="plain" />
+  <div class="who" role="group" aria-label="Controllers">
+    {all.map(([k, name], i) => <button type="button" data-who={k} aria-pressed={i === 1 || i === 3 ? 'true' : 'false'}><i style={`background:var(--c${i})`}></i>{name}</button>)}
+  </div>
+  <Out slot="outs" k="fast" label="First to be calm" />
+  <Out slot="outs" k="near" label="Nearest at the end" />
+  <Out slot="outs" k="soft" label="Softest motor" />
+</Lab>
+
+<style>
+  .who {
+    --c0: #e5484d;
+    --c1: #ff6b1a;
+    --c2: #d9a441;
+    --c3: #2f8fe0;
+    --c4: #1a9c66;
+    --c5: #8b5cf6;
+    --c6: #d6409f;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.8rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink-3);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button i {
+    width: 0.8rem;
+    height: 0.8rem;
+    border-radius: 50%;
+    opacity: 0.3;
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--r-ink-3);
+    color: var(--r-ink);
+  }
+  button[aria-pressed='true'] i {
+    opacity: 1;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { run, score, type Brain, type Gains, type Run } from '@/lib/robotics/pid';
+  import { adrcBrain, carriage, fuzzyBrain, loaded, lqrBrain, mpcBrain, onOff, rail, slidingBrain } from '@/lib/robotics/pid-others';
+  import { curves, pidColour, playing, split } from '@/lib/robotics/pid-scene';
+  const who: Record<string, { name: string; color: string; make: () => Gains | Brain }> = {
+    onoff: { name: 'On-off', color: '#e5484d', make: () => onOff(0, 1) },
+    pid: { name: 'PID', color: '#ff6b1a', make: () => ({ kp: 3.2, ki: 1.2, kd: 1 }) },
+    fuzzy: { name: 'Fuzzy', color: '#d9a441', make: () => fuzzyBrain() },
+    lqr: { name: 'LQR', color: '#2f8fe0', make: () => lqrBrain(carriage, { place: 12, speed: 0.6, power: 1 }) },
+    mpc: { name: 'MPC', color: '#1a9c66', make: () => mpcBrain(carriage) },
+    slide: { name: 'Sliding mode', color: '#8b5cf6', make: () => slidingBrain(3, 0.05) },
+    adrc: { name: 'ADRC', color: '#d6409f', make: () => adrcBrain(carriage, 5, 20) },
+  };
+  let on = new Set(['pid', 'lqr']);
+  const runs = new Map<string, Run>();
+  defineLab(
+    'pid-race',
+    (f) => {
+      const { s, out } = f;
+      const test = s.test!;
+      const made = [...on].map((k) => {
+        const id = `${test} ${k}`;
+        if (!runs.has(id)) runs.set(id, run(test === 'load' ? loaded(3) : rail, who[k]!.make(), { time: 5, target: 1, world: test === 'push' ? 0.3 : 0, noise: test === 'noise' ? 0.004 : 0, filter: 0.015 }));
+        return { ...who[k]!, r: runs.get(id)! };
+      });
+      if (!made.length) {
+        f.text('Switch on at least one controller', f.w / 2, f.h / 2, { align: 'center', size: 17, weight: 700 });
+        return;
+      }
+      const now = playing(f.t * 0.8, 5);
+      const [a, b] = split(f, 0.62);
+      const { r } = made[0]!;
+      curves(f, a, [...made.map((m) => ({ name: m.name, values: m.r.y, color: m.color })), { name: 'Wish', values: r.target, color: f.c.ink3, mark: 'dash' as const, whole: true }], r.dt, { y: [0, 1.6], yUnit: ' m', now });
+      curves(f, b, made.map((m) => ({ name: '', values: m.r.u, color: m.color, width: 2, alpha: 0.85 })), r.dt, { y: [-1.1, 1.1], now, names: false });
+      f.text('Motor', b.x + b.w / 2, b.y + 6, { size: 13.5, weight: 700, align: 'center', color: pidColour.u });
+      const q = made.map((m) => ({ name: m.name, ...score(m.r, { band: 0.03 }) }));
+      const least = (get: (v: (typeof q)[number]) => number, show: (v: number) => string) => {
+        const best = q.reduce((x, y) => ((Number.isNaN(get(x)) ? Infinity : get(x)) <= (Number.isNaN(get(y)) ? Infinity : get(y)) ? x : y));
+        return Number.isNaN(get(best)) ? 'Nobody' : `${best.name}, ${show(get(best))}`;
+      };
+      out('fast', least((v) => v.settle, (v) => `${v.toFixed(1)} s`));
+      out('near', least((v) => Math.abs(v.left), (v) => `${(v * 100).toFixed(1)} cm`));
+      out('soft', least((v) => v.nervous, (v) => `${v.toFixed(1)}`));
+    },
+    {
+      animate: true,
+      still: 4,
+      setup: ({ root, redraw, used }) => {
+        on = new Set(['pid', 'lqr']);
+        root.querySelectorAll<HTMLButtonElement>('[data-who]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const k = b.dataset.who!;
+            if (on.has(k)) on.delete(k);
+            else on.add(k);
+            b.setAttribute('aria-pressed', String(on.has(k)));
+            used();
+            redraw();
+          }),
+        );
+      },
+    },
+  );
+</script>

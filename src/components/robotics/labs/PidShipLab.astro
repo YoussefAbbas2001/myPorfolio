@@ -1,0 +1,44 @@
+---
+/** The ship of Nicolas Minorsky: a slow giant that a good helmsman steers with a look ahead. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="pid-ship" title="Steer a battleship" hint="First only P: turn the wheel as far as you are off course. Then ease off in time, with D. At last, the wind comes from the side." alt="A ship from above, with its wished course, its rudder, and the curve of its heading over eight minutes." ratio={1.2} tall>
+  <Slider k="kp" label="P" min={0.5} max={6} value={3} step={0.1} digits={1} />
+  <Slider k="kd" label="D" min={0} max={120} value={0} step={2} />
+  <Slider k="ki" label="I" min={0} max={0.05} value={0} step={0.001} digits={3} />
+  <Slider k="wind" label="Wind from the side" min={0} max={0.4} value={0} step={0.05} digits={2} />
+  <Out slot="outs" k="over" label="Turned too far by" />
+  <Out slot="outs" k="left" label="Off course at the end" />
+  <Out slot="outs" k="rudder" label="Rudder work" />
+</Lab>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plants, run, score } from '@/lib/robotics/pid';
+  import { curves, lookAt, pidColour, playing, sceneShip, split } from '@/lib/robotics/pid-scene';
+  import { latest } from '@/lib/robotics/plot';
+  const keep = latest<ReturnType<typeof run>>();
+  const deg = (v: number) => (v * 180) / Math.PI;
+  const goal = Math.PI / 6;
+  defineLab(
+    'pid-ship',
+    (f) => {
+      const { n, out } = f;
+      const time = 480;
+      const r = keep(`${n.kp} ${n.kd} ${n.ki} ${n.wind}`, () => run(plants.ship, { kp: n.kp!, ki: n.ki!, kd: n.kd! }, { time, target: goal, world: (t) => (t > 200 ? n.wind! : 0), dt: 0.2, save: 1, filter: 1 }));
+      const now = playing(f.t * 40, time, 60);
+      const [a, b] = split(f, 0.52);
+      sceneShip(f, a, lookAt(r, now, { world: now > 200 ? n.wind : 0, t: f.t }));
+      curves(f, b, [{ name: 'Heading', values: r.y.map(deg), color: pidColour.y }, { name: 'Course', values: r.target.map(deg), color: pidColour.target, mark: 'dash', whole: true }, { name: 'Rudder', values: r.u.map((u) => u * 30), color: pidColour.u, width: 2 }], r.dt, { y: [-30, 70], yUnit: '°', now });
+      const q = score({ ...r, y: r.y.slice(0, 200), target: r.target.slice(0, 200), u: r.u.slice(0, 200) }, { to: goal });
+      const left = deg(goal - r.y.at(-1)!);
+      out('over', `${(q.over * 30).toFixed(0)}°`, q.over < 0.05 ? 'good' : 'bad');
+      out('left', `${Math.abs(left).toFixed(1)}°`, Math.abs(left) < 0.6 ? 'good' : 'bad');
+      out('rudder', `${(r.u.reduce((s, u, k) => s + (k ? Math.abs(u - r.u[k - 1]!) : 0), 0) * 30).toFixed(0)}° in total`);
+    },
+    { animate: true, still: 12 },
+  );
+</script>

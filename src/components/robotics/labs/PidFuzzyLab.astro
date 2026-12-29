@@ -1,0 +1,144 @@
+---
+/** Fuzzy control: nine rules in words, and the reader can change every one of them. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+import Do from '../Do.astro';
+const errors = ['It is past the wish', 'It is there', 'It is before the wish'];
+const speeds = ['going back', 'standing', 'going on'];
+const names = ['hard back', 'softly back', 'nothing', 'softly on', 'hard on'];
+const rules = [[2, 0, 0], [4, 2, 0], [4, 4, 2]];
+---
+
+<Lab id="pid-fuzzy" title="Nine rules in plain words" hint="Bright rules are speaking right now. Click a rule to change its word. Can you make the carriage stop without shooting over?" alt="Two charts with three triangles each, and the curve of a carriage that is steered by nine rules in words." ratio={1.35} tall>
+  <Slider k="wide" label="'Far away' begins at" min={0.1} max={1.5} value={0.5} step={0.05} unit=" m" digits={2} />
+  <Slider k="fast" label="'Fast' begins at" min={0.4} max={4} value={1.7} step={0.1} unit=" m/s" digits={1} />
+  <div class="table" role="group" aria-label="Rules">
+    <span></span>{speeds.map((s) => <b>{s}</b>)}
+    {errors.map((e, i) => (
+      <><b>{e}</b>{speeds.map((s, j) => <button type="button" data-rule={`${i}${j}`} aria-label={`${e}, ${s}`}><i></i><span>{names[rules[i]![j]!]}</span></button>)}</>
+    ))}
+  </div>
+  <Do k="reset" label="Good rules again" />
+  <Out slot="outs" k="over" label="Shoots over by" />
+  <Out slot="outs" k="time" label="Calm after" />
+</Lab>
+
+<style>
+  .table {
+    display: grid;
+    grid-template-columns: minmax(4.6rem, 1fr) repeat(3, minmax(0, 1.15fr));
+    gap: 0.3rem;
+    align-items: center;
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+  b {
+    font-weight: 600;
+    color: var(--r-ink-2);
+  }
+  button {
+    position: relative;
+    overflow: hidden;
+    min-height: 2.9rem;
+    padding: 0.25rem;
+    border: 1.5px solid var(--r-line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--r-ink);
+    cursor: pointer;
+  }
+  button:hover {
+    border-color: var(--r-signal);
+  }
+  i {
+    position: absolute;
+    inset: 0;
+    background: var(--r-signal-fill);
+    opacity: calc(var(--fire, 0) * 0.55);
+  }
+  button span {
+    position: relative;
+  }
+</style>
+
+<script>
+  import { defineLab } from '@/lib/robotics/lab';
+  import { moment, run, score, type Run } from '@/lib/robotics/pid';
+  import { press } from '@/lib/robotics/pid-live';
+  import { belongs, fuzzy, fuzzyBrain, goodRules, rail, wordNames, type RuleTable } from '@/lib/robotics/pid-others';
+  import { curves, minus, pidColour, playing } from '@/lib/robotics/pid-scene';
+  import { latest, plot } from '@/lib/robotics/plot';
+  let rules: RuleTable = goodRules.map((r) => [...r]);
+  let buttons: HTMLButtonElement[] = [];
+  const keep = latest<Run>();
+  const colours = [pidColour.p, '#46c98b', pidColour.y];
+  defineLab(
+    'pid-fuzzy',
+    (f) => {
+      const { ctx, n, out } = f;
+      const wide = { error: n.wide!, speed: n.fast! };
+      const r = keep(`${JSON.stringify(rules)} ${n.wide} ${n.fast}`, () => run(rail, fuzzyBrain(rules, wide), { time: 5, target: 1 }));
+      const now = playing(f.t * 0.7, 5);
+      const k = moment(r, now);
+      const [e, v] = [1 - r.y[k]!, r.x[k]![1]!];
+      const look = fuzzy(e, v, rules, wide);
+      buttons.forEach((b, i) => b.style.setProperty('--fire', String(look.fire[Math.floor(i / 3)]![i % 3]!.toFixed(2))));
+      const high = f.h * 0.36;
+      ([['error', e, wide.error, 1.5, ' m', ['past it', 'there', 'before it']], ['speed', v, wide.speed, 4, ' m/s', ['back', 'standing', 'on']]] as const).forEach(([name, value, w, most, unit, words], i) => {
+        const box = { x: 4 + (i * f.w) / 2, y: 22, w: f.w / 2 - 8, h: high - 22 };
+        f.text(`${name} ${minus(value, 2)}${unit}`, box.x + box.w / 2, 13, { size: 14, weight: 700, align: 'center', color: f.c.ink });
+        const p = plot(f, { box, x: [-most, most], y: [0, 1.45], yTicks: [0, 1], xTicks: [-most, 0, most] });
+        const steps = 80;
+        [0, 1, 2].forEach((j) => {
+          p.line(Array.from({ length: steps + 1 }, (_, q) => belongs(-most + (2 * most * q) / steps, w)[j]!), (2 * most) / steps, { color: colours[j]!, width: 2.5 });
+          const narrow = box.w < 230;
+          if (narrow && j === 1) return;
+          f.text(narrow ? words[j]!.replace(' it', '') : words[j]!, p.X([-most * 0.8, 0, most * 0.8][j]!), p.Y(1.24), { size: 12, align: 'center', color: colours[j]!, weight: 700, base: 'middle' });
+        });
+        const at = p.X(Math.max(-most, Math.min(most, value)));
+        ctx.strokeStyle = f.c.ink;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(at, p.inner.y);
+        ctx.lineTo(at, p.inner.y + p.inner.h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        belongs(value, w).forEach((q, j) => {
+          if (q < 0.01) return;
+          ctx.fillStyle = colours[j]!;
+          ctx.beginPath();
+          ctx.arc(at, p.Y(q), 5.5, 0, 7);
+          ctx.fill();
+        });
+      });
+      curves(f, { x: 4, y: high + 6, w: f.w - 8, h: f.h - high - 10 }, [{ name: 'Carriage', values: r.y, color: pidColour.y }, { name: 'Wish', values: r.target, color: pidColour.target, mark: 'dash', whole: true }, { name: 'Motor', values: r.u.map((u) => u * 0.4), color: pidColour.u, width: 2 }], r.dt, { y: [-0.5, 1.6], yUnit: ' m', now });
+      const q = score(r);
+      out('over', `${(q.over * 100).toFixed(0)} cm`, q.over < 0.06 ? 'good' : 'bad');
+      out('time', Number.isNaN(q.settle) ? 'never' : `${q.settle.toFixed(1)} s`, Number.isNaN(q.settle) ? 'bad' : '');
+    },
+    {
+      animate: true,
+      still: 1,
+      setup: (h) => {
+        buttons = [...h.root.querySelectorAll<HTMLButtonElement>('[data-rule]')];
+        const show = () => buttons.forEach((b, i) => (b.querySelector('span')!.textContent = wordNames[rules[Math.floor(i / 3)]![i % 3]!]!));
+        rules = goodRules.map((r) => [...r]);
+        buttons.forEach((b, i) =>
+          b.addEventListener('click', () => {
+            const row = rules[Math.floor(i / 3)]!;
+            row[i % 3] = (row[i % 3]! + 1) % wordNames.length;
+            h.used();
+            show();
+            h.redraw();
+          }),
+        );
+        press(h, 'reset', () => {
+          rules = goodRules.map((r) => [...r]);
+          show();
+        });
+      },
+    },
+  );
+</script>
