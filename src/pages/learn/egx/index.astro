@@ -13,6 +13,7 @@ import ThemeToggle from '@/components/ThemeToggle.astro';
 import GuideLogo from '@/components/egx/GuideLogo.astro';
 import depth from '@/data/egx-advanced.json';
 import guide from '@/data/egx-course.json';
+import door from '@/data/egx-front.json';
 import { guidePath } from '@/i18n/egx';
 import { rosette } from '@/lib/depth/guilloche';
 import { januaries, lenses, monthName, months, yearAt } from '@/lib/depth/market';
@@ -44,35 +45,21 @@ const ends = [
 const float = months.indexOf('2022-11');
 const period = `${monthName(months[0]!)} to ${monthName(months.at(-1)!)}`;
 
-const facts = [
-  { label: 'You bring', easy: 'Curiosity. Nothing else', deep: 'The basics, and school mathematics' },
-  { label: 'You read', easy: `${easy.length} chapters, about ${hours(easy.map((c) => c.text.en.data.minutes))} hours`, deep: `${deep.length} chapters, about ${hours(deep.map((c) => c.data.minutes))} hours` },
-  { label: 'Language', easy: 'English or Egyptian Arabic', deep: 'English, with the terms in Arabic' },
-  { label: 'It explains with', easy: 'Koshary shops, pictures and games', deep: 'Derived formulas, real EGX data and Python' },
-  { label: 'You leave with', easy: 'A plan on one page, and calm', deep: 'The habit of testing every claim' },
-];
-
-const subjects = [
-  { name: 'Inflation', easy: ['your-money-vs-inflation', 'Why a pile of banknotes shrinks, and what you can do about it.'], deep: ['real-and-dollar-returns', 'What is left of a return after inflation, tax and the dollar.'] },
-  { name: 'An order', easy: ['your-first-order', 'What happens after you press Buy, and when the shares are yours.'], deep: ['inside-the-order-book', 'What a large order really costs, to a hundredth of a percent.'] },
-  { name: 'A price', easy: ['cheap-or-expensive', 'Why a share at EGP 2 can be expensive and one at EGP 200 a bargain.'], deep: ['value-of-time', 'How much growth today’s price already assumes.'] },
-  { name: 'Risk', easy: ['risk-and-diversification', 'Why several companies protect you, and from what they can’t.'], deep: ['price-of-risk', 'How much risk disappears, and who is paid for the rest.'] },
-] as { name: string; easy: [string, string]; deep: [string, string] }[];
-
-const questions = [
-  { q: 'One share costs EGP 2 and another EGP 200. Which one is cheaper?', options: ['The one at EGP 2', 'The one at EGP 200', 'You can’t tell yet'], correct: 2, why: 'A price says nothing alone. You need to know what each share earns.', read: 'cheap-or-expensive' },
-  { q: 'Your shares gained 25% in a year, and prices in the shops rose 30%. What happened to you?', options: ['I can buy more', 'I can buy less', 'Nothing changed'], correct: 1, why: '1.25 ÷ 1.30 is 0.96. You can buy about 4% less than a year ago.', read: 'your-money-vs-inflation' },
-  { q: 'A share falls by 50%. Which gain brings it back to where it was?', options: ['50%', '75%', '100%'], correct: 2, why: 'Half is gone, so what is left has to double.' },
-];
+const count = (text: string, chapters: number, minutes: number[]) => text.replace('{chapters}', String(chapters)).replace('{hours}', String(hours(minutes)));
+const facts = door.facts.map((f) => ({
+  label: f.label,
+  easy: count(f.easy, easy.length, easy.map((c) => c.text.en.data.minutes)),
+  deep: count(f.deep, deep.length, deep.map((c) => c.data.minutes)),
+}));
+const questions: { q: string; options: string[]; correct: number; why: string; read?: string }[] = door.questions;
 const again = Object.fromEntries(questions.flatMap((q) => (q.read ? [[q.read, { title: easyTitle(q.read), href: easyLink(q.read) }]] : [])));
 const answers = { again, easy: { name: guide.en.guideName, href: easyLink() }, deep: { name: depth.title, href: deepLink() } };
-const title = 'Learn the Egyptian Exchange';
 ---
 
 <!doctype html>
 <html lang="en" data-teaching>
   <head>
-    <BaseHead title={title} description={`Two free courses on the EGX: ${guide.en.guideName}, from zero in English and Arabic, and ${depth.title}, with the mathematics and real data. See which one is yours.`} />
+    <BaseHead title={door.title} description={door.description.replace('{easy}', guide.en.guideName).replace('{deep}', depth.title)} />
   </head>
   <body class="hub">
     <a href="#main" class="skip">Skip to content</a>
@@ -83,8 +70,8 @@ const title = 'Learn the Egyptian Exchange';
 
     <main id="main" data-orgs="off">
       <section class="hero" aria-labelledby="title">
-        <h1 id="title">{title}</h1>
-        <p class="hero__lead" data-orgs="once">Two free courses on the EGX. One teaches you to read the market, the other to measure it. Drag the line to see the same five years both ways.</p>
+        <h1 id="title">{door.title}</h1>
+        <p class="hero__lead" data-orgs="once">{door.intro}</p>
 
         <figure class="pic" data-split style="--cut:0.5">
           <div class="pic__side easy" aria-hidden="true">
@@ -121,7 +108,7 @@ const title = 'Learn the Egyptian Exchange';
           <GuideLogo size={56} />
           <h2>{guide.en.guideName}</h2>
           <p class="course__ar" lang="ar-EG" dir="rtl">{guide.ar.guideName}</p>
-          <p class="course__say">Start here if you have never bought a share, or bought one and hoped.</p>
+          <p class="course__say">{door.startEasy}</p>
           <div class="course__go">
             <a class="go" href={easyLink()} data-lang="en">Start in English <Icon name="arrowRight" /></a>
             <a class="go" href={url(guidePath('ar'))} data-lang="ar" lang="ar-EG" dir="rtl">ابدأ بالعربي <Icon name="arrowLeft" /></a>
@@ -132,7 +119,7 @@ const title = 'Learn the Egyptian Exchange';
           <span class="course__mark"><Icon name="sigma" size={30} /></span>
           <h2>{depth.title}</h2>
           <p class="course__ar">{depth.part}</p>
-          <p class="course__say">Start here if you know what a share is, and want to know what a claim about it is worth.</p>
+          <p class="course__say">{door.startDeep}</p>
           <div class="course__go"><a class="go" href={deepLink()}>Open the course <Icon name="arrowRight" /></a></div>
         </article>
         <dl class="facts">
@@ -149,13 +136,13 @@ const title = 'Learn the Egyptian Exchange';
       </section>
 
       <section class="part wrap" aria-labelledby="test">
-        <h2 id="test">Which one is yours?</h2>
-        <p class="part__lead">Answer three questions. No one sees the result but you.</p>
+        <h2 id="test">{door.testTitle}</h2>
+        <p class="part__lead">{door.testIntro}</p>
         <div class="test" data-test data-answers={JSON.stringify(answers)}>
           <ol>
             {
               questions.map((q, i) => (
-                <li data-correct={q.correct} data-read={q.read} hidden={i > 0}>
+                <li data-correct={q.correct - 1} data-read={q.read} hidden={i > 0}>
                   <p class="test__q">{q.q}</p>
                   <div class="test__options">{q.options.map((o, j) => <button type="button" value={j}>{o}</button>)}</div>
                   <p class="test__why" aria-live="polite"><template><b></b> {q.why}</template></p>
@@ -171,15 +158,15 @@ const title = 'Learn the Egyptian Exchange';
       </section>
 
       <section class="part wrap" aria-labelledby="subjects">
-        <h2 id="subjects">Same subject, two depths</h2>
-        <p class="part__lead">The second course returns to what the first one started. Open any of these to compare.</p>
+        <h2 id="subjects">{door.subjectsTitle}</h2>
+        <p class="part__lead">{door.subjectsIntro}</p>
         <ul class="subjects">
           {
-            subjects.map((s) => (
+            door.subjects.map((s) => (
               <li>
                 <h3>{s.name}</h3>
-                <a class="easy" href={easyLink(s.easy[0])}><b>{easyTitle(s.easy[0])}</b><span>{s.easy[1]}</span></a>
-                <a class="deep" href={deepLink(s.deep[0])}><b>{deepTitle(s.deep[0])}</b><span>{s.deep[1]}</span></a>
+                <a class="easy" href={easyLink(s.easyChapter)}><b>{easyTitle(s.easyChapter)}</b><span>{s.easyText}</span></a>
+                <a class="deep" href={deepLink(s.deepChapter)}><b>{deepTitle(s.deepChapter)}</b><span>{s.deepText}</span></a>
               </li>
             ))
           }
@@ -187,8 +174,8 @@ const title = 'Learn the Egyptian Exchange';
       </section>
 
       <section class="part wrap" aria-labelledby="road">
-        <h2 id="road">Every chapter of both</h2>
-        <p class="part__lead">Read them as one road. The last chapter of the first course leads to 1.1 of the second.</p>
+        <h2 id="road">{door.roadTitle}</h2>
+        <p class="part__lead">{door.roadIntro}</p>
         <div class="road">
           <div class="easy">
             <h3>{guide.en.guideName}</h3>
@@ -217,11 +204,11 @@ const title = 'Learn the Egyptian Exchange';
     </main>
 
     <footer class="foot wrap">
-      <p>Both courses teach how the market works. Neither is advice to buy or sell anything.</p>
+      <p>{door.disclaimer}</p>
       <p>The chart shows the EGX30 at month ends, {period}, prices only, with EGP 100 at the start. “In goods” divides by urban consumer prices, “in dollars” by the exchange rate. Equal steps on its scale multiply.</p>
       <div class="foot__sign"><Signature lead="Created by" /></div>
     </footer>
-    <AdminBar />
+    <AdminBar edit={{ collection: 'egx-site', id: 'door' }} />
   </body>
 </html>
 

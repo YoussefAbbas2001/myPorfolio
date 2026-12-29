@@ -18,6 +18,7 @@ const mainProjects = (await getProjects()).filter((p) => p.data.main);
 ---
 
 <BaseLayout
+  edit={{ collection: '_singletons', id: 'profile' }}
   title={`About ${site.name}`}
   fullTitle={`About ${site.name} · ${site.role}`}
   type="profile"

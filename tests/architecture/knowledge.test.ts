@@ -44,14 +44,10 @@ test('every dropdown link has a description, a known icon and a real collection'
   }
 });
 
-test('every icon named in the data and offered in the admin exists', () => {
-  const inData = ['navigation', 'skills', 'interests', 'experience', 'certificates'].flatMap((f) => [...read(`src/data/${f}.json`).matchAll(/"icon": "([^"]*)"/g)].map((m) => [m[1]!, `${f}.json`]));
-  const inAdmin = [...read('public/admin/config.yml').matchAll(/label: Icon\b[\s\S]*?options: \[([^\]]+)\]/g)].flatMap((m) => m[1]!.split(', ').map((name) => [name, 'config.yml']));
-  assert.ok(inData.length > 20 && inAdmin.length > 20);
-  for (const [name, file] of [...inData, ...inAdmin]) assert.ok(name! in iconSet, `${file} names an unknown icon "${name}"`);
-  // An icon in use but missing from the editor's list would be lost on the next save there.
-  const offered = new Set(inAdmin.map(([name]) => name));
-  for (const [name, file] of inData) if (file !== 'navigation.json') assert.ok(offered.has(name), `The admin doesn't offer "${name}", used in ${file}`);
+test('every icon named in the data exists', () => {
+  const inData = ['navigation', 'skills', 'interests', 'experience', 'certificates', 'taxonomy'].flatMap((f) => [...read(`src/data/${f}.json`).matchAll(/"icon": "([^"]*)"/g)].map((m) => [m[1]!, `${f}.json`]));
+  assert.ok(inData.length > 20);
+  for (const [name, file] of inData) assert.ok(name! in iconSet, `${file} names an unknown icon "${name}"`);
 });
 
 test('book covers are local files with a credited source, and ISBN-13 check digits are right', () => {

@@ -4,7 +4,6 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,15 +16,12 @@ const files = (dir: string, ext: RegExp): string[] =>
 const taxonomy = JSON.parse(readFileSync(join(root, 'src/data/taxonomy.json'), 'utf8'));
 const profile = JSON.parse(readFileSync(join(root, 'src/data/profile.json'), 'utf8'));
 
-test('the admin editor dropdowns match src/data/taxonomy.json', () => {
-  execFileSync(process.execPath, [join(root, 'scripts/sync-admin-config.mjs'), '--check'], { stdio: 'pipe' });
-});
-
 test('every book topic sits on a shelf that exists, and every shelf has a group and colours', () => {
-  for (const [key, topic] of Object.entries<{ shelf: string }>(taxonomy.bookTopics)) {
-    assert.ok(taxonomy.bookShelves[topic.shelf], `Topic "${key}" points to a missing shelf "${topic.shelf}"`);
+  const shelves = taxonomy.bookShelves as { key: string; group: string; palette: string[] }[];
+  for (const { key, shelf } of taxonomy.bookTopics as { key: string; shelf: string }[]) {
+    assert.ok(shelves.some((s) => s.key === shelf), `Topic "${key}" points to a missing shelf "${shelf}"`);
   }
-  for (const [key, shelf] of Object.entries<{ group: string; palette: string[] }>(taxonomy.bookShelves)) {
+  for (const { key, ...shelf } of shelves) {
     assert.ok(taxonomy.bookShelfGroups[shelf.group], `Shelf "${key}" has an unknown group "${shelf.group}"`);
     assert.ok(shelf.palette.length > 0 && shelf.palette.every((c) => /^#[0-9a-f]{6}$/i.test(c)), `Shelf "${key}" needs hex colours`);
   }

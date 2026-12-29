@@ -7,6 +7,7 @@
 import '@/styles/global.css';
 import '@/styles/teaching.css';
 import '@/styles/egx.css';
+import AdminBar from '@/components/AdminBar.astro';
 import BaseHead from '@/components/BaseHead.astro';
 import GuideTopBar from '@/components/egx/GuideTopBar.astro';
 import GuideFooter from '@/components/egx/GuideFooter.astro';
@@ -67,6 +68,7 @@ const abs = (p: string) => new URL(url(p), Astro.site).href;
     </main>
     <GuideFooter lang={lang} />
     <TermPopover lang={lang} />
+    <div lang="en" dir="ltr"><AdminBar edit={topic ? { collection: 'egx-chapters', id: topic } : { collection: 'egx-site', id: 'front' }} /></div>
   </body>
 </html>
 

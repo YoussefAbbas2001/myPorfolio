@@ -52,7 +52,8 @@ Go to **`/admin`** (e.g. `https://youssefabbas.com/admin/`) and sign in with you
 - write, edit, publish or unpublish **articles** (drafts stay hidden)
 - add or edit **books** (status, dates, rating, brief, what you learned, cover)
 - add or edit **projects** and labs (cover, videos, photo gallery, stack, links, write-up, featured on home)
-- edit your profile, experience, skills, certificates, page text and analytics settings
+- edit the **EGX courses** and the **robotics reference**, each in its own group, quizzes included
+- edit your profile, experience, skills, certificates, menu, categories, page headings and analytics settings
 - see your **visitor analytics** at `/admin/analytics` and **course and quiz results** at `/admin/learning` (see [docs/analytics.md](docs/analytics.md))
 
 Each save is a commit to `master`, so GitHub Actions republishes the site in about a minute. The editor is [Sveltia CMS](https://github.com/sveltia/sveltia-cms).
@@ -115,7 +116,7 @@ src/
 ├── pages/                 # routes, incl. admin/analytics.astro
 └── styles/                # Tailwind theme (accent colour), the look of the teaching pages and each course's styles
 public/admin/              # sign-in + editor (Sveltia CMS), config.yml, encrypted credentials.json
-scripts/                   # new:*, admin:setup, admin:analytics, admin:sync
+scripts/                   # new:*, admin:setup, admin:analytics
 tests/                     # mirrors src/, plus architecture/ fitness tests
 docs/                      # onboarding, architecture, guides, ADRs
 ```

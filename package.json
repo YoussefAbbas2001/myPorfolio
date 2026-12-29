@@ -22,8 +22,7 @@
     "thumbs": "node scripts/robotics-thumbs/build.mjs",
     "book:cover": "node scripts/book-cover.mjs",
     "admin:setup": "node scripts/admin-setup.mjs",
-    "admin:analytics": "node scripts/admin-analytics.mjs",
-    "admin:sync": "node scripts/sync-admin-config.mjs"
+    "admin:analytics": "node scripts/admin-analytics.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.6",

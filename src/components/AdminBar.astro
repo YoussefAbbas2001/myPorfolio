@@ -1,13 +1,18 @@
 ---
 /**
  * Admin mode. After signing in at /admin, this browser shows a small bar with "Edit this page"
- * on articles, projects, labs and books, plus links to the analytics dashboard and the editor. For everyone else it stays hidden and the site is read-only:
+ * on every page whose words are in the editor, plus links to the analytics dashboard and the editor. For everyone else it stays hidden and the site is read-only:
  * nothing is rendered visibly and no data is loaded.
  */
 import { url } from '@/utils';
 
+/** What the page shows, by its names in public/admin/config.yml. `_singletons` are the entries that are one file. */
 export interface EditTarget {
-  collection: 'articles' | 'projects' | 'labs' | 'books' | 'courses' | 'papers' | 'robotics-topics' | 'robotics-modules';
+  collection:
+    | 'articles' | 'projects' | 'labs' | 'books' | 'courses' | 'papers'
+    | 'egx-chapters' | 'egx-depth' | 'egx-site'
+    | 'robotics-topics' | 'robotics-modules' | 'robotics-site'
+    | '_singletons';
   id: string;
 }
 interface Props {
@@ -15,8 +20,9 @@ interface Props {
 }
 const { edit } = Astro.props;
 const admin = url('/admin/');
-// Every entry is a folder with an index file, and the editor names it by both. Robotics modules are single files.
-const entryName = edit && (edit.collection === 'robotics-modules' ? edit.id : `${edit.id}/index`);
+// Most entries are a folder with an index file, and the editor names them by both. The rest are single files.
+const singleFiles: EditTarget['collection'][] = ['_singletons', 'egx-site', 'robotics-site', 'robotics-modules'];
+const entryName = edit && (singleFiles.includes(edit.collection) ? edit.id : `${edit.id}/index`);
 const editHref = edit ? `${admin}#/collections/${edit.collection}/entries/${entryName}` : undefined;
 const newLinks = [
   { label: 'Article', href: `${admin}#/collections/articles/new` },
@@ -25,6 +31,7 @@ const newLinks = [
   { label: 'Paper', href: `${admin}#/collections/papers/new` },
   { label: 'Publication', href: `${admin}#/collections/publications/new` },
   { label: 'Project', href: `${admin}#/collections/projects/new` },
+  { label: 'Lab', href: `${admin}#/collections/labs/new` },
 ];
 ---
 

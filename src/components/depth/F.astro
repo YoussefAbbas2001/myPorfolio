@@ -1,13 +1,11 @@
 ---
 /** A dated number from src/data/egx-advanced.json, with its date and source: <F k="tbill" /> */
-import course from '@/data/egx-advanced.json';
-import type { FactKey } from '@/utils/depth';
+import { factOf } from '@/utils/depth';
 import Tip from './Tip.astro';
 interface Props {
-  k: FactKey;
+  k: string;
 }
-const fact: { label: string; text: string; asOf: string; source: string; url?: string } = course.facts[Astro.props.k];
-if (!fact) throw new Error(`EGX, in depth: no fact "${Astro.props.k}" in egx-advanced.json`);
+const fact = factOf(Astro.props.k);
 ---
 
 <Tip number>{fact.text}<Fragment slot="tip"><b>{fact.label}</b> {fact.asOf}. {fact.url ? <a href={fact.url} target="_blank" rel="noopener">{fact.source}</a> : fact.source}</Fragment></Tip>

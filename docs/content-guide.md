@@ -1,6 +1,24 @@
 # Content guide
 
-How to add and edit everything the site shows. Most of it can also be done in `/admin` without code.
+How to add and edit everything the site shows. Almost all of it can also be done in `/admin` without code.
+
+## Where things are in /admin
+
+The sidebar follows the site's own menu. On the site, **Edit this page** opens the right entry for you.
+
+| Group | Entry | What you change there |
+| --- | --- | --- |
+| About me | Profile, Experience, Skills, Certificates, Hobbies | The home page, About, contact, CV, the Arabic page |
+| My work | Projects, Publications | |
+| Knowledge | Books, Papers, Courses | What you read and studied |
+| Teaching: EGX courses | EGX, simply | The beginner course. A chapter has two tabs: its text, and its words, games and quiz |
+| | EGX, in depth | The advanced course. A chapter has two tabs: its text, and its questions |
+| | Pages & numbers | The front pages, inflation and fees, yields, sources, the maths toolkit, the checkpoint |
+| Teaching: Robotics reference | Topics | A topic has two tabs: its text, and its questions |
+| | Modules | Order of the topics, planned topics, videos |
+| | Pages & sensors | The front page, Discord and credits, the sensor catalogue |
+| Teaching: Labs and articles | Labs, Articles | |
+| Whole site | Menu, Home page, Page headings, Categories, Organizations, Analytics | What several pages share |
 
 Everything you'd want to change lives in **`src/content/`** (projects and articles) or **`src/data/`** (profile, experience, skills, certificates). You never need to touch the page code to add content.
 
@@ -67,7 +85,7 @@ The library page filters by shelf (and by topic inside a shelf), can group by sh
 | Stock market & investing | Beyond tech | `fundamental`, `technical`, `finance` (investing & personal finance), `economics` |
 | Beyond tech | Beyond tech | `popsci`, `design` (design & usability), `growth`, `business`, `history`, `fiction`, `other` |
 
-To add a topic or a shelf, edit `src/data/taxonomy.json`, then run `npm run admin:sync` so `/admin` offers it too.
+To add a topic or a shelf, edit the lists in `src/data/taxonomy.json`, or use /admin → Whole site → Categories. The dropdowns offer it at once.
 
 ### Status
 
@@ -93,7 +111,7 @@ chapterTitles:          # optional: names shown as a chapter map with ticks
 ```
 
 Examples from the shelf: *Mastering Fundamental Analysis* uses `chapters: 13` and `chaptersRead: 1-10` (77%);
-*Design Patterns* counts patterns with `unit: pattern`, `chapters: 23`, `chaptersRead: 16` (70%);
+*Design Patterns* counts patterns with `unit: pattern`, `chapters: 23`, `chaptersReadCount: 16` (70%);
 *Technical Analysis of the Financial Markets* lists all 19 `chapterTitles` and `chaptersRead: 1-2`.
 
 In `/admin`, use **Chapters read (which ones)** for a range or list, or **Chapters read (just the count)** for a number.
@@ -154,7 +172,7 @@ to be named, then `abstract`, `bibtex` and `links` when it's out.
 ## EGX course (bilingual, English / Arabic)
 
 `/learn/egx` is the one page the menu links to. It presents both EGX courses and suggests where to start; its text is in
-`src/pages/learn/egx/index.astro`, and chapter names and hours are counted from the courses.
+`src/data/egx-front.json`, and chapter names and hours are counted from the courses.
 
 **EGX, simply / البورصة ببساطة** is a free course about the Egyptian stock market. Every page exists in
 English (`/learn/egx/en/...`) and in everyday Egyptian Arabic (`/learn/egx/ar/...`, right-to-left).
@@ -163,14 +181,14 @@ English (`/learn/egx/en/...`) and in everyday Egyptian Arabic (`/learn/egx/ar/..
 
 | I want to change… | In the code | In /admin |
 | --- | --- | --- |
-| The text of a chapter | `src/content/egx-guide/<chapter>/index.en.mdx` and `index.ar.mdx` | EGX course: chapter text |
-| Its words, myths, games and quiz | `practice.en.yaml` and `practice.ar.yaml` in the same folder | EGX course: quizzes and games |
-| A number that changes (inflation, fees, taxes) | `src/data/egx-facts.json` | EGX course: front page and numbers |
-| The front page and the names of the four parts | `src/data/egx-course.json` | EGX course: front page and numbers |
+| The text of a chapter | `src/content/egx-guide/<chapter>/index.en.mdx` and `index.ar.mdx` | EGX, simply → the chapter |
+| Its words, myths, games and quiz | `practice.en.yaml` and `practice.ar.yaml` in the same folder | The same chapter, second tab |
+| A number that changes (inflation, fees, taxes) | `src/data/egx-facts.json` | Pages & numbers |
+| The front page and the names of the four parts | `src/data/egx-course.json` | Pages & numbers |
 | Buttons and small labels | `src/i18n/egx/ui.ts` | code only |
 | An animated figure and the words inside it | `src/components/egx/widgets/<Figure>.astro`, `copy` at the top | code only |
 
-When you're signed in to /admin, the end of every chapter also shows **Edit the text** and **Edit the quizzes**.
+When you're signed in to /admin, the end of every chapter also shows **Edit this chapter**.
 
 ### A chapter is one folder
 
@@ -286,13 +304,13 @@ which chapter and what is different, and the live site stays as it was.
 
 | I want to change… | In code | In /admin |
 | --- | --- | --- |
-| Modules, their order, planned topics and their videos | `src/content/robotics/modules/<module>.yaml` | Robotics: modules and planned topics |
-| The text, pictures, videos and links of a topic | `src/content/robotics/topics/<slug>/index.mdx` | Robotics: topic text |
-| Its questions and quiz | `practice.yaml` in the same folder | Robotics: questions and quizzes |
+| Modules, their order, planned topics and their videos | `src/content/robotics/modules/<module>.yaml` | Modules |
+| The text, pictures, videos and links of a topic | `src/content/robotics/topics/<slug>/index.mdx` | Topics → the topic |
+| Its questions and quiz | `practice.yaml` in the same folder | The same topic, second tab |
 | The picture on a topic's card | `src/content/robotics/thumbs/<slug>.svg`, see below | code only |
 | An interactive figure | `src/components/robotics/labs/<Name>Lab.astro` | code only |
 | The robot on the front page | `src/lib/robotics/cloud.ts` | code only |
-| The Discord invite link, the "using Claude" line, the thanks to M.I.A. Robotics on the front page, and whether their robots show | `src/data/robotics-guide.json` | Profile & Site → Robotics reference |
+| The Discord invite link, the "using Claude" line, the thanks to M.I.A. Robotics on the front page, and whether their robots show | `src/data/robotics-guide.json` | Pages & sensors |
 
 ### Write a planned topic
 
@@ -382,8 +400,8 @@ Every company, university, team, competition and publisher named on the site lin
 | Edit the "Beyond work" hobbies on About | `src/data/interests.json` |
 | Add a certificate | Image in `public/certificates/…`, then add it to `src/data/certificates.json` |
 | Change navigation (including the Teaching and Knowledge menus: icons, descriptions, section headings) | `src/data/navigation.json` |
-| Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
-| Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses, Papers or Publications page | `src/data/pages.json` (or /admin → Page text) |
+| Change project categories, book shelves, topics or statuses | `src/data/taxonomy.json` (or /admin → Categories) |
+| Change the title, intro or SEO text of the Projects, Labs, Articles, Books, Courses, Papers or Publications page | `src/data/pages.json` (or /admin → Page headings) |
 | Turn analytics on or off | `src/data/analytics.json` (or /admin → Analytics), see [analytics.md](analytics.md) |
 | Change the photo's face box on the home page after replacing the photo | `src/data/hero.json` (percent of the photo). Until it matches the new photo's path, only the scan line runs |
 | Add a book you read | `npm run new:book "Title"` or `/admin` → Books |

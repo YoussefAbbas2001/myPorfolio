@@ -1,6 +1,6 @@
 # 0002. Owner data in JSON, typed by one config module
 
-- Status: accepted
+- Status: accepted (the generated admin dropdowns are replaced by 0022)
 - Date: 2026-12-21
 
 ## Context

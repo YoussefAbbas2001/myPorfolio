@@ -459,7 +459,7 @@ const egxAdvanced = defineCollection({
     /** New words. Shown with <T k="…"> in the text and collected in the glossary. */
     words: z.array(z.object({ key: z.string(), term: z.string(), ar: z.string(), symbol: z.string().optional(), def: z.string() })).default([]),
     /** Books and papers by their key in egx-advanced.json, with the reason to open them. */
-    sources: z.array(z.object({ ref: keysOf(depth.library), where: z.string().optional(), why: z.string(), primary: z.boolean().default(false) })).min(1),
+    sources: z.array(z.object({ ref: z.enum(depth.library.map((s) => s.key) as [string, ...string[]]), where: z.string().optional(), why: z.string(), primary: z.boolean().default(false) })).min(1),
     updated: z.coerce.date(),
     draft: z.boolean().default(false),
   })),

@@ -9,6 +9,7 @@ import DetectedPhoto from '@/components/hero/DetectedPhoto.astro';
 import LidarField from '@/components/hero/LidarField.astro';
 import ExperienceList from '@/components/ExperienceList.astro';
 import { site } from '@/config/site';
+import home from '@/data/home.json';
 import { experience, highlights } from '@/data/experience';
 import { skills } from '@/data/skills';
 import BookCard from '@/components/books/BookCard.astro';
@@ -24,7 +25,7 @@ const intro = site.aboutBio.split(/\n\s*\n/).slice(0, 2).join(' ');
 const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 ---
 
-<BaseLayout fullTitle={`${[site.name, ...site.alternateNames].join(' | ')} · ${site.role}`}>
+<BaseLayout fullTitle={`${[site.name, ...site.alternateNames].join(' | ')} · ${site.role}`} edit={{ collection: '_singletons', id: 'profile' }}>
   <!-- Hero -->
   <section class="relative isolate overflow-hidden">
     <LidarField />
@@ -49,8 +50,8 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
       {site.location}
     </p>
     <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <a href={url('/projects')} class="btn btn-primary">See my work <Icon name="arrowRight" size={16} /></a>
-      <a href={url(site.cv)} class="btn btn-ghost" target="_blank" rel="noopener"><Icon name="download" size={16} /> Download CV</a>
+      <a href={url('/projects')} class="btn btn-primary">{home.workButton} <Icon name="arrowRight" size={16} /></a>
+      <a href={url(site.cv)} class="btn btn-ghost" target="_blank" rel="noopener"><Icon name="download" size={16} /> {home.cvButton}</a>
       <a href={site.socials.github} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="GitHub"><Icon name="github" /></a>
       <a href={site.socials.linkedin} target="_blank" rel="noopener" class="btn btn-ghost !px-2.5" aria-label="LinkedIn"><Icon name="linkedin" /></a>
     </div>
@@ -77,7 +78,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
 
   <!-- About -->
   <section class="container-wide section" data-reveal>
-    <SectionHeading icon="user" title="About me" href="/about" linkLabel="Full story" />
+    <SectionHeading icon="user" title={home.about} href="/about" linkLabel="Full story" />
     <p class="mx-auto -mt-4 mb-10 max-w-3xl text-center text-base leading-relaxed sm:text-lg text-zinc-600 dark:text-zinc-400">{intro}</p>
     <ExperienceList items={experience.slice(0, 4)} />
   </section>
@@ -85,7 +86,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   <!-- Featured projects -->
   <section class="band">
   <div class="container-wide section" data-reveal>
-    <SectionHeading icon="folder" title="Featured projects" href="/projects" linkLabel={`All ${projects.length} projects`} />
+    <SectionHeading icon="folder" title={home.projects} href="/projects" linkLabel={`All ${projects.length} projects`} />
     <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
       {featured.map((p) => <ProjectCard project={p} />)}
     </div>
@@ -96,7 +97,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   {
     labs.length > 0 && (
       <section class="container-wide section" data-reveal>
-        <SectionHeading icon="flask" title="Learn by building" href="/labs" linkLabel={`All ${labs.length} labs`} />
+        <SectionHeading icon="flask" title={home.labs} href="/labs" linkLabel={`All ${labs.length} labs`} />
         <div class="cards [--cols:1] sm:[--cols:2] lg:[--cols:3]">
           {labs.slice(0, 3).map((l) => (
             <ProjectCard project={l} />
@@ -110,7 +111,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   {
     articles.length > 0 && (
       <section class="container-wide section" data-reveal>
-        <SectionHeading icon="doc" title="Latest articles" href="/articles" />
+        <SectionHeading icon="doc" title={home.articles} href="/articles" />
         <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
           {articles.map((a) => (
             <ArticleCard article={a} />
@@ -124,7 +125,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   {
     books.length > 0 && (
       <section class="container-wide section" data-reveal>
-        <SectionHeading icon="book" title="On my bookshelf" href="/books" linkLabel="All books" />
+        <SectionHeading icon="book" title={home.books} href="/books" linkLabel="All books" />
         <div class="cards [--cols:2] [--row-gap:2.5rem] sm:[--cols:3] lg:[--cols:6]">
           {books.map((b) => (
             <BookCard book={b} />
@@ -137,7 +138,7 @@ const topSkills = skills.flatMap((g) => g.items.slice(0, 3));
   <!-- Toolbox -->
   <section class="band">
   <div class="container-wide section" data-reveal>
-    <SectionHeading icon="wrench" title="What I work with" href="/about#skills" linkLabel="All skills" />
+    <SectionHeading icon="wrench" title={home.skills} href="/about#skills" linkLabel="All skills" />
     <div class="mx-auto flex max-w-4xl flex-wrap justify-center gap-2">
       {topSkills.map((s) => <span class="rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">{s}</span>)}
     </div>

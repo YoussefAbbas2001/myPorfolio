@@ -13,8 +13,8 @@ interface Props {
 const { project, class: className = '', eager = false } = Astro.props;
 const { cover, coverAlt, category, stack, title } = project.data;
 
-// A designed cover is generated for projects without an image, themed by category.
-const themes = {
+// A designed cover is generated for projects without an image, themed by category. A category added in /admin gets the last one.
+const themes: Record<string, { from: string; to: string }> = {
   ai: { from: 'from-emerald-500', to: 'to-cyan-600' },
   robotics: { from: 'from-indigo-500', to: 'to-violet-700' },
   video: { from: 'from-fuchsia-500', to: 'to-indigo-700' },
@@ -23,8 +23,8 @@ const themes = {
   networking: { from: 'from-teal-500', to: 'to-blue-700' },
   finance: { from: 'from-teal-600', to: 'to-slate-900' },
   tools: { from: 'from-zinc-600', to: 'to-slate-900' },
-} as const;
-const theme = themes[category];
+};
+const theme = themes[category] ?? themes.tools!;
 // Vary the pattern and angle per project so designed covers don't look identical.
 const hash = [...project.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const patterns = [

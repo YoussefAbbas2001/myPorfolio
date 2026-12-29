@@ -52,7 +52,7 @@ const select = 'h-9 rounded-full border border-zinc-200 bg-white pr-3 pl-9 text-
 const selectIcon = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-zinc-400';
 ---
 
-<BaseLayout title={copy.title} description={copy.description}>
+<BaseLayout title={copy.title} description={copy.description} edit={{ collection: '_singletons', id: 'pages' }}>
   <section class="container-wide pt-16 pb-10 sm:pt-24">
     <div class="page-header">
       <Icon name="book" size={28} class="title-icon" />

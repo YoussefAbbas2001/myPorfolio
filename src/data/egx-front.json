@@ -1,0 +1,105 @@
+{
+  "title": "Learn the Egyptian Exchange",
+  "description": "Two free courses on the EGX: {easy}, from zero in English and Arabic, and {deep}, with the mathematics and real data. See which one is yours.",
+  "intro": "Two free courses on the EGX. One teaches you to read the market, the other to measure it. Drag the line to see the same five years both ways.",
+  "startEasy": "Start here if you have never bought a share, or bought one and hoped.",
+  "startDeep": "Start here if you know what a share is, and want to know what a claim about it is worth.",
+  "facts": [
+    {
+      "label": "You bring",
+      "easy": "Curiosity. Nothing else",
+      "deep": "The basics, and school mathematics"
+    },
+    {
+      "label": "You read",
+      "easy": "{chapters} chapters, about {hours} hours",
+      "deep": "{chapters} chapters, about {hours} hours"
+    },
+    {
+      "label": "Language",
+      "easy": "English or Egyptian Arabic",
+      "deep": "English, with the terms in Arabic"
+    },
+    {
+      "label": "It explains with",
+      "easy": "Koshary shops, pictures and games",
+      "deep": "Derived formulas, real EGX data and Python"
+    },
+    {
+      "label": "You leave with",
+      "easy": "A plan on one page, and calm",
+      "deep": "The habit of testing every claim"
+    }
+  ],
+  "testTitle": "Which one is yours?",
+  "testIntro": "Answer three questions. No one sees the result but you.",
+  "questions": [
+    {
+      "q": "One share costs EGP 2 and another EGP 200. Which one is cheaper?",
+      "options": [
+        "The one at EGP 2",
+        "The one at EGP 200",
+        "You can’t tell yet"
+      ],
+      "correct": 3,
+      "why": "A price says nothing alone. You need to know what each share earns.",
+      "read": "cheap-or-expensive"
+    },
+    {
+      "q": "Your shares gained 25% in a year, and prices in the shops rose 30%. What happened to you?",
+      "options": [
+        "I can buy more",
+        "I can buy less",
+        "Nothing changed"
+      ],
+      "correct": 2,
+      "why": "1.25 ÷ 1.30 is 0.96. You can buy about 4% less than a year ago.",
+      "read": "your-money-vs-inflation"
+    },
+    {
+      "q": "A share falls by 50%. Which gain brings it back to where it was?",
+      "options": [
+        "50%",
+        "75%",
+        "100%"
+      ],
+      "correct": 3,
+      "why": "Half is gone, so what is left has to double."
+    }
+  ],
+  "subjectsTitle": "Same subject, two depths",
+  "subjectsIntro": "The second course returns to what the first one started. Open any of these to compare.",
+  "subjects": [
+    {
+      "name": "Inflation",
+      "easyChapter": "your-money-vs-inflation",
+      "easyText": "Why a pile of banknotes shrinks, and what you can do about it.",
+      "deepChapter": "real-and-dollar-returns",
+      "deepText": "What is left of a return after inflation, tax and the dollar."
+    },
+    {
+      "name": "An order",
+      "easyChapter": "your-first-order",
+      "easyText": "What happens after you press Buy, and when the shares are yours.",
+      "deepChapter": "inside-the-order-book",
+      "deepText": "What a large order really costs, to a hundredth of a percent."
+    },
+    {
+      "name": "A price",
+      "easyChapter": "cheap-or-expensive",
+      "easyText": "Why a share at EGP 2 can be expensive and one at EGP 200 a bargain.",
+      "deepChapter": "value-of-time",
+      "deepText": "How much growth today’s price already assumes."
+    },
+    {
+      "name": "Risk",
+      "easyChapter": "risk-and-diversification",
+      "easyText": "Why several companies protect you, and from what they can’t.",
+      "deepChapter": "price-of-risk",
+      "deepText": "How much risk disappears, and who is paid for the rest."
+    }
+  ],
+  "roadTitle": "Every chapter of both",
+  "roadIntro": "Read them as one road. The last chapter of the first course leads to 1.1 of the second.",
+  "disclaimer": "Both courses teach how the market works. Neither is advice to buy or sell anything."
+}

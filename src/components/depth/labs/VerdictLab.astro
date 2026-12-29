@@ -1,11 +1,11 @@
 ---
 /** The final puzzle: the growth of profit that today's price needs, against the growth the reader believes in, and the number that matters most. */
-import course from '@/data/egx-advanced.json';
+import { factOf } from '@/utils/depth';
 import Lab from '../Lab.astro';
 import Out from '../Out.astro';
 import Slider from '../Slider.astro';
 
-const { tbill, inflation, dividendYield } = course.facts;
+const [tbill, inflation, dividendYield] = [factOf('tbill'), factOf('inflation'), factOf('dividendYield')];
 const percent = (v: number) => Number((v * 100).toFixed(2));
 ---
 

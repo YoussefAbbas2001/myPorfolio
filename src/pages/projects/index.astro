@@ -15,7 +15,7 @@ const filterBtn =
 const copy = pageCopy('projects');
 ---
 
-<BaseLayout title={copy.title} description={copy.description}>
+<BaseLayout title={copy.title} description={copy.description} edit={{ collection: '_singletons', id: 'pages' }}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
     <Icon name="folder" size={28} class="title-icon" />

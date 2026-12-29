@@ -1,4 +1,10 @@
 {
+  "front": {
+    "title": "Robotics, one topic at a time",
+    "intro": "Every part of this robot is a module. Each topic stands on its own, so you can read just the one you need, or send it to a friend.",
+    "description": "A robotics reference in short, interactive topics: how robots move, mechanical design, electronics, embedded systems, sensors, cameras and computer vision, control and ROS.",
+    "topicsTitle": "All topics"
+  },
   "assistant": {
     "name": "Claude",
     "link": "https://claude.com"

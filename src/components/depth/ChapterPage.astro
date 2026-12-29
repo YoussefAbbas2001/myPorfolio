@@ -7,7 +7,7 @@ import course from '@/data/egx-advanced.json';
 import type { IconName } from '@/config/icon-set';
 import { levels } from '@/lib/depth/outline';
 import { formatDate, url } from '@/utils';
-import { depthPath, getDepth, type Chapter } from '@/utils/depth';
+import { depthPath, getDepth, sourceOf, type Chapter } from '@/utils/depth';
 import { chapterComponents } from './mdx';
 import Quiz from './Quiz.astro';
 import Reading from './Reading.astro';
@@ -27,11 +27,10 @@ const quiz = chapter.practice.quiz.map(({ from, ...q }) => {
 const needs = all.filter((c) => data.needs.includes(c.slug));
 const module = course.modules[data.module];
 const { Content, headings } = await render(chapter.entry);
-type Source = { title: string; by: string; edition: string; url?: string; kind?: string };
-const sources = data.sources.map((s) => ({ ...s, ...(course.library[s.ref] as Source) })).sort((a, b) => Number(b.primary) - Number(a.primary));
+const sources = data.sources.map((s) => ({ ...s, ...sourceOf(s.ref) })).sort((a, b) => Number(b.primary) - Number(a.primary));
 ---
 
-<DepthLayout title={data.title} description={data.summary} module={data.module} chapter={slug} modifiedTime={data.updated}>
+<DepthLayout title={data.title} description={data.summary} module={data.module} chapter={slug} modifiedTime={data.updated} edit={{ collection: 'egx-depth', id: slug }}>
   <article>
     <header class="hd d-wrap">
       <a class="hd__module" href={`${url(depthPath())}#module-${data.module}`}><Icon name={module.icon as IconName} size={20} /> {module.title}</a>

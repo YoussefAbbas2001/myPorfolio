@@ -27,7 +27,7 @@ Time ranges: 7 days, 30 days, 90 days, 12 months. **Download CSV** exports every
 
 1. **Create a GoatCounter site.** Sign up at <https://www.goatcounter.com/signup>. The *code* you choose becomes
    your address, e.g. `abbas` → `https://abbas.goatcounter.com`.
-2. **Tell the site.** In `/admin` → *Profile & Site* → *Analytics*, set *Site code* to that code
+2. **Tell the site.** In `/admin` → *Whole site* → *Analytics*, set *Site code* to that code
    (or edit `src/data/analytics.json`: `"goatcounter": { "code": "abbas" }`). Only the name is needed, but if you
    paste the whole `<script data-goatcounter=…>` snippet GoatCounter shows you, the name is picked out of it.
    Publish. From the next deploy, visits are counted.

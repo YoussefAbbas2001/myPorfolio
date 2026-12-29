@@ -43,7 +43,7 @@ for (const slug of topics) {
 
 test('/admin offers exactly the robot parts that the code knows', () => {
   const config = parse(readFileSync(new URL('../../public/admin/config.yml', import.meta.url), 'utf8'));
-  const modules = config.collections.find((c: { name: string }) => c.name === 'robotics-modules');
+  const modules = config.collection_groups.flatMap((g: { collections?: object[] }) => g.collections ?? []).find((c: { name: string }) => c.name === 'robotics-modules');
   const part = modules.fields.find((f: { name: string }) => f.name === 'part');
   assert.deepEqual(part.options.map((o: { value: string }) => o.value), [...robotParts]);
 });
