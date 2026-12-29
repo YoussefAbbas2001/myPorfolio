@@ -43,7 +43,7 @@
     "life": {
       "label": "Beyond tech",
       "group": "beyond",
-      "description": "Popular science, growth, business, history and stories",
+      "description": "Popular science, design, growth, business, history and stories",
       "palette": ["#2c4a1f", "#33363d", "#29421d"]
     }
   },
@@ -56,6 +56,7 @@
     "craft": { "label": "Design patterns & clean code", "shelf": "software" },
     "programming": { "label": "Languages & C++", "shelf": "software" },
     "networking": { "label": "Computer networks", "shelf": "software" },
+    "systems": { "label": "Operating systems", "shelf": "software" },
     "ai": { "label": "AI & machine learning", "shelf": "ai" },
     "vision": { "label": "Computer vision", "shelf": "ai" },
     "robotics": { "label": "Robotics & control", "shelf": "robotics" },
@@ -67,6 +68,7 @@
     "finance": { "label": "Investing & personal finance", "shelf": "markets" },
     "economics": { "label": "Economics", "shelf": "markets" },
     "popsci": { "label": "Popular science", "shelf": "life" },
+    "design": { "label": "Design & usability", "shelf": "life" },
     "growth": { "label": "Career & personal growth", "shelf": "life" },
     "business": { "label": "Business & management", "shelf": "life" },
     "history": { "label": "History & biography", "shelf": "life" },
