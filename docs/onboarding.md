@@ -50,7 +50,7 @@ src/
 ├── i18n/egx/        ← the EGX course's button labels, in both languages
 └── styles/          ← global.css (theme, accent colour), teaching.css (the look of the courses, labs and articles) and one file per course
 public/              ← copied as-is: images, CV, certificates, logos, /admin (editor + sign-in)
-scripts/             ← npm run new:*, admin:setup, admin:analytics, admin:sync
+scripts/             ← npm run new:*, admin:setup, admin:analytics
 tests/               ← mirrors src/: books/, analytics/, admin/, egx/, robotics/, architecture/ (fitness functions)
 docs/                ← you are here
 ```
@@ -76,11 +76,11 @@ Every page is centered and symmetrical: see "Page layout" in [architecture.md](a
 
 Add a book shelf topic and a book on it:
 
-1. In `src/data/taxonomy.json`, add a topic under `bookTopics`, e.g. `"trading": { "label": "Trading psychology", "shelf": "markets" }`.
-2. Run `npm run admin:sync` so the `/admin` editor's dropdown gets it too.
-3. Run `npm run new:book "Trading in the Zone"`, set `topic: trading`, `chapters: 11`, `chaptersRead: 1-3`, `draft: false`.
-4. `npm run dev` and open `/books?shelf=markets`. Your book is on the shelf with a segmented progress bar.
-5. `npm test && npm run build`.
+1. In `src/data/taxonomy.json`, add a topic to `bookTopics`, e.g. `{ "key": "trading", "label": "Trading psychology", "shelf": "markets", "icon": "brain" }`
+   (or use /admin → Whole site → Categories). The `/admin` dropdowns read the same list.
+2. Run `npm run new:book "Trading in the Zone"`, set `topic: trading`, `chapters: 11`, `chaptersRead: 1-3`, `draft: false`.
+3. `npm run dev` and open `/books?shelf=markets`. Your book is on the shelf with a segmented progress bar.
+4. `npm test && npm run build`.
 
 ## 6. Where to look when…
 
@@ -90,7 +90,7 @@ Add a book shelf topic and a book on it:
 | A filter or sort doesn't work on /books | The `<script>` at the bottom of `src/pages/books/index.astro` and the `data-*` attributes in `BookCard.astro` |
 | Progress shows the wrong percent | `src/lib/books/progress.ts` and its tests in `tests/books/progress.test.ts` |
 | The dashboard shows an error | The message names the cause; the client is `src/lib/analytics/goatcounter.ts` |
-| A dropdown in /admin is missing an option | `npm run admin:sync` (the test suite also catches this) |
+| Something can't be changed in /admin | `public/admin/config.yml`, and `tests/admin/playbook.test.ts`, which lists what is missing |
 | Old page after a deploy | GitHub Pages caches for 10 minutes; `BaseHead.astro` revalidates on navigation |
 
 ## 7. Workflow

@@ -16,7 +16,7 @@ const sections = [
 ].filter((s) => s.items.length > 0);
 ---
 
-<BaseLayout title={copy.title} description={copy.description} noindex={courses.length === 0}>
+<BaseLayout title={copy.title} description={copy.description} edit={{ collection: '_singletons', id: 'pages' }} noindex={courses.length === 0}>
   <section class="container-wide pt-16 pb-12 sm:pt-24">
     <div class="page-header">
       <Icon name="graduation" size={28} class="title-icon" />

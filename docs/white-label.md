@@ -14,7 +14,7 @@ from code ([ADR 0002](adr/0002-separate-data-from-code.md)), most of the work is
 | Skills, hobbies, certificates | `src/data/skills.json`, `interests.json`, `certificates.json` |
 | Section page titles, intros, SEO descriptions | `src/data/pages.json` (`{name}` is filled in for you) |
 | Menu | `src/data/navigation.json` |
-| Project categories, book shelves/topics/statuses | `src/data/taxonomy.json`, then `npm run admin:sync` |
+| Project categories, book shelves/topics/statuses | `src/data/taxonomy.json` (or /admin → Categories) |
 | Analytics | `src/data/analytics.json` with the client's own GoatCounter code ([analytics.md](analytics.md)) |
 
 ### 2. Content

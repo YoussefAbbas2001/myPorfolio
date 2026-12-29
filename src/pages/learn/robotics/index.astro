@@ -6,9 +6,11 @@ import RobotCloud from '@/components/robotics/RobotCloud.astro';
 import SectionMap from '@/components/robotics/SectionMap.astro';
 import TopicCard from '@/components/robotics/TopicCard.astro';
 import { partIcons } from '@/config/icons';
+import guide from '@/data/robotics-guide.json';
 import { url } from '@/utils';
 import { getReference, roboticsPath } from '@/utils/robotics';
 
+const { front } = guide;
 const { modules } = await getReference();
 const ready = modules.find((m) => m.topics.some((t) => t.written)) ?? modules[0]!;
 // The names stand on both sides of the robot.
@@ -20,12 +22,12 @@ const status = (m: (typeof modules)[number]) => {
 };
 ---
 
-<RoboticsLayout title="Robotics, one topic at a time" description="A robotics reference in short, interactive topics: how robots move, mechanical design, electronics, embedded systems, sensors, cameras and computer vision, control and ROS." thanks>
+<RoboticsLayout title={front.title} description={front.description} edit={{ collection: 'robotics-site', id: 'front' }} thanks>
   <section class="hero r-wrap">
     <RobotCloud part={ready.part} />
     <div class="hero__text">
-      <h1 class="r-title">Robotics, one topic at a time</h1>
-      <p>Every part of this robot is a module. Each topic stands on its own, so you can read just the one you need, or send it to a friend.</p>
+      <h1 class="r-title">{front.title}</h1>
+      <p>{front.intro}</p>
     </div>
     <div class="hero__robot" data-cloud-anchor></div>
     {
@@ -46,7 +48,7 @@ const status = (m: (typeof modules)[number]) => {
 
   <section class="all r-wrap" id="topics" aria-labelledby="all-title">
     <div class="all__head">
-      <h2 class="r-title" id="all-title">All topics</h2>
+      <h2 class="r-title" id="all-title">{front.topicsTitle}</h2>
       <label>
         <span>Find a topic</span>
         <Icon name="search" size={18} />

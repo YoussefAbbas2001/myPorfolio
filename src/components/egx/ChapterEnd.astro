@@ -17,10 +17,8 @@ const { lang, chapter, next, total } = Astro.props;
 const { slug, number } = chapter;
 const t = ui[lang];
 const nextReady = !!next?.published;
-const editLinks = [
-  { label: t.editText, href: `${url('/admin/')}#/collections/egx-chapters/entries/${slug}/index` },
-  { label: t.editPractice, href: `${url('/admin/')}#/collections/egx-practice/entries/${slug}/practice` },
-];
+// The text and the questions are two tabs of one entry.
+const editLinks = [{ label: t.edit, href: `${url('/admin/')}#/collections/egx-chapters/entries/${slug}/index` }];
 ---
 
 <section class="ce g-wrap" data-chapter-end data-slug={slug} data-copy={JSON.stringify({ markDone: t.markDone, markedDone: t.markedDone, copied: t.copied })}>

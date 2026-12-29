@@ -8,7 +8,7 @@ import BaseHead from '@/components/BaseHead.astro';
 import Icon from '@/components/Icon.astro';
 import Signature from '@/components/Signature.astro';
 import ThemeToggle from '@/components/ThemeToggle.astro';
-import AdminBar from '@/components/AdminBar.astro';
+import AdminBar, { type EditTarget } from '@/components/AdminBar.astro';
 import course from '@/data/egx-advanced.json';
 import { url } from '@/utils';
 import { depthPath, type ModuleKey } from '@/utils/depth';
@@ -20,8 +20,10 @@ interface Props {
   module?: ModuleKey;
   chapter?: string;
   modifiedTime?: Date;
+  /** The words of this page in /admin. */
+  edit?: EditTarget;
 }
-const { title, description, module, chapter, modifiedTime } = Astro.props;
+const { title, description, module, chapter, modifiedTime, edit = { collection: 'egx-site', id: 'depth' } } = Astro.props;
 const links = [
   { href: `${url(depthPath())}#chapters`, icon: 'list', label: 'Chapters' },
   { href: url(depthPath('glossary')), icon: 'bookMarked', label: 'Words' },
@@ -53,7 +55,7 @@ const links = [
       <p>New to the market? Start with <a href={url('/learn/egx/en/')}>EGX, simply</a>, or <a href={url('/learn/egx')}>compare both courses</a>.</p>
       <div class="foot__sign"><Signature lead="Created by" /></div>
     </footer>
-    <AdminBar />
+    <AdminBar edit={edit} />
   </body>
 </html>
 

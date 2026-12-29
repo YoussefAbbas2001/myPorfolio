@@ -15,6 +15,7 @@ const paragraphs = ar.bio.split(/\n\s*\n/).map((p) => p.replaceAll('C++', 'C++\u
 ---
 
 <BaseLayout
+  edit={{ collection: '_singletons', id: 'profile' }}
   title={ar.name}
   fullTitle={`${ar.name} | ${site.name} · ${ar.role}`}
   type="profile"

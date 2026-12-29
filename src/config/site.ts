@@ -47,9 +47,15 @@ export const nav: NavItem[] = navigation.items;
 
 // ------------------------------------------------------------------ Projects
 
-/** Project categories, used for filters and badges (src/data/taxonomy.json). */
-export const projectCategories = taxonomy.projectCategories;
-export type ProjectCategory = keyof typeof projectCategories;
+/**
+ * Categories, shelves and topics are lists in src/data/taxonomy.json, so /admin can add to them. Content names one by
+ * its key, and content.config.ts stops the build when no such key exists.
+ */
+const byKey = <T extends { key: string }, V>(list: T[], value: (item: T) => V): Record<string, V> => Object.fromEntries(list.map((item) => [item.key, value(item)]));
+
+/** Project categories, used for filters and badges: key → label. */
+export const projectCategories = byKey(taxonomy.projectCategories, (c) => c.label);
+export type ProjectCategory = string;
 
 // ------------------------------------------------------------------ Books
 
@@ -58,8 +64,8 @@ export type ProjectCategory = keyof typeof projectCategories;
  * and have a topic inside it ("Design patterns & clean code", "Technical analysis"). A book only names
  * its topic; the shelf comes from the topic. Both live in src/data/taxonomy.json.
  */
-export type BookShelf = keyof typeof taxonomy.bookShelves;
-export type BookTopic = keyof typeof taxonomy.bookTopics;
+export type BookShelf = string;
+export type BookTopic = string;
 export type BookShelfGroup = keyof typeof taxonomy.bookShelfGroups;
 export type BookStatus = keyof typeof taxonomy.bookStatuses;
 
@@ -75,13 +81,20 @@ export interface TopicInfo {
   shelf: BookShelf;
 }
 
-export const bookShelves = taxonomy.bookShelves as Record<BookShelf, ShelfInfo>;
+export const bookShelves = byKey(taxonomy.bookShelves, (s) => s as ShelfInfo);
 export const bookShelfGroups = taxonomy.bookShelfGroups as Record<BookShelfGroup, string>;
-export const bookTopicInfo = taxonomy.bookTopics as Record<BookTopic, TopicInfo>;
+export const bookTopicInfo = byKey(taxonomy.bookTopics, (t): TopicInfo => t);
 /** Topic key → label, e.g. { craft: 'Design patterns & clean code' }. */
-export const bookTopics = Object.fromEntries(Object.entries(bookTopicInfo).map(([k, v]) => [k, v.label])) as Record<BookTopic, string>;
+export const bookTopics = byKey(taxonomy.bookTopics, (t) => t.label);
 /** Where a book is on my shelf. */
 export const bookStatuses = taxonomy.bookStatuses as Record<BookStatus, string>;
+
+/** The icon of each category, shelf and topic, chosen beside its label. */
+export const taxonomyIcons = {
+  categories: byKey(taxonomy.projectCategories, (c) => c.icon),
+  shelves: byKey(taxonomy.bookShelves, (s) => s.icon),
+  topics: byKey(taxonomy.bookTopics, (t) => t.icon),
+};
 
 // ------------------------------------------------------------------ Courses and papers
 

@@ -7,7 +7,8 @@ import { outlineProblems, practiceProblems, type Practice } from '../../src/lib/
 
 const root = new URL('../../src/', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
-const course = JSON.parse(read('data/egx-advanced.json')) as Record<'modules' | 'facts' | 'library' | 'evidence' | 'maths', Record<string, { url?: string; asOf?: string; source?: string }>>;
+const course = JSON.parse(read('data/egx-advanced.json')) as Record<'modules' | 'evidence' | 'maths', Record<string, object>> & Record<'facts' | 'library', { key: string; asOf?: string; source?: string }[]>;
+const [facts, library] = [course.facts, course.library].map((list) => list.map((x) => x.key)) as [string[], string[]];
 const slugs = readdirSync(new URL('content/egx-advanced/', root), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
 interface Front {
   title: string;
@@ -47,7 +48,7 @@ for (const { slug, front, body, practice } of chapters) {
     assert.deepEqual(practiceProblems(practice, slugs), []);
     assert.ok(practice.quiz.length >= 5, 'a chapter ends with at least five questions');
     assert.deepEqual(uses(body, /<Check id="([^"]+)"/g).sort(), practice.checks.map((c) => c.id).sort());
-    for (const { ref } of front.sources) assert.ok(ref in course.library, `the library has no "${ref}"`);
+    for (const { ref } of front.sources) assert.ok(library.includes(ref), `the library has no "${ref}"`);
     for (const m of front.maths ?? []) assert.ok(m in course.maths, `no maths topic "${m}"`);
     for (const { key } of front.words ?? []) assert.ok(body.includes(`<T k="${key}">`), `the word "${key}" is never used`);
     assert.match(body, /<Box kind="egypt"/, 'every chapter has an Egyptian case');
@@ -59,7 +60,7 @@ for (const { name, body } of pages) {
   test(`${name}: every figure, word, fact and mark in the text exists`, () => {
     for (const lab of uses(body, /<([A-Z]\w*Lab)\b/g)) assert.ok(existsSync(new URL(`components/depth/labs/${lab}.astro`, root)), `<${lab} /> does not exist`);
     for (const k of uses(body, /<T k="([^"]+)"/g)) assert.ok(words.includes(k), `no chapter has the word "${k}"`);
-    for (const k of uses(body, /<F k="([^"]+)"/g)) assert.ok(k in course.facts, `no fact "${k}"`);
+    for (const k of uses(body, /<F k="([^"]+)"/g)) assert.ok(facts.includes(k), `no fact "${k}"`);
     for (const k of uses(body, /<Evidence k="([^"]+)"/g)) assert.ok(k in course.evidence, `no mark "${k}"`);
   });
 }
@@ -79,5 +80,6 @@ test('the toolkit explains every topic of mathematics once', () => {
 });
 
 test('every fact carries its date and source', () => {
-  for (const [key, fact] of Object.entries(course.facts)) assert.ok(fact.asOf && fact.source, `"${key}" has no date or no source`);
+  for (const fact of course.facts) assert.ok(fact.asOf && fact.source, `"${fact.key}" has no date or no source`);
+  for (const keys of [facts, library]) assert.equal(new Set(keys).size, keys.length, 'two entries share a key');
 });

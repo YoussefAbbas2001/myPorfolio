@@ -77,8 +77,8 @@ Rules (an arrow may only point down):
    used by the schema, by pages at build time, by browser scripts and by Node tests. *Checked by a fitness test.*
 2. **Pages are thin.** A page fetches entries, calls helpers, and passes plain values to components. Business rules
    (how progress is computed, how a report is summarised) never live in a page.
-3. **Data has one home.** A label or category is defined once, in `src/data/`. The admin editor's dropdowns are
-   *generated* from it (`npm run admin:sync`), and a test fails if they drift.
+3. **Data has one home.** A label or category is defined once, in `src/data/`. The admin editor's dropdowns
+   read the same lists, and a test fails when a file or a field can't be reached from the editor (ADR 0022).
 4. **Features don't reach sideways.** `components/books/*` is used by book pages and the home page; the analytics
    dashboard uses `lib/analytics` and the content list, nothing from `components/books` internals.
 
@@ -86,18 +86,21 @@ Rules (an arrow may only point down):
 
 | File | Holds | Edited in |
 | --- | --- | --- |
-| `src/data/profile.json` | Name, role, bio, email, socials, CV path, photo | /admin → Profile & Site |
-| `src/data/navigation.json` | The main menu and the Teaching and Knowledge dropdowns. Pages of a group with `"signed": true` show their section's name at the top and the owner's signature in the footer | code editor |
+| `src/data/profile.json` | Name, role, bio, email, socials, CV path, photo | /admin → About me → Profile |
+| `src/data/navigation.json` | The main menu and the Teaching and Knowledge dropdowns. Pages of a group with `"signed": true` show their section's name at the top and the owner's signature in the footer | /admin → Whole site → Menu |
 | `src/data/wordmark.svg` | The owner's name as a drawing, used by the footer signature (`Signature.astro`) | code editor |
-| `src/data/taxonomy.json` | Project categories, book shelves (with groups and cover palettes), book topics, statuses | code editor, then `npm run admin:sync` |
-| `src/data/pages.json` | Titles, intros and SEO descriptions of the section pages (`{name}` is filled in) | /admin → Page text |
-| `src/data/analytics.json` | Analytics provider, GoatCounter code, counting options | /admin → Analytics |
+| `src/data/taxonomy.json` | Project categories, book shelves (with groups and cover palettes), book topics (each with its icon), names of the statuses | /admin → Whole site → Categories |
+| `src/data/home.json` | Headings and buttons of the home page | /admin → Whole site → Home page |
+| `src/data/egx-*.json` | Front pages, dated numbers and sources of the EGX courses | /admin → EGX courses → Pages & numbers |
+| `src/data/robotics-*.json` | Front page, community, credits and sensors of the robotics reference | /admin → Robotics reference → Pages & sensors |
+| `src/data/pages.json` | Titles, intros and SEO descriptions of the section pages (`{name}` is filled in) | /admin → Whole site → Page headings |
+| `src/data/analytics.json` | Analytics provider, GoatCounter code, counting options | /admin → Whole site → Analytics |
 | `src/data/experience.json`, `skills.json`, `interests.json`, `certificates.json` | The About page | /admin |
 | `src/content/<collection>/<slug>/index.mdx` | One entry each, with its images beside it | /admin or code editor |
 
 `src/config/site.ts` is the only file that imports the settings JSON. It derives TypeScript types from the keys
-(`BookTopic`, `ProjectCategory`…), so the content schema's enums, the filters and the admin dropdowns all come
-from one list.
+(`BookStatus`…) and look-ups for the lists (categories, shelves, topics), so the content schema's enums, the filters and the admin
+dropdowns all come from one list.
 
 Some text is still in code on purpose: the home and About page section headings, and in the EGX course the button labels
 (`src/i18n/egx/ui.ts`) and the words inside each figure. Moving more copy into `pages.json` follows the
@@ -140,6 +143,7 @@ same pattern: add the key, read it with `pageCopy()`.
 - `/admin` (`public/admin/index.html`) asks for a username and password, decrypts `credentials.json` with
   `vault.js`, checks the GitHub token, then starts Sveltia CMS. The decrypted payload can also carry the analytics
   key, which is stored for the dashboard. See ADR 0004.
+- `config.yml` groups the entries like the site's menu, with one group for each course. See ADR 0022.
 - `AdminBar.astro` shows "Edit this page", "+ New", "Analytics", "Editor" and "Exit" to signed-in browsers only.
 
 ### Learning analytics
@@ -224,7 +228,7 @@ Every page is centered and symmetrical, in all four designs (portfolio, EGX guid
 
 | Check | Protects |
 | --- | --- |
-| Admin dropdowns match `taxonomy.json` | Data has one home |
+| Every data and content file, and every field of a data file, is in the admin editor (`tests/admin/playbook.test.ts`) | Data has one home, and it can be changed |
 | Every topic points to a real shelf; shelves have a group and hex colours | Data integrity |
 | No owner name in components, layouts, pages, lib or utils | Data/logic separation, white-labelling |
 | `src/lib` imports neither Astro nor UI code | Modularity, testability |
@@ -269,3 +273,4 @@ significant change.
 | [0019](adr/0019-egx-in-depth-its-own-course.md) | The advanced EGX course is a course of its own, with formulas set at build time |
 | [0020](adr/0020-one-door-to-the-egx-courses.md) | One menu entry and one page for both EGX courses |
 | [0021](adr/0021-one-look-for-teaching.md) | One look for everything under Teaching |
+| [0022](adr/0022-admin-follows-the-menu.md) | The admin editor follows the menu, and reaches every word |

@@ -5,11 +5,28 @@
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import course from '@/data/egx-advanced.json';
+import { withoutBlankFields } from '@/lib/content/blank-fields';
 import { label, outlineProblems, practiceProblems, type Practice } from '@/lib/depth/outline';
 
 export type ModuleKey = keyof typeof course.modules;
-export type FactKey = keyof typeof course.facts;
-export type SourceKey = keyof typeof course.library;
+export interface Fact {
+  key: string;
+  label: string;
+  /** How the text shows it, e.g. 26.517%. `value` is the same number for figures that calculate with it. */
+  text: string;
+  value: number;
+  asOf: string;
+  source: string;
+  url?: string;
+}
+export interface Source {
+  key: string;
+  title: string;
+  by: string;
+  edition: string;
+  url?: string;
+  kind?: string;
+}
 export type ChapterEntry = CollectionEntry<'egxAdvanced'>;
 export type Word = ChapterEntry['data']['words'][number];
 export interface Chapter {
@@ -20,6 +37,15 @@ export interface Chapter {
   data: ChapterEntry['data'];
   practice: Practice;
 }
+
+const find = <T extends { key: string }>(list: T[], key: string, what: string): T => {
+  const found = list.find((x) => x.key === key);
+  if (!found) throw new Error(`EGX, in depth: no ${what} "${key}" in src/data/egx-advanced.json`);
+  // /admin saves an empty optional field as ''.
+  return withoutBlankFields(found) as T;
+};
+export const factOf = (key: string): Fact => find<Fact>(course.facts, key, 'fact');
+export const sourceOf = (key: string): Source => find<Source>(course.library, key, 'source');
 
 export const depthPath = (slug = ''): string => `/learn/egx/advanced/${slug ? `${slug}/` : ''}`;
 export const moduleKeys = Object.keys(course.modules) as ModuleKey[];

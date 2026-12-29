@@ -1,80 +1,258 @@
 {
-  "projectCategories": {
-    "ai": "AI & Vision",
-    "robotics": "Robotics",
-    "video": "Video & Streaming",
-    "simulation": "Simulation & C++",
-    "embedded": "Embedded",
-    "networking": "Networking & Linux",
-    "finance": "Finance & Data",
-    "tools": "Tools & Learning"
-  },
-  "bookShelves": {
-    "software": {
+  "projectCategories": [
+    {
+      "key": "ai",
+      "label": "AI & Vision",
+      "icon": "scan"
+    },
+    {
+      "key": "robotics",
+      "label": "Robotics",
+      "icon": "robot"
+    },
+    {
+      "key": "video",
+      "label": "Video & Streaming",
+      "icon": "film"
+    },
+    {
+      "key": "simulation",
+      "label": "Simulation & C++",
+      "icon": "plane"
+    },
+    {
+      "key": "embedded",
+      "label": "Embedded",
+      "icon": "chip"
+    },
+    {
+      "key": "networking",
+      "label": "Networking & Linux",
+      "icon": "network"
+    },
+    {
+      "key": "finance",
+      "label": "Finance & Data",
+      "icon": "candles"
+    },
+    {
+      "key": "tools",
+      "label": "Tools & Learning",
+      "icon": "terminal"
+    }
+  ],
+  "bookShelves": [
+    {
+      "key": "software",
       "label": "Software engineering",
+      "icon": "monitor",
       "group": "tech",
       "description": "Architecture, design, languages and the craft of writing code",
-      "palette": ["#1d3a5c", "#24466e", "#3a2d63"]
+      "palette": [
+        "#1d3a5c",
+        "#24466e",
+        "#3a2d63"
+      ]
     },
-    "ai": {
+    {
+      "key": "ai",
       "label": "AI & data",
+      "icon": "brain",
       "group": "tech",
       "description": "Machine learning, deep learning and computer vision",
-      "palette": ["#0f4f44", "#134a52", "#173f35"]
+      "palette": [
+        "#0f4f44",
+        "#134a52",
+        "#173f35"
+      ]
     },
-    "robotics": {
+    {
+      "key": "robotics",
       "label": "Robotics & embedded",
+      "icon": "robot",
       "group": "tech",
       "description": "Robots, control, sensors and the hardware they run on",
-      "palette": ["#5b2c12", "#4d2a18", "#622f0f"]
+      "palette": [
+        "#5b2c12",
+        "#4d2a18",
+        "#622f0f"
+      ]
     },
-    "science": {
+    {
+      "key": "science",
       "label": "Math & science",
+      "icon": "sigma",
       "group": "tech",
       "description": "The maths and science underneath engineering",
-      "palette": ["#4a1f33", "#3f2140", "#55203a"]
+      "palette": [
+        "#4a1f33",
+        "#3f2140",
+        "#55203a"
+      ]
     },
-    "markets": {
+    {
+      "key": "markets",
       "label": "Stock market & investing",
+      "icon": "chart",
       "group": "beyond",
       "description": "Fundamental and technical analysis, investing and economics",
-      "palette": ["#4c3b05", "#3f3510", "#57430a"]
+      "palette": [
+        "#4c3b05",
+        "#3f3510",
+        "#57430a"
+      ]
     },
-    "life": {
+    {
+      "key": "life",
       "label": "Beyond tech",
+      "icon": "sprout",
       "group": "beyond",
       "description": "Popular science, design, growth, business, history and stories",
-      "palette": ["#2c4a1f", "#33363d", "#29421d"]
+      "palette": [
+        "#2c4a1f",
+        "#33363d",
+        "#29421d"
+      ]
     }
-  },
+  ],
   "bookShelfGroups": {
     "tech": "Tech",
     "beyond": "Beyond tech"
   },
-  "bookTopics": {
-    "architecture": { "label": "Software architecture", "shelf": "software" },
-    "craft": { "label": "Design patterns & clean code", "shelf": "software" },
-    "programming": { "label": "Languages & C++", "shelf": "software" },
-    "networking": { "label": "Computer networks", "shelf": "software" },
-    "systems": { "label": "Operating systems", "shelf": "software" },
-    "ai": { "label": "AI & machine learning", "shelf": "ai" },
-    "vision": { "label": "Computer vision", "shelf": "ai" },
-    "robotics": { "label": "Robotics & control", "shelf": "robotics" },
-    "embedded": { "label": "Embedded & electronics", "shelf": "robotics" },
-    "signals": { "label": "Signals & systems", "shelf": "science" },
-    "math": { "label": "Math & statistics", "shelf": "science" },
-    "fundamental": { "label": "Fundamental analysis", "shelf": "markets" },
-    "technical": { "label": "Technical analysis", "shelf": "markets" },
-    "finance": { "label": "Investing & personal finance", "shelf": "markets" },
-    "economics": { "label": "Economics", "shelf": "markets" },
-    "popsci": { "label": "Popular science", "shelf": "life" },
-    "design": { "label": "Design & usability", "shelf": "life" },
-    "growth": { "label": "Career & personal growth", "shelf": "life" },
-    "business": { "label": "Business & management", "shelf": "life" },
-    "history": { "label": "History & biography", "shelf": "life" },
-    "fiction": { "label": "Fiction", "shelf": "life" },
-    "other": { "label": "Other", "shelf": "life" }
-  },
+  "bookTopics": [
+    {
+      "key": "architecture",
+      "label": "Software architecture",
+      "shelf": "software",
+      "icon": "blocks"
+    },
+    {
+      "key": "craft",
+      "label": "Design patterns & clean code",
+      "shelf": "software",
+      "icon": "puzzle"
+    },
+    {
+      "key": "programming",
+      "label": "Languages & C++",
+      "shelf": "software",
+      "icon": "code"
+    },
+    {
+      "key": "networking",
+      "label": "Computer networks",
+      "shelf": "software",
+      "icon": "network"
+    },
+    {
+      "key": "systems",
+      "label": "Operating systems",
+      "shelf": "software",
+      "icon": "terminal"
+    },
+    {
+      "key": "ai",
+      "label": "AI & machine learning",
+      "shelf": "ai",
+      "icon": "brain"
+    },
+    {
+      "key": "vision",
+      "label": "Computer vision",
+      "shelf": "ai",
+      "icon": "scan"
+    },
+    {
+      "key": "robotics",
+      "label": "Robotics & control",
+      "shelf": "robotics",
+      "icon": "robot"
+    },
+    {
+      "key": "embedded",
+      "label": "Embedded & electronics",
+      "shelf": "robotics",
+      "icon": "chip"
+    },
+    {
+      "key": "signals",
+      "label": "Signals & systems",
+      "shelf": "science",
+      "icon": "wave"
+    },
+    {
+      "key": "math",
+      "label": "Math & statistics",
+      "shelf": "science",
+      "icon": "sigma"
+    },
+    {
+      "key": "fundamental",
+      "label": "Fundamental analysis",
+      "shelf": "markets",
+      "icon": "report"
+    },
+    {
+      "key": "technical",
+      "label": "Technical analysis",
+      "shelf": "markets",
+      "icon": "candles"
+    },
+    {
+      "key": "finance",
+      "label": "Investing & personal finance",
+      "shelf": "markets",
+      "icon": "wallet"
+    },
+    {
+      "key": "economics",
+      "label": "Economics",
+      "shelf": "markets",
+      "icon": "landmark"
+    },
+    {
+      "key": "popsci",
+      "label": "Popular science",
+      "shelf": "life",
+      "icon": "atom"
+    },
+    {
+      "key": "design",
+      "label": "Design & usability",
+      "shelf": "life",
+      "icon": "coffee"
+    },
+    {
+      "key": "growth",
+      "label": "Career & personal growth",
+      "shelf": "life",
+      "icon": "sprout"
+    },
+    {
+      "key": "business",
+      "label": "Business & management",
+      "shelf": "life",
+      "icon": "briefcase"
+    },
+    {
+      "key": "history",
+      "label": "History & biography",
+      "shelf": "life",
+      "icon": "hourglass"
+    },
+    {
+      "key": "fiction",
+      "label": "Fiction",
+      "shelf": "life",
+      "icon": "feather"
+    },
+    {
+      "key": "other",
+      "label": "Other",
+      "shelf": "life",
+      "icon": "book"
+    }
+  ],
   "bookStatuses": {
     "reading": "Reading now",
     "finished": "Read",

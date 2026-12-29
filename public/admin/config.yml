@@ -1,6 +1,10 @@
 # Admin panel (Sveltia CMS) for the portfolio.
-# Open /admin on the live site, then "Sign In with Token" using a GitHub token (see README).
+# Open /admin on the live site and sign in with your username and password (see docs/architecture.md, "Admin").
 # Every save is a commit to master, and GitHub Actions republishes the site in about a minute.
+#
+# The groups in the sidebar follow the site's own menu: About me, My work, Knowledge, Teaching (EGX, Robotics,
+# Labs & articles), then what the whole site shares. A course has one group, and everything about it is inside.
+# tests/admin/playbook.test.ts fails when a file in src/data or src/content can't be reached from here.
 
 backend:
   name: github
@@ -31,1033 +35,117 @@ i18n:
   locales: [en, ar]
   default_locale: en
 
-collections:
-  # ---------------------------------------------------------------- Articles
-  - name: articles
-    label: Articles
-    label_singular: Article
-    description: Each article gets its own shareable page at /articles/<slug>.
-    folder: src/content/articles
-    # One folder per entry: src/content/articles/<slug>/index.mdx, with its images next to it.
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{date}}'
-    sortable_fields: [date, title]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: description, label: Short description, widget: text, hint: 'One or two sentences, shown in lists and link previews (max 200 characters).' }
-      - { name: date, label: Publish date, widget: datetime, format: YYYY-MM-DD, time_format: false }
-      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, required: false }
-      - { name: tags, label: Tags, widget: list, required: false, hint: 'Comma separated, e.g. robotics, perception' }
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Also used as the preview image when the article is shared.' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: true }
-      - { name: body, label: Article, widget: richtext }
+# An optional field that a file doesn't have stays out of it, so saving one change changes one line.
+output:
+  unset_optional_fields: true
 
-  # ---------------------------------------------------------------- Projects
-  - name: projects
-    label: Projects
-    label_singular: Project
-    description: Each project gets its own page at /projects/<slug>.
-    folder: src/content/projects
-    # One folder per entry: src/content/projects/<slug>/index.mdx, with its images next to it.
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{period}}'
-    sortable_fields: [date, title]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
-      - name: category
-        label: Category
-        widget: select
-        # @generated projectCategories (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: AI & Vision, value: ai }
-          - { label: Robotics, value: robotics }
-          - { label: Video & Streaming, value: video }
-          - { label: Simulation & C++, value: simulation }
-          - { label: Embedded, value: embedded }
-          - { label: Networking & Linux, value: networking }
-          - { label: Finance & Data, value: finance }
-          - { label: Tools & Learning, value: tools }
-        # @end generated
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
-      - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
-      - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
-      - name: videos
-        label: More videos
-        widget: list
-        required: false
-        summary: '{{fields.title}}'
-        hint: 'Shown in a Videos section. Paste normal YouTube links.'
-        fields:
-          - { name: title, label: Title, widget: string }
-          - { name: url, label: YouTube URL, widget: string }
-      - name: gallery
-        label: Photo gallery
-        widget: list
-        required: false
-        summary: '{{fields.caption}}'
-        hint: 'Photos shown under the write-up, with a click-to-zoom view.'
-        fields:
-          - { name: src, label: Photo, widget: image }
-          - { name: caption, label: Caption, widget: string, required: false }
-      - { name: stack, label: Tech stack, widget: list, required: false }
-      - { name: role, label: My role, widget: string, required: false }
-      - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
-      - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
-      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first, after the main projects.' }
-      - { name: featured, label: Featured on home page, widget: boolean, default: false }
-      - { name: main, label: Main project, widget: boolean, default: false, required: false, hint: 'Listed before the other projects and shown on the About page. Visitors see no label.' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-      - name: links
-        label: Links
-        widget: object
-        required: false
-        fields:
-          - { name: repo, label: Source code URL, widget: string, required: false }
-          - { name: demo, label: Live demo URL, widget: string, required: false }
-          - { name: doc, label: Documentation URL, widget: string, required: false }
-      - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
-      - { name: body, label: Write-up, widget: richtext }
+# ---------------------------------------------------------------- Fields used in several places
+# Dropdowns read the lists in "Categories", so a topic added there can be picked at once.
+fieldsets:
+  icon:
+    - { name: icon, label: Icon, widget: select, required: false, options: &icons [github, linkedin, x, mail, download, arrowRight, arrowUp, arrowDown, arrowLeft, arrowUpRight, sun, moon, menu, close, link, chevronDown, check, rss, doc, play, pin, copy, share, scan, robot, plane, chip, terminal, chart, book, globe, users, heart, network, flask, paper, language, search, clock, wheel, arm, calendar, user, briefcase, graduation, award, folder, microscope, library, teach, tag, layers, wrench, brain, code, blocks, puzzle, sigma, wave, landmark, candles, bars, wallet, atom, coffee, sprout, hourglass, feather, bookmark, bookOpen, bookMarked, pause, list, target, bulb, image, film, home, battery, board, monitor, radar, camera, sliders, info, help, listChecks, reset, timer, barcode, pages, building, editions, sort, container, map, chat, thumbsUp, thumbsDown, quote, send, key, scale, coins, cart, shield, database, filter, pen, axes, melt, userPlus, report, gift, clipboard, store] }
+  category:
+    - { name: category, label: Category, widget: relation, collection: _singletons, file: taxonomy, value_field: 'projectCategories.*.key', display_fields: ['projectCategories.*.label'], hint: 'Add or rename one under Whole site → Categories.' }
+  topic:
+    - { name: topic, label: Topic, widget: relation, collection: _singletons, file: taxonomy, value_field: 'bookTopics.*.key', display_fields: ['bookTopics.*.label'], hint: 'A book sits on the shelf of its topic. Add or rename one under Whole site → Categories.' }
+  rating:
+    - name: rating
+      label: My rating
+      widget: select
+      required: false
+      hint: 'Pick your stars. Until you do, the site shows five empty stars.'
+      options:
+        - { label: '★★★★★', value: 5 }
+        - { label: '★★★★☆', value: 4 }
+        - { label: '★★★☆☆', value: 3 }
+        - { label: '★★☆☆☆', value: 2 }
+        - { label: '★☆☆☆☆', value: 1 }
+  question:
+    - { name: id, label: Id, widget: string, hint: 'Small letters, numbers, dots and dashes. The text shows it with `<Check id="…" />`. Never change it after publishing: the statistics use it.' }
+    - { name: q, label: Question, widget: text }
+    - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string }, hint: 'Two to four. The site shuffles them.' }
+    - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
+    - { name: why, label: Explanation, widget: text, hint: 'Shown after answering, right or wrong.' }
+  # The advanced EGX course can send the reader back to an earlier chapter.
+  depthQuestion:
+    - include: question
+    - { name: from, label: Repeats an earlier chapter, widget: relation, required: false, collection: egx-depth, value_field: '{{slug}}', display_fields: [title] }
 
-  # ---------------------------------------------------------------- Labs & tutorials
-  - name: labs
-    label: Labs & Tutorials
-    label_singular: Lab
-    description: Workshops, tutorials and from-scratch implementations. Each gets its own page at /labs/<slug>.
-    folder: src/content/labs
-    # One folder per entry: src/content/projects/<slug>/index.mdx, with its images next to it.
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{period}}'
-    sortable_fields: [date, title]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
-      - name: category
-        label: Category
-        widget: select
-        # @generated projectCategories (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: AI & Vision, value: ai }
-          - { label: Robotics, value: robotics }
-          - { label: Video & Streaming, value: video }
-          - { label: Simulation & C++, value: simulation }
-          - { label: Embedded, value: embedded }
-          - { label: Networking & Linux, value: networking }
-          - { label: Finance & Data, value: finance }
-          - { label: Tools & Learning, value: tools }
-        # @end generated
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
-      - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
-      - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
-      - name: videos
-        label: More videos
-        widget: list
-        required: false
-        summary: '{{fields.title}}'
-        hint: 'Shown in a Videos section. Paste normal YouTube links.'
-        fields:
-          - { name: title, label: Title, widget: string }
-          - { name: url, label: YouTube URL, widget: string }
-      - name: gallery
-        label: Photo gallery
-        widget: list
-        required: false
-        summary: '{{fields.caption}}'
-        hint: 'Photos shown under the write-up, with a click-to-zoom view.'
-        fields:
-          - { name: src, label: Photo, widget: image }
-          - { name: caption, label: Caption, widget: string, required: false }
-      - { name: stack, label: Tech stack, widget: list, required: false }
-      - { name: role, label: My role, widget: string, required: false }
-      - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
-      - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
-      - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first.' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-      - name: links
-        label: Links
-        widget: object
-        required: false
-        fields:
-          - { name: repo, label: Source code URL, widget: string, required: false }
-          - { name: demo, label: Live demo URL, widget: string, required: false }
-          - { name: doc, label: Documentation URL, widget: string, required: false }
-      - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
-      - { name: body, label: Write-up, widget: richtext }
-
-  # ---------------------------------------------------------------- Books
-  - name: books
-    label: Books
-    label_singular: Book
-    description: Books you read or are reading. Each gets a page at /books/<slug>. Add the real cover, or a placeholder is drawn.
-    folder: src/content/books
-    # One folder per book: src/content/books/<slug>/index.mdx, with its cover image next to it.
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{status}}'
-    sortable_fields: [title, finished, status, topic]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: subtitle, label: Subtitle, widget: string, required: false }
-      - { name: authors, label: Authors, widget: list, hint: 'Comma separated, e.g. Mark Richards, Neal Ford' }
-      - name: status
-        label: Status
-        widget: select
-        default: finished
-        # @generated bookStatuses (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: Reading now, value: reading }
-          - { label: Read, value: finished }
-          - { label: Reference, value: reference }
-          - { label: Paused, value: paused }
-          - { label: Want to read, value: want }
-        # @end generated
-      - name: topic
-        label: Topic (its shelf follows from the topic)
-        widget: select
-        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: "Software engineering › Software architecture", value: architecture }
-          - { label: "Software engineering › Design patterns & clean code", value: craft }
-          - { label: "Software engineering › Languages & C++", value: programming }
-          - { label: "Software engineering › Computer networks", value: networking }
-          - { label: "Software engineering › Operating systems", value: systems }
-          - { label: "AI & data › AI & machine learning", value: ai }
-          - { label: "AI & data › Computer vision", value: vision }
-          - { label: "Robotics & embedded › Robotics & control", value: robotics }
-          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
-          - { label: "Math & science › Signals & systems", value: signals }
-          - { label: "Math & science › Math & statistics", value: math }
-          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
-          - { label: "Stock market & investing › Technical analysis", value: technical }
-          - { label: "Stock market & investing › Investing & personal finance", value: finance }
-          - { label: "Stock market & investing › Economics", value: economics }
-          - { label: "Beyond tech › Popular science", value: popsci }
-          - { label: "Beyond tech › Design & usability", value: design }
-          - { label: "Beyond tech › Career & personal growth", value: growth }
-          - { label: "Beyond tech › Business & management", value: business }
-          - { label: "Beyond tech › History & biography", value: history }
-          - { label: "Beyond tech › Fiction", value: fiction }
-          - { label: "Beyond tech › Other", value: other }
-        # @end generated
-      - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the book (max 360 characters). Shown on the card and at the top of the page.' }
-      - name: takeaways
-        label: What I learned
-        widget: list
-        required: false
-        summary: '{{fields.title}}'
-        fields:
-          - { name: title, label: Lesson, widget: string }
-          - { name: text, label: Why it matters, widget: text }
-      - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - { name: chapters, label: Number of chapters, widget: number, value_type: int, min: 1, required: false, hint: 'How many chapters the book has (or patterns, items… see "Counted in").' }
-      - { name: chaptersRead, label: Chapters read (which ones), widget: string, required: false, hint: 'A range like 1-10, or a list like 1-3, 7, 9-11 for a book you use as a reference. Drives the progress bar.' }
-      - { name: chaptersReadCount, label: Chapters read (just the count), widget: number, value_type: int, min: 0, required: false, hint: 'Use this instead when it does not matter which chapters, e.g. 16.' }
-      - { name: unit, label: Counted in, widget: string, default: chapter, required: false, hint: 'Singular: chapter, item, pattern, lesson…' }
-      - { name: chapterTitles, label: Chapter titles, widget: list, required: false, hint: 'Optional. Shown on the book page as a chapter map.' }
-      - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'Only for books without chapter numbers above.' }
-      - name: rating
-        label: My rating
-        widget: select
-        required: false
-        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
-        options:
-          - { label: '★★★★★', value: 5 }
-          - { label: '★★★★☆', value: 4 }
-          - { label: '★★★☆☆', value: 3 }
-          - { label: '★★☆☆☆', value: 2 }
-          - { label: '★☆☆☆☆', value: 1 }
-      - { name: cover, label: Cover image, widget: image, required: false, hint: 'The real published cover (saved in the book folder). When empty, a drawn cover marked "Placeholder cover" is shown.' }
-      - { name: coverSource, label: Cover image source, widget: string, required: false, hint: 'Web page the cover came from, credited on the book page.' }
-      - { name: coverAlt, label: Cover description, widget: string, required: false }
-      - { name: color, label: Designed cover colour, widget: string, required: false, hint: 'Hex colour, e.g. #1d3a5c' }
-      - { name: why, label: Why I picked it, widget: text, required: false }
-      - { name: audience, label: Who should read it, widget: text, required: false }
-      - { name: tags, label: Tags, widget: list, required: false }
-      - { name: published, label: Edition year, widget: number, value_type: int, required: false }
-      - { name: edition, label: Edition, widget: string, required: false, hint: 'e.g. 2nd edition' }
-      - { name: publisher, label: Publisher, widget: string, required: false }
-      - { name: pages, label: Pages, widget: number, value_type: int, required: false }
-      - { name: isbn, label: ISBN, widget: string, required: false }
-      - name: format
-        label: Format
-        widget: select
-        required: false
-        options:
-          - { label: Print, value: print }
-          - { label: E-book, value: ebook }
-          - { label: Audiobook, value: audiobook }
-          - { label: Free online book, value: online }
-      - { name: language, label: Language, widget: string, default: English, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
-      - name: links
-        label: Links
-        widget: object
-        required: false
-        fields:
-          - { name: website, label: Book website, widget: string, required: false }
-          - { name: publisher, label: Publisher page, widget: string, required: false }
-          - { name: goodreads, label: Goodreads, widget: string, required: false }
-          - { name: notes, label: My code or notes, widget: string, required: false }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-      - { name: body, label: My notes, widget: richtext, required: false }
-
-  # ---------------------------------------------------------------- Courses
-  - name: courses
-    label: Courses
-    label_singular: Course
-    description: Courses and lecture series you watch, listed at /courses.
-    folder: src/content/courses
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{status}}'
-    sortable_fields: [title, status, finished]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: provider, label: Provider, widget: string, hint: 'Platform, university or channel, e.g. Coursera, MIT OpenCourseWare, YouTube' }
-      - { name: instructors, label: Instructors, widget: list, required: false }
-      - { name: url, label: Course link, widget: string, required: false }
-      - name: status
-        label: Status
-        widget: select
-        default: watching
-        # @generated courseStatuses (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: Watching now, value: watching }
-          - { label: Completed, value: finished }
-          - { label: Paused, value: paused }
-          - { label: Want to watch, value: want }
-        # @end generated
-      - name: topic
-        label: Topic
-        widget: select
-        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: "Software engineering › Software architecture", value: architecture }
-          - { label: "Software engineering › Design patterns & clean code", value: craft }
-          - { label: "Software engineering › Languages & C++", value: programming }
-          - { label: "Software engineering › Computer networks", value: networking }
-          - { label: "Software engineering › Operating systems", value: systems }
-          - { label: "AI & data › AI & machine learning", value: ai }
-          - { label: "AI & data › Computer vision", value: vision }
-          - { label: "Robotics & embedded › Robotics & control", value: robotics }
-          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
-          - { label: "Math & science › Signals & systems", value: signals }
-          - { label: "Math & science › Math & statistics", value: math }
-          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
-          - { label: "Stock market & investing › Technical analysis", value: technical }
-          - { label: "Stock market & investing › Investing & personal finance", value: finance }
-          - { label: "Stock market & investing › Economics", value: economics }
-          - { label: "Beyond tech › Popular science", value: popsci }
-          - { label: "Beyond tech › Design & usability", value: design }
-          - { label: "Beyond tech › Career & personal growth", value: growth }
-          - { label: "Beyond tech › Business & management", value: business }
-          - { label: "Beyond tech › History & biography", value: history }
-          - { label: "Beyond tech › Fiction", value: fiction }
-          - { label: "Beyond tech › Other", value: other }
-        # @end generated
-      - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the course (max 360 characters).' }
-      - { name: lessons, label: Number of lessons, widget: number, value_type: int, min: 1, required: false }
-      - { name: lessonsWatched, label: Lessons watched, widget: number, value_type: int, min: 0, required: false, hint: 'Drives the progress bar. Needs the number of lessons.' }
-      - { name: unit, label: Counted in, widget: string, default: lesson, required: false, hint: 'Singular: lesson, lecture, week, module…' }
-      - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - name: rating
-        label: My rating
-        widget: select
-        required: false
-        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
-        options:
-          - { label: '★★★★★', value: 5 }
-          - { label: '★★★★☆', value: 4 }
-          - { label: '★★★☆☆', value: 3 }
-          - { label: '★★☆☆☆', value: 2 }
-          - { label: '★☆☆☆☆', value: 1 }
-      - name: takeaways
-        label: What I learned
-        widget: list
-        required: false
-        summary: '{{fields.title}}'
-        fields:
-          - { name: title, label: Lesson, widget: string }
-          - { name: text, label: Why it matters, widget: text }
-      - { name: certificate, label: Certificate, widget: file, required: false, media_folder: /public/certificates, public_folder: /certificates }
-      - { name: notes, label: Link to my notes or code, widget: string, required: false }
-      - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-
-  # ---------------------------------------------------------------- Papers
-  - name: papers
-    label: Papers
-    label_singular: Paper
-    description: Research papers you read, with your review. Each gets a page at /papers/<slug>.
-    folder: src/content/papers
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{year}}'
-    sortable_fields: [title, year, read]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: authors, label: Authors, widget: list }
-      - { name: year, label: Year published, widget: number, value_type: int }
-      - { name: venue, label: Conference or journal, widget: string, required: false }
-      - name: status
-        label: Status
-        widget: select
-        default: read
-        # @generated paperStatuses (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: Reading now, value: reading }
-          - { label: Read, value: read }
-          - { label: Want to read, value: want }
-        # @end generated
-      - name: topic
-        label: Topic
-        widget: select
-        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: "Software engineering › Software architecture", value: architecture }
-          - { label: "Software engineering › Design patterns & clean code", value: craft }
-          - { label: "Software engineering › Languages & C++", value: programming }
-          - { label: "Software engineering › Computer networks", value: networking }
-          - { label: "Software engineering › Operating systems", value: systems }
-          - { label: "AI & data › AI & machine learning", value: ai }
-          - { label: "AI & data › Computer vision", value: vision }
-          - { label: "Robotics & embedded › Robotics & control", value: robotics }
-          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
-          - { label: "Math & science › Signals & systems", value: signals }
-          - { label: "Math & science › Math & statistics", value: math }
-          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
-          - { label: "Stock market & investing › Technical analysis", value: technical }
-          - { label: "Stock market & investing › Investing & personal finance", value: finance }
-          - { label: "Stock market & investing › Economics", value: economics }
-          - { label: "Beyond tech › Popular science", value: popsci }
-          - { label: "Beyond tech › Design & usability", value: design }
-          - { label: "Beyond tech › Career & personal growth", value: growth }
-          - { label: "Beyond tech › Business & management", value: business }
-          - { label: "Beyond tech › History & biography", value: history }
-          - { label: "Beyond tech › Fiction", value: fiction }
-          - { label: "Beyond tech › Other", value: other }
-        # @end generated
-      - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 360 characters).' }
-      - { name: verdict, label: My verdict in one sentence, widget: text, required: false, hint: 'Shown on the card (max 240 characters).' }
-      - { name: strengths, label: What works, widget: list, required: false, field: { name: point, label: Point, widget: text } }
-      - { name: weaknesses, label: "What doesn't", widget: list, required: false, field: { name: point, label: Point, widget: text } }
-      - name: rating
-        label: My rating
-        widget: select
-        required: false
-        hint: 'Pick your stars. Until you do, the site shows five empty stars.'
-        options:
-          - { label: '★★★★★', value: 5 }
-          - { label: '★★★★☆', value: 4 }
-          - { label: '★★★☆☆', value: 3 }
-          - { label: '★★☆☆☆', value: 2 }
-          - { label: '★☆☆☆☆', value: 1 }
-      - { name: cover, label: First page, widget: image, required: false, hint: 'A picture of the first page, shown like a book cover. A drawn page is used when empty.' }
-      - { name: read, label: Read on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
-      - name: links
-        label: Links
-        widget: object
-        required: false
-        fields:
-          - { name: paper, label: Paper (arXiv or DOI link), widget: string, required: false }
-          - { name: code, label: Code, widget: string, required: false }
-      - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-      - { name: body, label: My review, widget: richtext, required: false }
-
-  # ---------------------------------------------------------------- Publications
-  - name: publications
-    label: Publications
-    label_singular: Publication
-    description: Your own papers, from work in progress to published, listed at /publications.
-    folder: src/content/publications
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: true
-    delete: true
-    slug: '{{slug}}'
-    identifier_field: title
-    summary: '{{title}} · {{status}}'
-    sortable_fields: [title, status, published]
-    fields:
-      - { name: title, label: Title, widget: string }
-      - name: status
-        label: Status
-        widget: select
-        default: progress
-        # @generated publicationStatuses (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: In progress, value: progress }
-          - { label: Under review, value: submitted }
-          - { label: Accepted, value: accepted }
-          - { label: Published, value: published }
-        # @end generated
-      - { name: authors, label: Authors, widget: list, required: false, hint: 'In order, once your co-authors agree to be named.' }
-      - { name: affiliation, label: Departments or labs, widget: string, required: false }
-      - { name: venue, label: Conference or journal, widget: string, required: false, hint: 'Needed once the paper is published.' }
-      - { name: published, label: Published on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD. Needed once the paper is published.' }
-      - name: topic
-        label: Topic
-        widget: select
-        # @generated bookTopics (from src/data/taxonomy.json, run npm run admin:sync)
-        options:
-          - { label: "Software engineering › Software architecture", value: architecture }
-          - { label: "Software engineering › Design patterns & clean code", value: craft }
-          - { label: "Software engineering › Languages & C++", value: programming }
-          - { label: "Software engineering › Computer networks", value: networking }
-          - { label: "Software engineering › Operating systems", value: systems }
-          - { label: "AI & data › AI & machine learning", value: ai }
-          - { label: "AI & data › Computer vision", value: vision }
-          - { label: "Robotics & embedded › Robotics & control", value: robotics }
-          - { label: "Robotics & embedded › Embedded & electronics", value: embedded }
-          - { label: "Math & science › Signals & systems", value: signals }
-          - { label: "Math & science › Math & statistics", value: math }
-          - { label: "Stock market & investing › Fundamental analysis", value: fundamental }
-          - { label: "Stock market & investing › Technical analysis", value: technical }
-          - { label: "Stock market & investing › Investing & personal finance", value: finance }
-          - { label: "Stock market & investing › Economics", value: economics }
-          - { label: "Beyond tech › Popular science", value: popsci }
-          - { label: "Beyond tech › Design & usability", value: design }
-          - { label: "Beyond tech › Career & personal growth", value: growth }
-          - { label: "Beyond tech › Business & management", value: business }
-          - { label: "Beyond tech › History & biography", value: history }
-          - { label: "Beyond tech › Fiction", value: fiction }
-          - { label: "Beyond tech › Other", value: other }
-        # @end generated
-      - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 400 characters).' }
-      - { name: abstract, label: Abstract, widget: text, required: false }
-      - { name: bibtex, label: BibTeX citation, widget: text, required: false }
-      - name: links
-        label: Links
-        widget: object
-        required: false
-        fields:
-          - { name: paper, label: Paper (DOI or publisher), widget: string, required: false }
-          - { name: preprint, label: Preprint, widget: string, required: false }
-          - { name: code, label: Code, widget: string, required: false }
-          - { name: data, label: Data, widget: string, required: false }
-      - { name: tags, label: Tags, widget: list, required: false }
-      - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
-      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
-
-  # ---------------------------------------------------------------- EGX course (/learn/egx)
-  # One folder per chapter: src/content/egx-guide/<slug>/ with index.<lang>.mdx (the text) and
-  # practice.<lang>.yaml (words, games and quizzes). Create a chapter with: npm run new:chapter "Title"
-  - name: egx-chapters
-    label: 'EGX course: chapter text'
-    label_singular: Chapter
-    description: The text of each chapter at /learn/egx, English and Arabic side by side.
-    folder: src/content/egx-guide
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    i18n: true
-    create: false
-    delete: false
-    identifier_field: title
-    summary: '{{chapter}}. {{title}}'
-    sortable_fields: { fields: [chapter, title], default: { field: chapter, direction: ascending } }
-    editor: { preview: false }
-    fields:
-      - { name: title, label: Title, widget: string, i18n: true }
-      - { name: summary, label: One line for the list of chapters, widget: text, i18n: true, hint: 'Max 200 characters.' }
-      - { name: description, label: Intro under the title, widget: text, i18n: true, hint: 'Max 200 characters. Also used in link previews.' }
-      - name: part
-        label: Part of the course
-        widget: select
-        i18n: duplicate
-        options:
-          - { label: 1. The basics, value: 1 }
-          - { label: 2. Your first steps, value: 2 }
-          - { label: 3. Understanding companies, value: 3 }
-          - { label: 4. Investing wisely, value: 4 }
-      - { name: chapter, label: Chapter number, widget: number, value_type: int, min: 1, i18n: duplicate, hint: 'Two chapters cannot have the same number.' }
-      - { name: icon, label: Icon, widget: select, required: false, i18n: duplicate, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
-      - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1, i18n: duplicate }
-      - { name: objectives, label: "By the end, you'll be able to…", widget: list, i18n: true, field: { name: objective, label: Point, widget: string, i18n: true } }
-      - name: presenter
-        label: Who explains this chapter
-        widget: object
-        required: false
-        i18n: true
-        hint: 'Add this when a friend writes or explains the chapter. Without it, the chapter is yours.'
-        fields:
-          - { name: name, label: Name, widget: string, i18n: true }
-          - { name: link, label: Link to their page, widget: string, required: false, i18n: true, hint: 'A full address starting with https://' }
-          - { name: about, label: One line about them, widget: string, required: false, i18n: true }
-      - name: videos
-        label: Videos (shown as links)
-        widget: list
-        required: false
-        i18n: true
-        summary: '{{fields.title}}'
-        fields:
-          - { name: title, label: Title, widget: string, i18n: true }
-          - { name: url, label: Link, widget: string, i18n: true }
-      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, i18n: duplicate }
-      - { name: ticker, label: Show the pretend price strip, widget: boolean, required: false, i18n: duplicate }
-      - { name: draft, label: 'Draft (listed as "coming soon")', widget: boolean, required: false, i18n: duplicate }
-      - name: body
-        label: Text
-        widget: richtext
-        # Raw only: the visual mode doesn't know the course's figures (<IndexBasket /> and friends).
-        modes: [raw]
-        i18n: true
-        hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure or a game. `<Check id="…" />`, `<SortGame id="…" />` and `<OrderGame id="…" />` show the one with that id from "quizzes and games".'
-
-  - name: egx-practice
-    label: 'EGX course: quizzes and games'
-    label_singular: Chapter
-    description: The key words, myths, games and quiz of each chapter. The numbers of the right answers are shared by both languages.
-    folder: src/content/egx-guide
-    path: '{{slug}}/practice'
-    extension: yaml
-    format: yaml
-    i18n: true
-    create: false
-    delete: false
-    summary: '{{slug}}'
-    editor: { preview: false }
-    fields:
-      - name: words
-        label: Key words
-        label_singular: Word
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.term}}'
-        fields:
-          - { name: key, label: Key, widget: string, i18n: duplicate, hint: 'Used in the text as `<Term k="key">word</Term>`. Each key belongs to one chapter.' }
-          - { name: term, label: Word, widget: string, i18n: true }
-          - { name: def, label: What it means, widget: text, i18n: true }
-      - name: myths
-        label: Myths
-        label_singular: Myth
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.myth}}'
-        hint: 'Shown where the text has `<MythCards />`.'
-        fields:
-          - { name: myth, label: What people say, widget: text, i18n: true }
-          - { name: truth, label: The truth, widget: text, i18n: true }
-      - name: checks
-        label: Quick questions inside the text
-        label_singular: Question
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.q}}'
-        fields:
-          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Small letters and dashes. The text shows it with `<Check id="…" />`.' }
-          - { name: q, label: Question, widget: text, i18n: true }
-          - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
-          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
-          - { name: why, label: Explanation, widget: text, i18n: true }
-      - name: sorts
-        label: Sorting games
-        label_singular: Game
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.title}}'
-        fields:
-          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<SortGame id="…" />`.' }
-          - { name: title, label: Title, widget: string, i18n: true }
-          - { name: boxes, label: Boxes, widget: list, i18n: true, min: 2, max: 4, field: { name: box, label: Box, widget: string, i18n: true } }
-          - name: items
-            label: Things to sort
-            label_singular: Thing
-            widget: list
-            i18n: true
-            collapsed: true
-            summary: '{{fields.text}}'
-            fields:
-              - { name: text, label: Text, widget: text, i18n: true }
-              - { name: box, label: Number of the right box, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first box above.' }
-              - { name: why, label: Explanation, widget: text, i18n: true }
-      - name: orders
-        label: Put-in-order games
-        label_singular: Game
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.title}}'
-        fields:
-          - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<OrderGame id="…" />`.' }
-          - { name: title, label: Title, widget: string, i18n: true }
-          - { name: steps, label: 'Steps, in the right order', widget: list, i18n: true, min: 3, field: { name: step, label: Step, widget: string, i18n: true }, hint: 'The site shuffles them.' }
-      - name: quiz
-        label: Quiz at the end
-        label_singular: Question
-        widget: list
-        required: false
-        i18n: true
-        collapsed: true
-        summary: '{{fields.q}}'
-        hint: 'These questions also feed the final quiz of the whole course.'
-        fields:
-          - { name: q, label: Question, widget: text, i18n: true }
-          - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
-          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
-          - { name: why, label: Explanation, widget: text, i18n: true }
-
-  - name: egx-site
-    label: 'EGX course: front page and numbers'
-    editor: { preview: false }
-    files:
-      - name: numbers
-        label: Numbers that change (inflation, fees, taxes)
-        file: src/data/egx-facts.json
-        description: Change a number once here and every chapter that uses it follows.
-        fields:
-          - name: facts
-            label: Numbers
-            label_singular: Number
-            widget: list
-            collapsed: true
-            summary: '{{fields.label}}: {{fields.value}} ({{fields.asOf}})'
-            fields:
-              - { name: key, label: Key, widget: string, hint: 'Used in the text as `<Fact k="key" />`. Changing it breaks the text that uses it.' }
-              - { name: label, label: What it is, widget: string }
-              - { name: value, label: Value, widget: number, value_type: float }
-              - name: unit
-                label: Unit
-                widget: select
-                options:
-                  - { label: '%', value: percent }
-                  - { label: EGP, value: egp }
-                  - { label: Plain number, value: number }
-              - { name: asOf, label: As of, widget: string, hint: 'Year and month, e.g. 2026-11' }
-              - { name: source, label: Source, widget: string }
-      - name: front
-        label: Front page text
-        file: src/data/egx-course.json
-        fields:
-          - name: en
-            label: English
-            widget: object
-            collapsed: true
-            fields: &egxfront
-              - { name: guideName, label: Name of the course, widget: string }
-              - { name: guideTagline, label: Tagline, widget: string }
-              - { name: heroTitle, label: Big title, widget: string }
-              - { name: heroTitle2, label: 'Second line, in bold', widget: string }
-              - { name: heroLead, label: Intro, widget: text }
-              - { name: curriculumTitle, label: 'Chapters: title', widget: string }
-              - { name: curriculumLead, label: 'Chapters: intro', widget: text }
-              - { name: audienceTitle, label: 'Who is it for: title', widget: string }
-              - { name: audienceText, label: 'Who is it for: text', widget: text }
-              - { name: notAdviceTitle, label: 'Not advice: title', widget: string }
-              - { name: notAdviceText, label: 'Not advice: text', widget: text }
-              - { name: writtenBy, label: Credit line, widget: text }
-              - { name: howItems, label: The four points under the title, widget: list, field: { name: item, label: Point, widget: string } }
-              - { name: parts, label: Names of the four parts, widget: list, min: 4, max: 4, field: { name: part, label: Part, widget: string } }
-          - name: ar
-            label: Arabic
-            widget: object
-            collapsed: true
-            fields: *egxfront
-
-  # ---------------------------------------------------------------- Robotics reference (/learn/robotics)
-  # modules/<module>.yaml lists the topics of a module. topics/<slug>/ holds a written topic: index.mdx and practice.yaml.
-  # Create the folder of a topic with: npm run new:topic <slug>
-  - name: robotics-modules
-    label: 'Robotics: modules and planned topics'
-    label_singular: Module
-    description: The modules on the front page of /learn/robotics, and the topics in each one, in order.
-    folder: src/content/robotics/modules
-    extension: yaml
-    format: yaml
-    create: true
-    delete: true
-    identifier_field: title
-    slug: '{{title}}'
-    summary: '{{order}}. {{title}}'
-    sortable_fields: { fields: [order, title], default: { field: order, direction: ascending } }
-    editor: { preview: false }
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
-      - { name: order, label: Place in the list, widget: number, value_type: int, min: 1, hint: 'Two modules cannot have the same number.' }
-      - name: part
-        label: Part of the robot that lights up
-        widget: select
-        options:
-          - { label: Whole robot, value: robot }
-          - { label: Wheels, value: wheels }
-          - { label: Battery, value: battery }
-          - { label: Circuit board, value: board }
-          - { label: Chip, value: chip }
-          - { label: Computer, value: computer }
-          - { label: LiDAR, value: lidar }
-          - { label: Camera, value: camera }
-          - { label: Arm, value: arm }
-          - { label: Connections, value: network }
-      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears under its topics.' }
-      - name: sections
-        label: Sections (only for a long module)
-        label_singular: Section
-        widget: list
-        required: false
-        collapsed: true
-        hint: 'Headings inside the module. When there are any, every topic must name one.'
-        summary: '{{fields.title}}'
-        fields:
-          - { name: id, label: Short name, widget: string, hint: 'Small letters, numbers and dashes. Topics use it, and it is in the link to the section.' }
-          - { name: title, label: Title, widget: string }
-          - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
-      - name: topics
-        label: Topics
-        label_singular: Topic
-        widget: list
-        collapsed: true
-        summary: '{{fields.slug}} {{fields.title}}'
-        fields:
-          - { name: slug, label: Address, widget: string, hint: 'Small letters, numbers and dashes. For a written topic, exactly the name of its folder.' }
-          - { name: section, label: Section, widget: string, required: false, hint: 'The short name of a section above. Leave it empty when the module has no sections.' }
-          - { name: title, label: Title, widget: string, required: false, hint: 'Only for a planned topic. A written topic brings its own.' }
-          - { name: summary, label: One line about it, widget: text, required: false }
-          - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
-          - name: videos
-            label: M.I.A. sessions (beside the main video)
-            widget: list
-            required: false
-            collapsed: true
-            summary: '{{fields.title}}'
-            fields:
-              - { name: title, label: Title, widget: string }
-              - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
-
-  - name: robotics-topics
-    label: 'Robotics: topic text'
-    label_singular: Topic
-    description: The text of each written topic at /learn/robotics/<topic>.
-    folder: src/content/robotics/topics
-    path: '{{slug}}/index'
-    media_folder: ''
-    public_folder: ''
-    extension: mdx
-    format: frontmatter
-    create: false
-    delete: false
-    identifier_field: title
-    summary: '{{title}}'
-    sortable_fields: [title, updated]
-    editor: { preview: false }
-    fields:
-      - { name: title, label: Title, widget: string }
-      - { name: summary, label: Intro under the title, widget: text, hint: 'Max 200 characters. Also used in lists and link previews.' }
-      - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1 }
-      - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false }
-      - { name: goals, label: 'After this you can…', widget: list, field: { name: goal, label: Point, widget: string } }
-      - name: presenter
-        label: Who wrote this topic
-        widget: object
-        required: false
-        hint: 'Only when a friend wrote it. Their name shows under the title.'
-        fields:
-          - { name: name, label: Name, widget: string }
-          - { name: link, label: Link to their page, widget: string, required: false, hint: 'A full address starting with https://' }
-      - name: images
-        label: Pictures
-        label_singular: Picture
-        widget: list
-        required: false
-        collapsed: true
-        summary: '{{fields.key}}'
-        hint: 'Shown where the text has `<Photo k="key" />`. Use only pictures you made or that have a free licence.'
-        fields:
-          - { name: key, label: Key, widget: string }
-          - { name: src, label: Picture, widget: image }
-          - { name: alt, label: 'Description, for people who cannot see it', widget: string }
-          - { name: caption, label: Caption, widget: text, required: false }
-          - { name: credit, label: Who made it, widget: string }
-          - { name: source, label: Where it comes from, widget: string, required: false, hint: 'A full address starting with https://' }
-          - { name: license, label: Licence, widget: string, hint: 'For example CC BY-SA 4.0, or "own picture".' }
-          - { name: trainingRobot, label: Shows a robot of M.I.A., widget: boolean, default: false, required: false, hint: 'Keep its <Photo> between <TrainingRobots> and </TrainingRobots> in the text.' }
-      - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
-      - name: videos
-        label: M.I.A. sessions (beside the main video)
-        widget: list
-        required: false
-        collapsed: true
-        summary: '{{fields.title}}'
-        fields:
-          - { name: title, label: Title, widget: string }
-          - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
-      - name: sources
-        label: Go deeper (links)
-        widget: list
-        required: false
-        collapsed: true
-        summary: '{{fields.title}}'
-        fields:
-          - { name: title, label: Title, widget: string }
-          - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
-      - { name: draft, label: 'Draft (listed as planned, without a page)', widget: boolean, required: false }
-      - name: body
-        label: Text
-        widget: richtext
-        # Raw only: the visual mode doesn't know the interactive figures (<FovLab /> and friends).
-        modes: [raw]
-        hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure, a picture or a question.'
-
-  - name: robotics-practice
-    label: 'Robotics: questions and quizzes'
-    label_singular: Topic
-    description: The quick questions inside each topic and the quiz at its end.
-    folder: src/content/robotics/topics
-    path: '{{slug}}/practice'
-    extension: yaml
-    format: yaml
-    create: false
-    delete: false
-    summary: '{{slug}}'
-    editor: { preview: false }
-    fields:
-      - name: checks
-        label: Quick questions inside the text
-        label_singular: Question
-        widget: list
-        required: false
-        collapsed: true
-        summary: '{{fields.q}}'
-        fields:
-          - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes. The text shows it with `<Check id="…" />`. Never change it after publishing: the statistics use it.' }
-          - { name: q, label: Question, widget: text }
-          - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string }, hint: 'Two to four. The site shuffles them.' }
-          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
-          - { name: why, label: Explanation, widget: text, hint: 'Shown after answering, right or wrong.' }
-      - name: quiz
-        label: Quiz at the end
-        label_singular: Question
-        widget: list
-        required: false
-        collapsed: true
-        summary: '{{fields.q}}'
-        fields:
-          - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes. Never change it after publishing: the statistics use it.' }
-          - { name: q, label: Question, widget: text }
-          - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string }, hint: 'Two to four. The site shuffles them.' }
-          - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
-          - { name: why, label: Explanation, widget: text, hint: 'Shown after answering, right or wrong.' }
-
-  # ---------------------------------------------------------------- Site data
-  - name: site
-    label: Profile & Site
-    editor: { preview: false }
-    files:
+collection_groups:
+  # ================================================================ About me
+  - name: about
+    label: About me
+    singletons:
       - name: profile
+        icon: person
         label: Profile
         file: src/data/profile.json
-        fields:
-          - { name: name, label: Name, widget: string }
-          - { name: alternateNames, label: Other spellings of your name, widget: list, required: false, hint: 'For search engines, e.g. your name in Arabic.' }
-          - { name: role, label: Role / headline, widget: string }
-          - { name: location, label: Location, widget: string }
-          - { name: tagline, label: Tagline (home page), widget: text }
-          - { name: description, label: SEO description, widget: text, hint: 'Shown in Google results and link previews.' }
-          - { name: availableForWork, label: Show "open to work" badge, widget: boolean }
-          - { name: availability, label: Badge text, widget: string }
-          - { name: email, label: Email, widget: string }
-          - { name: cv, label: CV (PDF), widget: file, media_folder: /public/cv, public_folder: /cv }
-          - { name: avatar, label: Profile photo, widget: image }
-          - { name: ogImage, label: Default share image (1200×630), widget: image }
-          - name: socials
-            label: Social links
-            widget: object
-            fields:
-              - { name: github, label: GitHub URL, widget: string }
-              - { name: linkedin, label: LinkedIn URL, widget: string }
-          - { name: aboutTitle, label: About page title, widget: string }
-          - { name: aboutBio, label: About page bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
-          - { name: contactTitle, label: Contact box title, widget: string }
-          - { name: contactText, label: Contact box text, widget: text }
-          - name: arabic
-            label: Arabic page (/ar)
-            widget: object
-            collapsed: true
+        editor: { preview: false }
+        field_groups:
+          - name: home
+            label: Home page
             fields:
               - { name: name, label: Name, widget: string }
               - { name: role, label: Role / headline, widget: string }
-              - { name: description, label: SEO description, widget: text }
-              - { name: heading, label: Page title, widget: string }
-              - { name: bio, label: Bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
-              - { name: projectsLabel, label: Projects button, widget: string }
-              - { name: articlesLabel, label: Articles button, widget: string }
-              - { name: cvLabel, label: CV button, widget: string }
-              - { name: englishLabel, label: Link to the English page, widget: string }
+              - { name: location, label: Location, widget: string }
+              - { name: tagline, label: Tagline (home page), widget: text }
+              - { name: avatar, label: Profile photo, widget: image }
+              - { name: availableForWork, label: Show "open to work" badge, widget: boolean }
+              - { name: availability, label: Badge text, widget: string }
+          - name: about
+            label: About page
+            fields:
+              - { name: aboutTitle, label: About page title, widget: string }
+              - { name: aboutBio, label: About page bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
+          - name: contact
+            label: Contact and CV
+            fields:
+              - { name: email, label: Email, widget: string }
+              - { name: cv, label: CV (PDF), widget: file, media_folder: /public/cv, public_folder: /cv }
+              - name: socials
+                label: Social links
+                widget: object
+                fields:
+                  - { name: github, label: GitHub URL, widget: string }
+                  - { name: linkedin, label: LinkedIn URL, widget: string }
+              - { name: contactTitle, label: Contact box title, widget: string }
+              - { name: contactText, label: Contact box text, widget: text }
+          - name: search
+            label: Search and sharing
+            fields:
+              - { name: description, label: SEO description, widget: text, hint: 'Shown in Google results and link previews.' }
+              - { name: alternateNames, label: Other spellings of your name, widget: list, required: false, hint: 'For search engines, e.g. your name in Arabic.' }
+              - { name: ogImage, label: Default share image (1200×630), widget: image }
+          - name: ar
+            label: Arabic page
+            fields:
+              - name: arabic
+                label: Arabic page (/ar)
+                widget: object
+                collapsed: true
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: role, label: Role / headline, widget: string }
+                  - { name: description, label: SEO description, widget: text }
+                  - { name: heading, label: Page title, widget: string }
+                  - { name: bio, label: Bio, widget: text, hint: 'Leave an empty line between paragraphs.' }
+                  - { name: projectsLabel, label: Projects button, widget: string }
+                  - { name: articlesLabel, label: Articles button, widget: string }
+                  - { name: cvLabel, label: CV button, widget: string }
+                  - { name: englishLabel, label: Link to the English page, widget: string }
 
       - name: experience
-        label: Experience & Education
+        icon: work_history
+        label: Experience
         file: src/data/experience.json
+        editor: { preview: false }
         fields:
           - name: highlights
             label: Home page numbers
             widget: list
             summary: '{{fields.value}} {{fields.label}}'
             fields:
-              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
+              - include: icon
               - { name: value, label: Number, widget: string }
               - { name: label, label: Label, widget: string }
           - name: items
@@ -1083,31 +171,11 @@ collections:
               - { name: year, label: Year, widget: string }
               - { name: logo, label: Logo, widget: image, required: false, media_folder: /public/logos, public_folder: /logos }
 
-      - name: organizations
-        label: Organizations (links)
-        file: src/data/organizations.json
-        description: Companies, universities, teams and publishers. Wherever a name below appears on the site, it links to the website, or to the first social page if there is no website.
-        fields:
-          - name: items
-            label: Organizations
-            label_singular: Organization
-            widget: list
-            collapsed: true
-            summary: '{{fields.id}}'
-            fields:
-              - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes.' }
-              - { name: names, label: Names, widget: list, hint: 'Every way the name is written on the site, in any language.' }
-              - { name: website, label: Website, widget: string, required: false }
-              - { name: linkedin, label: LinkedIn, widget: string, required: false }
-              - { name: facebook, label: Facebook, widget: string, required: false }
-              - { name: youtube, label: YouTube, widget: string, required: false }
-              - { name: instagram, label: Instagram, widget: string, required: false }
-              - { name: fieldsOnly, label: Not in running text, widget: boolean, required: false, default: false, hint: 'For names that are also ordinary words, like Penguin.' }
-          - { name: withoutPage, label: Organizations with no page, widget: list, required: false }
-
       - name: skills
+        icon: build
         label: Skills
         file: src/data/skills.json
+        editor: { preview: false }
         fields:
           - name: groups
             label: Skill groups
@@ -1115,32 +183,15 @@ collections:
             widget: list
             summary: '{{fields.title}}'
             fields:
-              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
+              - include: icon
               - { name: title, label: Group name, widget: string }
               - { name: items, label: Skills, widget: list }
 
-      - name: interests
-        label: Beyond work (hobbies)
-        file: src/data/interests.json
-        fields:
-          - { name: title, label: Section title, widget: string }
-          - { name: intro, label: Intro line, widget: string }
-          - name: items
-            label: Interests
-            label_singular: Interest
-            widget: list
-            summary: '{{fields.title}}'
-            fields:
-              - name: icon
-                label: Icon
-                widget: select
-                options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail]
-              - { name: title, label: Title, widget: string }
-              - { name: text, label: Short description, widget: text }
-
       - name: certificates
+        icon: workspace_premium
         label: Certificates
         file: src/data/certificates.json
+        editor: { preview: false }
         fields:
           - name: groups
             label: Certificate groups
@@ -1149,7 +200,7 @@ collections:
             summary: '{{fields.title}}'
             fields:
               - { name: id, label: ID, widget: string, hint: 'Short unique id, e.g. ai' }
-              - { name: icon, label: Icon, widget: select, required: false, options: [award, bars, battery, blocks, board, book, brain, briefcase, camera, candles, chart, chat, chip, clipboard, code, coins, container, database, flask, globe, graduation, heart, landmark, language, melt, network, plane, play, radar, report, robot, scale, scan, search, shield, cart, sigma, sprout, store, terminal, user, userPlus, users, wallet, wave, wrench, calendar, rss, mail] }
+              - include: icon
               - { name: title, label: Group name, widget: string }
               - name: items
                 label: Certificates
@@ -1160,9 +211,1429 @@ collections:
                   - { name: title, label: Title, widget: string }
                   - { name: issuer, label: Issuer, widget: string }
                   - { name: image, label: Certificate image, widget: image, media_folder: /public/certificates, public_folder: /certificates }
+
+      - name: interests
+        icon: favorite
+        label: Hobbies
+        file: src/data/interests.json
+        editor: { preview: false }
+        fields:
+          - { name: title, label: Section title, widget: string }
+          - { name: intro, label: Intro line, widget: string }
+          - name: items
+            label: Interests
+            label_singular: Interest
+            widget: list
+            summary: '{{fields.title}}'
+            fields:
+              - include: icon
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Short description, widget: text }
+
+  # ================================================================ My work
+  - name: work
+    label: My work
+    collections:
+      - name: projects
+        icon: work
+        label: Projects
+        label_singular: Project
+        description: Each project gets its own page at /projects/….
+        folder: src/content/projects
+        # One folder per entry: src/content/projects/<slug>/index.mdx, with its images next to it.
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{period}}'
+        sortable_fields: [date, title]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
+          - include: category
+          - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
+          - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
+          - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
+          - name: videos
+            label: More videos
+            widget: list
+            required: false
+            summary: '{{fields.title}}'
+            hint: 'Shown in a Videos section. Paste normal YouTube links.'
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: url, label: YouTube URL, widget: string }
+          - name: gallery
+            label: Photo gallery
+            widget: list
+            required: false
+            summary: '{{fields.caption}}'
+            hint: 'Photos shown under the write-up, with a click-to-zoom view.'
+            fields:
+              - { name: src, label: Photo, widget: image }
+              - { name: caption, label: Caption, widget: string, required: false }
+          - { name: stack, label: Tech stack, widget: list, required: false }
+          - { name: role, label: My role, widget: string, required: false }
+          - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
+          - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
+          - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first, after the main projects.' }
+          - { name: featured, label: Featured on home page, widget: boolean, default: false, required: false }
+          - { name: main, label: Main project, widget: boolean, default: false, required: false, hint: 'Listed before the other projects and shown on the About page. Visitors see no label.' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+          - name: links
+            label: Links
+            widget: object
+            required: false
+            fields:
+              - { name: repo, label: Source code URL, widget: string, required: false }
+              - { name: demo, label: Live demo URL, widget: string, required: false }
+              - { name: doc, label: Documentation URL, widget: string, required: false }
+          - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
+          - { name: body, label: Write-up, widget: richtext }
+
+      - name: publications
+        icon: history_edu
+        label: Publications
+        label_singular: Publication
+        description: Your own papers, from work in progress to published, listed at /publications.
+        folder: src/content/publications
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{status}}'
+        sortable_fields: [title, status, published]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - name: status
+            label: Status
+            widget: select
+            default: progress
+            options:
+              - { label: In progress, value: progress }
+              - { label: Under review, value: submitted }
+              - { label: Accepted, value: accepted }
+              - { label: Published, value: published }
+          - { name: authors, label: Authors, widget: list, required: false, hint: 'In order, once your co-authors agree to be named.' }
+          - { name: affiliation, label: Departments or labs, widget: string, required: false }
+          - { name: venue, label: Conference or journal, widget: string, required: false, hint: 'Needed once the paper is published.' }
+          - { name: published, label: Published on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD. Needed once the paper is published.' }
+          - include: topic
+          - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 400 characters).' }
+          - { name: abstract, label: Abstract, widget: text, required: false }
+          - { name: bibtex, label: BibTeX citation, widget: text, required: false }
+          - name: links
+            label: Links
+            widget: object
+            required: false
+            fields:
+              - { name: paper, label: Paper (DOI or publisher), widget: string, required: false }
+              - { name: preprint, label: Preprint, widget: string, required: false }
+              - { name: code, label: Code, widget: string, required: false }
+              - { name: data, label: Data, widget: string, required: false }
+          - { name: tags, label: Tags, widget: list, required: false }
+          - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+
+  # ================================================================ Knowledge
+  - name: knowledge
+    label: Knowledge
+    collections:
+      - name: books
+        icon: menu_book
+        label: Books
+        label_singular: Book
+        description: Books you read or are reading. Each gets a page at /books/…. Add the real cover, or a placeholder is drawn.
+        folder: src/content/books
+        # One folder per book: src/content/books/<slug>/index.mdx, with its cover image next to it.
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{status}}'
+        sortable_fields: [title, finished, status, topic]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: subtitle, label: Subtitle, widget: string, required: false }
+          - { name: authors, label: Authors, widget: list, hint: 'Comma separated, e.g. Mark Richards, Neal Ford' }
+          - name: status
+            label: Status
+            widget: select
+            default: finished
+            options:
+              - { label: Reading now, value: reading }
+              - { label: Read, value: finished }
+              - { label: Reference, value: reference }
+              - { label: Paused, value: paused }
+              - { label: Want to read, value: want }
+          - include: topic
+          - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the book (max 360 characters). Shown on the card and at the top of the page.' }
+          - name: takeaways
+            label: What I learned
+            widget: list
+            required: false
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Lesson, widget: string }
+              - { name: text, label: Why it matters, widget: text }
+          - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+          - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+          - { name: chapters, label: Number of chapters, widget: number, value_type: int, min: 1, required: false, hint: 'How many chapters the book has (or patterns, items… see "Counted in").' }
+          - { name: chaptersRead, label: Chapters read (which ones), widget: string, required: false, hint: 'A range like 1-10, or a list like 1-3, 7, 9-11 for a book you use as a reference. Drives the progress bar.' }
+          - { name: chaptersReadCount, label: Chapters read (just the count), widget: number, value_type: int, min: 0, required: false, hint: 'Use this instead when it does not matter which chapters, e.g. 16.' }
+          - { name: unit, label: Counted in, widget: string, default: chapter, required: false, hint: 'Singular: chapter, item, pattern, lesson…' }
+          - { name: chapterTitles, label: Chapter titles, widget: list, required: false, hint: 'Optional. Shown on the book page as a chapter map.' }
+          - { name: progress, label: Progress (%), widget: number, value_type: int, min: 0, max: 100, required: false, hint: 'Only for books without chapter numbers above.' }
+          - include: rating
+          - { name: cover, label: Cover image, widget: image, required: false, hint: 'The real published cover (saved in the book folder). When empty, a drawn cover marked "Placeholder cover" is shown.' }
+          - { name: coverSource, label: Cover image source, widget: string, required: false, hint: 'Web page the cover came from, credited on the book page.' }
+          - { name: coverAlt, label: Cover description, widget: string, required: false }
+          - { name: color, label: Designed cover colour, widget: string, required: false, hint: 'Hex colour, e.g. #1d3a5c' }
+          - { name: why, label: Why I picked it, widget: text, required: false }
+          - { name: audience, label: Who should read it, widget: text, required: false }
+          - { name: tags, label: Tags, widget: list, required: false }
+          - { name: published, label: Edition year, widget: number, value_type: int, required: false }
+          - { name: edition, label: Edition, widget: string, required: false, hint: 'e.g. 2nd edition' }
+          - { name: publisher, label: Publisher, widget: string, required: false }
+          - { name: pages, label: Pages, widget: number, value_type: int, required: false }
+          - { name: isbn, label: ISBN, widget: string, required: false }
+          - name: format
+            label: Format
+            widget: select
+            required: false
+            options:
+              - { label: Print, value: print }
+              - { label: E-book, value: ebook }
+              - { label: Audiobook, value: audiobook }
+              - { label: Free online book, value: online }
+          - { name: language, label: Language, widget: string, default: English, required: false }
+          - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
+          - name: links
+            label: Links
+            widget: object
+            required: false
+            fields:
+              - { name: website, label: Book website, widget: string, required: false }
+              - { name: publisher, label: Publisher page, widget: string, required: false }
+              - { name: goodreads, label: Goodreads, widget: string, required: false }
+              - { name: notes, label: My code or notes, widget: string, required: false }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+          - { name: body, label: My notes, widget: richtext, required: false }
+
+      - name: papers
+        icon: description
+        label: Papers
+        label_singular: Paper
+        description: Research papers you read, with your review. Each gets a page at /papers/….
+        folder: src/content/papers
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{year}}'
+        sortable_fields: [title, year, read]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: authors, label: Authors, widget: list }
+          - { name: year, label: Year published, widget: number, value_type: int }
+          - { name: venue, label: Conference or journal, widget: string, required: false }
+          - name: status
+            label: Status
+            widget: select
+            default: read
+            options:
+              - { label: Reading now, value: reading }
+              - { label: Read, value: read }
+              - { label: Want to read, value: want }
+          - include: topic
+          - { name: brief, label: What it is about, widget: text, hint: 'Two or three sentences (max 360 characters).' }
+          - { name: verdict, label: My verdict in one sentence, widget: text, required: false, hint: 'Shown on the card (max 240 characters).' }
+          - { name: strengths, label: What works, widget: list, required: false, field: { name: point, label: Point, widget: text } }
+          - { name: weaknesses, label: "What doesn't", widget: list, required: false, field: { name: point, label: Point, widget: text } }
+          - include: rating
+          - { name: cover, label: First page, widget: image, required: false, hint: 'A picture of the first page, shown like a book cover. A drawn page is used when empty.' }
+          - { name: read, label: Read on, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+          - name: links
+            label: Links
+            widget: object
+            required: false
+            fields:
+              - { name: paper, label: Paper (arXiv or DOI link), widget: string, required: false }
+              - { name: code, label: Code, widget: string, required: false }
+          - { name: tags, label: Tags, widget: list, required: false }
+          - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+          - { name: body, label: My review, widget: richtext, required: false }
+
+      - name: courses
+        icon: school
+        label: Courses
+        label_singular: Course
+        description: Courses and lecture series you watch, listed at /courses.
+        folder: src/content/courses
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{status}}'
+        sortable_fields: [title, status, finished]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: provider, label: Provider, widget: string, hint: 'Platform, university or channel, e.g. Coursera, MIT OpenCourseWare, YouTube' }
+          - { name: instructors, label: Instructors, widget: list, required: false }
+          - { name: url, label: Course link, widget: string, required: false }
+          - name: status
+            label: Status
+            widget: select
+            default: watching
+            options:
+              - { label: Watching now, value: watching }
+              - { label: Completed, value: finished }
+              - { label: Paused, value: paused }
+              - { label: Want to watch, value: want }
+          - include: topic
+          - { name: brief, label: Brief, widget: text, hint: 'Two or three sentences about the course (max 360 characters).' }
+          - { name: lessons, label: Number of lessons, widget: number, value_type: int, min: 1, required: false }
+          - { name: lessonsWatched, label: Lessons watched, widget: number, value_type: int, min: 0, required: false, hint: 'Drives the progress bar. Needs the number of lessons.' }
+          - { name: unit, label: Counted in, widget: string, default: lesson, required: false, hint: 'Singular: lesson, lecture, week, module…' }
+          - { name: started, label: Started, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+          - { name: finished, label: Finished, widget: string, required: false, hint: 'YYYY, YYYY-MM or YYYY-MM-DD' }
+          - include: rating
+          - name: takeaways
+            label: What I learned
+            widget: list
+            required: false
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Lesson, widget: string }
+              - { name: text, label: Why it matters, widget: text }
+          - { name: certificate, label: Certificate, widget: file, required: false, media_folder: /public/certificates, public_folder: /certificates }
+          - { name: notes, label: Link to my notes or code, widget: string, required: false }
+          - { name: tags, label: Tags, widget: list, required: false }
+          - { name: related, label: Related work, widget: list, required: false, hint: 'Paths of your projects, labs, articles or robotics topics, e.g. /labs/ml-from-scratch' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+
+  # ================================================================ Teaching: EGX (/learn/egx)
+  # Two courses and one page that leads to both. Create a chapter with:
+  #   npm run new:chapter "Title"   EGX, simply     src/content/egx-guide/<slug>/ index and practice, in .en and .ar
+  #   npm run new:depth "Title"     EGX, in depth   src/content/egx-advanced/<slug>/ index.mdx and practice.yaml
+  - name: teaching-egx
+    label: 'Teaching: EGX courses'
+    collections:
+      - name: egx-chapters
+        label: 'EGX, simply'
+        icon: candlestick_chart
+        label_singular: Chapter
+        description: The course from zero at /learn/egx/en and /ar. Open a chapter, then use the tabs for its text and its questions. English and Arabic are side by side.
+        folder: src/content/egx-guide
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        i18n: true
+        create: false
+        delete: false
+        identifier_field: title
+        summary: '{{chapter}}. {{title}}'
+        sortable_fields: { fields: [chapter, title], default: { field: chapter, direction: ascending } }
+        preview_path: learn/egx/{{locale}}/{{slug}}/
+        editor: { preview: false }
+        fields:
+          - { name: title, label: Title, widget: string, i18n: true }
+          - { name: summary, label: One line for the list of chapters, widget: text, i18n: true, hint: 'Max 200 characters.' }
+          - { name: description, label: Intro under the title, widget: text, i18n: true, hint: 'Max 200 characters. Also used in link previews.' }
+          - name: part
+            label: Part of the course
+            widget: select
+            i18n: duplicate
+            options:
+              - { label: 1. The basics, value: 1 }
+              - { label: 2. Your first steps, value: 2 }
+              - { label: 3. Understanding companies, value: 3 }
+              - { label: 4. Investing wisely, value: 4 }
+          - { name: chapter, label: Chapter number, widget: number, value_type: int, min: 1, i18n: duplicate, hint: 'Two chapters cannot have the same number.' }
+          - { name: icon, label: Icon, widget: select, required: false, i18n: duplicate, options: *icons }
+          - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1, i18n: duplicate }
+          - { name: objectives, label: "By the end, you'll be able to…", widget: list, i18n: true, field: { name: objective, label: Point, widget: string, i18n: true } }
+          - name: presenter
+            label: Who explains this chapter
+            widget: object
+            required: false
+            i18n: true
+            hint: 'Add this when a friend writes or explains the chapter. Without it, the chapter is yours.'
+            fields:
+              - { name: name, label: Name, widget: string, i18n: true }
+              - { name: link, label: Link to their page, widget: string, required: false, i18n: true, hint: 'A full address starting with https://' }
+              - { name: about, label: One line about them, widget: string, required: false, i18n: true }
+          - name: videos
+            label: Videos (shown as links)
+            widget: list
+            required: false
+            i18n: true
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Title, widget: string, i18n: true }
+              - { name: url, label: Link, widget: string, i18n: true }
+          - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, i18n: duplicate }
+          - { name: ticker, label: Show the pretend price strip, widget: boolean, required: false, i18n: duplicate }
+          - { name: draft, label: 'Draft (listed as "coming soon")', widget: boolean, required: false, i18n: duplicate }
+          - name: body
+            label: Text
+            widget: richtext
+            # Raw only: the visual mode doesn't know the course's figures (<IndexBasket /> and friends).
+            modes: [raw]
+            i18n: true
+            hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure or a game. `<Check id="…" />`, `<SortGame id="…" />` and `<OrderGame id="…" />` show the one with that id from the "Words, games and quiz" tab.'
+        companion_files:
+          - name: practice
+            label: Words, games and quiz
+            path: '{{slug}}/practice'
+            extension: yaml
+            format: yaml
+            i18n: true
+            fields:
+              - name: words
+                label: Key words
+                label_singular: Word
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.term}}'
+                fields:
+                  - { name: key, label: Key, widget: string, i18n: duplicate, hint: 'Used in the text as `<Term k="key">word</Term>`. Each key belongs to one chapter.' }
+                  - { name: term, label: Word, widget: string, i18n: true }
+                  - { name: def, label: What it means, widget: text, i18n: true }
+              - name: myths
+                label: Myths
+                label_singular: Myth
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.myth}}'
+                hint: 'Shown where the text has `<MythCards />`.'
+                fields:
+                  - { name: myth, label: What people say, widget: text, i18n: true }
+                  - { name: truth, label: The truth, widget: text, i18n: true }
+              - name: checks
+                label: Quick questions inside the text
+                label_singular: Question
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields:
+                  - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Small letters and dashes. The text shows it with `<Check id="…" />`.' }
+                  - { name: q, label: Question, widget: text, i18n: true }
+                  - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
+                  - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
+                  - { name: why, label: Explanation, widget: text, i18n: true }
+              - name: sorts
+                label: Sorting games
+                label_singular: Game
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.title}}'
+                fields:
+                  - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<SortGame id="…" />`.' }
+                  - { name: title, label: Title, widget: string, i18n: true }
+                  - { name: boxes, label: Boxes, widget: list, i18n: true, min: 2, max: 4, field: { name: box, label: Box, widget: string, i18n: true } }
+                  - name: items
+                    label: Things to sort
+                    label_singular: Thing
+                    widget: list
+                    i18n: true
+                    collapsed: true
+                    summary: '{{fields.text}}'
+                    fields:
+                      - { name: text, label: Text, widget: text, i18n: true }
+                      - { name: box, label: Number of the right box, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first box above.' }
+                      - { name: why, label: Explanation, widget: text, i18n: true }
+              - name: orders
+                label: Put-in-order games
+                label_singular: Game
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.title}}'
+                fields:
+                  - { name: id, label: Id, widget: string, i18n: duplicate, hint: 'Shown with `<OrderGame id="…" />`.' }
+                  - { name: title, label: Title, widget: string, i18n: true }
+                  - { name: steps, label: 'Steps, in the right order', widget: list, i18n: true, min: 3, field: { name: step, label: Step, widget: string, i18n: true }, hint: 'The site shuffles them.' }
+              - name: quiz
+                label: Quiz at the end
+                label_singular: Question
+                widget: list
+                required: false
+                i18n: true
+                collapsed: true
+                summary: '{{fields.q}}'
+                hint: 'These questions also feed the final quiz of the whole course.'
+                fields:
+                  - { name: q, label: Question, widget: text, i18n: true }
+                  - { name: options, label: Answers, widget: list, i18n: true, min: 2, max: 4, field: { name: option, label: Answer, widget: string, i18n: true }, hint: 'Two to four. The site shuffles them.' }
+                  - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, i18n: duplicate, hint: '1 is the first answer above.' }
+                  - { name: why, label: Explanation, widget: text, i18n: true }
+
+      - name: egx-depth
+        label: 'EGX, in depth'
+        icon: functions
+        label_singular: Chapter
+        description: The advanced course at /learn/egx/advanced. Open a chapter, then use the tabs for its text and its questions.
+        folder: src/content/egx-advanced
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: false
+        delete: false
+        identifier_field: title
+        summary: '{{number}}. {{title}}'
+        sortable_fields: { fields: [number, title], default: { field: number, direction: ascending } }
+        preview_path: learn/egx/advanced/{{slug}}/
+        editor: { preview: false }
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: question, label: The question that opens the chapter, widget: text, hint: 'Max 200 characters.' }
+          - { name: summary, label: One line for lists and link previews, widget: text, hint: 'Max 200 characters.' }
+          - name: module
+            label: Module
+            widget: select
+            options:
+              - { label: "A. The market machine", value: A }
+              - { label: "B. The mathematics of money", value: B }
+              - { label: "C. Uncertainty and its price", value: C }
+              - { label: "D. Rates and the economy", value: D }
+          - { name: number, label: Place in the course, widget: number, value_type: int, min: 1, hint: '4 is shown as 1.4. Two chapters cannot have the same number.' }
+          - name: level
+            label: Level
+            widget: select
+            options:
+              - { label: "Essential", value: E }
+              - { label: "Intermediate", value: I }
+              - { label: "Advanced", value: A }
+          - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1 }
+          - { name: goals, label: After this chapter you can…, widget: list, min: 3, max: 6, field: { name: goal, label: Point, widget: string } }
+          - { name: needs, label: Builds on these chapters, widget: relation, multiple: true, required: false, collection: egx-depth, value_field: '{{slug}}', display_fields: [title] }
+          - name: maths
+            label: Mathematics it uses
+            widget: select
+            multiple: true
+            required: false
+            options:
+              - { label: "averages", value: averages }
+              - { label: "ratios", value: ratios }
+              - { label: "powers and logarithms", value: powers }
+              - { label: "geometric series", value: series }
+              - { label: "squares and roots", value: spread }
+              - { label: "probability", value: probability }
+              - { label: "straight lines", value: lines }
+              - { label: "derivatives", value: derivatives }
+              - { label: "vectors and matrices", value: matrices }
+          - name: words
+            label: New words
+            label_singular: Word
+            widget: list
+            required: false
+            collapsed: true
+            summary: '{{fields.term}}'
+            fields:
+              - { name: key, label: Key, widget: string, hint: 'Used in the text as `<T k="key">word</T>`. Each key belongs to one chapter.' }
+              - { name: term, label: Word, widget: string }
+              - { name: ar, label: In Arabic, widget: string }
+              - { name: symbol, label: Symbol, widget: string, required: false }
+              - { name: def, label: What it means, widget: text }
+          - name: sources
+            label: Sources
+            label_singular: Source
+            widget: list
+            min: 1
+            collapsed: true
+            summary: '{{fields.ref}}'
+            fields:
+              - { name: ref, label: Book or paper, widget: relation, collection: egx-site, file: depth, value_field: 'library.*.key', display_fields: ['library.*.title', 'library.*.by'], hint: 'Add one under Pages & numbers → EGX, in depth.' }
+              - { name: where, label: Chapter or section, widget: string, required: false }
+              - { name: why, label: Why open it, widget: text }
+              - { name: primary, label: Main source, widget: boolean, required: false }
+          - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, required: false }
+          - name: body
+            label: Text
+            widget: richtext
+            # Raw only: the visual mode doesn't know the formulas and the figures.
+            modes: [raw]
+            hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure, a formula or a question. `<F k="key" />` shows a number from Pages & numbers.'
+        companion_files:
+          - name: practice
+            label: Questions and quiz
+            path: '{{slug}}/practice'
+            extension: yaml
+            format: yaml
+            fields:
+              - name: checks
+                label: Quick questions inside the text
+                label_singular: Question
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields: [{ include: depthQuestion }]
+              - name: quiz
+                label: Quiz at the end
+                label_singular: Question
+                widget: list
+                min: 5
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields: [{ include: depthQuestion }]
+
+      - name: egx-site
+        label: Pages & numbers
+        icon: tune
+        description: Everything about the two courses that is not a chapter.
+        editor: { preview: false }
+        files:
+          - name: door
+            icon: door_open
+            label: Front page of both courses (/learn/egx)
+            file: src/data/egx-front.json
+            field_groups:
+              - name: top
+                label: Top of the page
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - { name: intro, label: Intro, widget: text }
+                  - { name: description, label: SEO description, widget: text, hint: '{easy} and {deep} become the names of the courses.' }
+                  - { name: startEasy, label: 'EGX, simply: who should start here', widget: text }
+                  - { name: startDeep, label: 'EGX, in depth: who should start here', widget: text }
+                  - name: facts
+                    label: The two courses side by side
+                    label_singular: Row
+                    widget: list
+                    collapsed: true
+                    summary: '{{fields.label}}'
+                    hint: '{chapters} and {hours} are counted for you.'
+                    fields:
+                      - { name: label, label: Row, widget: string }
+                      - { name: easy, label: 'EGX, simply', widget: string }
+                      - { name: deep, label: 'EGX, in depth', widget: string }
+              - name: test
+                label: Which one is yours?
+                fields:
+                  - { name: testTitle, label: Title, widget: string }
+                  - { name: testIntro, label: Intro, widget: text }
+                  - name: questions
+                    label: Questions
+                    label_singular: Question
+                    widget: list
+                    min: 3
+                    max: 3
+                    collapsed: true
+                    summary: '{{fields.q}}'
+                    fields:
+                      - { name: q, label: Question, widget: text }
+                      - { name: options, label: Answers, widget: list, min: 2, max: 4, field: { name: option, label: Answer, widget: string } }
+                      - { name: correct, label: Number of the right answer, widget: number, value_type: int, min: 1, max: 4, hint: '1 is the first answer above.' }
+                      - { name: why, label: Explanation, widget: text }
+                      - { name: read, label: Chapter to read after a wrong answer, widget: relation, required: false, collection: egx-chapters, value_field: '{{slug}}', display_fields: [title] }
+              - name: compare
+                label: Compare and chapters
+                fields:
+                  - { name: subjectsTitle, label: 'Same subject: title', widget: string }
+                  - { name: subjectsIntro, label: 'Same subject: intro', widget: text }
+                  - name: subjects
+                    label: Subjects
+                    label_singular: Subject
+                    widget: list
+                    collapsed: true
+                    summary: '{{fields.name}}'
+                    fields:
+                      - { name: name, label: Subject, widget: string }
+                      - { name: easyChapter, label: 'EGX, simply: chapter', widget: relation, collection: egx-chapters, value_field: '{{slug}}', display_fields: [title] }
+                      - { name: easyText, label: 'EGX, simply: one line', widget: text }
+                      - { name: deepChapter, label: 'EGX, in depth: chapter', widget: relation, collection: egx-depth, value_field: '{{slug}}', display_fields: [title] }
+                      - { name: deepText, label: 'EGX, in depth: one line', widget: text }
+                  - { name: roadTitle, label: 'List of chapters: title', widget: string }
+                  - { name: roadIntro, label: 'List of chapters: intro', widget: text }
+                  - { name: disclaimer, label: Not advice, widget: text }
+
+          - name: front
+            icon: web
+            label: 'EGX, simply: front page and names of the parts'
+            file: src/data/egx-course.json
+            field_groups:
+              - name: enTab
+                label: English
+                fields:
+                  - name: en
+                    label: English
+                    widget: object
+                    fields: &egxfront
+                      - { name: guideName, label: Name of the course, widget: string }
+                      - { name: guideTagline, label: Tagline, widget: string }
+                      - { name: heroTitle, label: Big title, widget: string }
+                      - { name: heroTitle2, label: 'Second line, in bold', widget: string }
+                      - { name: heroLead, label: Intro, widget: text }
+                      - { name: curriculumTitle, label: 'Chapters: title', widget: string }
+                      - { name: curriculumLead, label: 'Chapters: intro', widget: text }
+                      - { name: audienceTitle, label: 'Who is it for: title', widget: string }
+                      - { name: audienceText, label: 'Who is it for: text', widget: text }
+                      - { name: notAdviceTitle, label: 'Not advice: title', widget: string }
+                      - { name: notAdviceText, label: 'Not advice: text', widget: text }
+                      - { name: writtenBy, label: Credit line, widget: text }
+                      - { name: howItems, label: The four points under the title, widget: list, field: { name: item, label: Point, widget: string } }
+                      - { name: parts, label: Names of the four parts, widget: list, min: 4, max: 4, field: { name: part, label: Part, widget: string } }
+              - name: arTab
+                label: Arabic
+                fields:
+                  - name: ar
+                    label: Arabic
+                    widget: object
+                    fields: *egxfront
+
+          - name: numbers
+            icon: percent
+            label: 'EGX, simply: numbers that change (inflation, fees, taxes)'
+            file: src/data/egx-facts.json
+            fields:
+              - name: facts
+                label: Numbers
+                label_singular: Number
+                widget: list
+                hint: "Change a number once here and every chapter that uses it follows."
+                collapsed: true
+                summary: '{{fields.label}}: {{fields.value}} ({{fields.asOf}})'
+                fields:
+                  - { name: key, label: Key, widget: string, hint: 'Used in the text as `<Fact k="key" />`. Changing it breaks the text that uses it.' }
+                  - { name: label, label: What it is, widget: string }
+                  - { name: value, label: Value, widget: number, value_type: float }
+                  - name: unit
+                    label: Unit
+                    widget: select
+                    options:
+                      - { label: '%', value: percent }
+                      - { label: EGP, value: egp }
+                      - { label: Plain number, value: number }
+                  - { name: asOf, label: As of, widget: string, hint: 'Year and month, e.g. 2026-11' }
+                  - { name: source, label: Source, widget: string }
+
+          - name: months
+            icon: show_chart
+            label: 'EGX, simply: EGX30 month by month'
+            file: src/data/egx30-monthly.json
+            fields:
+              - { name: note, label: What the numbers are, widget: text }
+              - { name: source, label: Source, widget: string }
+              - { name: firstMonth, label: First month, widget: string, hint: 'Year and month, e.g. 2021-09' }
+              - { name: values, label: Values, widget: list, hint: 'The real index behind the "invest every month" figure. Add a month by adding a value at the end.', field: { name: value, label: Value, widget: number, value_type: float } }
+
+          - name: depth
+            icon: functions
+            label: 'EGX, in depth: front page, numbers and sources'
+            file: src/data/egx-advanced.json
+            field_groups:
+              - name: front
+                label: Front page
+                fields:
+                  - { name: title, label: Name of the course, widget: string }
+                  - { name: part, label: Name of the part, widget: string }
+                  - { name: tagline, label: Tagline, widget: text }
+                  - name: modules
+                    label: Modules
+                    widget: object
+                    fields:
+                      - name: A
+                        label: "A. The market machine"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: title, label: Title, widget: string }
+                          - { name: summary, label: One line about it, widget: text }
+                          - include: icon
+                      - name: B
+                        label: "B. The mathematics of money"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: title, label: Title, widget: string }
+                          - { name: summary, label: One line about it, widget: text }
+                          - include: icon
+                      - name: C
+                        label: "C. Uncertainty and its price"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: title, label: Title, widget: string }
+                          - { name: summary, label: One line about it, widget: text }
+                          - include: icon
+                      - name: D
+                        label: "D. Rates and the economy"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: title, label: Title, widget: string }
+                          - { name: summary, label: One line about it, widget: text }
+                          - include: icon
+                  - name: maths
+                    label: Topics of the maths toolkit
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - { name: averages, label: "averages", widget: string }
+                      - { name: ratios, label: "ratios", widget: string }
+                      - { name: powers, label: "powers and logarithms", widget: string }
+                      - { name: series, label: "geometric series", widget: string }
+                      - { name: spread, label: "squares and roots", widget: string }
+                      - { name: probability, label: "probability", widget: string }
+                      - { name: lines, label: "straight lines", widget: string }
+                      - { name: derivatives, label: "derivatives", widget: string }
+                      - { name: matrices, label: "vectors and matrices", widget: string }
+                  - name: evidence
+                    label: Marks for how far to trust a claim
+                    widget: object
+                    collapsed: true
+                    fields:
+                      - name: derived
+                        label: "Derived"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: label, label: Label, widget: string }
+                          - { name: about, label: What it means, widget: text }
+                      - name: supported
+                        label: "Supported by evidence"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: label, label: Label, widget: string }
+                          - { name: about, label: What it means, widget: text }
+                      - name: useful
+                        label: "Useful habit"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: label, label: Label, widget: string }
+                          - { name: about, label: What it means, widget: text }
+                      - name: weak
+                        label: "Weak evidence"
+                        widget: object
+                        collapsed: true
+                        fields:
+                          - { name: label, label: Label, widget: string }
+                          - { name: about, label: What it means, widget: text }
+              - name: numbers
+                label: Numbers that change
+                fields:
+                  - name: facts
+                    label: Numbers
+                    label_singular: Number
+                    widget: list
+                    collapsed: true
+                    summary: '{{fields.label}}: {{fields.text}} ({{fields.asOf}})'
+                    hint: 'Change a number once here and every chapter that uses it follows. Sentences that calculate with it have to be read again.'
+                    fields:
+                      - { name: key, label: Key, widget: string, hint: 'Used in the text as `<F k="key" />`. Changing it breaks the text that uses it.' }
+                      - { name: label, label: What it is, widget: string }
+                      - { name: text, label: How the text shows it, widget: string, hint: 'With its unit, e.g. 26.517%' }
+                      - { name: value, label: The same number for the figures, widget: number, value_type: float, hint: 'A percentage as a fraction: 0.26517 for 26.517%.' }
+                      - { name: asOf, label: Date, widget: string, hint: 'e.g. 24 December 2026' }
+                      - { name: source, label: Source, widget: string }
+                      - { name: url, label: Link to the source, widget: string, required: false }
+              - name: sources
+                label: Library of sources
+                fields:
+                  - name: library
+                    label: Books, papers and data
+                    label_singular: Source
+                    widget: list
+                    collapsed: true
+                    summary: '{{fields.title}} · {{fields.by}}'
+                    fields:
+                      - { name: key, label: Key, widget: string, hint: 'The chapters name a source by it. Small letters and numbers.' }
+                      - { name: title, label: Title, widget: string }
+                      - { name: by, label: Authors, widget: string }
+                      - { name: edition, label: Edition or journal and year, widget: string }
+                      - { name: url, label: Link, widget: string, required: false }
+                      - name: kind
+                        label: Kind
+                        widget: select
+                        required: false
+                        hint: Empty for a book.
+                        options:
+                          - { label: Paper, value: paper }
+                          - { label: Data, value: data }
+
+          - name: toolkit
+            icon: calculate
+            label: 'EGX, in depth: maths toolkit'
+            file: src/content/egx-advanced/toolkit.mdx
+            format: raw
+            fields:
+              - { name: body, label: Text, widget: richtext, modes: [raw], hint: 'Leave the lines in <angle brackets> alone, or move them whole.' }
+          - name: toolkit-test
+            icon: quiz
+            label: 'EGX, in depth: self-test of the toolkit'
+            file: src/content/egx-advanced/toolkit.yaml
+            fields:
+              - name: checks
+                label: Quick questions inside the text
+                label_singular: Question
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields: [{ include: depthQuestion }]
+              - name: quiz
+                label: Questions
+                label_singular: Question
+                widget: list
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields: [{ include: depthQuestion }]
+          - name: checkpoint
+            icon: flag
+            label: 'EGX, in depth: final checkpoint'
+            file: src/content/egx-advanced/checkpoint.mdx
+            format: raw
+            fields:
+              - { name: body, label: Text, widget: richtext, modes: [raw], hint: 'Leave the lines in <angle brackets> alone, or move them whole.' }
+
+  # ================================================================ Teaching: robotics (/learn/robotics)
+  # modules/<module>.yaml lists the topics of a module. topics/<slug>/ holds a written topic: index.mdx and practice.yaml.
+  # Create the folder of a topic with: npm run new:topic <slug>
+  - name: teaching-robotics
+    label: 'Teaching: Robotics reference'
+    collections:
+      - name: robotics-topics
+        label: Topics
+        icon: smart_toy
+        label_singular: Topic
+        description: Every written topic at /learn/robotics/…. Open one, then use the tabs for its text and its questions.
+        folder: src/content/robotics/topics
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: false
+        delete: false
+        identifier_field: title
+        summary: '{{title}}'
+        sortable_fields: [title, updated]
+        preview_path: learn/robotics/{{slug}}/
+        editor: { preview: false }
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: Intro under the title, widget: text, hint: 'Max 200 characters. Also used in lists and link previews.' }
+          - { name: minutes, label: Minutes to read, widget: number, value_type: int, min: 1 }
+          - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false }
+          - { name: goals, label: 'After this you can…', widget: list, field: { name: goal, label: Point, widget: string } }
+          - name: presenter
+            label: Who wrote this topic
+            widget: object
+            required: false
+            hint: 'Only when a friend wrote it. Their name shows under the title.'
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: link, label: Link to their page, widget: string, required: false, hint: 'A full address starting with https://' }
+          - name: images
+            label: Pictures
+            label_singular: Picture
+            widget: list
+            required: false
+            collapsed: true
+            summary: '{{fields.key}}'
+            hint: 'Shown where the text has `<Photo k="key" />`. Use only pictures you made or that have a free licence.'
+            fields:
+              - { name: key, label: Key, widget: string }
+              - { name: src, label: Picture, widget: image }
+              - { name: alt, label: 'Description, for people who cannot see it', widget: string }
+              - { name: caption, label: Caption, widget: text, required: false }
+              - { name: credit, label: Who made it, widget: string }
+              - { name: source, label: Where it comes from, widget: string, required: false, hint: 'A full address starting with https://' }
+              - { name: license, label: Licence, widget: string, hint: 'For example CC BY-SA 4.0, or "own picture".' }
+              - { name: trainingRobot, label: Shows a robot of M.I.A., widget: boolean, default: false, required: false, hint: 'Keep its <Photo> between <TrainingRobots> and </TrainingRobots> in the text.' }
+          - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
+          - name: videos
+            label: M.I.A. sessions (beside the main video)
+            widget: list
+            required: false
+            collapsed: true
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+          - name: sources
+            label: Go deeper (links)
+            widget: list
+            required: false
+            collapsed: true
+            summary: '{{fields.title}}'
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+          - { name: draft, label: 'Draft (listed as planned, without a page)', widget: boolean, required: false }
+          - name: body
+            label: Text
+            widget: richtext
+            # Raw only: the visual mode doesn't know the interactive figures (<FovLab /> and friends).
+            modes: [raw]
+            hint: 'Normal text, with ## for headings. Leave the lines in <angle brackets> alone, or move them whole: they place a figure, a picture or a question.'
+        companion_files:
+          - name: practice
+            label: Questions and quiz
+            path: '{{slug}}/practice'
+            extension: yaml
+            format: yaml
+            fields:
+              - name: checks
+                label: Quick questions inside the text
+                label_singular: Question
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields:
+                  - include: question
+              - name: quiz
+                label: Quiz at the end
+                label_singular: Question
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.q}}'
+                fields:
+                  - include: question
+
+      - name: robotics-modules
+        label: Modules
+        icon: account_tree
+        label_singular: Module
+        description: The modules on the front page of /learn/robotics, and the topics in each one, in order.
+        folder: src/content/robotics/modules
+        extension: yaml
+        format: yaml
+        create: true
+        delete: true
+        identifier_field: title
+        slug: '{{title}}'
+        summary: '{{order}}. {{title}}'
+        sortable_fields: { fields: [order, title], default: { field: order, direction: ascending } }
+        editor: { preview: false }
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
+          - { name: order, label: Place in the list, widget: number, value_type: int, min: 1, hint: 'Two modules cannot have the same number.' }
+          - name: part
+            label: Part of the robot that lights up
+            widget: select
+            options:
+              - { label: Whole robot, value: robot }
+              - { label: Wheels, value: wheels }
+              - { label: Battery, value: battery }
+              - { label: Circuit board, value: board }
+              - { label: Chip, value: chip }
+              - { label: Computer, value: computer }
+              - { label: LiDAR, value: lidar }
+              - { label: Camera, value: camera }
+              - { label: Arm, value: arm }
+              - { label: Connections, value: network }
+          - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link about the whole module. It appears under its topics.' }
+          - name: sections
+            label: Sections (only for a long module)
+            label_singular: Section
+            widget: list
+            required: false
+            collapsed: true
+            hint: 'Headings inside the module. When there are any, every topic must name one.'
+            summary: '{{fields.title}}'
+            fields:
+              - { name: id, label: Short name, widget: string, hint: 'Small letters, numbers and dashes. Topics use it, and it is in the link to the section.' }
+              - { name: title, label: Title, widget: string }
+              - { name: summary, label: One line about it, widget: text, hint: 'Max 200 characters.' }
+          - name: topics
+            label: Topics
+            label_singular: Topic
+            widget: list
+            collapsed: true
+            summary: '{{fields.slug}} {{fields.title}}'
+            fields:
+              - { name: slug, label: Address, widget: string, hint: 'Small letters, numbers and dashes. For a written topic, exactly the name of its folder.' }
+              - { name: section, label: Section, widget: string, required: false, hint: 'The short name of a section above. Leave it empty when the module has no sections.' }
+              - { name: title, label: Title, widget: string, required: false, hint: 'Only for a planned topic. A written topic brings its own.' }
+              - { name: summary, label: One line about it, widget: text, required: false }
+              - { name: video, label: Robots Made Clear video, widget: string, required: false, hint: 'A YouTube link. This is the main video of the page.' }
+              - name: videos
+                label: M.I.A. sessions (beside the main video)
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.title}}'
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - { name: url, label: Link, widget: string, hint: 'A full address starting with https://' }
+
+      - name: robotics-site
+        label: Pages & sensors
+        icon: tune
+        description: Everything about the robotics reference that is not a topic.
+        editor: { preview: false }
+        files:
+          - name: robotics-guide
+            icon: web
+            label: 'Front page, community and credits'
+            file: src/data/robotics-guide.json
+            fields:
+              - name: front
+                label: Front page (/learn/robotics)
+                widget: object
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - { name: intro, label: Intro, widget: text }
+                  - { name: description, label: SEO description, widget: text }
+                  - { name: topicsTitle, label: Heading of the list of topics, widget: string }
+              - { name: showTrainingRobots, label: Show the parts about M.I.A. robots, widget: boolean, default: false, hint: 'Everything between <TrainingRobots> and </TrainingRobots> in the topics.' }
+              - name: assistant
+                label: Made using (last line of every page)
+                widget: object
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: link, label: Link, widget: string }
+              - name: channel
+                label: Our YouTube channel
+                widget: object
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: link, label: Link, widget: string }
+              - name: community
+                label: Discord community (end of every page)
+                widget: object
+                fields:
+                  - { name: text, label: Invitation, widget: text }
+                  - { name: link, label: Invite link, widget: string, required: false, hint: 'Empty hides the community everywhere in the guide.' }
+              - name: training
+                label: Thanks to the training team (front page)
+                widget: object
+                fields:
+                  - { name: name, label: Name, widget: string }
+                  - { name: link, label: Link, widget: string }
+                  - { name: logo, label: Logo, widget: string }
+                  - { name: thanks, label: Thank-you text, widget: text }
+
+          - name: sensors
+            icon: sensors
+            label: Sensor catalogue
+            file: src/data/robotics-sensors.json
+            fields:
+              - name: sensors
+                label: Sensors
+                label_singular: Sensor
+                widget: list
+                hint: "The 76 sensors behind the finder, the cards and the games of \"Choosing sensors\"."
+                collapsed: true
+                summary: '{{fields.name}}'
+                fields:
+                  - { name: id, label: "Id", widget: string, hint: 'Small letters and numbers. Other sensors name it, so do not change it.' }
+                  - { name: name, label: "Name", widget: string }
+                  - name: family
+                    label: Family
+                    widget: select
+                    options:
+                      - { label: "Touch and force", value: touch }
+                      - { label: "Position and angle", value: angle }
+                      - { label: "Motion and heading", value: motion }
+                      - { label: "Distance", value: distance }
+                      - { label: "Vision", value: vision }
+                      - { label: "Place in the world", value: place }
+                      - { label: "Under water", value: water }
+                      - { label: "The world around", value: around }
+                      - { label: "Sound and vibration", value: sound }
+                      - { label: "The robot itself", value: body }
+                  - name: level
+                    label: Level
+                    widget: select
+                    options:
+                      - { label: "First project", value: 1 }
+                      - { label: "Next step", value: 2 }
+                      - { label: "Specialist's tool", value: 3 }
+                  - { name: sends, label: "Sends something out", widget: select, options: [passive, active] }
+                  - { name: touch, label: "Has to touch", widget: select, options: [contact, remote] }
+                  - { name: about, label: "Tells the robot about", widget: select, options: [world, self] }
+                  - name: where
+                    label: Works
+                    widget: select
+                    multiple: true
+                    options:
+                      - { label: "On the ground", value: ground }
+                      - { label: "Under water", value: water }
+                      - { label: "In the air", value: air }
+                  - { name: measures, label: "Measures", widget: string }
+                  - { name: principle, label: "Principle", widget: string }
+                  - { name: how, label: "How it works", widget: text }
+                  - { name: range, label: "Range", widget: string }
+                  - { name: step, label: "Smallest step", widget: string }
+                  - { name: error, label: "Error", widget: string }
+                  - { name: rate, label: "Rate", widget: string }
+                  - name: cost
+                    label: Price
+                    widget: select
+                    options:
+                      - { label: "under $10", value: 1 }
+                      - { label: "under $50", value: 2 }
+                      - { label: "under $500", value: 3 }
+                      - { label: "under $3,000", value: 4 }
+                      - { label: "more than $3,000", value: 5 }
+                  - { name: bus, label: "Connection", widget: string }
+                  - { name: parts, label: "Example parts", widget: string }
+                  - { name: ros, label: "ROS message", widget: string }
+                  - { name: good, label: "Good at", widget: text }
+                  - { name: bad, label: "Bad at", widget: text }
+                  - { name: fails, label: "How it fails", widget: text }
+                  - { name: fix, label: "What to do about it", widget: text }
+                  - { name: not, label: "Do not use it when", widget: text }
+                  - { name: instead, label: "Use instead", widget: relation, multiple: true, collection: robotics-site, file: sensors, value_field: 'sensors.*.id', display_fields: ['sensors.*.name'] }
+                  - name: stoppedBy
+                    label: What makes it blind
+                    widget: select
+                    multiple: true
+                    required: false
+                    options:
+                      - { label: "Darkness", value: dark }
+                      - { label: "Strong sun", value: sun }
+                      - { label: "Fog, smoke, cloudy water", value: fog }
+                      - { label: "Glass", value: glass }
+                      - { label: "Curtains and soft things", value: soft }
+                      - { label: "Steel and motors nearby", value: steel }
+                      - { label: "Shaking, speeding up", value: shake }
+                      - { label: "Under a roof", value: indoor }
+                      - { label: "Nothing may be put up", value: setup }
+                      - { label: "A small pool with hard walls", value: small }
+                      - { label: "Hours without help", value: long }
+                      - { label: "Wheels that slip", value: slip }
+                      - { label: "Must know at switch-on", value: start }
+                      - { label: "Rain or moisture", value: wet }
+                      - { label: "Dark surfaces", value: dark-surface }
+                      - { label: "A slanted surface", value: angle }
+                      - { label: "Slow movement", value: slow }
+                  - name: scores
+                    label: Marks from 1 to 5
+                    widget: object
+                    fields:
+                      - { name: exact, label: Exact, widget: number, value_type: int, min: 1, max: 5 }
+                      - { name: fast, label: Fast, widget: number, value_type: int, min: 1, max: 5 }
+                      - { name: light, label: Small and low power, widget: number, value_type: int, min: 1, max: 5 }
+                      - { name: tough, label: Tough, widget: number, value_type: int, min: 1, max: 5 }
+                      - { name: easy, label: Easy to use, widget: number, value_type: int, min: 1, max: 5 }
+                  - name: can
+                    label: 'What it can tell: from, to (SI units)'
+                    widget: object
+                    collapsed: true
+                    hint: 'Two numbers for each: the smallest and the largest value. Leave the others unset.'
+                    fields:
+                      - { name: near, label: "Distance to things (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: map, label: "A map of the place (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: contact, label: "Touch, or something very close (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: angle, label: "Angle of a joint (rad)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: roll, label: "Way of a wheel or over the floor (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: tilt, label: "Tilt (rad)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: heading, label: "Heading (rad)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: spin, label: "Turning speed (rad/s)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: ground, label: "Speed over the ground (m/s)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: place, label: "Place in the world (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: height, label: "Height (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: depth, label: "Depth (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: force, label: "Force (N)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: load, label: "Motor current (A)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: image, label: "A picture (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: warm, label: "Temperature (°C)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: length, label: "Length (m)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: water, label: "Water (own scale)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: sound, label: "Sound (own scale)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: gas, label: "Gas (own scale)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+                      - { name: light, label: "Light (own scale)", widget: list, required: false, min: 2, max: 2, field: { name: value, label: Value, widget: number, value_type: float } }
+
+  # ================================================================ Teaching: labs and articles
+  - name: teaching-more
+    label: 'Teaching: Labs and articles'
+    collections:
+      - name: labs
+        icon: science
+        label: Labs
+        label_singular: Lab
+        description: Workshops, tutorials and from-scratch implementations. Each gets its own page at /labs/….
+        folder: src/content/labs
+        # One folder per entry: src/content/labs/<slug>/index.mdx, with its images next to it.
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{period}}'
+        sortable_fields: [date, title]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: summary, label: Summary, widget: text, hint: 'Shown on project cards (max 220 characters).' }
+          - include: category
+          - { name: cover, label: Cover image, widget: image, required: false, hint: 'Upload an image (saved in the project folder) or paste a URL. Leave empty for a designed cover.' }
+          - { name: coverAlt, label: Cover description, widget: string, required: false, hint: 'Describe the image for screen readers.' }
+          - { name: video, label: Main video URL, widget: string, required: false, hint: 'Shown at the top. A YouTube link or a Google Drive …/preview URL.' }
+          - name: videos
+            label: More videos
+            widget: list
+            required: false
+            summary: '{{fields.title}}'
+            hint: 'Shown in a Videos section. Paste normal YouTube links.'
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: url, label: YouTube URL, widget: string }
+          - name: gallery
+            label: Photo gallery
+            widget: list
+            required: false
+            summary: '{{fields.caption}}'
+            hint: 'Photos shown under the write-up, with a click-to-zoom view.'
+            fields:
+              - { name: src, label: Photo, widget: image }
+              - { name: caption, label: Caption, widget: string, required: false }
+          - { name: stack, label: Tech stack, widget: list, required: false }
+          - { name: role, label: My role, widget: string, required: false }
+          - { name: type, label: Project type, widget: string, required: false, hint: 'e.g. Freelance, Competition, Open source' }
+          - { name: period, label: Period shown on the site, widget: string, hint: 'e.g. Oct – Nov 2025' }
+          - { name: date, label: Sort date, widget: datetime, format: YYYY-MM-DD, time_format: false, hint: 'Newest first.' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: false, required: false }
+          - name: links
+            label: Links
+            widget: object
+            required: false
+            fields:
+              - { name: repo, label: Source code URL, widget: string, required: false }
+              - { name: demo, label: Live demo URL, widget: string, required: false }
+              - { name: doc, label: Documentation URL, widget: string, required: false }
+          - { name: highlights, label: Highlights, widget: list, required: false, field: { name: highlight, label: Highlight, widget: string } }
+          - { name: body, label: Write-up, widget: richtext }
+
+      - name: articles
+        icon: article
+        label: Articles
+        label_singular: Article
+        description: Each article gets its own shareable page at /articles/….
+        folder: src/content/articles
+        # One folder per entry: src/content/articles/<slug>/index.mdx, with its images next to it.
+        path: '{{slug}}/index'
+        media_folder: ''
+        public_folder: ''
+        extension: mdx
+        format: frontmatter
+        create: true
+        delete: true
+        slug: '{{slug}}'
+        identifier_field: title
+        summary: '{{title}} · {{date}}'
+        sortable_fields: [date, title]
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: description, label: Short description, widget: text, hint: 'One or two sentences, shown in lists and link previews (max 200 characters).' }
+          - { name: date, label: Publish date, widget: datetime, format: YYYY-MM-DD, time_format: false }
+          - { name: updated, label: Last updated, widget: datetime, format: YYYY-MM-DD, time_format: false, required: false }
+          - { name: tags, label: Tags, widget: list, required: false, hint: 'Comma separated, e.g. robotics, perception' }
+          - { name: cover, label: Cover image, widget: image, required: false, hint: 'Also used as the preview image when the article is shared.' }
+          - { name: draft, label: Draft (hidden from the site), widget: boolean, default: true, required: false }
+          - { name: body, label: Article, widget: richtext }
+
+  # ================================================================ Shared by the whole site
+  - name: site
+    label: Whole site
+    singletons:
+      - name: menu
+        icon: menu
+        label: Menu
+        file: src/data/navigation.json
+        editor: { preview: false }
+        fields:
+          - name: items
+            label: Menu
+            label_singular: Entry
+            widget: list
+            collapsed: true
+            summary: '{{fields.label}}'
+            hint: 'Drag to change the order. A link must lead to a page that exists.'
+            fields:
+              - { name: label, label: Label, widget: string }
+              - include: icon
+              - { name: href, label: Address, widget: string, required: false, hint: 'e.g. /projects. Leave it out for an entry that opens a list.' }
+              - { name: description, label: One line at the top of its list, widget: string, required: false }
+              - { name: signed, label: Teaching section, widget: boolean, required: false, hint: 'Its pages show the name of the section at the top, and yours at the bottom.' }
+              - name: children
+                label: Links in its list
+                label_singular: Link
+                widget: list
+                required: false
+                collapsed: true
+                summary: '{{fields.label}}'
+                fields:
+                  - { name: label, label: Label, widget: string }
+                  - { name: href, label: Address, widget: string }
+                  - include: icon
+                  - { name: description, label: One line under it, widget: string }
+                  - { name: section, label: Small heading above it, widget: string, required: false, hint: 'e.g. Investing. Links next to each other share one.' }
+                  - { name: collection, label: Hide while this is empty, widget: select, required: false, options: [projects, publications, books, papers, courses, labs, articles] }
+
+      - name: home
+        icon: home
+        label: Home page
+        file: src/data/home.json
+        editor: { preview: false }
+        fields:
+          - { name: workButton, label: 'Button: my work', widget: string }
+          - { name: cvButton, label: 'Button: CV', widget: string }
+          - { name: about, label: About, widget: string }
+          - { name: projects, label: Projects, widget: string }
+          - { name: labs, label: Labs, widget: string }
+          - { name: articles, label: Articles, widget: string }
+          - { name: books, label: Books, widget: string }
+          - { name: skills, label: Skills, widget: string }
+
       - name: pages
-        label: Page text
+        icon: text_fields
+        label: Page headings
         file: src/data/pages.json
+        editor: { preview: false }
         fields:
           - name: projects
             label: Projects page
@@ -1184,40 +1655,130 @@ collections:
             fields:
               - { name: title, label: Browser tab title, widget: string, hint: '{tag} becomes the tag.' }
               - { name: description, label: SEO description, widget: text, hint: '{tag} and {name} are filled in.' }
-      - name: robotics-guide
-        label: Robotics reference
-        file: src/data/robotics-guide.json
+
+      - name: taxonomy
+        icon: category
+        label: Categories
+        file: src/data/taxonomy.json
+        editor: { preview: false }
+        field_groups:
+          - name: projects
+            label: Project categories
+            fields:
+              - name: projectCategories
+                label: Project and lab categories
+                label_singular: Category
+                widget: list
+                collapsed: true
+                summary: '{{fields.label}}'
+                fields:
+                  - &key { name: key, label: Key, widget: string, hint: 'Small letters. Your entries name it, so change the label instead of this.' }
+                  - { name: label, label: Label, widget: string }
+                  - include: icon
+          - name: books
+            label: Shelves and topics
+            fields:
+              - name: bookTopics
+                label: Topics of books, papers and courses
+                label_singular: Topic
+                widget: list
+                collapsed: true
+                summary: '{{fields.label}} ({{fields.shelf}})'
+                fields:
+                  - *key
+                  - { name: label, label: Label, widget: string }
+                  - { name: shelf, label: Shelf, widget: relation, collection: _singletons, file: taxonomy, value_field: 'bookShelves.*.key', display_fields: ['bookShelves.*.label'] }
+                  - include: icon
+              - name: bookShelves
+                label: Bookshelves
+                label_singular: Shelf
+                widget: list
+                collapsed: true
+                summary: '{{fields.label}}'
+                fields:
+                  - *key
+                  - { name: label, label: Label, widget: string }
+                  - include: icon
+                  - name: group
+                    label: Group
+                    widget: select
+                    options:
+                      - { label: Tech, value: tech }
+                      - { label: Beyond tech, value: beyond }
+                  - { name: description, label: One line about it, widget: text }
+                  - { name: palette, label: Colours for covers without a picture, widget: list, min: 1, field: { name: colour, label: Colour, widget: color } }
+              - name: bookShelfGroups
+                label: Names of the two groups of shelves
+                widget: object
+                collapsed: true
+                fields:
+                  - { name: tech, label: Tech, widget: string }
+                  - { name: beyond, label: Beyond tech, widget: string }
+          - name: statuses
+            label: Names of the statuses
+            fields:
+              - name: bookStatuses
+                label: Books
+                widget: object
+                fields:
+                  - { name: reading, label: "Reading now", widget: string }
+                  - { name: finished, label: "Read", widget: string }
+                  - { name: reference, label: "Reference", widget: string }
+                  - { name: paused, label: "Paused", widget: string }
+                  - { name: want, label: "Want to read", widget: string }
+              - name: courseStatuses
+                label: Courses
+                widget: object
+                fields:
+                  - { name: watching, label: "Watching now", widget: string }
+                  - { name: finished, label: "Completed", widget: string }
+                  - { name: paused, label: "Paused", widget: string }
+                  - { name: want, label: "Want to watch", widget: string }
+              - name: paperStatuses
+                label: Papers
+                widget: object
+                fields:
+                  - { name: reading, label: "Reading now", widget: string }
+                  - { name: read, label: "Read", widget: string }
+                  - { name: want, label: "Want to read", widget: string }
+              - name: publicationStatuses
+                label: Publications
+                widget: object
+                fields:
+                  - { name: progress, label: "In progress", widget: string }
+                  - { name: submitted, label: "Under review", widget: string }
+                  - { name: accepted, label: "Accepted", widget: string }
+                  - { name: published, label: "Published", widget: string }
+
+      - name: organizations
+        icon: link
+        label: Organizations
+        file: src/data/organizations.json
+        editor: { preview: false }
         fields:
-          - { name: showTrainingRobots, label: Show the parts about M.I.A. robots, widget: boolean, default: false, hint: 'Everything between <TrainingRobots> and </TrainingRobots> in the topics.' }
-          - name: assistant
-            label: Made using (last line of every page)
-            widget: object
+          - name: items
+            label: Organizations
+            label_singular: Organization
+            widget: list
+            hint: "Companies, universities, teams and publishers. Wherever a name below appears on the site, it links to the website, or to the first social page if there is no website."
+            collapsed: true
+            summary: '{{fields.id}}'
             fields:
-              - { name: name, label: Name, widget: string }
-              - { name: link, label: Link, widget: string }
-          - name: channel
-            label: Our YouTube channel
-            widget: object
-            fields:
-              - { name: name, label: Name, widget: string }
-              - { name: link, label: Link, widget: string }
-          - name: community
-            label: Discord community (end of every page)
-            widget: object
-            fields:
-              - { name: text, label: Invitation, widget: text }
-              - { name: link, label: Invite link, widget: string, required: false, hint: 'Empty hides the community everywhere in the guide.' }
-          - name: training
-            label: Thanks to the training team (front page)
-            widget: object
-            fields:
-              - { name: name, label: Name, widget: string }
-              - { name: link, label: Link, widget: string }
-              - { name: logo, label: Logo, widget: string }
-              - { name: thanks, label: Thank-you text, widget: text }
+              - { name: id, label: Id, widget: string, hint: 'Small letters, numbers and dashes.' }
+              - { name: names, label: Names, widget: list, hint: 'Every way the name is written on the site, in any language.' }
+              - { name: website, label: Website, widget: string, required: false }
+              - { name: linkedin, label: LinkedIn, widget: string, required: false }
+              - { name: facebook, label: Facebook, widget: string, required: false }
+              - { name: youtube, label: YouTube, widget: string, required: false }
+              - { name: instagram, label: Instagram, widget: string, required: false }
+              - { name: fieldsOnly, label: Not in running text, widget: boolean, required: false, default: false, hint: 'For names that are also ordinary words, like Penguin.' }
+          - { name: withoutPage, label: Organizations with no page, widget: list, required: false }
+
       - name: analytics
+        icon: monitoring
         label: Analytics
         file: src/data/analytics.json
+        editor: { preview: false }
         fields:
           - name: provider
             label: Service
@@ -1233,5 +1794,5 @@ collections:
               - { name: code, label: Site code, widget: string, required: false, hint: 'Just the name: "abc" for https://abc.goatcounter.com (pasting the whole GoatCounter script also works). Empty turns counting off.' }
               - { name: endpoint, label: Self-hosted address, widget: string, required: false, hint: 'Only if you run your own GoatCounter, e.g. https://stats.example.com' }
           - { name: countAdminVisits, label: Count my own visits in admin mode, widget: boolean, default: false }
-          - { name: trackEvents, label: Count clicks on CV, email and outbound links, widget: boolean, default: true }
-          - { name: trackLearning, label: Count course activity (quiz answers and scores, reading, chapters done), widget: boolean, default: true }
+          - { name: trackEvents, label: 'Count clicks on CV, email and outbound links', widget: boolean, default: true }
+          - { name: trackLearning, label: 'Count course activity (quiz answers and scores, reading, chapters done)', widget: boolean, default: true }
