@@ -47,7 +47,7 @@
       "label": "Software engineering",
       "icon": "monitor",
       "group": "tech",
-      "description": "Architecture, design, languages and the craft of writing code",
+      "description": "Architecture, design, usability, languages and the craft of writing code",
       "palette": [
         "#1d3a5c",
         "#24466e",
@@ -107,7 +107,7 @@
       "label": "Beyond tech",
       "icon": "sprout",
       "group": "beyond",
-      "description": "Popular science, design, growth, business, history and stories",
+      "description": "Popular science, growth, business, history and stories",
       "palette": [
         "#2c4a1f",
         "#33363d",
@@ -149,6 +149,12 @@
       "label": "Operating systems",
       "shelf": "software",
       "icon": "terminal"
+    },
+    {
+      "key": "design",
+      "label": "Design & usability",
+      "shelf": "software",
+      "icon": "coffee"
     },
     {
       "key": "ai",
@@ -215,12 +221,6 @@
       "label": "Popular science",
       "shelf": "life",
       "icon": "atom"
-    },
-    {
-      "key": "design",
-      "label": "Design & usability",
-      "shelf": "life",
-      "icon": "coffee"
     },
     {
       "key": "growth",

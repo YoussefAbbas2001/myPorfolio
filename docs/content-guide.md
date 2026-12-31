@@ -78,12 +78,12 @@ The library page filters by shelf (and by topic inside a shelf), can group by sh
 
 | Shelf | Group | Topics (`topic:` value) |
 | --- | --- | --- |
-| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++), `networking`, `systems` (operating systems) |
+| Software engineering | Tech | `architecture`, `craft` (design patterns & clean code), `programming` (languages & C++), `networking`, `systems` (operating systems), `design` (design & usability) |
 | AI & data | Tech | `ai`, `vision` |
 | Robotics & embedded | Tech | `robotics`, `embedded` |
 | Math & science | Tech | `signals`, `math` |
 | Stock market & investing | Beyond tech | `fundamental`, `technical`, `finance` (investing & personal finance), `economics` |
-| Beyond tech | Beyond tech | `popsci`, `design` (design & usability), `growth`, `business`, `history`, `fiction`, `other` |
+| Beyond tech | Beyond tech | `popsci`, `growth`, `business`, `history`, `fiction`, `other` |
 
 To add a topic or a shelf, edit the lists in `src/data/taxonomy.json`, or use /admin → Whole site → Categories. The dropdowns offer it at once.
 
