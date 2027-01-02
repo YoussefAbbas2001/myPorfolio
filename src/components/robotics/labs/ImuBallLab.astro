@@ -1,0 +1,139 @@
+---
+/** The heart of an accelerometer: a ball on springs in a box that can be lifted, dropped, pushed and tilted. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Do from '../Do.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-ball" title="A ball in a box" hint="The box only knows where its ball hangs. Lift it, push it, drop it on the pillow, and tilt it. When does the ball hang exactly in the middle?" alt="A box with a ball on four springs above a pillow, and two arrows that show what the box measures." ratio={1.3}>
+  <div class="row">
+    <Do k="lift" label="Lift it" main />
+    <Do k="push" label="Push it" />
+    <Do k="drop" label="Drop it" />
+  </div>
+  <Slider k="tilt" label="Tilt the box" min={-90} max={90} value={0} step={1} unit="°" />
+  <Out slot="outs" k="x" label="Along the box (x)" />
+  <Out slot="outs" k="z" label="Up in the box (z)" />
+  <Out slot="outs" k="all" label="Both together" />
+  <Out slot="outs" k="say" label="What is going on" />
+</Lab>
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>
+
+<script>
+  import { Ball, g } from '@/lib/robotics/imu';
+  import { axisColours, num, springBox } from '@/lib/robotics/imu-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { clock, press } from '@/lib/robotics/pid-live';
+  type Act = 'rest' | 'lift' | 'push' | 'drop';
+  const tau = 2 * Math.PI;
+  /** A soft move of `way` metres from `from` to `to`: where it is, and how it accelerates. */
+  const glide = (t: number, from: number, to: number, way: number): [number, number] => {
+    const T = to - from;
+    const k = Math.max(0, Math.min(1, (t - from) / T));
+    return [way * (k - Math.sin(k * tau) / tau), ((way * tau) / (T * T)) * Math.sin(k * tau)];
+  };
+  const fallTime = Math.sqrt((2 * 0.34) / g);
+  const moves: Record<Act, { end: number; at: (t: number) => { x: number; z: number; a: [number, number]; slow?: number; say: string } }> = {
+    rest: { end: Infinity, at: () => ({ x: 0, z: 0, a: [0, 0], say: 'It lies on the pillow' }) },
+    lift: {
+      end: 3.1,
+      at: (t) => {
+        const [[u, a], [d, b]] = [glide(t, 0, 1, 0.34), glide(t, 1.8, 2.9, -0.34)];
+        return { x: 0, z: u + d, a: [0, a + b], say: t < 0.5 ? 'It speeds up: heavier' : t < 1 ? 'It slows down: lighter' : t < 1.8 ? 'It hangs still: as before' : t < 2.35 ? 'It goes down: lighter' : 'It stops: heavier' };
+      },
+    },
+    push: {
+      end: 3,
+      at: (t) => {
+        const [[u, a], [d, b]] = [glide(t, 0, 1, 0.42), glide(t, 1.7, 2.8, -0.42)];
+        return { x: u + d, z: 0, a: [a + b, 0], say: t < 0.5 ? 'It speeds up: the ball stays behind' : t < 1 ? 'It brakes: the ball runs ahead' : t < 1.7 ? 'It stands still' : 'And back again' };
+      },
+    },
+    drop: {
+      end: 2.6,
+      at: (t) => {
+        if (t < 1.3) {
+          const [z, a] = glide(t, 0, 1, 0.34);
+          return { x: 0, z, a: [0, a], say: 'Ready…' };
+        }
+        const s = t - 1.3;
+        if (s < fallTime) return { x: 0, z: 0.34 - (g * s * s) / 2, a: [0, -g], slow: 0.16, say: 'It falls, and feels nothing (slow motion)' };
+        const p = s - fallTime;
+        const soft = 0.13;
+        return { x: 0, z: 0, a: [0, p < soft ? ((g * fallTime * Math.PI) / (2 * soft)) * Math.sin((p / soft) * Math.PI) : 0], slow: p < soft ? 0.16 : 1, say: p < soft * 2 ? 'The pillow!' : 'It lies on the pillow' };
+      },
+    },
+  };
+  const ball = new Ball();
+  ball.x = [0, -g / 260];
+  let act: Act = 'rest';
+  let since = 0;
+  const tick = clock(0.004);
+  defineLab(
+    'imu-ball',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      const lean = (n.tilt! * Math.PI) / 180;
+      tick(t, (dt) => {
+        const now = moves[act].at(since);
+        const real = dt * (now.slow ?? 1);
+        since += real;
+        if (since > moves[act].end) [act, since] = ['rest', 0];
+        const [ax, az] = [now.a[0], now.a[1] + g];
+        ball.step(real, [ax * Math.cos(lean) - az * Math.sin(lean), ax * Math.sin(lean) + az * Math.cos(lean)]);
+      });
+      const now = moves[act].at(since);
+      const size = Math.min(w * 0.3, h * 0.38);
+      const k = Math.min(h * 0.95, w * 0.75);
+      const floor = h * 0.9;
+      ctx.fillStyle = c.raised;
+      ctx.fillRect(0, floor, w, h);
+      const [x, y] = [w * 0.36 + now.x * k * 0.55, floor - 16 - size * (0.5 + 0.21 * Math.abs(Math.sin(2 * lean))) - now.z * k];
+      const press = now.z < 0.01 && Math.abs(now.a[1]) > 3 ? 9 : 0;
+      ctx.fillStyle = '#8b5cf6';
+      ctx.beginPath();
+      ctx.roundRect(w * 0.36 - size * 0.8, floor - 17 + press * 0.6, size * 1.6, 17 - press * 0.6, 8);
+      ctx.fill();
+      // What it measures is the opposite of where the ball hangs.
+      const felt = [-ball.x[0] * 260, -ball.x[1] * 260] as const;
+      springBox(ctx, x, y, size, [ball.x[0] * 7.2, ball.x[1] * 7.2], -lean);
+      ctx.save();
+      ctx.lineWidth = 6;
+      const s = (size * 0.62) / g;
+      const [cs, sn] = [Math.cos(lean), Math.sin(lean)];
+      const from = (px: number, pz: number): [number, number] => [x + px * cs - pz * sn, y - px * sn - pz * cs];
+      for (const [i, [px, pz]] of ([[felt[0], 0], [0, felt[1]]] as const).entries()) {
+        const long = Math.hypot(px, pz) * s;
+        if (long < 9) continue;
+        const [q, r] = [px / Math.hypot(px, pz), pz / Math.hypot(px, pz)];
+        ctx.strokeStyle = i ? axisColours[2] : axisColours[0];
+        arrow(ctx, ...from(q * size * 0.56, r * size * 0.56), ...from(q * (size * 0.56 + long), r * (size * 0.56 + long)), 13);
+      }
+      ctx.restore();
+      const tx = Math.min(w - 128, w * 0.36 + size * 1.25 + (w > 500 ? 40 : 0));
+      text('It says', tx, 30, { size: 14 });
+      text(`x  ${num(felt[0])}`, tx, 58, { size: 23, weight: 700, color: axisColours[0] });
+      text(`z  ${num(felt[1])}`, tx, 86, { size: 23, weight: 700, color: axisColours[2] });
+      const all = Math.hypot(...felt);
+      out('x', `${num(felt[0])} m/s²`);
+      out('z', `${num(felt[1])} m/s²`);
+      out('all', `${all.toFixed(1)} m/s²`, all < 1.5 ? 'bad' : Math.abs(all - g) < 0.3 ? 'good' : '');
+      out('say', act === 'rest' && Math.abs(n.tilt!) > 2 ? 'It stands still, and leans' : now.say);
+    },
+    {
+      animate: true,
+      setup: (handle) => {
+        [act, since] = ['rest', 0];
+        for (const k of ['lift', 'push', 'drop'] as const) press(handle, k, () => ([act, since] = [k, 0]));
+      },
+    },
+  );
+</script>

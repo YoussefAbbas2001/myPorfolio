@@ -1,0 +1,88 @@
+import type { Case } from './sensing-cases.ts';
+/** Robots that lost their sense of up, turning or north, for the doctor of the lesson about the IMU. */
+export const cases: Case[] = [
+  {
+    robot: 'rover',
+    name: 'It turns in its sleep',
+    story: 'The cleaning robot waits at its charger for an hour. When it starts, it believes that it looks at the other wall, and drives straight into the charger.',
+    clues: [
+      ['What does the gyro say while it stands still?', '0.05°/s to the left, all the time. Never zero.'],
+      ['What does the accelerometer say while it waits?', '9.8 m/s² straight up. It knows very well that it stands level.'],
+      ['Turn it by exactly 360° by hand', 'The gyro counts 360.6°. The scale is fine.'],
+    ],
+    causes: ['The scale of the gyro is wrong', 'The offset of the gyro is added up while it stands', 'The accelerometer is broken', 'A magnet at the charger'],
+    right: 1,
+    why: '0.05°/s is tiny. But an hour has 3,600 seconds, and 0.05 × 3,600 = 180°. It did a half turn without moving.',
+    cure: 'When the wheels stand still, don’t add up. Measure the offset in that time instead. This is free, and robots call it a zero-velocity update.',
+  },
+  {
+    robot: 'rover',
+    name: 'North is where the motor is',
+    story: 'On the desk, the compass of this rover was perfect. On the finished robot, it is right when the rover looks north, and more than 30° off when it looks east or west.',
+    clues: [
+      ['Turn it once on the spot and draw x and y', 'A clean circle. But its middle is 20 µT away from zero.'],
+      ['Lift it off the ground and try outside', 'The same mistake, at the same headings.'],
+      ['What was added since the desk?', 'The wheels, the battery, and a motor 3 cm from the chip.'],
+    ],
+    causes: ['Steel in the floor', 'The chip was put on turned by 90°', 'The magnet of the motor', 'The field of the Earth is too weak here'],
+    right: 2,
+    why: 'The magnet turns together with the robot, so it always adds the same arrow. This moves the circle away from the middle. Steel in the floor would change with the place, not with the heading.',
+    cure: 'Put the compass on a mast, away from the motor. Then turn the robot once in every direction, and subtract the middle of the circle.',
+  },
+  {
+    robot: 'rover',
+    name: 'It leans when it is in a hurry',
+    story: 'A delivery robot holds its tray level with a small motor. On slow drives, no drop is lost. When it starts quickly, the tray tips back for a second, and the soup is gone.',
+    clues: [
+      ['How does it calculate the tilt?', 'atan2 of the accelerometer, with nothing else.'],
+      ['When does the tray tip?', 'Only while the robot speeds up or brakes. At full speed, the tray is level again.'],
+      ['Put it on a real hill of 10°', 'The tray stays level, perfectly.'],
+    ],
+    causes: ['The motor of the tray is too slow', 'The accelerometer mistakes the start for a hill', 'The gyro drifts', 'The IMU is mounted upside down'],
+    right: 1,
+    why: 'When the robot speeds up by 2 m/s², the felt push leans back by atan(2 ÷ 9.81) = 11.5°. The accelerometer can’t know if that is a hill.',
+    cure: 'Let the gyro lead for about a second, and use the accelerometer only for the slow part. This is the complementary filter.',
+  },
+  {
+    robot: 'rover',
+    name: 'Good morning, bad noon',
+    story: 'A garden robot measures the offset of its gyro each morning, and drives straight rows. At noon, the rows are bent. After a restart in the shade, they are straight again.',
+    clues: [
+      ['What does the gyro say at noon, standing still?', '0.3°/s. In the morning, it was 0.00°/s.'],
+      ['Compare the temperature of the chip', '16 °C in the morning, 46 °C at noon.'],
+      ['Draw the rows with GPS', 'Every row bends to the same side, by the same amount.'],
+    ],
+    causes: ['The offset moves with the temperature', 'The left wheel has lost air', 'Too much noise', 'Magnetic stones in the soil'],
+    right: 0,
+    why: 'The offset of a cheap chip can move by 0.01°/s with each degree of warmth. 30 °C more make 0.3°/s. One measurement in the morning can’t know that.',
+    cure: 'Measure the offset again at the end of each row, when the robot stands for a moment. Or measure it once at many temperatures and keep a table.',
+  },
+  {
+    robot: 'diver',
+    name: 'The sub that fell upwards',
+    story: 'A new diving robot is switched on in the pool. It is level. It turns itself upside down at once, and fights everybody who wants to turn it back.',
+    clues: [
+      ['What does the accelerometer say on the table?', 'x = 0, y = 0, z = −9.8 m/s².'],
+      ['Turn it to the left. What does the gyro say about z?', 'A negative number. To the left should be positive.'],
+      ['Look inside', 'The chip sits on the lower side of the board.'],
+    ],
+    causes: ['The thrusters are connected the wrong way', 'The accelerometer needs a calibration', 'The chip is upside down, and the software doesn’t know', 'Water in the cable'],
+    right: 2,
+    why: 'On a level table, z has to show +9.8, because the table pushes up. This one shows −9.8, and the gyro agrees: for the chip, up is down.',
+    cure: 'Tell the software how the chip is mounted: turned by 180° around x. In ROS, this is one line in the description of the robot.',
+  },
+  {
+    robot: 'rover',
+    name: 'The shaky map',
+    story: 'On the table, the tilt of the robot is calm to 0.2°. As soon as its motors run, the tilt jumps by 15°, even when the wheels are in the air.',
+    clues: [
+      ['How often is the accelerometer read?', '100 times in a second. Its own low-pass filter is switched off.'],
+      ['How fast do the motors shake?', 'About 97 times in a second.'],
+      ['Put the chip on soft foam', 'The jumps become much smaller.'],
+    ],
+    causes: ['The battery is empty', 'Vibration that the chip reads too slowly', 'The offset of the accelerometer', 'A magnet nearby'],
+    right: 1,
+    why: 'Something shakes 97 times, and we look 100 times. Then we see a slow wave that isn’t there, 3 times in a second. It is called aliasing, and no later filter can take it out.',
+    cure: 'Switch on the low-pass filter inside the chip (20 to 40 Hz is a good start), read it faster, and mount it on something soft.',
+  },
+];

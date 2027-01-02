@@ -1,0 +1,122 @@
+checks:
+  - id: free-fall
+    q: "A phone is thrown up into the air. What does its accelerometer show at the highest point, if we forget about the air?"
+    options:
+      - "About 0"
+      - "9.8 m/s² upwards"
+      - "9.8 m/s² downwards"
+    correct: 1
+    why: "From the moment it leaves your hand until you catch it, nobody pushes it. So it feels nothing, on the way up, at the top and on the way down."
+  - id: brake-tilt
+    q: "A rover drives on a flat floor and brakes hard. Its program calculates the tilt only from the accelerometer. What does it believe?"
+    options:
+      - "That it drives downhill, with its nose down"
+      - "That it drives uphill, with its nose up"
+      - "Nothing special, because the floor is flat"
+    correct: 1
+    why: "The push points backwards when it brakes. On a slope, the same push appears when the nose points down."
+  - id: gyro-angle
+    q: "A gyroscope says 30°/s for 1.5 seconds, then −10°/s for 2 seconds. By how much has the robot turned?"
+    options:
+      - "25°"
+      - "65°"
+      - "20°"
+    correct: 1
+    why: "30 × 1.5 = 45, and −10 × 2 = −20. Together, that is 25°."
+  - id: compass-nose
+    q: "A rover in Oslo drives up a ramp, and suddenly its compass is 40° wrong. There is no iron anywhere. What helps?"
+    options:
+      - "Use the accelerometer to turn the field back to level first"
+      - "A stronger magnetometer"
+      - "Average for longer"
+    correct: 1
+    why: "The field dives steeply into the ground there. When the robot leans, this large part leaks into x and y. Gravity tells you how much to turn back."
+  - id: minute-drift
+    q: "After the calibration, a gyroscope still has an offset of 0.02°/s. How far is the heading off after 10 minutes?"
+    options:
+      - "12°"
+      - "0.2°"
+      - "1.2°"
+    correct: 1
+    why: "10 minutes are 600 seconds, and 0.02 × 600 = 12."
+  - id: time-squared
+    q: "A robot calculates its place only from the accelerometer. After 5 seconds, it is 2 m off. How far off is it after 20 seconds, if the mistake stays the same?"
+    options:
+      - "32 m"
+      - "8 m"
+      - "16 m"
+    correct: 1
+    why: "Four times as long, and the time counts squared: 4 × 4 = 16 times as far. 16 × 2 m = 32 m."
+  - id: hard-iron
+    q: "You turn your robot once and draw x and y of the compass. It's a perfect circle, but its middle is at (12, −5). What is it?"
+    options:
+      - "A magnet on the robot. Subtract 12 and −5"
+      - "Steel in the floor. Drive somewhere else"
+      - "A robot that isn't level. Lift one wheel"
+    correct: 1
+    why: "Something that turns with the robot adds always the same arrow, so the whole circle moves. Subtract its middle, and it's gone."
+  - id: filter-trust
+    q: "Your filter uses 0.98 at 100 rounds a second. Now you let the loop run 1,000 times a second, and keep the 0.98. What happens?"
+    options:
+      - "Gravity gets ten times more say, and the tilt gets restless"
+      - "Nothing, 0.98 is 0.98"
+      - "The gyroscope leads for longer, and the tilt drifts"
+    correct: 1
+    why: "Gravity now pulls by 2% ten times as often. The gyroscope only leads for 0.05 s instead of 0.5 s. For the same feeling, you need 0.998."
+  - id: roundabout
+    q: "An IMU sits 10 cm from the middle. The robot turns on the spot, and then it turns twice as fast. What happens to the extra push?"
+    options:
+      - "It gets four times as large"
+      - "It gets twice as large"
+      - "It stays the same, because the distance is the same"
+    correct: 1
+    why: "The turning speed counts squared. That is why an IMU far from the middle is fine on a slow robot, and terrible on a fast one."
+quiz:
+  - id: q-rest
+    q: "A robot stands still on a level floor. Which reading is normal?"
+    options:
+      - "z = 9.8 m/s², and the gyroscope shows a little bit more or less than 0"
+      - "All zero, because nothing moves"
+      - "z = 9.8 m/s², and the gyroscope shows the heading"
+    correct: 1
+    why: "The floor pushes up with 9.8. And a gyroscope nearly always has a small offset. It shows a speed, never a heading."
+  - id: q-blind
+    q: "A robot has only an accelerometer and a gyroscope. Which of these will drift, whatever filter you write?"
+    options:
+      - "The heading"
+      - "The tilt to the side"
+      - "The nose, up or down"
+    correct: 1
+    why: "Gravity corrects both tilts. But it looks the same from every heading, so nothing pulls the heading back."
+  - id: q-wait
+    q: "Your robot calibrates its gyroscope for 3 seconds at the start. Somebody suggests 10 hours. Is it better?"
+    options:
+      - "No. After some minutes, the offset itself has moved"
+      - "Yes, longer is always better"
+      - "No, 3 seconds are already perfect"
+    correct: 1
+    why: "This is the Allan curve. First it falls, then it's flat, then it rises. For a cheap chip, the best time is some minutes at most."
+  - id: q-same
+    q: "Which two things can an accelerometer never tell apart?"
+    options:
+      - "A slope, and a push forward"
+      - "Free fall, and a table"
+      - "Lying on its back, and lying on its belly"
+    correct: 1
+    why: "A hill of 11.5° and 2 m/s² of gas give the same push to the front. Free fall is zero, and a table is 9.8. Back and belly differ in the sign."
+  - id: q-door
+    q: "A rover with a good gyroscope drives past a steel door for two seconds. How long should the gyroscope lead?"
+    options:
+      - "Much longer than two seconds"
+      - "Half a second, as for the tilt"
+      - "Exactly two seconds"
+    correct: 1
+    why: "As long as the door lies, the gyroscope has to keep the heading. With half a second, the filter believes the door."
+  - id: q-ros
+    q: "On the screen, your robot turns 57 times too fast. What is it?"
+    options:
+      - "The driver sends degrees, and ROS expects radians"
+      - "The offset is too large"
+      - "The magnetometer sits too close to a motor"
+    correct: 1
+    why: "One radian is 57.3°. This factor is a fingerprint. If you see it, you don't have to look any further."

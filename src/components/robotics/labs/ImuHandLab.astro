@@ -1,0 +1,239 @@
+---
+/** The heart of the lesson: an IMU to hold. On a phone it reads the real sensors, elsewhere it is turned with the mouse or with buttons. */
+import Lab from '../Lab.astro';
+import Do from '../Do.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-hand" title="Hold an IMU in your hand" hint="Drag the board to turn it. On a phone, tap the orange button and turn the phone itself. Can you do all five missions?" alt="A small board in space with three arrows, and the nine numbers of its accelerometer, gyroscope and magnetometer as bars." ratio={1.25} tall>
+  <button type="button" class="r-btn r-btn--main" data-live>Use the sensors of this phone</button>
+  <p class="state" data-state aria-live="polite">Nothing leaves your device.</p>
+  <div class="row">
+    <Do k="flat" label="Lay it flat" />
+    <Do k="stand" label="Stand it up" />
+    <Do k="side" label="On its side" />
+    <Do k="spin" label="Turn it on the table" />
+    <Do k="drop" label="Drop it on a pillow" />
+  </div>
+  <ol class="goals" slot="stage" aria-label="Missions">
+    <li data-goal="0"><span>Make <b>y</b> of the accelerometer show 9.8.</span></li>
+    <li data-goal="1"><span>Turn it so that the accelerometer doesn't notice.</span></li>
+    <li data-goal="2"><span>Make all three numbers of the accelerometer nearly 0.</span></li>
+    <li data-goal="3"><span>Make <b>x</b> of the gyroscope fill its bar.</span></li>
+    <li data-goal="4"><span>Hold it still. Do all numbers of the gyroscope become 0?</span></li>
+  </ol>
+  <Out slot="outs" k="lean" label="It leans by" />
+  <Out slot="outs" k="head" label="Its top edge looks to" />
+  <Out slot="outs" k="done" label="Missions" />
+</Lab>
+
+<style>
+  .state {
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .goals {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0.8rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .goals li {
+    display: grid;
+    grid-template-columns: 1.4rem 1fr;
+    color: var(--r-ink-2);
+  }
+  .goals li::before {
+    content: '○';
+  }
+  .goals li[data-done] {
+    color: var(--r-good);
+  }
+  .goals li[data-done]::before {
+    content: '✓';
+    font-weight: 700;
+  }
+</style>
+
+<script>
+  import { onLeave } from '@/lib/robotics/browser';
+  import { random } from '@/lib/robotics/filters';
+  import { chain4, deg, quatMul, quatOn, quatTurn, rad, turn4, type M4, type Quat, type V3 } from '@/lib/robotics/frames';
+  import { arrow3, drawAxes3, drawGround, drawModel, eyeAt } from '@/lib/robotics/frames-3d';
+  import { cities, feel, fieldOf, Fusion, g, length, quatOf, toBody } from '@/lib/robotics/imu';
+  import { axisBars, senseColour, slab3 } from '@/lib/robotics/imu-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { dragging } from '@/lib/robotics/maths-scene';
+  import { press } from '@/lib/robotics/pid-live';
+  type Asking = { requestPermission?: () => Promise<string> };
+  const zero: V3 = [0, 0, 0];
+  const r = random(8);
+  const field = fieldOf(cities.alex);
+  /** Where it should turn to, and where it is. */
+  let wish: Quat = [1, 0, 0, 0];
+  let q: Quat = [1, 0, 0, 0];
+  let live = false;
+  let fusion = new Fusion(1.2, 0);
+  let [accel, gyro, last, dropped, silent, turned]: [V3, V3, number, number, number, number] = [[0, 0, g], zero, 0, -9, 0, 0];
+  let seen = 0;
+  const done = new Set<number>();
+  const poses: Record<string, Quat> = { flat: [1, 0, 0, 0], stand: quatOn([1, 0, 0], rad(90)), side: quatOn([0, 1, 0], rad(-90)) };
+  const near = (a: Quat, b: Quat, k: number): Quat => {
+    const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1;
+    const m = a.map((v, i) => v + (b[i]! * s - v) * k);
+    const l = Math.hypot(...m);
+    return m.map((v) => v / l) as unknown as Quat;
+  };
+  let root: HTMLElement;
+  const win = (i: number) => {
+    done.add(i);
+    root.querySelector(`[data-goal="${i}"]`)?.setAttribute('data-done', '');
+  };
+  let touched = false;
+  defineLab(
+    'imu-hand',
+    (f) => {
+      const { ctx, w, h, t, c, out, text } = f;
+      const dt = Math.max(0.004, Math.min(0.05, t - last));
+      last = t;
+      let m: M4;
+      let magnet: V3 | undefined;
+      if (live) m = fusion.turn;
+      else {
+        const before = q;
+        q = near(q, wish, 1 - Math.exp(-dt * 9));
+        const [, x, y, z] = quatMul([before[0], -before[1], -before[2], -before[3]], q);
+        const s = before[0] * q[0] + before[1] * q[1] + before[2] * q[2] + before[3] * q[3] < 0 ? -2 : 2;
+        const still = t === 0 ? 0 : 1;
+        gyro = [deg(x * s) / dt + still * (0.6 + r.gauss() * 0.25), deg(y * s) / dt + still * (-0.9 + r.gauss() * 0.25), deg(z * s) / dt + still * (0.4 + r.gauss() * 0.25)];
+        m = quatTurn(q);
+        const s2 = t - dropped;
+        const fall: V3 = [0, 0, s2 < 0.55 ? -g : s2 < 0.72 ? 22 * Math.sin(((s2 - 0.55) / 0.17) * Math.PI) : 0];
+        accel = feel(m, fall).map((v) => v + r.gauss() * 0.04) as unknown as V3;
+        magnet = toBody(m, field);
+      }
+      // Missions.
+      if (touched || live) {
+        const size = length(accel);
+        const speed = length(gyro);
+        if (accel[1] > 9.3 && accel[1] < 10.3) win(0);
+        turned = accel[2] > 9.3 && Math.abs(accel[2]) < 10.3 ? turned + gyro[2] * dt : 0;
+        if (Math.abs(turned) > 60) win(1);
+        if (size < 2.5) win(2);
+        if (Math.abs(gyro[0]) > 200) win(3);
+        silent = speed < 4 ? silent + dt : 0;
+        if (silent > 3) win(4);
+      }
+      const wide = w > 560;
+      const stage = wide ? { w: w * 0.54, h } : { w, h: h * 0.42 };
+      const s2 = t - dropped;
+      const drop = live || s2 > 0.55 ? 0 : 0.8 - 0.8 * (s2 / 0.55) ** 2;
+      const eye = eyeAt(stage.w / 2, stage.h * 0.55, Math.min(stage.w, stage.h) * 0.27, -Math.PI / 2 - 0.35, 0.5);
+      drawGround(ctx, eye, c.line, { n: 3, step: 0.6, z: -1.15 });
+      const at = chain4([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, drop, 0, 0, 0, 1], m);
+      drawModel(ctx, eye, at, slab3, 0.92);
+      drawAxes3(ctx, eye, at, { size: 1.35, width: 6, say: (s, x, y, color) => text(s, x, y, { size: 19, weight: 700, color, align: 'center', base: 'middle' }) });
+      const up = Math.min(1.5, (length(accel) / g) * 1.15);
+      if (up > 0.15) {
+        const d = [0, 1, 2].map((i) => ((m[i * 4]! * accel[0] + m[i * 4 + 1]! * accel[1] + m[i * 4 + 2]! * accel[2]) / g) * 1.15) as unknown as V3;
+        const o: V3 = [-1.25, 0.2, -1.1];
+        arrow3(ctx, eye, o, [o[0] + d[0], o[1] + d[1], o[2] + d[2]], c.ink2, { width: 5 });
+        const p = eye.P([o[0], o[1], o[2]]);
+        text('felt push', p[0], p[1] + 20, { size: 13.5, align: 'center' });
+      }
+      const b = wide ? { x: w * 0.56, y: 14, w: w * 0.42, h: (h - 40) / 3 } : { x: 14, y: h * 0.43, w: w - 28, h: (h * 0.57 - 24) / 3 };
+      axisBars(f, { ...b }, 'Accelerometer', senseColour.accel, accel, 14, ' m/s²');
+      axisBars(f, { ...b, y: b.y + b.h + 8 }, 'Gyroscope', senseColour.gyro, gyro, 220, ' °/s');
+      axisBars(f, { ...b, y: b.y + (b.h + 8) * 2 }, 'Magnetometer', senseColour.magnet, magnet, 55, ' µT', 0, 'Browsers keep this one for themselves.');
+      const lean = deg(Math.acos(Math.max(-1, Math.min(1, m[10]!))));
+      out('lean', `${lean.toFixed(0)}°`);
+      const level = Math.hypot(m[1]!, m[5]!);
+      const head = (deg(Math.atan2(m[1]!, m[5]!)) + 360) % 360;
+      out('head', live ? 'nobody knows' : level < 0.25 ? 'the sky or the floor' : `${Math.round(head) % 360}°, ${['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(head / 45) % 8]}`);
+      out('done', `${done.size} of 5`, done.size === 5 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: (handle) => {
+        root = handle.root;
+        const { canvas, redraw, used } = handle;
+        [wish, q, live, last, dropped, silent, turned, seen, touched] = [[1, 0, 0, 0], [1, 0, 0, 0], false, 0, -9, 0, 0, 0, false];
+        done.clear();
+        let from = { x: 0, y: 0, q: wish };
+        dragging(
+          canvas,
+          (x, y) => {
+            if (live) return false;
+            from = { x, y, q: wish };
+            touched = true;
+            used();
+            return true;
+          },
+          (x, y) => {
+            wish = quatMul(quatMul(quatOn([0, 0, 1], (x - from.x) * 0.012), quatOn([1, 0, 0], (y - from.y) * 0.012)), from.q);
+            redraw();
+          },
+          true,
+        );
+        for (const k of ['flat', 'stand', 'side'])
+          press(handle, k, () => {
+            touched = true;
+            wish = poses[k]!;
+          });
+        press(handle, 'spin', () => {
+          touched = true;
+          wish = quatMul(quatOn([0, 0, 1], rad(100)), quatOf(turn4(0, 0, Math.atan2(-quatTurn(wish)[1]!, quatTurn(wish)[5]!))));
+        });
+        press(handle, 'drop', () => {
+          touched = true;
+          dropped = last;
+        });
+        const state = root.querySelector<HTMLElement>('[data-state]')!;
+        // Apple's browsers report the pull of the Earth instead of the push of the table.
+        const sign = /iPhone|iPad|Macintosh/.test(navigator.userAgent) ? -1 : 1;
+        const on = (e: DeviceMotionEvent) => {
+          const a = e.accelerationIncludingGravity;
+          const w = e.rotationRate;
+          if (a?.x == null || a.y == null || a.z == null) return;
+          const now = e.timeStamp / 1000;
+          const dt = seen ? Math.min(0.1, now - seen) : 0.02;
+          seen = now;
+          if (!live) {
+            live = true;
+            fusion = new Fusion(1.2, 0);
+            state.textContent = 'These are the real numbers of your phone.';
+          }
+          accel = [a.x * sign, a.y * sign, a.z * sign];
+          gyro = [w?.alpha ?? 0, w?.beta ?? 0, w?.gamma ?? 0];
+          if (length(accel) > 2) fusion.step([rad(gyro[0]), rad(gyro[1]), rad(gyro[2])], accel, dt);
+        };
+        const none = 'This device has no motion sensors. Drag the board instead.';
+        root.querySelector('[data-live]')!.addEventListener('click', async () => {
+          used();
+          const Motion = window.DeviceMotionEvent as unknown as (typeof DeviceMotionEvent & Asking) | undefined;
+          if (!Motion) return void (state.textContent = none);
+          try {
+            if (Motion.requestPermission && (await Motion.requestPermission()) !== 'granted') throw new Error('no');
+          } catch {
+            return void (state.textContent = 'The phone said no. You can allow it in the settings of your browser.');
+          }
+          window.addEventListener('devicemotion', on);
+          state.textContent = 'Waiting for the first reading…';
+          setTimeout(() => {
+            if (!live) state.textContent = none;
+          }, 1500);
+        });
+        onLeave(() => {
+          window.removeEventListener('devicemotion', on);
+          live = false;
+        });
+      },
+    },
+  );
+</script>

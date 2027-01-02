@@ -1,0 +1,61 @@
+---
+/** How a gyroscope of silicon works: a weight swings, and turning throws it sideways. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-fork" title="The tuning fork in the chip" hint="The motor only shakes the orange weight left and right. Now turn the chip. Watch the lower curve, and then turn it the other way." alt="A weight on springs swings in a frame that turns. Below are two curves: the swing of the motor, and the swing to the side." ratio={1.2} tall>
+  <Slider k="turn" label="The chip turns by" min={-300} max={300} value={0} step={10} unit=" °/s" />
+  <Out slot="outs" k="side" label="Sideways, in a real chip" />
+  <Out slot="outs" k="way" label="Direction" />
+</Lab>
+
+<script>
+  import { fork, num, senseColour, turnArrow } from '@/lib/robotics/imu-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  import { legend, plot } from '@/lib/robotics/plot';
+  import { rad } from '@/lib/robotics/frames';
+  const beat = 4.2;
+  let angle = 0;
+  let last = 0;
+  /**
+   * A weight that swings by 5 µm, 30,000 times in a second, and two springs that differ by 5 %.
+   * 2 × turning × speed is the sideways acceleration. Divided by the difference of the two springs, this is the way.
+   */
+  const nanometres = (turn: number): number => {
+    const own = 2 * Math.PI * 30000;
+    return ((2 * rad(turn) * own * 5e-6) / (own * own * (1.05 ** 2 - 1))) * 1e9;
+  };
+  defineLab(
+    'imu-fork',
+    (f) => {
+      const { ctx, w, h, n, t, out } = f;
+      angle += rad(n.turn!) * Math.max(0, Math.min(0.05, t - last)) * 0.35;
+      last = t;
+      const push = n.turn! / 300;
+      const size = Math.min(w * 0.55, h * 0.46);
+      const [x, y] = [w / 2, h * 0.3 + 4];
+      // A turn to the left throws the weight to the right of its way.
+      const at = fork(ctx, x, y, size, { swing: t * beat, turn: -angle, push });
+      turnArrow(ctx, x, y, size * 0.78, -push * 1.5, senseColour.gyro, 6);
+      const speed = Math.cos(t * beat);
+      ctx.lineWidth = 5;
+      const dir = (long: number, a: number, color: string) => {
+        if (Math.abs(long) < 9) return;
+        ctx.strokeStyle = color;
+        arrow(ctx, at.x, at.y, at.x + long * Math.cos(a), at.y + long * Math.sin(a), 11);
+      };
+      dir(speed * size * 0.34, -angle, '#10202f');
+      dir(speed * push * size * 0.34, -angle + Math.PI / 2, senseColour.magnet);
+      const top = legend(f, [['The motor shakes it', '#ff6b1a', 'line'], ['It swings sideways', senseColour.magnet, 'line']], 14, h * 0.63);
+      const p = plot(f, { box: { x: 4, y: top, w: w - 8, h: h - top }, x: [-6, 0], y: [-1.1, 1.1], yTicks: [0], xTicks: [] });
+      const back = Array.from({ length: 241 }, (_, i) => t - 6 + i * 0.025);
+      p.line(back.map((q) => Math.sin(q * beat)), 0.025, { color: '#ff6b1a', width: 2 });
+      p.line(back.map((q) => Math.cos(q * beat) * push), 0.025, { color: senseColour.magnet, width: 3.5 });
+      out('side', `${num(Math.abs(nanometres(n.turn!)), 1)} nm`);
+      out('way', Math.abs(n.turn!) < 1 ? 'It stands still' : n.turn! > 0 ? 'Left: out of step to one side' : 'Right: out of step to the other');
+    },
+    { animate: true, still: 0.3 },
+  );
+</script>

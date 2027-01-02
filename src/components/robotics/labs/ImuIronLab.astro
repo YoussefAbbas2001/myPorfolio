@@ -1,0 +1,92 @@
+---
+/** A magnet moves the circle of a compass, and steel squeezes it. One slow turn tells the robot how to undo both. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-iron" title="The robot that carries its own north" hint="The robot turns once, and draws a dot for every measurement. A clean compass draws a circle around the cross. Now screw a motor on it." alt="Dots of a magnetometer in a plane, a robot that turns, and a compass with the true and the measured heading." ratio={1.35} tall>
+  <Slider k="hard" label="Magnet of a motor nearby" min={0} max={45} value={18} step={1} unit=" µT" />
+  <Slider k="soft" label="Steel nearby" min={0} max={40} value={0} step={1} unit=" %" />
+  <Seg k="fix" label="Calibration" value="raw" options={[['raw', 'none'], ['middle', 'move the middle'], ['shape', 'middle and shape']]} />
+  <Out slot="outs" k="off" label="Heading wrong by up to" />
+  <Out slot="outs" k="now" label="At this moment" />
+  <Out slot="outs" k="say" label="Verdict" />
+</Lab>
+
+<script>
+  import { deg, rad } from '@/lib/robotics/frames';
+  import { cities, cleaned, fitRing, headingOff, ironed } from '@/lib/robotics/imu';
+  import { dial, num, roverTop, senseColour } from '@/lib/robotics/imu-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  const flat = cities.alex.field * Math.cos(rad(cities.alex.dip));
+  defineLab(
+    'imu-iron',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const iron = { hard: [n.hard! * 0.86, n.hard! * -0.5] as const, soft: n.soft! / 100 };
+      const raw = Array.from({ length: 72 }, (_, i) => ironed(rad(i * 5), flat, iron));
+      const fit = fitRing(raw, s.fix === 'shape');
+      const points = s.fix === 'raw' ? raw : raw.map((p) => cleaned(p, fit));
+      const worst = Math.max(...points.map((p, i) => Math.abs(deg(headingOff(p, rad(i * 5))))));
+      const heading = (t * 0.55) % (2 * Math.PI);
+      const one = ironed(heading, flat, iron);
+      const now = s.fix === 'raw' ? one : cleaned(one, fit);
+      const wide = w > 520;
+      const r = wide ? Math.min(w * 0.3, h * 0.46) : Math.min(w * 0.44, h * 0.3);
+      const [x, y] = wide ? [w * 0.34, h * 0.5] : [w * 0.5, h * 0.33];
+      const k = r / 82;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - r, y);
+      ctx.lineTo(x + r, y);
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x, y + r);
+      ctx.stroke();
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.arc(x, y, flat * k, 0, 7);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      text('x', x + r - 12, y - 9, { size: 15, weight: 700, color: '#ff6b1a' });
+      text('y', x + 9, y - r + 14, { size: 15, weight: 700, color: '#2f8fe0' });
+      ctx.fillStyle = senseColour.magnet;
+      const seen = t > 1e-6 && t * 0.55 < 2 * Math.PI ? Math.floor(deg(t * 0.55) / 5) + 1 : 72;
+      points.slice(0, seen).forEach(([px, py]) => {
+        ctx.beginPath();
+        ctx.arc(x + px * k, y - py * k, 3.4, 0, 7);
+        ctx.fill();
+      });
+      ctx.strokeStyle = ctx.fillStyle = '#d6409f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + now[0] * k, y - now[1] * k);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + now[0] * k, y - now[1] * k, 7, 0, 7);
+      ctx.fill();
+      const size = wide ? Math.min(w * 0.17, h * 0.3) : Math.min(w * 0.22, h * 0.17);
+      const [rx, ry] = wide ? [w * 0.82, h * 0.25] : [w * 0.25, h * 0.83];
+      roverTop(ctx, rx, ry, size, heading);
+      if (n.hard! > 0) {
+        ctx.save();
+        ctx.translate(rx, ry);
+        ctx.rotate(heading);
+        ctx.fillStyle = '#e5484d';
+        ctx.fillRect(size * 0.1, size * 0.12, size * 0.13, size * 0.2);
+        ctx.fillStyle = '#c9d6e0';
+        ctx.fillRect(size * 0.23, size * 0.12, size * 0.13, size * 0.2);
+        ctx.restore();
+      }
+      const off = headingOff(now, heading);
+      dial(f, wide ? w * 0.82 : w * 0.73, wide ? h * 0.72 : h * 0.83, wide ? Math.min(w * 0.14, h * 0.21) : Math.min(w * 0.2, h * 0.14), [{ a: heading, color: c.ink3, dash: true, wide: 4 }, { a: heading + off, color: '#d6409f' }]);
+      out('off', worst > 175 ? '180°' : `${num(worst, worst < 10 ? 1 : 0)}°`, worst < 2 ? 'good' : worst > 10 ? 'bad' : '');
+      out('now', `${num(Math.abs(deg(off)), 0)}°`);
+      out('say', worst < 0.6 ? 'A good compass' : n.hard! > flat && s.fix === 'raw' ? 'It never sees north' : worst < 5 ? 'Good enough to drive' : s.fix === 'middle' ? 'Round? No, squeezed' : 'It drives in circles');
+    },
+    { animate: true },
+  );
+</script>

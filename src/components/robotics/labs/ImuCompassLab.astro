@@ -1,0 +1,61 @@
+---
+/** The field of the Earth points into the ground, so a robot that leans reads a wrong heading, until gravity helps. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-compass" title="The arrow that goes into the ground" hint="The violet arrow is the field of the Earth. Lift the nose, and watch the two hands of the compass. Then travel to Singapore, and to Oslo." alt="A rover on the ground with the arrow of the magnetic field through it, and a compass with two hands." ratio={1.35} tall>
+  <Seg k="city" label="Where are you?" value="alex" options={[['alex', 'Alexandria'], ['singapore', 'Singapore'], ['london', 'London'], ['oslo', 'Oslo']]} />
+  <Slider k="head" label="The rover looks to" min={0} max={359} value={90} step={1} unit="°" />
+  <Slider k="nose" label="Nose up" min={-30} max={30} value={0} step={1} unit="°" />
+  <Slider k="roll" label="Lean to the side" min={-30} max={30} value={0} step={1} unit="°" />
+  <Out slot="outs" k="flat" label="From x and y alone" />
+  <Out slot="outs" k="level" label="With the help of gravity" />
+  <Out slot="outs" k="dip" label="The field points" />
+</Lab>
+
+<script>
+  import { deg, rad, type V3 } from '@/lib/robotics/frames';
+  import { arrow3, drawAxes3, drawGround, drawModel, eyeAt, models } from '@/lib/robotics/frames-3d';
+  import { orbit } from '@/lib/robotics/frames-scene';
+  import { cities, feel, fieldOf, flatHeading, levelHeading, robotTurn, toBody } from '@/lib/robotics/imu';
+  import { dial, num, senseColour } from '@/lib/robotics/imu-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { legend } from '@/lib/robotics/plot';
+  const look = { azimuth: -1.15, height: 0.35 };
+  const pink = '#d6409f';
+  defineLab(
+    'imu-compass',
+    (f) => {
+      const { ctx, w, h, n, s, c, out, text } = f;
+      const city = cities[s.city as 'alex'];
+      const field = fieldOf({ ...city, off: 0 });
+      const m = robotTurn(rad(n.head!), rad(n.nose!), rad(n.roll!));
+      const [magnet, accel] = [toBody(m, field), feel(m)];
+      const wrong = flatHeading(magnet);
+      const right = levelHeading(magnet, accel);
+      const wide = w > 520;
+      const eye = eyeAt(wide ? w * 0.38 : w * 0.5, h * (wide ? 0.5 : 0.4), Math.min(w, h) * (wide ? 0.27 : 0.24), look.azimuth, look.height);
+      drawGround(ctx, eye, c.line, { n: 3, step: 0.6, z: -0.62 });
+      const k = 1.65 / 52;
+      const tail: V3 = [-field[0] * k, -field[1] * k, -field[2] * k];
+      const tip: V3 = [field[0] * k, field[1] * k, field[2] * k];
+      arrow3(ctx, eye, tail, tip, senseColour.magnet, { width: 8, alpha: 0.85 });
+      drawModel(ctx, eye, m, models.rover, 0.95);
+      drawAxes3(ctx, eye, m, { size: 1.2, width: 4.5, say: (q, x, y, color) => text(q, x, y, { size: 17, weight: 700, color, align: 'center', base: 'middle' }) });
+      const north = eye.P([0, 2.3, -0.62]);
+      text('North', north[0], north[1], { align: 'center', size: 14, weight: 700, color: c.ink2 });
+      const r = Math.min(w * 0.16, h * 0.2);
+      dial(f, w - r - 16, h - r - 16, r, [{ a: wrong, color: pink, dash: true, wide: 4 }, { a: right, color: c.good }]);
+      legend(f, [['Field of the Earth', senseColour.magnet, 'line'], ['x and y alone', pink, 'dash'], ['with gravity', c.good, 'line']]);
+      const show = (a: number) => `${Math.round((deg(a) + 360) % 360) % 360}°`;
+      const off = Math.abs(deg(Math.atan2(Math.sin(wrong - rad(n.head!)), Math.cos(wrong - rad(n.head!)))));
+      out('flat', `${show(wrong)}${off > 1 ? `, ${num(off, 0)}° off` : ''}`, off > 3 ? 'bad' : 'good');
+      out('level', show(right), 'good');
+      out('dip', `${num(Math.abs(city.dip), 0)}° ${city.dip > 0 ? 'down' : 'up'}, ${city.field} µT`);
+    },
+    { setup: (handle) => orbit(handle, look) },
+  );
+</script>
