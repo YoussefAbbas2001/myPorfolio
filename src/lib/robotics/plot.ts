@@ -19,6 +19,8 @@ interface Axes {
   yUnit?: string;
   /** Equal steps to the right multiply. */
   xLog?: boolean;
+  /** The same upwards. Needs its own yTicks. */
+  yLog?: boolean;
 }
 interface LineStyle {
   color: string;
@@ -38,11 +40,12 @@ export function ticks(a: number, b: number, count = 5): number[] {
   return Array.from({ length: Math.floor(b / step + 1e-9) - first + 1 }, (_, i) => Number(((first + i) * step).toPrecision(12)));
 }
 
-export function plot({ ctx, c, text }: Frame, { box, x, y, xTicks = ticks(...x, box.w < 420 ? 4 : 6), yTicks = ticks(...y, box.h < 150 ? 2 : 4), xUnit = '', yUnit = '', xLog = false }: Axes) {
+export function plot({ ctx, c, text }: Frame, { box, x, y, xTicks = ticks(...x, box.w < 420 ? 4 : 6), yTicks = ticks(...y, box.h < 150 ? 2 : 4), xUnit = '', yUnit = '', xLog = false, yLog = false }: Axes) {
   const inner = { x: box.x + 40, y: box.y + 8, w: box.w - 54, h: box.h - 34 };
   const part = (v: number) => (xLog ? Math.log(v / x[0]) / Math.log(x[1] / x[0]) : (v - x[0]) / (x[1] - x[0]));
   const X = (v: number) => inner.x + part(v) * inner.w;
-  const Y = (v: number) => inner.y + inner.h - ((v - y[0]) / (y[1] - y[0])) * inner.h;
+  const high = (v: number) => (yLog ? Math.log(v / y[0]) / Math.log(y[1] / y[0]) : (v - y[0]) / (y[1] - y[0]));
+  const Y = (v: number) => inner.y + inner.h - high(v) * inner.h;
   const label = (v: number) => String(v).replace('-', '−');
 
   ctx.save();

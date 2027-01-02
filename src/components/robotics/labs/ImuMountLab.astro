@@ -1,0 +1,69 @@
+---
+/** An IMU that doesn't sit in the middle feels the roundabout. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-mount" title="Where do you screw it on?" hint="The robot only turns on the spot. Move the chip away from the middle, and let the robot turn faster." alt="A robot from above that turns, with a chip on its body, the circle it draws, and an arrow for the push it feels." ratio={1.45}>
+  <Slider k="r" label="Away from the middle" min={0} max={40} value={20} step={1} unit=" cm" />
+  <Slider k="w" label="It turns by" min={0} max={360} value={180} step={10} unit=" °/s" />
+  <Out slot="outs" k="a" label="Extra push" />
+  <Out slot="outs" k="lean" label="It believes to lean by" />
+  <Out slot="outs" k="gyro" label="The gyro says" />
+</Lab>
+
+<script>
+  import { deg, rad } from '@/lib/robotics/frames';
+  import { fooledBy, roundabout } from '@/lib/robotics/imu';
+  import { num, roverTop, senseColour } from '@/lib/robotics/imu-scene';
+  import { arrow, defineLab } from '@/lib/robotics/lab';
+  let angle = 0.6;
+  let last = 0;
+  defineLab(
+    'imu-mount',
+    (f) => {
+      const { ctx, w, h, n, t, c, out, text } = f;
+      angle += rad(n.w!) * Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      const [x, y] = [w / 2, h / 2];
+      const k = (Math.min(w, h) * 0.4) / 45;
+      const r = n.r! * k;
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 7]);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 7);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      roverTop(ctx, x, y, 66 * k, angle);
+      const [px, py] = [x + Math.sin(angle) * r, y - Math.cos(angle) * r];
+      const a = roundabout(rad(n.w!), n.r! / 100);
+      if (a > 0.15) {
+        ctx.strokeStyle = senseColour.accel;
+        ctx.lineWidth = 6;
+        const long = Math.min(r * 0.9 + 20, 16 + a * 14);
+        arrow(ctx, px, py, px - Math.sin(angle) * long, py + Math.cos(angle) * long, 13);
+      }
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#10202f';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-13, -13, 26, 26, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffc94d';
+      ctx.fillRect(-8, -8, 5, 5);
+      ctx.restore();
+      text('the push it feels', 14, 26, { size: 14, weight: 700, color: senseColour.accel });
+      const lean = deg(fooledBy(a));
+      out('a', `${num(a, 2)} m/s²`);
+      out('lean', `${num(lean)}°`, lean < 0.5 ? 'good' : lean > 3 ? 'bad' : '');
+      out('gyro', `${num(n.w!, 0)} °/s, everywhere`);
+    },
+    { animate: true },
+  );
+</script>

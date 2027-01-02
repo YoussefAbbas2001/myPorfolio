@@ -1,0 +1,117 @@
+---
+/** Calibrate an accelerometer like in a factory: put it on all six sides. */
+import Lab from '../Lab.astro';
+import Do from '../Do.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-six" title="Six sides of a box" hint="This accelerometer is a bit crooked. Put it on each of its six sides, and watch the table fill up. Every axis needs one look up and one look down." alt="A board in space that is laid on one side after the other, and a table of its measurements." ratio={1.3} tall>
+  <div class="row">
+    <Do k="next" label="Put it on the next side" main />
+    <Do k="clear" label="Start again" />
+  </div>
+  <p class="math" data-math aria-live="polite">zero = (up + down) ÷ 2</p>
+  <Out slot="outs" k="sides" label="Sides measured" />
+  <Out slot="outs" k="before" label="A level table, before" />
+  <Out slot="outs" k="after" label="A level table, after" />
+</Lab>
+
+<style>
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .math {
+    margin: 0;
+    color: var(--r-ink-2);
+  }
+</style>
+
+<script>
+  import { quatOn, quatTurn, rad, type Quat, type V3 } from '@/lib/robotics/frames';
+  import { drawAxes3, drawGround, drawModel, eyeAt } from '@/lib/robotics/frames-3d';
+  import { crooked, g, tiltFrom, toBody, upDown } from '@/lib/robotics/imu';
+  import { axisColours, axisNames, num, slab3 } from '@/lib/robotics/imu-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { press } from '@/lib/robotics/pid-live';
+  // z up, z down, x up, x down, y up, y down
+  const sides: { axis: 0 | 1 | 2; sign: 1 | -1; q: Quat }[] = [
+    { axis: 2, sign: 1, q: [1, 0, 0, 0] },
+    { axis: 2, sign: -1, q: quatOn([0, 1, 0], rad(180)) },
+    { axis: 0, sign: 1, q: quatOn([0, 1, 0], rad(-90)) },
+    { axis: 0, sign: -1, q: quatOn([0, 1, 0], rad(90)) },
+    { axis: 1, sign: 1, q: quatOn([1, 0, 0], rad(90)) },
+    { axis: 1, sign: -1, q: quatOn([1, 0, 0], rad(-90)) },
+  ];
+  let count = 1;
+  let q: Quat = [1, 0, 0, 0];
+  let last = 0;
+  const level = [crooked(0, 0), crooked(1, 0), crooked(2, g)] as const;
+  /** The same table, after the sum of the lesson. */
+  const fixed = level.map((v, a) => {
+    const { zero, scale } = upDown(crooked(a, g), crooked(a, -g));
+    return (v - zero) / scale;
+  });
+  const leans = (v: readonly number[]) => {
+    const { roll, pitch } = tiltFrom(v as unknown as V3);
+    return (Math.hypot(roll, pitch) * 180) / Math.PI;
+  };
+  defineLab(
+    'imu-six',
+    (f) => {
+      const { ctx, w, h, t, c, out, text } = f;
+      const k = t ? 1 - Math.exp(-Math.max(0.004, Math.min(0.05, t - last)) * 7) : 1;
+      last = t;
+      const side = sides[Math.min(5, count - 1)]!;
+      const s = q.reduce((a, v, i) => a + v * side.q[i]!, 0) < 0 ? -1 : 1;
+      const m = q.map((v, i) => v + (side.q[i]! * s - v) * k);
+      const l = Math.hypot(...m);
+      q = m.map((v) => v / l) as unknown as Quat;
+      const turn = quatTurn(q);
+      const eye = eyeAt(w * 0.5, h * 0.29, Math.min(w * 0.26, h * 0.165), -Math.PI / 2 - 0.4, 0.42);
+      drawGround(ctx, eye, c.line, { n: 3, step: 0.6, z: -1.05 });
+      drawModel(ctx, eye, turn, slab3, 0.95);
+      drawAxes3(ctx, eye, turn, { size: 1.3, width: 5, say: (q, x, y, color) => text(q, x, y, { size: 18, weight: 700, color, align: 'center', base: 'middle' }) });
+      const felt = toBody(turn, [0, 0, g]);
+      text([0, 1, 2].map((i) => `${axisNames[i]} ${num(crooked(i, felt[i]!), 2)}`).join('    '), w / 2, h * 0.575, { size: 15.5, weight: 700, color: c.ink, align: 'center' });
+      const top = h * 0.61;
+      const row = (h - top - 12) / 4;
+      const cols = [0.09, 0.3, 0.52, 0.74, 0.94].map((v) => v * w);
+      ['axis', 'up', 'down', 'zero', 'scale'].forEach((name, i) => text(name, cols[i]!, top + row * 0.55, { size: 14, align: 'center' }));
+      for (const a of [0, 1, 2] as const) {
+        const y = top + row * (a + 1.55);
+        ctx.fillStyle = c.raised;
+        ctx.fillRect(10, y - row * 0.72, w - 20, 1.5);
+        text(axisNames[a]!, cols[0]!, y, { size: 18, weight: 700, color: axisColours[a]!, align: 'center' });
+        const seen = ([1, -1] as const).map((sign) => (sides.findIndex((v) => v.axis === a && v.sign === sign) < count ? crooked(a, g * sign) : undefined));
+        seen.forEach((v, i) => text(v === undefined ? '?' : num(v, 2), cols[i + 1]!, y, { size: 16, align: 'center', weight: 600, color: v === undefined ? c.ink3 : c.ink }));
+        if (seen[0] !== undefined && seen[1] !== undefined) {
+          const { zero, scale } = upDown(seen[0], seen[1]);
+          text(num(zero, 2), cols[3]!, y, { size: 16, align: 'center', weight: 700, color: c.good });
+          text(num(scale, 3), cols[4]!, y, { size: 16, align: 'center', weight: 700, color: c.good });
+        }
+      }
+      out('sides', `${count} of 6`, count === 6 ? 'good' : '');
+      out('before', `leans by ${num(leans(level))}°`, 'bad');
+      out('after', count === 6 ? `leans by ${num(leans(fixed))}°` : 'measure first', count === 6 ? 'good' : '');
+    },
+    {
+      animate: true,
+      setup: (handle) => {
+        [count, q, last] = [1, [1, 0, 0, 0], 0];
+        const math = handle.root.querySelector<HTMLElement>('[data-math]')!;
+        const first = math.textContent;
+        press(handle, 'next', () => {
+          count = Math.min(6, count + 1);
+          if (count === 2) math.textContent = `For z: zero = (${num(crooked(2, g), 2)} ${num(crooked(2, -g), 2)}) ÷ 2 = ${num(upDown(crooked(2, g), crooked(2, -g)).zero, 2)}`;
+          if (count === 6) math.textContent = 'Done. From now on: real = (measured − zero) ÷ scale.';
+        });
+        press(handle, 'clear', () => {
+          count = 1;
+          math.textContent = first;
+        });
+      },
+    },
+  );
+</script>

@@ -1,0 +1,63 @@
+---
+/** A robot that doesn't move, and twelve gyroscopes that believe it does. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="imu-still" title="It stands still, and turns" hint="The robot doesn't move at all. The thick line is its gyro, the thin ones are eleven others of the same type. Then let it measure its zero first." alt="A chart with twelve lines that leave zero over five minutes, and a robot with a dashed outline that turns away." ratio={1.3} tall>
+  <Seg k="cal" label="Before the start, it stood still for" value="0" options={[['0', 'no time'], ['3', '3 seconds'], ['60', '1 minute']]} />
+  <Slider k="bias" label="Typical offset of this chip" min={0} max={3} value={1} step={0.1} unit=" °/s" digits={1} />
+  <Slider k="noise" label="Noise" min={0.002} max={0.2} value={0.02} unit=" °/s/√Hz" digits={3} log />
+  <Slider k="warm" label="Change while it warms up" min={0} max={0.5} value={0} step={0.01} unit=" °/s" digits={2} />
+  <Out slot="outs" k="min" label="Wrong after 1 minute" />
+  <Out slot="outs" k="end" label="Wrong after 5 minutes" />
+  <Out slot="outs" k="cause" label="Mostly because of" />
+</Lab>
+
+<script>
+  import { random } from '@/lib/robotics/filters';
+  import { rad } from '@/lib/robotics/frames';
+  import { leftOver, stillAngle } from '@/lib/robotics/imu';
+  import { num, roverTop, senseColour } from '@/lib/robotics/imu-scene';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { latest, plot } from '@/lib/robotics/plot';
+  const r = random(12);
+  /** The first one is the robot of the picture: a good average example. */
+  const chips = Array.from({ length: 12 }, (_, i) => (i ? { b: r.gauss(), q: r.gauss(), w: 0.6 + r.uniform() * 0.8 } : { b: 0.9, q: 0.9, w: 1 }));
+  const runs = latest<number[][]>();
+  defineLab(
+    'imu-still',
+    (f) => {
+      const { ctx, w, h, n, s, t, c, out, text } = f;
+      const wait = Number(s.cal);
+      const all = runs([wait, n.bias, n.noise, n.warm].join(), () =>
+        chips.map((k, i) => stillAngle({ bias: wait ? k.q * leftOver(n.noise!, wait) : k.b * n.bias!, noise: n.noise!, warm: k.w * n.warm! }, 300, 1, i + 20)),
+      );
+      const mine = all[0]!;
+      const now = Math.min(300, (t % 14) * 25);
+      const size = Math.min(w * 0.26, h * 0.24);
+      const [x, y] = [w * 0.5, size * 0.72 + 4];
+      const a = mine[Math.round(now)]!;
+      roverTop(ctx, x, y, size, 0);
+      roverTop(ctx, x, y, size * 1.12, rad(-a), { ghost: true, color: '#d6409f' });
+      text(`${Math.floor(now / 60)}:${String(Math.floor(now % 60)).padStart(2, '0')}`, x + size * 1.1, y + 8, { size: 24, weight: 700, color: c.ink });
+      text(w > 480 ? 'what it believes' : 'believed', x - size * 0.85, y + 5, { size: 14, weight: 700, color: '#d6409f', align: 'right' });
+      const peak = Math.max(...all.map((v) => Math.max(...v.map(Math.abs))));
+      const most = [2, 5, 10, 20, 50, 100, 200, 400, 800, 1600, 3200].find((v) => v >= peak * 0.8) ?? 3200;
+      const top = size * 1.5;
+      const p = plot(f, { box: { x: 8, y: top, w: w - 12, h: h - top }, x: [0, 300], y: [-most, most], xTicks: [0, 60, 120, 180, 240, 300], yTicks: [-most, -most / 2, 0, most / 2, most], yUnit: '°', xUnit: ' s' });
+      const k = Math.floor(now) + 1;
+      for (const v of all.slice(1)) p.line(v.slice(0, k), 1, { color: c.ink3, width: 1.4, alpha: 0.7 });
+      p.line(mine, 1, { color: senseColour.gyro, width: 1.5, alpha: 0.3 });
+      p.line(mine.slice(0, k), 1, { color: senseColour.gyro, width: 4 });
+      const end = Math.abs(mine[300]!);
+      out('min', `${num(Math.abs(mine[60]!), 1)}°`);
+      out('end', `${num(end, end < 20 ? 1 : 0)}°`, end > 20 ? 'bad' : end < 3 ? 'good' : '');
+      const parts: [number, string][] = [[(wait ? 0 : n.bias!) * 300, 'its offset'], [n.noise! * Math.sqrt(300) * (wait === 3 ? 10 : wait ? 2.4 : 1), wait ? 'the rest of the offset' : 'its noise'], [n.warm! * 240, 'the warmth']];
+      out('cause', parts.sort((q, v) => v[0] - q[0])[0]![1]);
+    },
+    { animate: true, still: 12 },
+  );
+</script>

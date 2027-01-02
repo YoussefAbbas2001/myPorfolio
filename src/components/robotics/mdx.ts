@@ -243,6 +243,22 @@ import PidScheduleLab from './labs/PidScheduleLab.astro';
 import PidBayesLab from './labs/PidBayesLab.astro';
 import PidLapLab from './labs/PidLapLab.astro';
 import PidDoctorLab from './labs/PidDoctorLab.astro';
+import ImuGuessLab from './labs/ImuGuessLab.astro';
+import ImuBallLab from './labs/ImuBallLab.astro';
+import ImuHandLab from './labs/ImuHandLab.astro';
+import ImuBrakeLab from './labs/ImuBrakeLab.astro';
+import ImuForkLab from './labs/ImuForkLab.astro';
+import ImuSumLab from './labs/ImuSumLab.astro';
+import ImuCompassLab from './labs/ImuCompassLab.astro';
+import ImuStillLab from './labs/ImuStillLab.astro';
+import ImuWayLab from './labs/ImuWayLab.astro';
+import ImuIronLab from './labs/ImuIronLab.astro';
+import ImuAllanLab from './labs/ImuAllanLab.astro';
+import ImuSixLab from './labs/ImuSixLab.astro';
+import ImuCodeLab from './labs/ImuCodeLab.astro';
+import ImuDoorLab from './labs/ImuDoorLab.astro';
+import ImuMountLab from './labs/ImuMountLab.astro';
+import ImuDoctorLab from './labs/ImuDoctorLab.astro';
 import Matrix from './Matrix.astro';
 import Equation from './Equation.astro';
 import SensorFinder from './SensorFinder.astro';
@@ -490,6 +506,22 @@ export const topicComponents = {
   PidBayesLab,
   PidLapLab,
   PidDoctorLab,
+  ImuGuessLab,
+  ImuBallLab,
+  ImuHandLab,
+  ImuBrakeLab,
+  ImuForkLab,
+  ImuSumLab,
+  ImuCompassLab,
+  ImuStillLab,
+  ImuWayLab,
+  ImuIronLab,
+  ImuAllanLab,
+  ImuSixLab,
+  ImuCodeLab,
+  ImuDoorLab,
+  ImuMountLab,
+  ImuDoctorLab,
   Matrix,
   Equation,
   SensorFinder,

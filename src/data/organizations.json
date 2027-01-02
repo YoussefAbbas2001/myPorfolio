@@ -97,7 +97,10 @@
     { "id": "uc-berkeley", "names": ["UC Berkeley"], "website": "https://www.berkeley.edu/" },
     { "id": "uzh", "names": ["University of Zurich"], "website": "https://www.uzh.ch/en.html" },
     { "id": "klipper", "names": ["Klipper"], "website": "https://www.klipper3d.org/" },
-    { "id": "marlin", "names": ["Marlin"], "website": "https://marlinfw.org/" }
+    { "id": "marlin", "names": ["Marlin"], "website": "https://marlinfw.org/" },
+    { "id": "massachusetts-institute-of-technology", "names": ["Massachusetts Institute of Technology"], "website": "https://www.mit.edu/" },
+    { "id": "rwth-aachen", "names": ["RWTH Aachen University"], "website": "https://www.rwth-aachen.de/go/id/a/?lidx=1" },
+    { "id": "analog-devices", "names": ["Analog Devices"], "website": "https://www.analog.com/" }
   ],
   "withoutPage": ["Dearborn Financial Publishing"]
 }

@@ -36,6 +36,23 @@ export default {
       line(pulse(158, 14), C.orange, 13), line(pulse(300, 37), C.sky, 13),
     ];
   },
+  // A ball on springs in a tilted box, the turn around it, and the needle that looks for north.
+  imu: () => {
+    const [cx, cy, a] = [300, 206, 96];
+    const spring = (x1, y1, x2, y2) => {
+      const [dx, dy] = [x2 - x1, y2 - y1], l = Math.hypot(dx, dy), [u, v] = [-dy / l, dx / l];
+      return line(through([[x1, y1], ...range(7, (i) => { const k = (i + 1) / 8, s = i % 2 ? 11 : -11; return [x1 + dx * k + u * s, y1 + dy * k + v * s]; }), [x2, y2]]), C.ink, 6);
+    };
+    return [
+      backdrop(C.night), rays(cx, cy, C.sky, 0.08),
+      line(`M${cx - 172} ${cy + 66}A184 184 0 0 1 ${cx + 130} ${cy - 130}`, C.orange, 20), tip(cx + 142, cy - 118, 45, C.orange, 34),
+      group(`translate(${cx} ${cy}) rotate(-17)`,
+        rect(-a - 20, -a - 20, 2 * a + 40, 2 * a + 40, 34, C.ink), rect(-a, -a, 2 * a, 2 * a, 18, C.white),
+        spring(-a, 0, -22, 22), spring(a, 0, 8, 22), spring(0, -a, -7, -4), spring(0, a, -7, 50),
+        circle(-7, 24, 36, C.orange), circle(-18, 12, 9, C.peach)),
+      group('translate(548 196) rotate(24)', poly([[0, -122], [34, 0], [-34, 0]], C.red), poly([[0, 122], [34, 0], [-34, 0]], C.white), circle(0, 0, 15, C.ink)),
+    ];
+  },
   // Too few samples of a fast wave draw a slow wave that was never there.
   signals: () => {
     const x0 = 24, gap = 74, period = gap / 1.125;

@@ -5,6 +5,7 @@ part: lidar
 topics:
   - slug: choosing-sensors
   - slug: encoders
+  - slug: imu
   - slug: signals
     title: "Signals and sampling"
     summary: "Sample a fast signal too slowly and you will see a slow one that was never there. Frequency, sampling rate and aliasing, in pictures."

@@ -1,0 +1,707 @@
+---
+title: "IMU: the robot's inner ear"
+summary: "One sense feels the floor, one feels turning, one feels north. Tilt a virtual IMU or your own phone, find out why all three drift or lie, and write the one line that cures it."
+minutes: 50
+updated: 2027-01-02
+goals:
+  - "Say what an accelerometer, a gyroscope and a magnetometer each measure, and what each of them can't see"
+  - "Turn the numbers of an accelerometer into a tilt, and know when this tilt is a lie"
+  - "Explain why an angle drifts with time, and a position with time squared"
+  - "Calibrate all three sensors with a table, a minute of patience and one slow turn"
+  - "Write the line that mixes a gyroscope with gravity, and run it on a simulated Arduino"
+  - "Read a data sheet and a ROS 2 message, and find out why a robot lost its sense of up or north"
+sources:
+  - title: "TDK InvenSense: MPU-6050, the data sheet"
+    url: https://www.mikrocontroller.net/attachment/236856/MPU-6050.pdf
+  - title: "TDK InvenSense: ICM-42688-P, the data sheet"
+    url: https://www.farnell.com/datasheets/3045877.pdf
+  - title: "VectorNav: how inertial sensors work, and their grades"
+    url: https://vectornav.com/resources/inertial-navigation-primer/theory-of-operation/theory-inertial
+  - title: "Analog Devices: why the heading drifts more than the tilt"
+    url: https://www.analog.com/en/resources/analog-dialogue/raqs/raq-issue-139.html
+  - title: "MathWorks: magnetometer calibration, hard and soft iron"
+    url: https://www.mathworks.com/help/fusion/ug/magnetometer-calibration.html
+  - title: "W3C: the motion sensors of a phone, in a browser"
+    url: https://www.w3.org/TR/orientation-event/
+  - title: "ROS: REP 145, the rules for IMU drivers"
+    url: https://github.com/ros-infrastructure/rep/blob/master/rep-0145.rst
+  - title: "Wokwi: the MPU6050 in the simulator"
+    url: https://docs.wokwi.com/parts/wokwi-mpu6050
+  - title: "PX4: calibrating the sensors for warmth"
+    url: https://docs.px4.io/main/en/advanced_config/sensor_thermal_calibration.html
+  - title: "Foucault's gyroscope, 1852"
+    url: https://en.wikipedia.org/wiki/Foucault%27s_gyroscope
+  - title: "Grewal and others: inertial navigation, its history and its errors"
+    url: https://catalogimages.wiley.com/images/db/pdf/9781118447000.excerpt.pdf
+  - title: "Halteres: the gyroscopes of the fly"
+    url: https://en.wikipedia.org/wiki/Halteres
+---
+
+You wake up in a closed box. It is dark. There is no window, and you hear nothing. Somebody is moving the box. You have only a pen and six lines that it draws for you. Can you say what happens outside?
+
+<ImuGuessLab />
+
+If you got four of them, you already think like a robot. Every drone, every walking robot and every phone lives in this box. It can't see the room. It only feels pushes and turning, and has to guess the rest. The part that feels is called an **IMU**, an *inertial measurement unit*. It is as small as a lentil, costs a few dollars, and holds two or three senses:
+
+- an **accelerometer**, which feels pushes,
+- a **gyroscope**, which feels turning,
+- and often a **magnetometer**, which feels where north is.
+
+Each of them tells the truth. Each of them also lies, and every one in its own way. In this lesson, you find out how they work, why they drift, and how three liars together tell you the truth.
+
+## You have two of them in your head
+
+This isn't a picture. It is true. Deep in each ear, you have a tiny IMU.
+
+Small crystals lie on soft hairs. When you tilt your head, they slide, and the hairs bend. **That is your accelerometer.** Three small rings are filled with liquid. When you turn your head, the liquid stays behind for a moment and bends other hairs. **That is your gyroscope.** In three directions, like in a chip.
+
+<Rule title="Try it: make your own gyroscope lie">
+
+Sit on an office chair, close your eyes, and let somebody turn you slowly and evenly for 20 seconds. After a while, you feel *nothing*, although you are turning. Then stop, with your eyes still closed. Now you feel that you turn the other way, although you stand still.
+
+The liquid in your ear has caught up with the ring, and then ran on alone. Your gyroscope has an **offset**: it reports turning where there is none. Now open your eyes. The feeling is gone within seconds, because a second sense has corrected the first one.
+
+This is the whole lesson in one minute. Everything that follows is only the same, with numbers.
+
+</Rule>
+
+There is one difference. Most people can't feel north. For that, a robot has its third sense.
+
+<Table>
+
+| | What you do | You can go on when |
+| --- | --- | --- |
+| **Level 1: Three senses** | A ball in a box, a tuning fork in a chip, an arrow that goes into the ground | you can say what each sensor feels, and what it is blind to |
+| **Level 2: Why they drift** | A robot that turns in its sleep, one degree that grows to a football pitch, a motor that plays north pole | you can calculate how long a robot can trust itself |
+| **Level 3: Put it to work** | Calibrate, mix, write the code, mount it, heal six robots | your own filter keeps a robot upright |
+
+</Table>
+
+## Level 1: Three senses
+
+### The accelerometer is a ball in a box
+
+Take a box. Hang a ball into the middle of it, on springs. That's it. This is an accelerometer.
+
+Before you play, make a guess. The box lies still on a table. What does it show: zero, or something else?
+
+<ImuBallLab />
+
+It shows **9.8 m/s² upwards**, while nothing moves at all! And when it falls, it shows **zero**, although it gets faster and faster. That feels upside down. But look at the ball: on the table, it hangs low, because it is heavy. The springs have to push it up. In free fall, the ball and the box fall together, so no spring has to do anything.
+
+So an accelerometer doesn't measure how fast your speed changes. It measures **how hard something pushes you**. On a table, the table pushes. In a falling box, nobody does. You know this feeling from a swing, from a lift and from a trampoline: at the highest point, you are as light as a feather.
+
+<Rule title="Say it like this">
+
+**An accelerometer feels the push that holds it up, plus every push that makes it faster.** At rest, that is 9.81 m/s², and it points *up*, away from the Earth.
+
+Engineers call it *specific force*. It is the push in newtons for each kilogram.
+
+</Rule>
+
+<Note title="Where is the ball in a real chip?">
+
+There is no ball. There is a tiny plate of silicon, a fraction of a millimetre wide. It hangs on springs that were cut from the same piece of silicon. On its edges, it has fingers, like a comb, and between them are other fingers that don't move. When the plate moves, the gaps change, and with them the electric charge that fits between the fingers. The chip measures this charge. It is called MEMS: *micro-electro-mechanical system*.
+
+One plate for each direction, x, y and z. If your phone is a piece of cake, all of it together is smaller than a crumb.
+
+</Note>
+
+<Check id="free-fall" />
+
+### Tilt a virtual IMU, or your phone
+
+Now take one into your hand. This is the most important figure of the lesson, so give it a few minutes. If you read this on a phone, tap the orange button, and the numbers are the real ones from the chip inside. Some phones ask you first. If you sit at a computer, drag the board with the mouse.
+
+<ImuHandLab />
+
+Did you find mission 2? **Lay it flat, and turn it on the table like a plate.** The gyroscope screams, the magnetometer walks from one axis to the other, and the accelerometer sleeps. The table pushes up from below, and it does so from every side in the same way. Remember this, because it is the reason for half of the trouble in robotics:
+
+**An accelerometer knows where up is. It has no idea where it looks to.**
+
+And mission 5? Even when the board lies perfectly still, the gyroscope doesn't say zero. It says 0.6, or −0.9. That is no mistake in this page. You will meet this small number again, and it will be the villain.
+
+<Note title="Why do some apps show a minus?">
+
+Which way is plus is an agreement, and not everybody agreed. The [rules of the W3C](https://www.w3.org/TR/orientation-event/) say: a phone that lies flat, with the screen up, shows **z = +9.8**. Browsers on an iPhone show −9.8 instead. They report the pull of the Earth, not the push of the table. This page turns it around for you.
+
+For robots, [the rules of ROS](https://github.com/ros-infrastructure/rep/blob/master/rep-0145.rst) say the same as the W3C: at rest, z shows +9.81. If your robot shows −9.81, the sensor is upside down, or its driver is.
+
+</Note>
+
+### From three numbers to a tilt
+
+If up is known, the tilt follows. Think of a robot on a ramp. Its floor is no longer flat, so the push of 9.81 splits up: a large part stays on z, and a small part shows up on x.
+
+<Formula of="tilt = atan2(x, z)" where={{ x: 'the push to the front, in m/s²', z: 'the push upwards', atan2: 'a function that every language has. It turns two sides into an angle' }} />
+
+An example. The chip says x = 1.70 and z = 9.66. Then the tilt is atan2(1.70, 9.66) = 10°. Is this right? Check it backwards: 9.81 × sin 10° = 1.70. Yes.
+
+A small trick for your head: **for small angles, 1° is about 0.17 m/s².** So when x shows 0.5, the robot leans by about 3°.
+
+<Note title="And with two tilts at once?">
+
+A robot can lean to the side (*roll*) and lift its nose (*pitch*). With x ahead, y to the left and z up, this is the usual pair:
+
+`roll = atan2(y, z)`
+
+`pitch = atan2(−x, sqrt(y² + z²))`
+
+With these signs, pitch is positive when the nose goes *down*. This is the rule in ROS, and it surprises everybody once. Why the order of the turns matters, and what happens at 90°, is in [Transformations](/learn/robotics/transformations/).
+
+</Note>
+
+Here is what a real robot can do with this alone:
+
+- **A camera on a pole** keeps its picture level.
+- **An excavator** knows the angle of its arm, without an encoder in the mud.
+- **A robot that fell over** knows on which side it lies, and how to stand up.
+- **Your phone** turns the picture when you turn it.
+
+All of them have one thing in common: they stand still, or move slowly. Why is that so important?
+
+### The lie of the accelerometer
+
+Two robots. One stands on a hill. The other is on a flat road and steps on the gas. Look at the ball:
+
+<ImuBrakeLab />
+
+Did you find two settings that feel the same? Take a hill of 12° and no gas. Then a flat road and 2 m/s². The number for x is nearly the same, 2.04 and 2.00. **Inside a closed box, nobody in the world can tell a hill from a gas pedal.** Not you, not a robot, not a more expensive chip.
+
+Albert Einstein called a thought like this the happiest of his life. In 1907, he understood that a person who falls from a roof doesn't feel any weight. From there, it took him eight years to his new theory of gravity. For us, it is only annoying.
+
+How annoying? A robot that starts with 2 m/s² feels a hill of atan(2 ÷ 9.81) = **11.5°**. A robot that balances on two wheels would throw itself on the floor to correct this.
+
+<Rule title="When can I believe it?">
+
+Take all three numbers and calculate how long the arrow is: √(x² + y² + z²). If the result isn't close to 9.81, somebody is pushing. Then don't believe the tilt for now.
+
+But careful, it only works in one direction. 9.81 doesn't prove that it's calm. In the example above, a push of 2 m/s² makes the arrow only 0.2 longer.
+
+</Rule>
+
+<Check id="brake-tilt" />
+
+### A spinning top with a secret
+
+So we need a second sense, one that doesn't care about pushes. Its story starts in a cellar in Paris.
+
+In 1851, Léon Foucault hung a heavy ball on a long wire in the Panthéon and let it swing. Everybody could see how the floor slowly turned under it. The Earth turns! But it was a bit difficult to understand, and he wanted a proof that is simpler. So in 1852 he built a heavy wheel in three rings that could turn freely. With a small crank machine, his friend Froment brought it up to about 10,000 turns a minute. **A wheel like that keeps its direction, whatever happens around it.** Foucault looked at it through a microscope. It stood still in space, and his laboratory turned around it.
+
+He had about ten minutes. Then friction had eaten up the speed.
+
+He also gave his toy a name. In Greek, *gyros* is the turn, and *skopein* means to look. A **gyroscope** is an instrument to look at the turning of the Earth. And it already had its two problems: it was wonderful for a short time, and after ten minutes it was useless. In the next 170 years, both stayed with us.
+
+### A tuning fork in a chip
+
+There is no wheel in your phone. Dust and wear would kill it in a week. It works with something that **swings**.
+
+You can feel how in your own body. Stand on a merry-go-round that turns to the left, and walk from the middle to the edge. Something pushes you to the right. You didn't want to go there, but the floor under you runs away to the left, faster with each step. This sideways push is named after Gaspard-Gustave de Coriolis.
+
+Now make it small. A motor shakes a tiny weight to the left and to the right. Nothing else. Then turn the chip:
+
+<ImuForkLab />
+
+While nothing turns, the weight stays on its line. When the chip turns, the weight also swings **sideways**. The faster it turns, the wider. Turn the other way, and the violet curve flips over. Measure this curve, and you have the turning speed.
+
+<Formula of="sideways push = 2 × turning speed × speed of the weight" />
+
+The numbers are crazy. In an [MPU-6050](https://www.mikrocontroller.net/attachment/236856/MPU-6050.pdf), which sits in thousands of hobby robots, the weights swing about 30,000 times in a second. Let's assume that they swing by five thousandths of a millimetre. When the robot turns by 10° a second, the weight moves sideways by less than **one tenth of a nanometre**. That is smaller than a single atom of silicon. And this chip costs a few dollars.
+
+Now you know why it can't be perfect. If a spring is a tiny bit crooked, or a bit warmer than yesterday, it looks like turning.
+
+<Note title="A fly had it first">
+
+Flies have two wings, and behind them two small clubs. They look like drumsticks and swing with the wings. They are gyroscopes! When the fly turns, the Coriolis push bends them sideways, and the fly corrects its flight within a few thousandths of a second.
+
+Already in 1714, the English priest William Derham noticed that a fly without its clubs can't stay in the air. He had no idea why. It took more than 200 years until somebody compared them with a gyroscope. Evolution had built a chip with a tuning fork long before us.
+
+</Note>
+
+### A gyroscope knows how fast, not where
+
+Look at the number of a gyroscope, and you see degrees **per second**. It says how fast you turn at this moment. It never says where you look. To find out, you have to add up:
+
+<ImuSumLab />
+
+<Formula of="new angle = old angle + turning speed × time" />
+
+An example, 100 times in a second. The gyroscope says 45°/s. In 0.01 s, the robot turns by 0.45°. After 200 of these steps, two seconds, it is at 90°. In maths, adding up like this is called an *integral*. In the figure, it is the orange area.
+
+It works wonderfully. It is fast, it doesn't feel pushes, and no magnet can confuse it. But did you try the gyroscope that is 3°/s off? The robot stands still, and its thoughts turn away. **Adding up also adds the mistakes.** And it never forgets one.
+
+<Check id="gyro-angle" />
+
+### The compass that looks into the ground
+
+The third sense feels the magnetic field of the Earth. It is weak. In Alexandria, it has 44 microtesla. A magnet on your fridge has more than a hundred times as much.
+
+Everybody thinks that a compass needle points north. That's true, but only because somebody built it so that it can't tip. The real arrow goes north **and into the ground**:
+
+<ImuCompassLab />
+
+In Alexandria, the field dives down at about 47°, and in Oslo at 73°. There, it is nearly a hole in the floor with a small hint of north. South of the magnetic equator, for example in Singapore, it comes up out of the ground.
+
+Why is this important? As long as the robot is level, x and y are enough:
+
+<Formula of="heading = atan2(y, x)" where={{ x: 'the field to the front', y: 'the field to the left. The result grows to the right, like on a compass: 0 is north, 90° is east' }} />
+
+But lift the nose of a rover in Alexandria by 20°, while it looks east. Now a part of the steep arrow leaks into x, and the compass is suddenly **20° wrong**. In London, it's 38°. In Oslo, a rover that looks east can read *west*, if it leans to the side by 20°.
+
+The cure needs a friend. The accelerometer knows where up is, so it can tell the compass how the robot leans. Then you turn the arrow back to level first, and read the heading after that. This is called **tilt compensation**, and it is the first time in this lesson that two senses help each other. It won't be the last.
+
+<Note title="North isn't north">
+
+The magnetic north pole isn't at the North Pole. It wanders, and the map has to follow. In Alexandria, a compass points about 5° too far east in 2027. This is called *declination*.
+
+If your robot uses a map or GPS, add it. For your own town, NOAA has [a calculator](https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml). If your robot only has to remember where it started, you can forget about it.
+
+</Note>
+
+<Check id="compass-nose" />
+
+### Three witnesses
+
+Let's collect what each one saw:
+
+<Table>
+
+| | Accelerometer | Gyroscope | Magnetometer |
+| --- | --- | --- | --- |
+| Measures | the push that holds it up, and every other push | how fast it turns | the magnetic field around it |
+| Unit | m/s², or g | °/s, or rad/s | µT |
+| On the table | 9.81 upwards | 0, nearly | 44 in Alexandria, most of it into the ground |
+| Good for | where is up, in the long run | every quick turn | where is north, in the long run |
+| Blind to | the heading | where it started | the tilt |
+| Its enemy | acceleration and shaking | time | iron, magnets and currents |
+
+</Table>
+
+Look at the line *Good for*. One of them is fast and forgets nothing. The other two are slow and never get lost. That is already the idea for level 3. But first we have to understand the enemy.
+
+## Level 2: Why they drift
+
+### The robot that turns in its sleep
+
+This robot stands still. Nobody touches it. Its gyroscope says: almost nothing. Watch what it believes:
+
+<ImuStillLab />
+
+There are **three thieves** in this figure. Switch them on one by one.
+
+**1. The offset.** A chip that stands still says 1°/s instead of 0. Engineers call this the **bias**. After one minute, that's 60°. After five minutes, 300°. It is stupid, but it's honest: it always steals the same amount. In the data sheet of the MPU-6050, you can read that it may be wrong by up to **±20°/s** when you take it out of the box. That's a full turn in 18 seconds!
+
+**2. The noise.** Every measurement is off by a little, sometimes up, sometimes down. Most of it cancels out. But not all. Think of somebody who throws a coin for each step, one to the left or one to the right. He doesn't stay where he is. After 100 steps, he is usually about 10 away, and after 10,000 about 100. This is a **random walk**. It grows with the *root* of the time.
+
+**3. The warmth.** A chip warms up when it's switched on. Its springs get softer, and the offset moves. So the number that you measured this morning is wrong at noon.
+
+Now choose *1 minute* for the calibration. The fan closes almost completely! Why? An offset that you know is no longer a problem. You subtract it. **What hurts is only what you don't know.**
+
+### Your turn: thirty degrees from nothing
+
+Don't believe me, calculate it. Save this as `still.py`, and run it:
+
+```python
+import math, random
+random.seed(1)
+
+def still(offset, noise, seconds, dt=0.01):
+    """A gyroscope lies on a table. Which angle does it believe in at the end?"""
+    angle = 0
+    for _ in range(round(seconds / dt)):
+        says = offset + random.gauss(0, noise)    # it should say 0
+        angle += says * dt                        # and we add it up
+    return angle
+
+print("seconds   offset only   noise only")
+for seconds in (1, 10, 60, 600):
+    a = still(0.05, 0, seconds)
+    runs = [still(0, 0.05, seconds) for _ in range(20)]
+    b = math.sqrt(sum(r * r for r in runs) / 20)  # a typical one of 20 chips
+    print(f"{seconds:7}   {a:10.2f}°   {b:9.3f}°")
+```
+
+It prints this:
+
+```text
+seconds   offset only   noise only
+      1         0.05°       0.006°
+     10         0.50°       0.016°
+     60         3.00°       0.037°
+    600        30.00°       0.120°
+```
+
+Both are 0.05 on paper. But after ten minutes, the offset has stolen 30°, and the noise only an eighth of a degree. **Ten times longer makes the offset ten times worse, and the noise only about three times.**
+
+**Three small missions:** give it an offset of 20, the worst case from the data sheet, and see how often the robot turns in a minute. Then measure the offset first: take the average of 300 values, and subtract it. Then find out how long this helps if the offset grows by 0.0001 in each second.
+
+<Check id="minute-drift" />
+
+### Scale: the thief who only steals when you turn
+
+There is a fourth one, and it doesn't show on the table at all. If a robot turns by 360° and the chip counts 349°, its **scale** is 3% too small. That's what the data sheet of the MPU-6050 allows.
+
+Standing still, 3% of nothing is nothing. So this thief hides. Drive ten rounds to the left, and you are off by 108°. But drive five to the left and five to the right, and it gives everything back! That is why you have to test a robot with turns to *one* side.
+
+### Adding up twice: the big dream
+
+An accelerometer measures acceleration. Add it up, and you have the speed. Add it up again, and you have the way. So do we need no wheels, no camera, no GPS? It's a beautiful idea, and everybody has it once. Then they see this:
+
+<ImuWayLab />
+
+The robot stands still. It only believes that it leans by 1° less than it does. That's nothing, you can't even see it. But now a bit of gravity leaks into its "forward": 9.81 × sin 1° = **0.17 m/s²**. Add up twice:
+
+<Formula of="way off = ½ × mistake × time²" where={{ '10 seconds': '½ × 0.17 × 10² = 8.6 m', '1 minute': '½ × 0.17 × 60² = 308 m', '5 minutes': '½ × 0.17 × 300² = 7.7 km' }} />
+
+After ten seconds, it's in the neighbour's garden. After a minute, it has crossed three football pitches. After five minutes, it is in another part of the city, and drives at 185 km/h. All of this on your desk.
+
+An angle drifts with the time. **A position drifts with the time *squared*.** And worse: the tilt itself comes from a gyroscope that drifts. So the 1° becomes 2°, and the real curve is even steeper.
+
+That's why no cheap robot calculates its place from an IMU alone. It uses it for the short gaps: half a second between two camera pictures, or a tunnel without satellites. For that, it is perfect.
+
+<Check id="time-squared" />
+
+### The professor and the aeroplane
+
+With the best gyroscopes in the world, can it work after all? In the early 1950s, many people didn't believe it. One of them was George Gamow, a famous physicist. He argued that in the vertical direction, such a machine is unstable: if you believe that you are a bit too high, you calculate with the wrong gravity, and your mistake grows by itself.
+
+Charles Stark Draper from the Massachusetts Institute of Technology built one anyway. It was called SPIRE, weighed more than 1,200 kilograms, and was as big as a small car. In February 1953, it flew in a B-29 from Bedford, near Boston, to Los Angeles. That's more than 4,000 kilometres. No radio, no view of the ground, no stars. The machine found the way by feeling alone.
+
+They arrived.
+
+And Gamow? He was right as well! For the height, every such machine needs a helper, until today. A plane has an air pressure sensor, and a diving robot has a depth sensor. **Draper had the better gyroscopes, and Gamow had the better formula.** You need both.
+
+Today, the same idea sits in your phone. It is more than a million times lighter, and a good deal worse.
+
+### Iron: the liar who never drifts
+
+And the compass? It doesn't add up anything, so it doesn't drift. Instead, it believes everybody. Each motor has magnets, each cable with current makes a field, and each steel screw bends it:
+
+<ImuIronLab />
+
+Turn a robot once on the spot, and write down x and y all the time. A clean compass draws a **circle around zero**. There are two ways to spoil it:
+
+- **Hard iron** is a magnet that rides along, for example in a motor. It adds always the same arrow, as the robot sees it. The circle **moves away** from the middle. At 18 µT, the heading is already off by up to 36°. At more than 30, zero isn't even inside the circle any more, and the robot never sees some directions at all.
+- **Soft iron** is steel without a magnet of its own. It pulls the field towards itself, like a sponge. The circle becomes an **egg**.
+
+The good news is that you can see both of them, and take them back. Move the middle to zero, press the egg round, done. This is what your phone wants when it asks you to draw an eight in the air.
+
+What you *can't* calibrate is iron that doesn't ride along: a steel door, a ship, the steel in a concrete floor. This changes from place to place. Against that, only another sense helps.
+
+<Check id="hard-iron" />
+
+### How good can it get?
+
+If you average for longer, the noise gets smaller. So let the robot stand still for an hour, and it's perfect? Try it:
+
+<ImuAllanLab />
+
+At first, the curve falls. Averaging helps, and 100 times longer makes it 10 times better. Then it reaches a floor. And then it **rises** again! Because in an hour, the offset itself has walked away. You have averaged over different things.
+
+This picture is called an **Allan curve**, after David Allan, who invented it for atomic clocks in 1966. It answers two questions at one glance:
+
+1. **How long should my robot stand still at the start?** Until the curve is flat. For a cheap chip, that's somewhere between ten seconds and a minute or two. After that, you're wasting time.
+2. **What am I paying for?** For the lowest point. Engineers call it *bias instability*. A hobby chip reaches about 10° an hour on a calm table, and an [industrial one from Analog Devices](https://www.analog.com/en/resources/analog-dialogue/raqs/raq-issue-139.html) has 1.8° an hour.
+
+<Note title="Good enough to feel the Earth">
+
+The Earth turns by 15° in an hour. A cheap chip can't feel that, because its own wandering is larger. But a fibre-optic gyroscope can. It lies on the floor, feels which way the Earth turns, and so finds **true north without any magnet**. It takes a few minutes, and a submarine needs no compass any more.
+
+This is exactly what Foucault wanted to see in 1852, with his microscope.
+
+</Note>
+
+## Level 3: Put it to work
+
+### Calibrate: a table, a minute, a turn
+
+The best sensor upgrade costs nothing. You need a level table, and five minutes.
+
+**The gyroscope: do nothing.** Stand still for a few seconds after the start, take the average, and subtract it from now on. Three seconds already help a lot. Tell people not to touch the robot in this time. A light that blinks helps.
+
+**The accelerometer: put it on all six sides.** Each axis has to look up once and down once:
+
+<ImuSixLab />
+
+Up shows the offset *plus* gravity, and down shows the offset *minus* gravity. So add the two, and gravity disappears:
+
+<Formula of="zero = (up + down) ÷ 2,  scale = (up − down) ÷ (2 × 9.81)" />
+
+An example for z: up is 10.88, down is −9.32. So the zero is (10.88 − 9.32) ÷ 2 = 0.78. And the scale is 20.20 ÷ 19.62 = 1.03. From now on: real value = (measured − 0.78) ÷ 1.03.
+
+**The magnetometer: turn it once, in all directions.** Do it on the finished robot, with everything screwed on, and outdoors or at least away from steel. Take the largest and the smallest value of each axis. The middle between them is your zero. If the circle looks like an egg, a library fits the shape.
+
+<Rule title="Try it with your phone">
+
+[phyphox](https://phyphox.org/) is a free app from RWTH Aachen University. It shows all the raw sensors of your phone, also the magnetometer, which browsers keep to themselves.
+
+1. Open *Gyroscope (rotation rate)*, lay the phone on the table and record 30 seconds. What is the average of z? This is your offset. Multiply it by 60 and you know how far your phone turns in its sleep in one minute. The app shows rad/s, so multiply by 57.3 to get degrees.
+2. Open *Magnetometer*. Move a pair of scissors slowly towards the phone, and find the place where they disturb it the most. There sits the chip.
+3. Open *Acceleration (without g)*, and walk ten steps. Can you count them in the curve?
+
+</Rule>
+
+### The best line in robotics
+
+Now bring them together. What do we have?
+
+- The gyroscope is **right in the short run**, and wrong in the long run.
+- Gravity is **wrong in the short run**, because of every bump, and right in the long run.
+
+They are made for each other. So believe the gyroscope for the next moment, and let gravity pull a little, always. Here, you write that line yourself. Your robot balances on two wheels, and runs it 100 times in a second:
+
+<ImuCodeLab />
+
+Did you see it? With *only the gyro*, the robot slowly falls over. With *only gravity*, it shakes. And with both:
+
+```python
+angle = 0.98 * (angle + gyro * dt) + 0.02 * accel
+```
+
+**98 parts gyroscope, 2 parts gravity.** Two percent sounds like nothing. But it happens 100 times in a second, and it always pulls to the same side: towards the truth. This is called a **complementary filter**, because each one completes the other.
+
+How much time does the gyroscope get to lead? That hides in the 0.98:
+
+<Formula of="time = 0.98 ÷ (1 − 0.98) × dt = 49 × 0.01 s ≈ 0.5 s" where={{ 'faster than this': 'the gyroscope decides', 'slower than this': 'gravity decides' }} />
+
+So the 0.98 alone says nothing. If your loop runs 1,000 times in a second, the same 0.98 means only 0.05 seconds, and your robot shakes again. **Choose the time, then calculate the number.** Between half a second and two seconds is a good start for a tilt.
+
+One weakness stays. Did you see that your line never quite reaches the dashed one? The offset of 1.5°/s pushes all the time, and gravity pushes back. In between, they meet, here at about 0.7°. So you still have to calibrate. Or you let the filter learn the offset on its own. That is what [Digital filters](/learn/robotics/digital-filters/) is about, where you meet the Kalman filter.
+
+<Check id="filter-trust" />
+
+### Where does it look to?
+
+For the tilt, gravity helps. But for the heading, gravity is blind. You have known that since mission 2. So here the compass has to help, with all its iron. Send a rover through a corridor with two steel doors:
+
+<ImuDoorLab />
+
+The gyroscope alone ends up 42° off. The compass alone is right most of the time, but at each door it panics. Mixed, with about 15 seconds for the gyroscope, both lies get small. Compare it with the half second from above: **the more often your helper lies, the longer the gyroscope has to lead.** And the longer it leads, the better its offset must be known.
+
+A clever robot does a little more. It knows how strong the field *should* be, 44 µT. When it measures 70, it says: "That's a door," and doesn't listen to the compass until it's over.
+
+<Note title="And without a compass?">
+
+Many indoor robots don't have one at all, because buildings are full of steel. Their heading comes from the gyroscope, and the corrections from somewhere else: wheels that stand still, a wall in the laser, a marker on the ceiling, a camera.
+
+The simplest trick is free. **When the wheels stand still, the robot stands still.** Then stop adding up, and use the time to measure the offset again. It's called a *zero-velocity update*. Each stop at a door makes your robot better.
+
+</Note>
+
+### A real filter on a simulated Arduino
+
+Now the same thing on a real chip, without buying one. [Wokwi](https://wokwi.com/) has an MPU6050, and you can tilt it with the mouse.
+
+1. Start a new **Arduino Uno** project. With the plus button, add an **MPU6050**.
+2. Connect **VCC** to 5V, **GND** to GND, **SCL** to A5 and **SDA** to A4.
+3. In the library manager, add **Adafruit MPU6050**.
+4. Paste this, and press play:
+
+```cpp
+#include <Adafruit_MPU6050.h>
+#include <Wire.h>
+
+Adafruit_MPU6050 imu;
+sensors_event_t accel, gyro, warmth;
+float zero = 0;                  // what the gyro says while nothing turns
+float tilt = 0;                  // in degrees
+unsigned long before;
+
+float fromGravity() {
+  return atan2(accel.acceleration.y, accel.acceleration.z) * RAD_TO_DEG;
+}
+
+void setup() {
+  Serial.begin(115200);
+  if (!imu.begin()) {
+    Serial.println("No IMU found. Check the four wires");
+    while (true) delay(10);
+  }
+  imu.setFilterBandwidth(MPU6050_BAND_21_HZ);   // don't listen to fast shaking
+
+  for (int i = 0; i < 300; i++) {               // stand still, please
+    imu.getEvent(&accel, &gyro, &warmth);
+    zero += gyro.gyro.x / 300;
+    delay(3);
+  }
+  tilt = fromGravity();                         // gravity knows where we start
+  before = micros();
+}
+
+void loop() {
+  imu.getEvent(&accel, &gyro, &warmth);
+  unsigned long now = micros();
+  float dt = (now - before) / 1000000.0;
+  before = now;
+
+  float turning = (gyro.gyro.x - zero) * RAD_TO_DEG;
+  float lead = 0.5;                             // seconds for the gyro
+  float trust = lead / (lead + dt);
+  tilt = trust * (tilt + turning * dt) + (1 - trust) * fromGravity();
+
+  Serial.print(fromGravity());
+  Serial.print(" ");
+  Serial.println(tilt);
+  delay(5);
+}
+```
+
+Click on the sensor while it runs, and you get a slider for every axis. Two numbers run down in the serial monitor: gravity alone, and the mix.
+
+**Three missions:**
+
+1. Set the accelerometer to **y = 0.5 g and z = 0.87 g**. Which angle do you expect? Look how the second number doesn't jump, but walks there.
+2. Put it back to level, and set the **gyroscope to x = 10°/s**. In real life, this would be an offset that appeared after the start. The tilt doesn't run away! It stops at about 5°, because gravity pulls back. Calculate why: 10°/s × 0.5 s.
+3. Now set `lead` to 5. What happens to mission 2? And to mission 1?
+
+<Note title="With a real board">
+
+The sketch stays the same. Three things are different from the simulator:
+
+- **The voltage.** The chip itself wants 3.3 V. Most of the blue boards have a small regulator and can take 5 V at VCC, but look at yours first.
+- **The address.** The chip answers at 0x68. If its pin AD0 is connected to high, it is 0x69. So you can have two of them on the same wires.
+- **Its noise.** Now you will see the real offset in `zero`. Print it. If it's 0.02 rad/s, your chip would turn by 69° in a minute without you.
+
+</Note>
+
+### In ROS 2
+
+In ROS 2, all of this comes in one message, `sensor_msgs/Imu`. Three topics have fixed names:
+
+<Table>
+
+| Topic | What is inside |
+| --- | --- |
+| `imu/data_raw` | acceleration in m/s² and turning in **rad/s**, straight from the chip |
+| `imu/mag` | the magnetic field in **tesla**, so 44 µT are 0.000044 |
+| `imu/data` | the same, and now also an orientation, which a filter has calculated |
+
+</Table>
+
+A filter that is ready to use sits between them. Here it works without a compass:
+
+```bash
+ros2 topic echo /imu/data_raw --once
+ros2 run imu_filter_madgwick imu_filter_madgwick_node --ros-args -p use_mag:=false
+ros2 topic echo /imu/data --field orientation
+```
+
+Three traps, and everybody falls into each of them once:
+
+- **Degrees.** ROS wants radians. If your robot turns 57 times too fast on the map, you know why.
+- **The −1.** If a driver doesn't know the orientation, it has to put −1 into the first number of `orientation_covariance`. Otherwise, the next program believes that the robot looks straight ahead, and is very sure about it.
+- **The frame.** In `header.frame_id` stands the name of the chip, for example `imu_link`. And somebody has to say how `imu_link` sits on the robot. That's you, in the robot's description.
+
+### Where do you screw it on?
+
+One question is left, and it's done with a screwdriver:
+
+<ImuMountLab />
+
+A robot turns on the spot by 180° a second. An IMU that sits 20 cm from the middle rides on a roundabout. It feels a push of
+
+<Formula of="push = turning² × distance = 3.14² × 0.2 = 1.97 m/s²" where={{ turning: 'in radians per second. 180°/s are 3.14', distance: 'from the middle of the turn, in metres' }} />
+
+and believes that the robot leans by **11°**. The gyroscope doesn't care. It turns as fast at the edge as in the middle.
+
+<Rule title="Five rules for a good place">
+
+1. **Close to the middle** of the robot, where it turns.
+2. **Parallel to the robot.** x looks ahead, and the board is level. 2° crooked is 2° wrong, for ever.
+3. **Soft, but not wobbly.** Foam tape takes the shaking of the motors away. A long arm adds its own.
+4. **Away from heat.** Not on top of the motor driver.
+5. **The compass goes somewhere else,** if you can. High up, and far away from motors and thick cables. That's why many drones carry it on a small mast, together with the GPS.
+
+</Rule>
+
+<Check id="roundabout" />
+
+### Which one should I buy?
+
+<Table>
+
+| | What it gives you | Typical use |
+| --- | --- | --- |
+| **MPU-6050**, a few dollars | Accelerometer and gyroscope. Old, noisy, and explained in every forum | Learning, a first balancing robot |
+| **ICM-42688-P**, about 10 dollars on a board | The same two, with about half of the noise of the gyroscope, and up to 32,000 values a second | Drones, a robot that you want to keep |
+| **BNO055** by Bosch Sensortec, about 30 dollars | All three, and a small computer that mixes them for you. You read a finished orientation | If you need a tilt by tonight. But you can't look inside |
+| **Industrial IMU**, 100 to 1,000 dollars | Calibrated in the factory at many temperatures | Cars, field robots, ships |
+| **Fibre-optic gyroscope**, 10,000 dollars and more | So calm that it feels the Earth turn | Submarines, planes, long dives |
+
+</Table>
+
+How do you read the data sheet? Look for three numbers, and translate them into your robot:
+
+- **Zero-rate output**, in °/s: the offset out of the box. Scary, but you can calibrate it away.
+- **Noise density**, in °/s/√Hz: multiply it by the root of the seconds. The MPU-6050 has 0.005. After 600 seconds, that's 0.005 × 24.5 = 0.12°. So noise is not your problem.
+- **Change with temperature**: the number that really hurts. The ICM-42688-P has ±0.005°/s for each degree. If it gets 20 °C warmer, that's 0.1°/s, or 6° in every minute.
+
+### Three robots, calculated
+
+**A delivery rover in a corridor.** It drives 30 m straight ahead, at 0.5 m/s, so for 60 seconds. It has no compass. After its calibration, 0.01°/s of offset is left. At the end, it looks wrong by 0.6°. On average, it was 0.3°. So it is off to the side by 30 m × sin 0.3° = **16 cm**. In a corridor that is 2 m wide, this is fine. Without the calibration, at 0.5°/s, it would touch the wall after about 20 seconds. *The calibration was worth more than any other part.*
+
+**A drone that wants to hover.** Its tilt is wrong by 1°. So it slides away with 0.17 m/s². After 5 seconds, it is 2 m away. You can't tune this away in the controller! That is why a drone needs a camera that looks down, or GPS. The IMU keeps it *level*, and the other one keeps it *there*. How the two loops sit inside each other is shown in [PID control](/learn/robotics/pid-control/).
+
+**A diving robot.** Under water, there is no GPS, and its hull is full of thrusters with magnets. It is slow, so gravity gives a good tilt. A depth sensor takes care of the height, just as Gamow wanted. What is left is the heading. Cheap robots turn once at the surface to calibrate the compass.
+
+<TrainingRobots>
+
+[Mark1](/projects/mark1-rov/) mixed the IMU of its ZED camera with two more, an MPU6050 and a BNO055. A Kalman filter decided whom to believe.
+
+</TrainingRobots>
+
+## The IMU doctor
+
+Six robots have lost their sense of up, of turning or of north. Ask for a test, and then make your diagnosis:
+
+<ImuDoctorLab />
+
+<Table>
+
+| What you see | Look here first |
+| --- | --- |
+| The heading walks away, although it stands still | The offset. Calibrate at the start, and at every stop |
+| The tilt is right when it's calm, and wrong when it starts or brakes | The accelerometer leads too much. Give the gyroscope more time |
+| The tilt jumps as soon as the motors run | Shaking. Low-pass filter in the chip, faster reading, foam tape |
+| The heading is right to the north and wrong to the east | Hard iron. Turn once, and subtract the middle |
+| The heading is wrong only at certain places | Steel in the building. Don't listen to the compass there |
+| z shows −9.8 on the table | The chip is upside down. Tell the software |
+| Good in the morning, bad at noon | Warmth. Calibrate again when it's warm |
+| The robot on the screen turns 57 times too fast | Degrees and radians |
+
+</Table>
+
+## The first ten minutes with a new IMU
+
+1. **Lay it flat.** z has to show about +9.8. If not, stop here.
+2. **Lift the nose, lean it to the left, turn it to the left.** With x ahead, y left and z up, look at the gyroscope. Leaning to the right is plus for x. Nose down is plus for y. A turn to the left is plus for z.
+3. **Let it lie for a minute** and write down the average of the gyroscope. This is your offset.
+4. **Turn it by exactly 360°** along the edge of a table. Is the sum 360? If not, correct the scale.
+5. **Put it on six sides.**
+6. **Switch on the motors,** with the wheels in the air. Do the numbers get restless?
+7. **Turn the finished robot once** and draw the circle of the compass.
+8. **Write down the temperature.** You will be glad about it in summer.
+
+## What you take with you
+
+<Rule title="Three liars and one truth">
+
+The **accelerometer** feels the push that holds it up. It knows *up*, and every bump fools it.
+
+The **gyroscope** feels turning. It is quick and calm, and it adds up every small mistake. So its angle drifts with time.
+
+The **magnetometer** feels north, and every piece of iron. It doesn't drift, but it's easily fooled.
+
+**Let the fast one lead, and let the slow ones pull it back.** All the rest is a question of how long and how hard.
+
+</Rule>
+
+## Where to go next
+
+- **A filter that learns the offset by itself:** [Digital filters](/learn/robotics/digital-filters/), from the average to the Kalman filter.
+- **Turns in space, and why quaternions are everywhere:** [Transformations](/learn/robotics/transformations/).
+- **Use the tilt to keep a robot on two wheels:** [PID control](/learn/robotics/pid-control/).
+- **The other sense of a robot that can't see:** [Encoders](/learn/robotics/encoders/). Together with a gyroscope, they are the best cheap team there is.
+- **All the senses next to each other:** [Choosing sensors](/learn/robotics/choosing-sensors/).
+
+And the next time your phone turns its picture at the right moment, think of a small plate of silicon on tiny springs. It has just felt your hand.

@@ -1,0 +1,75 @@
+---
+/** The Allan curve: how good can a gyro get, if you average it for longer and longer? */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+import { grades } from '@/lib/robotics/imu';
+---
+
+<Lab id="imu-allan" title="How long should it stand still?" hint="Each curve is one gyro that lies on a table. Further right means: averaged for longer. Lower means: better. Move the time until your gyro doesn't get better any more." alt="Curves of four kinds of gyroscopes that fall, reach a floor, and rise again." ratio={1.4}>
+  <Seg k="chip" label="Gyroscope" value="0" options={grades.map((g, i) => [String(i), g.name] as [string, string])} />
+  <Slider k="tau" label="Average over" min={0.1} max={10000} value={1} unit=" s" digits={1} log />
+  <Out slot="outs" k="zero" label="You know its zero to" />
+  <Out slot="outs" k="why" label="Here it suffers from" />
+  <Out slot="outs" k="ten" label="Lost after 10 minutes" />
+  <Out slot="outs" k="price" label="Price" />
+  <Out slot="outs" k="use" label="Good for" />
+</Lab>
+
+<style>
+  :global([data-lab='imu-allan'] dd) {
+    font-size: 1.15rem;
+  }
+</style>
+
+<script>
+  import { allanCurve, grades } from '@/lib/robotics/imu';
+  import { defineLab } from '@/lib/robotics/lab';
+  import { plot } from '@/lib/robotics/plot';
+  const colours = ['#ff6b1a', '#2f8fe0', '#1a9c66', '#8b5cf6'] as const;
+  const taus = Array.from({ length: 101 }, (_, i) => 0.1 * 10 ** (i / 20));
+  const hour = (v: number) => (v >= 360 ? `${(v / 3600).toFixed(2)}°/s` : v < 1 ? `${v.toFixed(2)}° an hour` : `${Math.round(v)}° an hour`);
+  defineLab('imu-allan', (f) => {
+    const { ctx, w, h, n, s, c, out, text } = f;
+    const pick = Number(s.chip);
+    const p = plot(f, { box: { x: 18, y: 26, w: w - 24, h: h - 34 }, x: [0.1, 10000], y: [0.01, 200], xLog: true, yLog: true, xTicks: w > 480 ? [0.1, 1, 10, 100, 1000, 10000] : [0.1, 10, 1000], yTicks: [0.01, 0.1, 1, 10, 100], xUnit: ' s' });
+    text('uncertainty, in degrees an hour', 14, 18, { size: 14 });
+    grades.forEach((g, i) => {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p.inner.x, p.inner.y, p.inner.w, p.inner.h);
+      ctx.clip();
+      ctx.strokeStyle = colours[i]!;
+      ctx.globalAlpha = i === pick ? 1 : 0.35;
+      ctx.lineWidth = i === pick ? 4.5 : 2.5;
+      ctx.beginPath();
+      taus.forEach((t) => ctx.lineTo(p.X(t), p.Y(allanCurve(g, t))));
+      ctx.stroke();
+      ctx.restore();
+      const [at, dy] = ([[30, -12], [1500, 22], [60, 22], [300, -10]] as const)[i]!;
+      text(g.name, p.X(at), p.Y(allanCurve(g, at)) + dy, { size: 13.5, weight: 700, color: colours[i]!, align: 'center' });
+    });
+    const g = grades[pick]!;
+    const v = allanCurve(g, n.tau!);
+    ctx.strokeStyle = c.ink3;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(p.X(n.tau!), p.inner.y);
+    ctx.lineTo(p.X(n.tau!), p.inner.y + p.inner.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = colours[pick]!;
+    ctx.beginPath();
+    ctx.arc(p.X(n.tau!), Math.max(p.inner.y, p.Y(v)), 8, 0, 7);
+    ctx.fill();
+    const noise = (g.noise * 3600) / Math.sqrt(n.tau!);
+    out('zero', hour(v));
+    out('why', noise > g.floor * 1.2 ? 'noise: wait longer' : n.tau! > g.turn * 4 ? 'wandering: too long' : 'its floor: no better', noise > g.floor * 1.2 ? '' : n.tau! > g.turn * 4 ? 'bad' : 'good');
+    const lost = Math.hypot(g.noise * Math.sqrt(600), g.floor / 6);
+    out('ten', `about ${lost < 0.1 ? lost.toFixed(2) : lost.toFixed(1)}°`);
+    out('price', g.price);
+    out('use', g.use);
+  });
+</script>
