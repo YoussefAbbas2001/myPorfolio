@@ -35,6 +35,7 @@ import Out from '../Out.astro';
         const x = s.who === 'compass' ? d.compass : s.who === 'gyro' ? d.gyro.map((v) => (sum += v * d.dt)) : complementary(d.gyro, d.compass, d.dt, n.tau!);
         return { truth: d.truth, compass: d.compass, x };
       });
+      // Ten times as fast as real, with a rest of 0.8 s at the end before it starts again.
       const time = (t * 10) % 128;
       const i = Math.min(1200, Math.round(time * 10));
       const tall = h * 0.3;

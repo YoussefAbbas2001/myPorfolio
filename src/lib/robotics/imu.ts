@@ -212,7 +212,7 @@ export function fitRing(points: readonly (readonly [number, number])[], shape = 
     b += (x - middle[0]) * (y - middle[1]);
     d += (y - middle[1]) ** 2;
   }
-  const n = points.length / 2;
+  const n = points.length;
   [a, b, d] = [a / n, b / n, d / n];
   const det = Math.sqrt(a * d - b * b);
   const t = Math.sqrt(a + d + 2 * det);
@@ -265,10 +265,12 @@ export class Fusion {
   get turn(): M4 {
     return quatTurn(this.q ?? [1, 0, 0, 0]);
   }
-  /** `gyro` in rad/s. Without a field, the heading is only added up. */
+  /** `gyro` in rad/s. Without a field, the heading is only added up. In a fall there is no up to feel, so the gyro works alone. */
   step(gyro: V3, accel: V3, dt: number, field?: V3): void {
+    const falling = length(accel) < 2;
     const up = unit(accel);
     if (!this.q) {
+      if (falling) return;
       const ahead: V3 = field ?? (Math.abs(up[1]) < 0.9 ? [0, 1, 0] : [0, 0, -1]);
       const north = unit(add(ahead, up, -dot(ahead, up)));
       const east = cross(north, up);
@@ -276,7 +278,7 @@ export class Fusion {
       return;
     }
     const m = this.turn;
-    let pull = cross(up, toBody(m, [0, 0, 1]));
+    let pull: V3 = falling ? [0, 0, 0] : cross(up, toBody(m, [0, 0, 1]));
     if (field) {
       const b = unit(field);
       const world = [0, 1, 2].map((r) => m[r * 4]! * b[0] + m[r * 4 + 1]! * b[1] + m[r * 4 + 2]! * b[2]) as unknown as V3;

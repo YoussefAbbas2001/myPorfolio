@@ -65,6 +65,17 @@ test('one turn finds the magnet and the steel', () => {
   assert.ok(worst((p) => p) > 30);
   assert.ok(worst((p) => cleaned(p, fitRing(points, false))) > 8);
   assert.ok(worst((p) => cleaned(p, fit)) < 0.5);
+  // A ring that was round already keeps its size.
+  const round = points.map((_, i) => ironed(rad(i), 30, { hard: [18, -9], soft: 0 }));
+  for (const p of round) near(Math.hypot(...cleaned(p, fitRing(round))), 30, 0.01);
+});
+test('in a fall, the fusion goes on with the gyro alone', () => {
+  const f = new Fusion(1.2, 0);
+  f.step([0, 0, 0], [0, 0, 0], 0.01);
+  assert.equal(f.q, undefined);
+  f.step([0, 0, 0], [0, 0, g], 0.01);
+  for (let i = 0; i < 50; i++) f.step([rad(90), 0, 0], [0.1, 0, 0.1], 0.01);
+  near(deg(Math.acos(f.turn[10]!)), 45, 0.1);
 });
 test('two sides give the zero and the scale of an axis', () => {
   for (const k of [0, 1, 2]) {

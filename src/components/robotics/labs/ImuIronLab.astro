@@ -16,6 +16,7 @@ import Out from '../Out.astro';
 </Lab>
 
 <script>
+  import { reducedMotion } from '@/lib/robotics/browser';
   import { deg, rad } from '@/lib/robotics/frames';
   import { cities, cleaned, fitRing, headingOff, ironed } from '@/lib/robotics/imu';
   import { dial, num, roverTop, senseColour } from '@/lib/robotics/imu-scene';
@@ -53,7 +54,9 @@ import Out from '../Out.astro';
       text('x', x + r - 12, y - 9, { size: 15, weight: 700, color: '#ff6b1a' });
       text('y', x + 9, y - r + 14, { size: 15, weight: 700, color: '#2f8fe0' });
       ctx.fillStyle = senseColour.magnet;
-      const seen = t > 1e-6 && t * 0.55 < 2 * Math.PI ? Math.floor(deg(t * 0.55) / 5) + 1 : 72;
+      // Without motion, the figure stands at t = 0 and shows the whole ring.
+      const whole = t * 0.55 >= 2 * Math.PI || (t === 0 && reducedMotion());
+      const seen = whole ? 72 : Math.floor(deg(t * 0.55) / 5) + 1;
       points.slice(0, seen).forEach(([px, py]) => {
         ctx.beginPath();
         ctx.arc(x + px * k, y - py * k, 3.4, 0, 7);

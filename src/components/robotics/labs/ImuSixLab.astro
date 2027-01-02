@@ -48,6 +48,11 @@ import Out from '../Out.astro';
   let q: Quat = [1, 0, 0, 0];
   let last = 0;
   const level = [crooked(0, 0), crooked(1, 0), crooked(2, g)] as const;
+  /** The same table, after the sum of the lesson. */
+  const fixed = level.map((v, a) => {
+    const { zero, scale } = upDown(crooked(a, g), crooked(a, -g));
+    return (v - zero) / scale;
+  });
   const leans = (v: readonly number[]) => {
     const { roll, pitch } = tiltFrom(v as unknown as V3);
     return (Math.hypot(roll, pitch) * 180) / Math.PI;
@@ -89,19 +94,23 @@ import Out from '../Out.astro';
       }
       out('sides', `${count} of 6`, count === 6 ? 'good' : '');
       out('before', `leans by ${num(leans(level))}°`, 'bad');
-      out('after', count === 6 ? 'leans by 0.0°' : 'measure first', count === 6 ? 'good' : '');
+      out('after', count === 6 ? `leans by ${num(leans(fixed))}°` : 'measure first', count === 6 ? 'good' : '');
     },
     {
       animate: true,
       setup: (handle) => {
         [count, q, last] = [1, [1, 0, 0, 0], 0];
         const math = handle.root.querySelector<HTMLElement>('[data-math]')!;
+        const first = math.textContent;
         press(handle, 'next', () => {
           count = Math.min(6, count + 1);
           if (count === 2) math.textContent = `For z: zero = (${num(crooked(2, g), 2)} ${num(crooked(2, -g), 2)}) ÷ 2 = ${num(upDown(crooked(2, g), crooked(2, -g)).zero, 2)}`;
           if (count === 6) math.textContent = 'Done. From now on: real = (measured − zero) ÷ scale.';
         });
-        press(handle, 'clear', () => (count = 1));
+        press(handle, 'clear', () => {
+          count = 1;
+          math.textContent = first;
+        });
       },
     },
   );

@@ -110,7 +110,7 @@ import Out from '../Out.astro';
       const err = rmse(x, data.truth);
       const end = Math.abs(x.at(-1)! - data.truth.at(-1)!);
       const short = (v: number) => (v > 999 ? 'far too much' : `${num(v, 2)}°`);
-      out('err', short(err), err < 1.3 ? 'good' : err > 4 ? 'bad' : '');
+      out('err', short(err), err < 1.3 ? 'good' : err > 3 ? 'bad' : '');
       out('end', short(end), end > 5 ? 'bad' : '');
       out('say', err < 0.8 ? 'Better than the usual line!' : err < 1.3 ? 'This robot stands' : err < 3 ? 'It stands, and trembles' : end > 8 ? 'It slowly falls over' : 'It shakes and falls', err < 1.3 ? 'good' : err > 3 ? 'bad' : '');
     },

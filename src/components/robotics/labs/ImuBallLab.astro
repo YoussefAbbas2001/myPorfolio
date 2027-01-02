@@ -32,7 +32,7 @@ import Out from '../Out.astro';
   import { axisColours, num, springBox } from '@/lib/robotics/imu-scene';
   import { arrow, defineLab } from '@/lib/robotics/lab';
   import { clock, press } from '@/lib/robotics/pid-live';
-  type Act = 'rest' | 'lift' | 'push' | 'drop';
+  type Act = 'rest' | 'back' | 'lift' | 'push' | 'drop';
   const tau = 2 * Math.PI;
   /** A soft move of `way` metres from `from` to `to`: where it is, and how it accelerates. */
   const glide = (t: number, from: number, to: number, way: number): [number, number] => {
@@ -41,8 +41,18 @@ import Out from '../Out.astro';
     return [way * (k - Math.sin(k * tau) / tau), ((way * tau) / (T * T)) * Math.sin(k * tau)];
   };
   const fallTime = Math.sqrt((2 * 0.34) / g);
+  /** Where a new press found the box, and what comes after the way back. */
+  let left = { x: 0, z: 0 };
+  let next: Act = 'rest';
   const moves: Record<Act, { end: number; at: (t: number) => { x: number; z: number; a: [number, number]; slow?: number; say: string } }> = {
     rest: { end: Infinity, at: () => ({ x: 0, z: 0, a: [0, 0], say: 'It lies on the pillow' }) },
+    back: {
+      end: 0.6,
+      at: (t) => {
+        const [[x, a], [z, b]] = [glide(t, 0, 0.6, -left.x), glide(t, 0, 0.6, -left.z)];
+        return { x: left.x + x, z: left.z + z, a: [a, b], say: 'Back to the pillow first' };
+      },
+    },
     lift: {
       end: 3.1,
       at: (t) => {
@@ -72,8 +82,8 @@ import Out from '../Out.astro';
       },
     },
   };
-  const ball = new Ball();
-  ball.x = [0, -g / 260];
+  const settled = () => Object.assign(new Ball(), { x: [0, -g / 260] as [number, number] });
+  let ball = settled();
   let act: Act = 'rest';
   let since = 0;
   const tick = clock(0.004);
@@ -86,7 +96,7 @@ import Out from '../Out.astro';
         const now = moves[act].at(since);
         const real = dt * (now.slow ?? 1);
         since += real;
-        if (since > moves[act].end) [act, since] = ['rest', 0];
+        if (since > moves[act].end) [act, next, since] = [act === 'back' ? next : 'rest', 'rest', 0];
         const [ax, az] = [now.a[0], now.a[1] + g];
         ball.step(real, [ax * Math.cos(lean) - az * Math.sin(lean), ax * Math.sin(lean) + az * Math.cos(lean)]);
       });
@@ -131,8 +141,16 @@ import Out from '../Out.astro';
     {
       animate: true,
       setup: (handle) => {
-        [act, since] = ['rest', 0];
-        for (const k of ['lift', 'push', 'drop'] as const) press(handle, k, () => ([act, since] = [k, 0]));
+        [act, next, since, ball] = ['rest', 'rest', 0, settled()];
+        for (const k of ['lift', 'push', 'drop'] as const)
+          press(handle, k, () => {
+            const { x, z } = moves[act].at(since);
+            if (Math.abs(x) + Math.abs(z) < 0.005) [act, since] = [k, 0];
+            else {
+              left = { x, z };
+              [act, next, since] = ['back', k, 0];
+            }
+          });
       },
     },
   );

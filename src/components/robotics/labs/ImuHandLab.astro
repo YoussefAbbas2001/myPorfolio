@@ -210,8 +210,9 @@ import Out from '../Out.astro';
             state.textContent = 'These are the real numbers of your phone.';
           }
           accel = [a.x * sign, a.y * sign, a.z * sign];
+          // For the motion event, the W3C says: alpha is about x, beta about y, gamma about z. (The orientation event differs.)
           gyro = [w?.alpha ?? 0, w?.beta ?? 0, w?.gamma ?? 0];
-          if (length(accel) > 2) fusion.step([rad(gyro[0]), rad(gyro[1]), rad(gyro[2])], accel, dt);
+          fusion.step([rad(gyro[0]), rad(gyro[1]), rad(gyro[2])], accel, dt);
         };
         const none = 'This device has no motion sensors. Drag the board instead.';
         root.querySelector('[data-live]')!.addEventListener('click', async () => {

@@ -31,6 +31,7 @@ import Out from '../Out.astro';
     (f) => {
       const { ctx, w, h, n, s, c, out, text } = f;
       const city = cities[s.city as 'alex'];
+      // North is magnetic north here. The declination has its own note in the lesson.
       const field = fieldOf({ ...city, off: 0 });
       const m = robotTurn(rad(n.head!), rad(n.nose!), rad(n.roll!));
       const [magnet, accel] = [toBody(m, field), feel(m)];
