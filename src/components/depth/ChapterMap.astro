@@ -3,7 +3,7 @@
 import Icon from '@/components/Icon.astro';
 import type { IconName } from '@/config/icon-set';
 import course from '@/data/egx-advanced.json';
-import { directNeeds, standsOn, stepOf } from '@/lib/depth/outline';
+import { directNeeds, readingTime, standsOn, stepOf } from '@/lib/depth/outline';
 import { url } from '@/utils';
 import { depthPath, getDepth, moduleKeys, type Chapter } from '@/utils/depth';
 
@@ -21,10 +21,7 @@ const curve = (from: (typeof nodes)[number], to: (typeof nodes)[number], down: b
   return `M${point(...a)}C${point(middle, a[1])} ${point(middle, b[1])} ${point(...b)}`;
 };
 const opens = (slug: string) => nodes.filter((n) => n.data.needs.includes(slug));
-const time = (read: Chapter[]) => {
-  const hours = read.reduce((n, c) => n + c.data.minutes, 0) / 60;
-  return hours < 1.25 ? 'about an hour' : `about ${Math.round(hours)} hours`;
-};
+const time = (read: Chapter[]) => readingTime(read.reduce((n, c) => n + c.data.minutes, 0));
 const chosen = nodes.find((n) => n.data.number === 9) ?? nodes.at(-1)!;
 ---
 

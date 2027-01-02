@@ -40,6 +40,15 @@ export const directNeeds = (c: Pick<ChapterInfo, 'slug' | 'needs'>, chapters: re
 export const stepOf = (slug: string, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): number =>
   Math.max(-1, ...(chapters.find((c) => c.slug === slug)?.needs ?? []).map((n) => stepOf(n, chapters))) + 1;
 
+/** How long some reading takes, in words: a few minutes stay minutes, and the rest is rounded to hours. */
+export function readingTime(minutes: number): string {
+  if (minutes < 50) return `about ${minutes} minutes`;
+  const hours = Math.max(1, Math.round(minutes / 60));
+  return hours === 1 ? 'about an hour' : `about ${hours} hours`;
+}
+/** Whether a guess counts as close. The last digits of a subtraction are noise, so a guess on the edge is inside. */
+export const isClose = (guess: number, answer: number, close: number): boolean => Math.abs(guess - answer) <= close + 1e-9;
+
 export interface Question {
   id: string;
   q: string;

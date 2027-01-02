@@ -73,11 +73,11 @@ import Out from '../Out.astro';
       if (!same) text(signed(change), middle + wide + (wide < 0 ? -7 : 7), y + bar / 2 + 5, { align: wide < 0 ? 'right' : 'left', size: 14, weight: 650, color: last ? color : c.ink2 });
     });
     const priced = kind !== 'dividend' && kind !== 'bonus';
-    f.out('terms', kind === 'dividend' ? `EGP ${num(60 * size, 2)} a share` : `${num(size * 100)} ${kind === 'buyback' ? 'of' : 'per'} 100, ${priced ? `EGP ${num(60 * at)}` : 'free'}`);
+    f.out('terms', kind === 'dividend' ? `EGP ${num(before.price * size, 2)} a share` : `${num(size * 100)} ${kind === 'buyback' ? 'of' : 'per'} 100, ${priced ? `EGP ${num(before.price * at)}` : 'free'}`);
     f.out('price', `EGP ${num(after.price, 2)}`);
     const real = kind === 'outsiders' || kind === 'buyback';
-    f.out('factor', real ? 'No factor' : num(after.price / 60, 3));
-    const lost = after.wealth / 60 - 1;
+    f.out('factor', real ? 'No factor' : num(after.price / before.price, 3));
+    const lost = after.wealth / before.wealth - 1;
     f.out('wealth', Math.abs(lost) < 5e-4 ? 'Nothing lost' : signed(lost), lost < -5e-4 ? 'bad' : 'good');
   });
 </script>
