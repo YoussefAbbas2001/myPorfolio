@@ -4,16 +4,17 @@
  *   example    a worked calculation            decision   what someone would do with it
  *   egypt      the same idea on the EGX        breaks     when the result stops being true
  *   try        something to run or look up     rule       the one line worth remembering
+ *   history    where the idea comes from
  */
 import Icon from '@/components/Icon.astro';
 import type { IconName } from '@/config/icon-set';
 interface Props {
-  kind: 'example' | 'decision' | 'egypt' | 'breaks' | 'try' | 'rule';
+  kind: 'example' | 'decision' | 'egypt' | 'breaks' | 'try' | 'rule' | 'history';
   title: string;
 }
 const { kind, title } = Astro.props;
-const icons: Record<Props['kind'], IconName> = { example: 'pen', decision: 'scale', egypt: 'landmark', breaks: 'puzzle', try: 'terminal', rule: 'bulb' };
-const names = { example: 'Worked example', decision: 'Use it to decide', egypt: 'On the EGX', breaks: 'Where it breaks', try: 'Your turn', rule: '' };
+const icons: Record<Props['kind'], IconName> = { example: 'pen', decision: 'scale', egypt: 'landmark', breaks: 'puzzle', try: 'terminal', rule: 'bulb', history: 'hourglass' };
+const names = { example: 'Worked example', decision: 'Use it to decide', egypt: 'On the EGX', breaks: 'Where it breaks', try: 'Your turn', rule: '', history: 'Looking back' };
 ---
 
 <section class="bx" data-kind={kind}>

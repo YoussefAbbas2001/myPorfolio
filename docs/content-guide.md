@@ -286,11 +286,35 @@ which chapter and what is different, and the live site stays as it was.
 | `<F k="tbill" />` | A dated number from `egx-advanced.json`, with its source |
 | `<Eq x="…" where={{ r: 'the return' }} name="…" evidence="derived" />`, `<M x="…" />` | A formula on its own line, or inside a sentence |
 | `<Derive title="…" assume="…"><Step x="…">why</Step></Derive>` | A derivation that opens on click |
-| `<Box kind="example" title="…">` | Also `egypt`, `decision`, `breaks`, `try` and `rule` |
+| `<Box kind="example" title="…">` | Also `egypt`, `decision`, `breaks`, `try`, `rule` and `history` |
+| `<Predict id="…" q="…" min={0} max={2} step={0.01} value={1} answer={0.887} close={0.05}>why</Predict>` | The reader commits to a number before the text gives it away |
 | `<Extra title="…">` | Harder material that nothing else depends on |
 | `<Evidence k="supported" />` | How far to trust a claim: `derived`, `supported`, `useful`, `weak` |
 | `<Check id="…" />` | One question from `practice.yaml` |
 | `<BetaLab />`, `<BondLab />`, … | The interactive figures, by file name |
+
+### What a chapter must do
+
+A chapter teaches what something means, why it works, how to calculate it, when to use it, how to test it on real data, and when not to
+trust it. Chapter 1.1 is the model.
+
+1. **Open with a puzzle** that the last third of the chapter solves. The goals say what the reader can do, with verbs that can be tested.
+2. **Separate the words before the formulas.** If people mix up two ideas, such as price and value, put them side by side.
+3. **Derive every formula** with `<Derive>`: the assumptions first, then one reason for each step. Under it, give a number that the reader can check
+   in the figure, and name what breaks it.
+4. **Say what kind of statement it is** with the four marks. An identity or a result is `derived`. A pattern in data is `supported`, with the market
+   and the years. A rule of thumb is `useful`. When later work doubts a result, say so and link it.
+5. **Make the reader commit first.** Use `<Predict>` or the hint of a figure, then let them try, explain the surprise and apply it to a real case.
+6. **Use one real Egyptian case with a date, and test the theory on it.** Show the miss as well as the hit. Invented numbers are called made up.
+7. **Practise:** a short program with a check that fails when the arithmetic is wrong, and a task on live data.
+8. **Ask five kinds of questions:** the idea, the calculation, reading a result, using it, and finding the mistake. `why` names the
+   misunderstanding behind the wrong answers.
+9. **Look back** once, with `<Box kind="history">`, when the topic has a good story.
+
+Notation: `P` price, `V` value, `\hat V` an estimate, `S` offer price, `D` debt (`D_1` a dividend), `E` equity, `r` return, `k` required return, `g` growth.
+Write rates as decimals in formulas and as percentages in the text, call a difference between two rates "points", and give money its currency.
+
+`needs` lists the chapters that the text uses. The map on the front page draws them, so add one as soon as a chapter relies on it.
 
 ### Keep it true
 

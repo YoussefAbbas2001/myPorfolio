@@ -5,7 +5,7 @@ import { bondPrice, bondYield, estimate, sensitivity, shareChange } from '../../
 import { formulas } from '../../src/components/depth/katex.ts';
 import { auction, averagePrice, submit, type Book } from '../../src/lib/depth/book.ts';
 import { petals, point, turns } from '../../src/lib/depth/guilloche.ts';
-import { annuityPayment, annuityValue, billPrice, breakEven, cagr, drag, exRights, impliedGrowthTrailing, inDollars, perpetuity, realReturn, recovery } from '../../src/lib/depth/money.ts';
+import { annuityPayment, annuityValue, billPrice, breakEven, cagr, corporateAction, drag, exRights, impliedGrowthTrailing, inDollars, perpetuity, realReturn, recovery } from '../../src/lib/depth/money.ts';
 import { dot, equalRisk, frontier, minVariance, pairRisk, portfolioVariance, tangency } from '../../src/lib/depth/portfolio.ts';
 import { normal, seeded } from '../../src/lib/depth/random.ts';
 import { dimson, mean, moments, normalCdf, regress, sd, studentPdf, tailChance } from '../../src/lib/depth/stats.ts';
@@ -30,6 +30,37 @@ test('discounting: bills, instalments and growing dividends', () => {
   near(impliedGrowthTrailing(0.2, 1 / price), 0.12);
   near(breakEven(50, 0.25, 0.05), 59.5238, 1e-4);
   near(exRights(10, 4, 100, 50), 8);
+});
+
+test('rights: the exchange priced a real one with the same formula', () => {
+  // Electro Cable Egypt, 29 December 2026: 0.98 new shares for each old one at 0.20, last price 1.56. The exchange opened the right at 0.687.
+  const ex = exRights(1.56, 0.2, 1, 0.98);
+  near(ex - 0.2, 0.687, 5e-4);
+  near(0.98 * (ex - 0.2), 1.56 - ex);
+  assert.ok(exRights(1.56, 0.2, 1, 0.98, 0.5) < ex, 'money that the market doubts lowers the price further');
+});
+
+test('corporate actions: who pays for them', () => {
+  const share = { price: 60, profit: 6, book: 40 };
+  for (const kind of ['dividend', 'bonus', 'take', 'sell'] as const) near(corporateAction(kind, 0.25, 0.7, share).wealth, 60);
+  const outsiders = corporateAction('outsiders', 0.25, 0.7, share);
+  near(outsiders.price, 56.4);
+  near(outsiders.part, 0.8);
+  assert.ok(outsiders.wealth < 60);
+  const buyback = corporateAction('buyback', 0.1, 1.3, share);
+  near(buyback.price, 58);
+  assert.ok(buyback.profit > 6 && buyback.wealth < 60, 'profit per share rises while the owner who stays loses');
+  for (const kind of ['outsiders', 'buyback'] as const) near(corporateAction(kind, 0.25, 1, share).wealth, 60);
+});
+
+test('leverage: the formula of the text gives the returns of its figure', () => {
+  const [v, due] = [100, 60];
+  const debt = due / 1.25;
+  const equity = v - debt;
+  for (const end of [130, 110, 75]) {
+    const assets = end / v - 1;
+    near((end - due) / equity - 1, assets + (debt / equity) * (assets - 0.25));
+  }
 });
 
 test('bonds: price and yield undo each other, and the curve estimate beats the line', () => {

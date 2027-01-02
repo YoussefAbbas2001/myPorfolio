@@ -26,6 +26,29 @@ export function outlineProblems(chapters: readonly ChapterInfo[], modules: reado
   }
   return out;
 }
+/** Every earlier chapter that `slug` stands on, directly or through another one. */
+export function standsOn(slug: string, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): string[] {
+  const found = new Set<string>();
+  const visit = (s: string) => chapters.find((c) => c.slug === s)?.needs.forEach((n) => !found.has(n) && (found.add(n), visit(n)));
+  visit(slug);
+  return chapters.map((c) => c.slug).filter((s) => found.has(s));
+}
+/** The links worth drawing: a need that is already reached through another need is left out. */
+export const directNeeds = (c: Pick<ChapterInfo, 'slug' | 'needs'>, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): string[] =>
+  c.needs.filter((n) => !c.needs.some((other) => other !== n && standsOn(other, chapters).includes(n)));
+/** How many chapters have to be read one after the other before this one. Gives the column of a chapter on the map. */
+export const stepOf = (slug: string, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): number =>
+  Math.max(-1, ...(chapters.find((c) => c.slug === slug)?.needs ?? []).map((n) => stepOf(n, chapters))) + 1;
+
+/** How long some reading takes, in words: a few minutes stay minutes, and the rest is rounded to hours. */
+export function readingTime(minutes: number): string {
+  if (minutes < 50) return `about ${minutes} minutes`;
+  const hours = Math.max(1, Math.round(minutes / 60));
+  return hours === 1 ? 'about an hour' : `about ${hours} hours`;
+}
+/** Whether a guess counts as close. The last digits of a subtraction are noise, so a guess on the edge is inside. */
+export const isClose = (guess: number, answer: number, close: number): boolean => Math.abs(guess - answer) <= close + 1e-9;
+
 export interface Question {
   id: string;
   q: string;
