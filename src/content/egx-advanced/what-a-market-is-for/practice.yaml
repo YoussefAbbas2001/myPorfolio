@@ -1,19 +1,29 @@
 checks:
+  - id: kind
+    q: Who pays the return of a person who buys a gold coin and keeps it for ten years?
+    options: ['The mint that made the coin', 'The central bank', 'Whoever buys the coin in the end', 'The mining company, through dividends']
+    correct: 3
+    why: 'Gold is a real asset that waits. Nobody owes its owner anything, so the whole return is the price that the next buyer pays. A share of a gold miner is different. It is a claim on a business.'
   - id: leverage
-    q: A company is worth EGP 100 m and owes 60 m. Its value rises 10%. What happens to the value of the equity?
-    options: ['It rises 10%', 'It rises 25%', 'It rises 6%', 'It does not change']
-    correct: 2
-    why: Equity goes from 40 to 50 million, a rise of 25%. The lenders still get 60, so the whole gain lands on the smaller pile.
+    q: A company earns 18% on its assets and borrows at 24%. Half of its capital is debt. What do its owners earn?
+    options: ['24%', '21%', '18%', '12%']
+    correct: 4
+    why: 'D/E is 1, so 18 + 1 × (18 − 24) = 12%. The company makes a profit, and the debt still costs its owners 6 points. “Profitable” does not mean that borrowing helped.'
   - id: ipo
     q: An IPO sells 30% of a company, all of it by the founder. What did the company receive?
     options: ['The full proceeds', 'Nothing', '30% of the proceeds', 'The proceeds less the founder’s salary']
     correct: 2
     why: Existing shares changed hands. The founder was paid, and the number of shares and the cash of the company stayed the same.
   - id: rights
-    q: A share trades at EGP 10. Owners may buy 1 new share for every 4 held, at EGP 5. What should the price be afterwards?
-    options: ['EGP 5', 'EGP 7.50', 'EGP 9', 'EGP 10']
-    correct: 3
-    why: 'Per old share q is 0.25, so (10 + 0.25 × 5) ÷ 1.25 = 9. One right is worth 9 − 5 = 4.'
+    q: A share trades at EGP 10. Owners may buy 1 new share for every 4 held, at EGP 5. You own 400 shares and sell all your rights. What should you receive?
+    options: ['EGP 400', 'EGP 1,600', 'EGP 500', 'EGP 2,000']
+    correct: 1
+    why: 'The price should become (10 + 0.25 × 5) ÷ 1.25 = 9, so one right is worth 9 − 5 = 4. You have 400 × 0.25 = 100 rights, which makes 400. The answer 1,600 counts one right for each old share.'
+  - id: action
+    q: A company buys back 10% of its shares at 30% above the market price. Profit per share rises. You did not sell. What happened to you?
+    options: ['You gained, since profit per share rose', 'You lost, since the company overpaid with your money', 'Nothing, since you did not trade', 'You gained, since you own a larger part']
+    correct: 2
+    why: 'You own more of a company that gave away too much cash. The price should fall to (60 − 0.1 × 78) ÷ 0.9 = 58, if it was 60. Profit per share rose only because fewer shares divide it.'
 quiz:
   - id: q1
     q: A company with debt of EGP 80 m is sold for 70 m on the day the debt is due. What do the owners pay or receive?
@@ -28,12 +38,12 @@ quiz:
       - It has no connection to the company at all
       - The exchange keeps the difference between buyers and sellers
     correct: 2
-    why: Secondary trades move money between investors. Their value to the company is indirect, through a higher price for future issues.
+    why: Secondary trades move money between investors. Their value to the company is indirect, through a lower cost of capital and a higher price for future issues.
   - id: q3
     q: You own 1,000 shares and a rights issue is announced below the market price. You have no spare cash. What is the sensible move?
     options: ['Ignore it, since your number of shares does not change', 'Sell the rights while they trade', 'Sell all the shares on the last day', 'Wait until the rights expire and complain']
     correct: 2
-    why: The price will fall to its ex-rights level. Selling the rights gives you that difference in cash. Doing nothing gives it to someone else.
+    why: The price will fall towards its ex-rights level. Selling the rights gives you that difference in cash. Doing nothing gives it to someone else.
   - id: q4
     q: A share at EGP 60 gives one bonus share for every four held and opens at EGP 48. What did owners lose?
     options: ['20%', '12 pounds a share', 'Nothing', '25%']
@@ -45,7 +55,39 @@ quiz:
     correct: 2
     why: One side gains exactly the points that the other loses. The rise of the shares behind the index belongs to the people who own the shares.
   - id: q6
-    q: “This share is cheap at EGP 5.” What is missing from the sentence?
-    options: ['The number of shares traded', 'An estimate of value to compare with the price', 'The name of the broker', 'The price of gold']
+    q: Your estimates of a share run from EGP 9 to EGP 15, and it trades at EGP 10. Which sentence is honest?
+    options:
+      - It is 33% too cheap, because 15 is a third above 10
+      - It is fairly priced, because 10 is inside the range
+      - The middle of the range leaves a margin of about 17%, and the low end leaves none
+      - It must rise to 12, which is the middle
+    correct: 3
+    why: 'The middle is 12, so 1 − 10 ÷ 12 is about 17%. The low end is below the price, so one pessimistic assumption removes the margin. And nothing forces a price to meet an estimate.'
+  - id: q7
+    q: A company is worth EGP 50 m today and owes 60 m, due in a year. What are its shares worth now?
+    options: ['Zero, since 50 is below 60', 'Minus 10 m', 'More than zero, since the company may still recover', 'Exactly 50 m']
+    correct: 3
+    why: The formula max(V − D, 0) describes the day when the debt is due. Until then the owners hold a chance of recovery without the matching loss, and a chance has a price.
+  - id: q8
+    q: The price after a rights issue should be EGP 8 in theory, and the share closes its first day at EGP 7. What can you conclude?
+    options:
+      - The formula is wrong
+      - Something else moved the price too, such as doubts about the use of the money, and one day cannot tell you what
+      - The market made a mistake and the share will return to 8
+      - Owners who subscribed were cheated of one pound a share
     correct: 2
-    why: A price is cheap or expensive only next to an estimate of value per share. Five pounds is just the size of the slice.
+    why: The formula holds everything else still. A real day brings news, opinion and noise. The gap is a question to investigate and not a verdict.
+  - id: q9
+    q: “Most active funds lost to the index last year, so the market must be zero-sum and nobody can gain from shares.” Where is the mistake?
+    options:
+      - Active funds never lose to the index
+      - It mixes two scores. Results against the market add up to zero before costs, while owners of growing businesses can all gain in money
+      - The market is negative-sum for everybody
+      - There is no mistake
+    correct: 2
+    why: Beating the market is a comparison, so it needs losers. Earning money from profitable businesses is not a comparison, and it needs none.
+  - id: q10
+    q: A downloaded series shows −50% on one day and nothing in the news. What do you check first?
+    options: ['Whether a split, a bonus or a right falls on that day or near it', 'Whether to sell at once', 'Whether volatility has doubled', 'Whether the index fell too, and nothing else']
+    correct: 1
+    why: 'Two shares for one cuts the price in half and costs nobody anything. A sudden round fall is usually a missing adjustment factor, and every return, volatility and signal computed from it would be wrong.'

@@ -1,6 +1,7 @@
 ---
 /** The start of "EGX, in depth": the four modules around a banknote pattern that the reader can redraw, the question of the part, and a card for each chapter. */
 import Icon from '@/components/Icon.astro';
+import ChapterMap from '@/components/depth/ChapterMap.astro';
 import F from '@/components/depth/F.astro';
 import { math } from '@/components/depth/katex';
 import type { IconName } from '@/config/icon-set';
@@ -9,7 +10,7 @@ import DepthLayout from '@/layouts/DepthLayout.astro';
 import { chapterWheel, petals, rosette, turns } from '@/lib/depth/guilloche';
 import { levels } from '@/lib/depth/outline';
 import { url } from '@/utils';
-import { depthPath, getDepth, moduleKeys } from '@/utils/depth';
+import { depthPath, factOf, getDepth, moduleKeys } from '@/utils/depth';
 
 const chapters = await getDepth();
 const count = (pattern: RegExp) => chapters.reduce((n, c) => n + (c.entry.body?.match(pattern)?.length ?? 0), 0);
@@ -28,7 +29,33 @@ const tools = [
   { href: 'toolkit', icon: 'sigma', title: 'Maths toolkit', text: 'Nine tools from averages to matrices, explained from the start.' },
   { href: 'checkpoint', icon: 'target', title: 'Final checkpoint', text: 'Answer the question of this part with your own numbers, then take the mixed test.' },
 ] as const;
-const later = ['Part 2: Fundamental analysis', 'Part 3: Technical and quantitative analysis', 'Part 4: Portfolio, risk and decisions'];
+const percent = (v: number) => `${(v * 100).toFixed(1)}%`;
+const [bill, tax, pe] = ['tbill', 'tbillTax', 'pe'].map((k) => factOf(k).value) as [number, number, number];
+const unlike = [
+  ['What the number is', 'Interest fixed today, in pounds, for one year', 'Last year’s profit, divided by today’s price'],
+  ['Who receives it', 'You do, on a known date', 'The company. It pays you a part and keeps the rest'],
+  ['If prices rise', 'The amount stays the same', 'Sales and profits can rise too'],
+  ['After the year', 'You lend again, at the yield of that day', 'You still own the business'],
+  ['If things go badly', 'The state would have to fail to pay in its own currency', 'Profit can shrink or turn into a loss'],
+];
+const outcomes = [
+  'Read a price table, an index and an order book without being fooled by them',
+  'Turn any return into real pounds, dollars and money after tax',
+  'Say how wrong an average, a beta or a back-tested rule can be',
+  'Build a required return for an Egyptian share, and read the growth that its price assumes',
+  'Follow a rate decision or a fall of the pound to the price of a share',
+];
+const before = [
+  { icon: 'store', title: 'The basics of a market', text: 'You know what a share, an order and an index are.', href: url('/learn/egx/en/'), link: 'Learn them in EGX, simply' },
+  { icon: 'sigma', title: 'School mathematics', text: 'Averages, percentages and powers. Logarithms, slopes and matrices are explained where they are needed.', href: url(depthPath('toolkit')), link: 'Open the maths toolkit' },
+  { icon: 'terminal', title: 'Python, if you like', text: 'Every chapter has a short program to run and change. You can read the course without it.', href: 'https://colab.research.google.com/', link: 'Run it in Google Colab' },
+] as const;
+const parts = [
+  { name: 'Part 1: Foundations', state: 'Ready', text: 'What is traded, how money grows, how sure a number is, and how the economy reaches a price.' },
+  { name: 'Part 2: Fundamental analysis', state: 'Planned', text: 'The value of one company. It takes the discounting of 1.6, the required return of 1.10 and the leverage of 1.1, and puts real accounts into them.' },
+  { name: 'Part 3: Technical and quantitative analysis', state: 'Planned', text: 'What prices can say about later prices. It takes the order book of 1.2 and tests every rule with the tools of 1.8.' },
+  { name: 'Part 4: Portfolio, risk and decisions', state: 'Planned', text: 'How much to hold, and what to do when you are wrong. It starts from diversification in 1.10 and the fat tails of 1.7.' },
+];
 const start = { ring: 48, wheel: 13, pen: 0.85 };
 const dials = [
   { k: 'ring', label: 'Ring R', min: 12, max: 60, step: 1, value: start.ring },
@@ -77,9 +104,32 @@ const dials = [
       <p class="ask__lead">{course.part}, and one question</p>
       <h2 class="d-title" id="ask">Why would anybody own shares?</h2>
       <p>
-        The state pays <F k="tbill" /> a year on a bill. The EGX30 costs <F k="pe" /> times its profit, so its companies earn 5.6% on what you pay. On paper, the bill wins by far. And still people buy shares every day.
+        The state pays <F k="tbill" /> a year on a bill. The EGX30 costs <F k="pe" /> times its profit, so its companies earn {percent(1 / pe)} on what you pay. On paper, the bill wins by far. And still people buy shares every day.
       </p>
-      <p>After {chapters.length} chapters, about {hours} hours, you can say what must be true for them to be right. You can also say which of your numbers deserves the most doubt.</p>
+      <h3>The comparison is unfair, and that is the puzzle</h3>
+      <div class="ask__table" tabindex="0" role="region" aria-label="Why the two numbers are different things">
+        <table>
+          <thead><tr><td></td><th scope="col">A one-year bill, {factOf('tbill').text}</th><th scope="col">The EGX30, {percent(1 / pe)}</th></tr></thead>
+          <tbody>{unlike.map(([what, one, other]) => <tr><th scope="row">{what}</th><td>{one}</td><td>{other}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p>Even the bill is not quite what it says. After the tax of <F k="tbillTax" /> on its interest, {percent(bill * (1 - tax))} is left. So neither number is the return that you will get, and you cannot rank them as they stand.</p>
+      <p>After {chapters.length} chapters, about {hours} hours, you can put both on one scale and say what must be true for the buyers of shares to be right. You can also say which of your numbers deserves the most doubt.</p>
+    </section>
+
+    <section class="start" aria-labelledby="start">
+      <h2 class="d-title" id="start">Before you start</h2>
+      <ul class="start__list">
+        {before.map((b) => <li><Icon name={b.icon} size={26} /><h3>{b.title}</h3><p>{b.text}</p><a href={b.href}>{b.link}</a></li>)}
+      </ul>
+      <h3 class="start__then">After it, you can</h3>
+      <ul class="start__out">{outcomes.map((o) => <li><Icon name="check" size={20} /> <span>{o}</span></li>)}</ul>
+    </section>
+
+    <section class="path" aria-labelledby="path">
+      <h2 class="d-title" id="path">Which chapters need which</h2>
+      <p class="mod__about">Read them in order, or come for one chapter. Press it, and the map shows what to read first.</p>
+      <ChapterMap />
     </section>
 
     <div id="chapters">
@@ -133,9 +183,9 @@ const dials = [
     </section>
 
     <section class="later" aria-labelledby="later">
-      <h2 class="d-title" id="later">What comes later</h2>
-      <p>These parts are planned and not written yet. All of them stand on this one.</p>
-      <ul>{later.map((l) => <li>{l}</li>)}</ul>
+      <h2 class="d-title" id="later">Where this part leads</h2>
+      <p>The later parts are planned and not written yet. All of them stand on this one.</p>
+      <ol>{parts.map((p) => <li data-ready={p.state === 'Ready' ? '' : undefined}><h3>{p.name}</h3><span class="later__state">{p.state}</span><p>{p.text}</p></li>)}</ol>
     </section>
   </div>
 </DepthLayout>
@@ -551,16 +601,131 @@ const dials = [
   .tools :global(svg) {
     color: var(--d-mark);
   }
-  .later ul {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem 2.6rem;
-    margin: 1.5rem 0 0;
+  .later ol {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+    max-width: 88rem;
+    margin: 2rem auto 0;
     padding: 0;
     list-style: none;
+  }
+  .later li {
+    padding: 1.3rem 1.2rem;
+    border: 1.5px dashed var(--d-line);
+    border-radius: var(--t-r-box);
+  }
+  .later li[data-ready] {
+    border: 1.5px solid var(--d-mark);
+    background: var(--d-surface);
+  }
+  .later h3 {
+    margin: 0;
     font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .later__state {
+    color: var(--d-ink-3);
     font-weight: 600;
+  }
+  [data-ready] .later__state {
+    color: var(--d-good);
+  }
+  .ask h3 {
+    margin: 2.4rem 0 0.9rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+  .ask__table {
+    overflow-x: auto;
+    margin-bottom: 1.6rem;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .ask table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .ask :is(th, td) {
+    padding: 0.65rem 0.6rem;
+    vertical-align: middle;
+  }
+  .ask thead th {
+    width: 38%;
+    font-weight: 700;
+  }
+  .ask tbody th {
+    color: var(--d-ink-2);
+    font-weight: 600;
+    text-align: start;
+  }
+  .ask tbody tr {
+    border-top: 1px solid var(--d-line);
+  }
+  .start,
+  .path {
+    padding-block: 2.6rem 3.4rem;
+    border-top: 1px solid var(--d-line);
+    text-align: center;
+  }
+  .start h2,
+  .path h2 {
+    font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.8rem);
+  }
+  .start__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 2rem clamp(1.5rem, 3vw, 3rem);
+    max-width: 70rem;
+    margin: 2rem auto 0;
+    padding: 0;
+    list-style: none;
+  }
+  .start__list :global(svg) {
+    margin: 0 auto;
+    color: var(--d-mark);
+  }
+  .start h3 {
+    margin: 0.5rem 0 0.2rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .start p {
+    margin: 0 0 0.3rem;
+    color: var(--d-ink-2);
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .start a {
+    color: var(--d-mark);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .start .start__then {
+    margin: 2.8rem 0 1rem;
+  }
+  .start__out {
+    display: grid;
+    gap: 0.6rem;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    line-height: 1.45;
+    list-style: none;
+    text-align: start;
+  }
+  .start__out li {
+    display: flex;
+    gap: 0.6rem;
+  }
+  .start__out :global(svg) {
+    flex: none;
+    margin-top: 0.1em;
+    color: var(--d-good);
   }
 </style>
 

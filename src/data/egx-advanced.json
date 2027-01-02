@@ -288,31 +288,40 @@
       "url": "https://zawya.com/en/press-release/companies-news/efg-hermes-concludes-advisory-on-banque-du-caires-landmark-egp-36.37bln-c.658mln-ipo-on-the-egx-1869866"
     },
     {
-      "key": "elecPrice",
-      "label": "Closing price of Egyptian Electrical Cables",
-      "text": "EGP 1.51",
-      "value": 1.51,
-      "asOf": "22 December 2026",
-      "source": "The Rio Times",
-      "url": "https://riotimesonline.com/egypt-electrical-cables-rights-issue-december-2026"
+      "key": "elecRatio",
+      "label": "New shares offered for each share held by owners of Electro Cable Egypt",
+      "text": "about 0.98",
+      "value": 0.98,
+      "asOf": "29 December 2026",
+      "source": "Al Borsa",
+      "url": "https://alborsaanews.com/2026/12/29/2016827"
     },
     {
       "key": "elecOffer",
-      "label": "Subscription price of the new shares, as worked out by the source",
+      "label": "Price of a new share of Electro Cable Egypt, equal to its nominal value: EGP 650 million for 3.25 billion shares",
       "text": "EGP 0.20",
       "value": 0.2,
-      "asOf": "December 2026",
-      "source": "The Rio Times",
-      "url": "https://riotimesonline.com/egypt-electrical-cables-rights-issue-december-2026"
+      "asOf": "29 December 2026",
+      "source": "Al Borsa",
+      "url": "https://alborsaanews.com/2026/12/29/2016827"
     },
     {
-      "key": "elecRatio",
-      "label": "New shares offered for each share held",
-      "text": "about 0.98",
-      "value": 0.98,
-      "asOf": "December 2026",
-      "source": "The Rio Times",
-      "url": "https://riotimesonline.com/egypt-electrical-cables-rights-issue-december-2026"
+      "key": "elecRight",
+      "label": "First price of the right of Electro Cable Egypt, set by the exchange",
+      "text": "EGP 0.687",
+      "value": 0.687,
+      "asOf": "29 December 2026",
+      "source": "Cairo24",
+      "url": "https://www.cairo24.com/2556081"
+    },
+    {
+      "key": "elecClose",
+      "label": "Close of Electro Cable Egypt on its first day without the right",
+      "text": "EGP 1.04",
+      "value": 1.04,
+      "asOf": "30 December 2026",
+      "source": "Investing.com",
+      "url": "https://www.investing.com/equities/electro-cable-historical-data"
     },
     {
       "key": "msciCib",
@@ -430,6 +439,22 @@
       "by": "Aronson",
       "edition": "2006",
       "url": "https://www.oreilly.com/library/view/evidence-based-technical-analysis/9780470008744/"
+    },
+    {
+      "key": "amihud1986",
+      "title": "Asset pricing and the bid-ask spread",
+      "by": "Amihud and Mendelson",
+      "edition": "Journal of Financial Economics, 1986",
+      "url": "https://econpapers.repec.org/RePEc:eee:jfinec:v:17:y:1986:i:2:p:223-249",
+      "kind": "paper"
+    },
+    {
+      "key": "sharpe1991",
+      "title": "The arithmetic of active management",
+      "by": "Sharpe",
+      "edition": "Financial Analysts Journal, 1991",
+      "url": "https://web.stanford.edu/~wfsharpe/art/active/active.htm",
+      "kind": "paper"
     },
     {
       "key": "roll1984",

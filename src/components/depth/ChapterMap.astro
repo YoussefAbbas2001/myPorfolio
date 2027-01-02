@@ -1,0 +1,224 @@
+---
+/** Which chapters need which, drawn from the `needs` of every chapter. Pressing one shows what to read before it and what it opens. */
+import Icon from '@/components/Icon.astro';
+import type { IconName } from '@/config/icon-set';
+import course from '@/data/egx-advanced.json';
+import { directNeeds, standsOn, stepOf } from '@/lib/depth/outline';
+import { url } from '@/utils';
+import { depthPath, getDepth, moduleKeys, type Chapter } from '@/utils/depth';
+
+const chapters = await getDepth();
+const list = chapters.map((c) => ({ slug: c.slug, needs: c.data.needs }));
+const nodes = chapters.map((c) => ({ ...c, step: stepOf(c.slug, list), lane: moduleKeys.indexOf(c.data.module), first: standsOn(c.slug, list) }));
+const steps = Math.max(...nodes.map((n) => n.step)) + 1;
+const at = (slug: string) => nodes.find((n) => n.slug === slug)!;
+const links = nodes.flatMap((to) => directNeeds({ slug: to.slug, needs: to.data.needs }, list).map((need) => ({ from: at(need), to })));
+/** A curve that leaves along the reading direction and arrives along it. `down` is the map of a phone, where steps go down. */
+const curve = (from: (typeof nodes)[number], to: (typeof nodes)[number], down: boolean) => {
+  const [a, b] = [from, to].map((n) => [n.step + 0.5, n.lane + 0.5]) as [[number, number], [number, number]];
+  const middle = (a[0] + b[0]) / 2;
+  const point = (along: number, across: number) => (down ? `${across} ${along}` : `${along} ${across}`);
+  return `M${point(...a)}C${point(middle, a[1])} ${point(middle, b[1])} ${point(...b)}`;
+};
+const opens = (slug: string) => nodes.filter((n) => n.data.needs.includes(slug));
+const time = (read: Chapter[]) => {
+  const hours = read.reduce((n, c) => n + c.data.minutes, 0) / 60;
+  return hours < 1.25 ? 'about an hour' : `about ${Math.round(hours)} hours`;
+};
+const chosen = nodes.find((n) => n.data.number === 9) ?? nodes.at(-1)!;
+---
+
+<div class="map" data-map style={`--steps:${steps};--lanes:${moduleKeys.length}`} data-orgs="off">
+  <ul class="lanes" aria-hidden="true">{moduleKeys.map((k) => <li><Icon name={course.modules[k].icon as IconName} size={20} /> <span>{course.modules[k].title}</span></li>)}</ul>
+  <div class="field">
+    {
+      [false, true].map((down) => (
+        <svg class={down ? 'down' : 'across'} viewBox={down ? `0 0 ${moduleKeys.length} ${steps}` : `0 0 ${steps} ${moduleKeys.length}`} preserveAspectRatio="none" aria-hidden="true">
+          {links.map((l) => <path d={curve(l.from, l.to, down)} data-from={l.from.slug} data-to={l.to.slug} />)}
+        </svg>
+      ))
+    }
+    {
+      nodes.map((n) => (
+        <button type="button" style={`--step:${n.step + 1};--lane:${n.lane + 1}`} data-node={n.slug} data-first={n.first.join(' ')} aria-pressed={n === chosen ? 'true' : 'false'} aria-label={`${n.label} ${n.data.title}`} title={n.data.title}>{n.label}</button>
+      ))
+    }
+  </div>
+  <div class="about" aria-live="polite">
+    {
+      nodes.map((n) => {
+        const read = n.first.map(at);
+        const next = opens(n.slug);
+        return (
+          <div data-about={n.slug} hidden={n !== chosen}>
+            <p class="about__title"><a href={url(depthPath(n.slug))}>{n.label} {n.data.title}</a></p>
+            <p>{read.length ? <>Read first: {read.map((r) => r.label).join(', ')}, {time(read)}.</> : <>Start here. It needs no other chapter.</>} {next.length > 0 ? <>It leads to {next.map((r) => r.label).join(' and ')}.</> : <>It brings the whole part together.</>}</p>
+          </div>
+        );
+      })
+    }
+  </div>
+</div>
+
+<style>
+  .map {
+    max-width: 76rem;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .lanes {
+    margin: 0;
+    padding: 0;
+    color: var(--d-ink-2);
+    font-weight: 600;
+    line-height: 1.25;
+    list-style: none;
+  }
+  .lanes :global(svg) {
+    flex: none;
+    color: var(--d-mark);
+  }
+  .field {
+    position: relative;
+    display: grid;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  path {
+    fill: none;
+    stroke: var(--d-line);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  path.is-on {
+    stroke: var(--d-mark);
+    stroke-width: 2.5;
+  }
+  button {
+    position: relative;
+    place-self: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 2px solid var(--d-line);
+    border-radius: 50%;
+    background: var(--d-surface);
+    color: var(--d-ink);
+    font-family: var(--d-display);
+    font-weight: 660;
+    cursor: pointer;
+  }
+  button:hover,
+  button.is-on {
+    border-color: var(--d-mark);
+  }
+  button[aria-pressed='true'] {
+    border-color: var(--d-fill);
+    background: var(--d-fill);
+    color: var(--d-on-fill);
+  }
+  .about {
+    min-height: 6.5rem;
+    margin-top: 1.4rem;
+  }
+  .about p {
+    margin: 0.3rem auto 0;
+    max-width: 44rem;
+    color: var(--d-ink-2);
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+  .about .about__title {
+    font-size: 1.2rem;
+    font-weight: 700;
+  }
+  .about a {
+    color: var(--d-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--d-mark);
+    text-underline-offset: 0.25em;
+  }
+  /* A phone reads the map downwards, with a column for each module. */
+  @media (max-width: 899px) {
+    .lanes,
+    .field {
+      grid-template-columns: repeat(var(--lanes), 1fr);
+    }
+    .lanes {
+      display: grid;
+      gap: 0.4rem;
+      padding-bottom: 0.5rem;
+      font-size: 0.86rem;
+    }
+    .lanes li {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .field {
+      grid-template-rows: repeat(var(--steps), 4rem);
+    }
+    button {
+      grid-row: var(--step);
+      grid-column: var(--lane);
+    }
+    .across {
+      display: none;
+    }
+  }
+  @media (min-width: 900px) {
+    .map {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0 1rem;
+    }
+    .lanes {
+      display: grid;
+      grid-template-rows: repeat(var(--lanes), 5rem);
+      text-align: start;
+    }
+    .lanes li {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .field {
+      grid-template-columns: repeat(var(--steps), 1fr);
+      grid-template-rows: repeat(var(--lanes), 5rem);
+    }
+    button {
+      grid-row: var(--lane);
+      grid-column: var(--step);
+    }
+    .down {
+      display: none;
+    }
+    .about {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '@/lib/depth/browser';
+  onPageLoad(() => {
+    const map = document.querySelector<HTMLElement>('[data-map]');
+    if (!map) return;
+    const buttons = [...map.querySelectorAll<HTMLButtonElement>('[data-node]')];
+    const choose = (chosen: HTMLButtonElement) => {
+      const on = new Set([...chosen.dataset.first!.split(' ').filter(Boolean), chosen.dataset.node!]);
+      buttons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === chosen));
+        b.classList.toggle('is-on', on.has(b.dataset.node!));
+      });
+      map.querySelectorAll<SVGPathElement>('path').forEach((p) => p.classList.toggle('is-on', on.has(p.dataset.to!)));
+      map.querySelectorAll<HTMLElement>('[data-about]').forEach((a) => (a.hidden = a.dataset.about !== chosen.dataset.node));
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => choose(b)));
+    choose(buttons.find((b) => b.getAttribute('aria-pressed') === 'true')!);
+  });
+</script>

@@ -32,5 +32,32 @@ export const annuityValue = (payment: number, r: number, n: number): number => (
 /** Exchange rate in one year at which pounds and dollars earn the same. */
 export const breakEven = (spot: number, pounds: number, dollars: number): number => (spot * (1 + pounds)) / (1 + dollars);
 
-/** Theoretical price after a rights issue: `held` old shares each worth `price`, `bought` new ones at `offer`. */
-export const exRights = (price: number, offer: number, held: number, bought: number): number => (price * held + offer * bought) / (held + bought);
+/**
+ * Theoretical price after a rights issue: `held` old shares each worth `price`, `bought` new ones at `offer`.
+ * `worth` is what the market gives for each pound paid in. 1 means that the money is worth itself.
+ */
+export const exRights = (price: number, offer: number, held: number, bought: number, worth = 1): number => (price * held + offer * bought * worth) / (held + bought);
+
+export type Action = 'dividend' | 'bonus' | 'take' | 'sell' | 'outsiders' | 'buyback';
+export interface PerShare {
+  price: number;
+  /** Part of the company held by an owner who started with one share, compared with before. */
+  part: number;
+  profit: number;
+  book: number;
+  /** Shares, rights and cash of that owner, less anything they paid in. */
+  wealth: number;
+}
+/**
+ * What one old share becomes. `size` is the dividend as a part of the price, or new shares for each old one (shares bought back, for a buyback).
+ * `at` is the price of those shares as a part of the market price. Profit stays what it was, because new money has not earned yet.
+ */
+export function corporateAction(kind: Action, size: number, at: number, { price, profit, book }: Pick<PerShare, 'price' | 'profit' | 'book'>): PerShare {
+  if (kind === 'dividend') return { price: price * (1 - size), part: 1, profit, book: book - price * size, wealth: price };
+  const q = kind === 'buyback' ? -size : size;
+  const paid = kind === 'bonus' ? 0 : price * at;
+  const after = exRights(price, paid, 1, q);
+  const held = kind === 'bonus' || kind === 'take' ? 1 + q : 1;
+  const cash = kind === 'take' ? -q * paid : kind === 'sell' ? q * Math.max(0, after - paid) : 0;
+  return { price: after, part: held / (1 + q), profit: profit / (1 + q), book: (book + q * paid) / (1 + q), wealth: held * after + cash };
+}

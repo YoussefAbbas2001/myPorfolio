@@ -1,0 +1,83 @@
+---
+/** Six corporate actions and the five numbers they move. Only the last one says whether the owner lost. */
+import Lab from '../Lab.astro';
+import Slider from '../Slider.astro';
+import Seg from '../Seg.astro';
+import Out from '../Out.astro';
+---
+
+<Lab id="action" title="Which number keeps the score?" ratio={2.2} tall
+  hint="Before you press a choice, say which of the five numbers will fall. Then find the two events that make the owner poorer."
+  alt="The change of the price, the part of the company, the profit per share, the book value per share and the wealth of an owner after a corporate action."
+  data="A made-up company: price EGP 60, profit 6 and book value 40 a share. New money has not earned anything yet.">
+  <Seg k="kind" label="What the company does" wide options={[['dividend', 'Pays a dividend'], ['bonus', 'Gives bonus shares'], ['take', 'Rights, you subscribe'], ['sell', 'Rights, you sell them'], ['outsiders', 'Sells shares to outsiders'], ['buyback', 'Buys back shares, you keep yours']]} value="outsiders" />
+  <Slider k="size" label="Size of the event" min={5} max={50} step={5} value={25} unit="%" />
+  <Slider k="at" label="Price paid, against the market price" min={40} max={130} step={5} value={70} unit="%" />
+  <Fragment slot="outs">
+    <Out k="terms" label="The terms" />
+    <Out k="price" label="Price after, in theory" />
+    <Out k="factor" label="Adjust old prices by" />
+    <Out k="wealth" label="The owner's result" />
+  </Fragment>
+</Lab>
+
+<script>
+  import { figure } from '@/lib/depth/figure';
+  import { num, signed } from '@/lib/depth/chart';
+  import { corporateAction, type Action } from '@/lib/depth/money';
+
+  const before = { price: 60, part: 1, profit: 6, book: 40, wealth: 60 };
+  const rows = [
+    ['price', 'Price', 2],
+    ['part', 'Your part of the company', 0],
+    ['profit', 'Profit per share', 2],
+    ['book', 'Book value per share', 2],
+    ['wealth', 'Your wealth', 2],
+  ] as const;
+  figure('action', (f) => {
+    const { ctx, c, w, h, text, small } = f;
+    const kind = f.s.kind as Action;
+    const [size, at] = [f.n.size! / 100, f.n.at! / 100];
+    const after = corporateAction(kind, size, at, before);
+    const left = small ? 14 : 200;
+    const right = small ? 14 : 150;
+    const middle = left + (w - left - right) / 2;
+    const half = (w - left - right) / 2;
+    const changes = rows.map(([k]) => after[k] / before[k] - 1);
+    // One scale for all five, at least as wide as 30%, so a small change looks small.
+    const most = Math.max(0.3, ...changes.map(Math.abs)) * 1.05;
+    const step = (h - 20) / rows.length;
+    const bar = Math.min(28, step * 0.42);
+    ctx.strokeStyle = c.line;
+    ctx.beginPath();
+    ctx.moveTo(middle, 8);
+    ctx.lineTo(middle, h - 8);
+    ctx.stroke();
+    rows.forEach(([k, name, digits], i) => {
+      const y = 10 + i * step + (small ? step * 0.48 : (step - bar) / 2);
+      const change = changes[i]!;
+      const last = k === 'wealth';
+      const same = Math.abs(change) < 5e-4;
+      const color = last ? (change < -5e-4 ? c.bad : c.egp) : c.ink3;
+      if (last) {
+        ctx.fillStyle = c.raised;
+        ctx.fillRect(0, 10 + i * step, w, step);
+      }
+      const value = k === 'part' ? `${num(after.part * 100)}% of before` : `${num(before[k], digits)} to ${num(after[k], digits)}`;
+      const line = small ? y - 9 : y + bar / 2 + 5;
+      text(name, small ? left : left - 16, line, { align: small ? 'left' : 'right', size: 15, weight: last ? 700 : 560, color: c.ink, halo: !last });
+      text(same && k !== 'part' ? `${num(before[k], digits)}, the same` : same ? 'the same' : value, w - 14, line, { align: 'right', size: 14, color: c.ink2 });
+      const wide = (change / most) * (half - 52);
+      ctx.fillStyle = same ? c.ink3 : color;
+      ctx.fillRect(same ? middle - 2 : Math.min(middle, middle + wide), y, same ? 4 : Math.abs(wide), bar);
+      if (!same) text(signed(change), middle + wide + (wide < 0 ? -7 : 7), y + bar / 2 + 5, { align: wide < 0 ? 'right' : 'left', size: 14, weight: 650, color: last ? color : c.ink2 });
+    });
+    const priced = kind !== 'dividend' && kind !== 'bonus';
+    f.out('terms', kind === 'dividend' ? `EGP ${num(60 * size, 2)} a share` : `${num(size * 100)} ${kind === 'buyback' ? 'of' : 'per'} 100, ${priced ? `EGP ${num(60 * at)}` : 'free'}`);
+    f.out('price', `EGP ${num(after.price, 2)}`);
+    const real = kind === 'outsiders' || kind === 'buyback';
+    f.out('factor', real ? 'No factor' : num(after.price / 60, 3));
+    const lost = after.wealth / 60 - 1;
+    f.out('wealth', Math.abs(lost) < 5e-4 ? 'Nothing lost' : signed(lost), lost < -5e-4 ? 'bad' : 'good');
+  });
+</script>

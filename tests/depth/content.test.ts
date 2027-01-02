@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { parse } from 'yaml';
-import { outlineProblems, practiceProblems, type Practice } from '../../src/lib/depth/outline.ts';
+import { directNeeds, outlineProblems, practiceProblems, standsOn, stepOf, type Practice } from '../../src/lib/depth/outline.ts';
 
 const root = new URL('../../src/', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
@@ -30,6 +30,13 @@ const uses = (body: string, pattern: RegExp) => [...body.matchAll(pattern)].map(
 
 test('the chapters follow each other, and no chapter needs a later one', () => {
   assert.deepEqual(outlineProblems(chapters.map((c) => ({ slug: c.slug, title: c.front.title, module: c.front.module, number: c.front.number, needs: c.front.needs ?? [] })), Object.keys(course.modules)), []);
+});
+
+test('the map knows what a chapter stands on', () => {
+  const list = [{ slug: 'a', needs: [] }, { slug: 'b', needs: ['a'] }, { slug: 'c', needs: ['a', 'b'] }, { slug: 'd', needs: ['a'] }];
+  assert.deepEqual(standsOn('c', list), ['a', 'b']);
+  assert.deepEqual(directNeeds(list[2]!, list), ['b']);
+  assert.deepEqual(list.map((c) => stepOf(c.slug, list)), [0, 1, 2, 1]);
 });
 
 test('a wrong answer number, an unknown chapter and a repeated id are reported', () => {

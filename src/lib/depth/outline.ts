@@ -26,6 +26,20 @@ export function outlineProblems(chapters: readonly ChapterInfo[], modules: reado
   }
   return out;
 }
+/** Every earlier chapter that `slug` stands on, directly or through another one. */
+export function standsOn(slug: string, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): string[] {
+  const found = new Set<string>();
+  const visit = (s: string) => chapters.find((c) => c.slug === s)?.needs.forEach((n) => !found.has(n) && (found.add(n), visit(n)));
+  visit(slug);
+  return chapters.map((c) => c.slug).filter((s) => found.has(s));
+}
+/** The links worth drawing: a need that is already reached through another need is left out. */
+export const directNeeds = (c: Pick<ChapterInfo, 'slug' | 'needs'>, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): string[] =>
+  c.needs.filter((n) => !c.needs.some((other) => other !== n && standsOn(other, chapters).includes(n)));
+/** How many chapters have to be read one after the other before this one. Gives the column of a chapter on the map. */
+export const stepOf = (slug: string, chapters: readonly Pick<ChapterInfo, 'slug' | 'needs'>[]): number =>
+  Math.max(-1, ...(chapters.find((c) => c.slug === slug)?.needs ?? []).map((n) => stepOf(n, chapters))) + 1;
+
 export interface Question {
   id: string;
   q: string;
